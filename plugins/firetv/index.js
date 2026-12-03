@@ -255,8 +255,33 @@ module.exports = (cfg) => {
     return { jours };
   }
 
+  // ---- Voir l'écran de la télé : capture prise sur la Fire TV Vega (outil gwsi-tool-screenshooter, par vda) ----
+  const PNG = Buffer.from('89504e470d0a1a0a', 'hex');
+  let captureEnCours = null;
+  async function capture() {
+    if (captureEnCours) return captureEnCours;
+    captureEnCours = (async () => {
+      if (!adbc) adbc = require('./adbnode')({ ip: cfg.ip, port: cfg.adbPort || 5555, cleFichier: path.join(__dirname, '..', '..', 'firetv-adbkey.pem') });
+      const f = '/tmp/panneau-capture.png';
+      const msg = (await adbc.shell('gwsi-tool-screenshooter ' + f + ' 2>&1; ls -l ' + f + ' 2>&1')).trim();
+      if (/not found|No such file/i.test(msg)) throw new Error('Capture impossible sur cette télé (' + msg.split('\n').pop().slice(0, 120) + ')');
+      // On essaie d'abord le fichier tel quel, sinon en base64 (si la télé abîme les octets)
+      let img = await adbc.shellBrut('cat ' + f, 30000);
+      if (!img.slice(0, 8).equals(PNG)) {
+        const b64 = (await adbc.shellBrut('base64 ' + f, 30000)).toString('utf8').replace(/[^A-Za-z0-9+/=]/g, '');
+        img = Buffer.from(b64, 'base64');
+      }
+      adbc.shell('rm -f ' + f).catch(() => {});
+      if (!img.slice(0, 8).equals(PNG)) throw new Error('Image de la télé illisible');
+      // Envoyée dans la réponse (protégée par le jeton), pas gardée dans public/
+      return { url: 'data:image/png;base64,' + img.toString('base64'), quand: Date.now() };
+    })();
+    try { return await captureEnCours; } finally { captureEnCours = null; }
+  }
+
   const actions = {
     encours: { label: 'En ce moment', run: () => lireEnCours() },
+    capture: { label: "Voir l'écran", run: () => capture() },
     tempsEcran: { label: "Temps d'écran", run: async () => tempsEcran() },
     // Reçu de l'appli Pont Télé sur la Fire TV (Vega). On garde aussi le dernier envoi pour le diagnostic.
     vega: { label: 'Pont Télé', run: async (d) => {

@@ -455,6 +455,11 @@
   .te-btn span { flex: 1; text-align: left; }
   .te-btn b { font-weight: 500; color: var(--muted); margin-right: 10px; }
   .te-btn i { font-style: normal; color: var(--muted); font-size: 22px; }
+  #capBtn { margin-top: 12px; }
+  .cap-box { width: 900px; }
+  .cap-re { height: 40px; padding: 0 18px; margin-right: 10px; border-radius: 999px; border: 0; background: var(--glass-on); color: var(--txt); font: inherit; font-size: 15px; }
+  .cap-img { margin-top: 18px; aspect-ratio: 16 / 9; border-radius: 16px; background: #000 center / contain no-repeat; display: flex; align-items: center; justify-content: center;
+             color: var(--muted); font-size: 16px; text-align: center; padding: 30px; line-height: 1.5; }
   #v-ecran { flex-direction: column; min-height: 0; padding-top: 18px; }
   .te { display: flex; flex: 1; min-height: 0; padding-bottom: 6px; }
   .te-jour { width: 400px; flex: none; margin-right: 22px; padding: 24px 26px; display: flex; flex-direction: column; min-height: 0; }
@@ -691,6 +696,7 @@
         <button class="rb" data-k="menu" title="Menu"><svg viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg><small>Menu</small></button>
       </div>
       <button class="te-btn" id="teBtn"><svg viewBox="0 0 24 24"><path d="M6 2h12v6l-4 4 4 4v6H6v-6l4-4-4-4zm2 2v3.2l4 4 4-4V4zm4 9-4 4V20h8v-3z"/></svg><span>Temps d'écran</span><b id="teBtnTot"></b><i>›</i></button>
+      <button class="te-btn" id="capBtn"><svg viewBox="0 0 24 24"><path d="M9 3 7.2 5H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3zm3 5a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg><span>Voir l'écran de la télé</span><i>›</i></button>
     </div>
 
     <div class="remote-right">
@@ -746,6 +752,15 @@
       </div>
     </div>
   </div>
+
+    <!-- Voir l'écran de la télé -->
+    <div class="sheet" id="cap">
+      <div class="sheet-box cap-box">
+        <div class="sheet-top"><div class="sheet-meta"><b>Écran de la télé</b><small id="capQuand"></small></div>
+          <button class="cap-re" id="capRe">Actualiser</button><button class="x" id="capClose">✕</button></div>
+        <div class="cap-img" id="capImg"></div>
+      </div>
+    </div>
 
   <!-- Appareils -->
   <div class="view" id="v-appareils">
@@ -1256,6 +1271,29 @@
       if (x && x.ok) { teDonnees = x.result; teRendre(); }
     });
   }
+  // ---- Voir l'écran de la télé ----
+  var capOcc = false;
+  function capPrendre() {
+    if (capOcc) return; capOcc = true;
+    $('capQuand').textContent = 'Photo en cours…';
+    api('POST', '/api/firetv/action/capture', {}, function (x) {
+      capOcc = false;
+      if (x && x.ok) {
+        $('capImg').style.backgroundImage = 'url("' + x.result.url + '")'; $('capImg').textContent = '';
+        var d = new Date(x.result.quand);
+        $('capQuand').textContent = 'Prise à ' + d.getHours() + ':' + two(d.getMinutes());
+      } else {
+        $('capImg').style.backgroundImage = ''; $('capQuand').textContent = '';
+        $('capImg').textContent = (x && x.error) || 'La télé ne répond pas';
+      }
+    });
+  }
+  $('capBtn').onclick = function () {
+    $('capImg').style.backgroundImage = ''; $('capImg').textContent = 'Un instant…';
+    $('cap').className = 'sheet show'; capPrendre();
+  };
+  $('capRe').onclick = capPrendre;
+  $('capClose').onclick = function () { $('cap').className = 'sheet'; };
   $('teBtn').onclick = function () { teChoix = 6; show('ecran'); };
   $('teRetour').onclick = function () { show('tele'); };
   setInterval(function () {
