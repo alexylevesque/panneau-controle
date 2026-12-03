@@ -129,9 +129,10 @@ function garderPhoto(nom, jpg) {
   const b = jpg ? Buffer.from(String(jpg), 'base64') : null;
   if (!b || b.length < 100 || b.length > 3e6 || b[0] !== 0xff || b[1] !== 0xd8) { photos[nom] = { rien: Date.now() }; }
   else {
-    const f = require('crypto').createHash('md5').update(nom).digest('hex').slice(0, 16) + '.jpg';
+    const f = require('node:crypto').createHash('md5').update(nom).digest('hex').slice(0, 16) + '.jpg';
     try { fs.mkdirSync(PHOTO_DIR, { recursive: true }); fs.writeFileSync(path.join(PHOTO_DIR, f), b); photos[nom] = '/contacts/' + f + '?' + Date.now().toString(36); }
-    catch (e) { photos[nom] = { rien: Date.now() }; }
+    catch (e) { photos[nom] = { rien: Date.now(), erreur: e.code };   // disque plein ou en lecture seule : pas de photo
+    }
   }
   try { fs.writeFileSync(PHOTO_FILE, JSON.stringify(photos)); } catch (e) {}
 }
@@ -141,7 +142,7 @@ const PAR_DIR = path.join(__dirname, '..', '..', 'paroles');
 const PAR_BASE = process.env.PAROLES_URL || 'https://lrclib.net';   // PAROLES_URL : pour les tests seulement
 const parMemoire = {}, parEnCours = {};
 function lireUrl(url, cb) {
-  const mod = url.indexOf('http:') === 0 ? require('http') : https;
+  const mod = url.startsWith('http:') ? require('node:http') : https;
   const req = mod.get(url, { timeout: 10000, headers: { 'User-Agent': 'Panneau/1.0' } }, res => {
     let out = ''; res.setEncoding('utf8'); res.on('data', c => (out += c));
     res.on('end', () => { let j = null; try { j = JSON.parse(out); } catch (e) {} cb(res.statusCode, j); });
@@ -155,7 +156,7 @@ function lireLrc(lrc) {
     const tags = []; let m; const re = /\[(\d+):(\d+(?:[.:]\d+)?)\]/g;
     while ((m = re.exec(l))) tags.push(+m[1] * 60 + parseFloat(m[2].replace(':', '.')));
     if (!tags.length) return;
-    const texte = l.replace(/\[[^\]]*\]/g, '').trim();
+    const texte = l.slice(l.lastIndexOf(']') + 1).trim();   // le texte suit la dernière balise de temps
     tags.forEach(t => lignes.push([Math.round(t * 100) / 100, texte]));
   });
   return lignes.sort((a, b) => a[0] - b[0]);
@@ -163,7 +164,7 @@ function lireLrc(lrc) {
 function paroles(artiste, titre, album, duree) {
   return new Promise(resolve => {
     if (!titre) return resolve({ trouve: false });
-    const cle = require('crypto').createHash('md5').update((artiste || '').toLowerCase() + '|' + titre.toLowerCase()).digest('hex').slice(0, 16);
+    const cle = require('node:crypto').createHash('md5').update((artiste || '').toLowerCase() + '|' + titre.toLowerCase()).digest('hex').slice(0, 16);
     const f = path.join(PAR_DIR, cle + '.json');
     let v = parMemoire[cle];
     if (!v) { try { v = parMemoire[cle] = JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) {} }
@@ -174,7 +175,7 @@ function paroles(artiste, titre, album, duree) {
       const r = j && (j.syncedLyrics || j.plainLyrics || j.instrumental)
         ? { trouve: true, synchro: lireLrc(j.syncedLyrics), texte: j.plainLyrics || '', instrumental: !!j.instrumental, t: Date.now() }
         : { trouve: false, t: Date.now() };
-      if (!erreurReseau) { parMemoire[cle] = r; try { fs.mkdirSync(PAR_DIR, { recursive: true }); fs.writeFileSync(f, JSON.stringify(r)); } catch (e) {} }
+      if (!erreurReseau) { parMemoire[cle] = r; try { fs.mkdirSync(PAR_DIR, { recursive: true }); fs.writeFileSync(f, JSON.stringify(r)); } catch (e) { console.error('[paroles] ' + e.message); } }
       const attente = parEnCours[cle]; delete parEnCours[cle];
       attente.forEach(cb => cb(erreurReseau ? { trouve: false, erreur: 'Pas d\'Internet' } : r));
     };
@@ -187,7 +188,7 @@ function paroles(artiste, titre, album, duree) {
         l = Array.isArray(l) ? l.filter(x => x && (x.syncedLyrics || x.plainLyrics)) : [];
         if (duree > 0) l.sort((a, b) => (!b.syncedLyrics - !a.syncedLyrics) || (Math.abs((a.duration || 0) - duree) - Math.abs((b.duration || 0) - duree)));
         else l.sort((a, b) => !b.syncedLyrics - !a.syncedLyrics);
-        fini(l[0] && (!(duree > 0) || Math.abs((l[0].duration || duree) - duree) < 8) ? l[0] : null);
+        fini(l[0] && (duree <= 0 || Math.abs((l[0].duration || duree) - duree) < 8) ? l[0] : null);
       });
     });
   });
@@ -571,7 +572,7 @@ module.exports = (cfg) => {
         const texte = await global.panneauGemini('Message de ' + (n.titre || 'quelqu\'un') + (fil ? ' (du plus vieux au plus récent) :\n' + fil : ' : ' + n.texte) + deja, consigne);
         let l = null;
         try { l = JSON.parse(texte.slice(texte.indexOf('['), texte.lastIndexOf(']') + 1)); } catch (e) {}
-        if (!Array.isArray(l)) l = texte.split('\n').map(x => x.replace(/^[\s\-*\d.)"«]+|["»\s]+$/g, ''));
+        if (!Array.isArray(l)) l = texte.split('\n').map(x => x.trim().replace(/^[-*\d.)"«]+/, '').replace(/["»]+$/, '').trim());
         l = l.map(x => String(x || '').trim().slice(0, 200)).filter(Boolean).slice(0, 3);
         if (!l.length) throw new Error('Gemini n\'a rien proposé, réessaie');
         n.suggestions = l; save();
@@ -585,7 +586,7 @@ module.exports = (cfg) => {
         const mac = macDispo();
         if (!mac) throw new Error(Object.keys(liste).some(k => estMac(liste[k]) && Date.now() - (liste[k].vu || 0) < 20000)
           ? 'Le Mac se met à jour, réessaie dans quelques secondes' : 'Allume un Mac : c\'est lui qui envoie le message à ta place');
-        const k = Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+        const k = Date.now().toString(36) + require('node:crypto').randomBytes(3).toString('hex');
         envois[k] = { etat: 'attente', t: Date.now(), qui: String(qui || 'iphone'), id: n.id, texte, mac: mac.nom };
         aEnvoyer.push({ n: k, a: n.titre, t: texte });
         return { n: k, mac: mac.nom };
@@ -598,14 +599,14 @@ module.exports = (cfg) => {
       } },
       // Le Mac dit si l'envoi a marché
       envoiFait: { label: 'Envoi fait (Mac)', run: async ({ n, ok, msg, cible }) => {
-        const e = envois[n]; if (!e) return 'OK';
+        const e = envois[n]; if (!e) return 'inconnu';
         e.etat = ok ? 'envoye' : 'erreur'; e.msg = String(msg || '').slice(0, 200); e.cible = String(cible || '').slice(0, 80);
         if (ok) {
           const a = iphone(e.qui), x = a.notifs.find(y => y.id === e.id);
           if (x) { x.reponse = e.texte; x.nonLu = false; save(); }
         }
         Object.keys(envois).forEach(c => { if (Date.now() - envois[c].t > 3600e3) delete envois[c]; });
-        return 'OK';
+        return e.etat;
       } },
       // Le Mac envoie la photo d'un contact (ou dit qu'il n'en a pas)
       photoMac: { label: 'Photo de contact (Mac)', run: async ({ h, jpg }) => {
