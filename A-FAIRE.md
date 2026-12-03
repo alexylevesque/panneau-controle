@@ -13,6 +13,9 @@ Idées notées pour le panneau, à faire quand Alexy le demande.
 
 ## Nouvelles sections
 - [x] Imprimante (Bambu Lab P1S) : progression, temps restant, températures, ventilos, filament AMS, caméra, pause/arrêt/lumière/vitesse, alerte de fin sur l'iPhone
+- [x] Imprimante : surveillance IA (spaghetti). Gemini regarde la caméra aux 3 min dès la couche 3 ; s'il voit un raté, un 2e modèle confirme sur une nouvelle image 20 s plus tard, puis pause + alerte iPhone. Interrupteur et bouton « Vérifier » sur la page Imprimante (réglage dans imprimante-ia.json).
+- [ ] Imprimante : lancer une impression depuis la tablette (fichiers du Mac ou MakerWorld)
+- [ ] Imprimante : coût ou pourcentage par impression (à préciser avec Alexy)
 - [x] Maison : page avec des tuiles. Wi-Fi fait (Internet en direct, appareils branchés, QR pour partager ; test de vitesse retiré à sa demande)
 - [ ] Maison : Lumières, Température, Prises (prise intelligente pour rallumer le Mac mini)
 - [ ] Maison : télécommande infrarouge Broadlink RM4 mini (avec câble capteur HTS2) — basses/volume de la barre de son JBL Bar 2.1 Deep Bass, autres télécommandes, température + humidité. En attente de l'achat.

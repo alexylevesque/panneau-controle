@@ -8,6 +8,8 @@ const https = require('https');
 const qs = require('querystring');
 
 const FILE = path.join(__dirname, '..', '..', 'imprimante.json');
+const SURV_FILE = path.join(__dirname, '..', '..', 'imprimante-ia.json');
+const { analyser } = require('./spaghetti');
 const PO_FILE = path.join(__dirname, '..', '..', 'pushover.json');
 
 module.exports = () => {
@@ -144,7 +146,9 @@ module.exports = () => {
     if (apres === 'FINISH' && (avant === 'RUNNING' || avant === 'PAUSE')) texte = '✅ Impression terminée : ' + nom;
     else if (apres === 'FAILED') texte = '❌ Impression arrêtée : ' + nom;
     else if (apres === 'PAUSE' && avant === 'RUNNING' && etat.print_error) texte = '⏸️ L\'imprimante s\'est mise en pause (' + nom + ')';
-    if (!texte) return;
+    if (texte) pushover(texte);
+  }
+  function pushover(texte) {
     let po = {}; try { po = JSON.parse(fs.readFileSync(PO_FILE, 'utf8')); } catch (e) {}
     if (!po.user || !po.token) return;
     const body = qs.stringify({ token: po.token, user: po.user, title: 'Imprimante 3D', message: texte });
@@ -170,6 +174,75 @@ module.exports = () => {
   const action = cmd => commande({ print: { sequence_id: String(seq++), command: cmd, param: '' } }, cmd);
 
   connecter();
+
+  // ---- Surveillance IA : Gemini regarde la caméra pendant l'impression et met en pause si ça rate ----
+  // Un modèle « lite » regarde aux quelques minutes ; s'il voit un problème, le meilleur modèle regarde une 2e image
+  // 20 s plus tard. On met en pause seulement si les deux sont d'accord (la pause se reprend, rien n'est perdu).
+  const INTERVALLE = 3 * 60000, CONFIRMER_APRES = 20000, SEUIL = 60;
+  let surv = Object.assign({ actif: true }, (() => { try { return JSON.parse(fs.readFileSync(SURV_FILE, 'utf8')); } catch (e) { return {}; } })());
+  let verifA = 0, verifEnCours = false, derniere = null, pauseIA = null, survErreur = '', repriseA = 0, tacheVue = '';
+  const sauverSurv = () => { try { fs.writeFileSync(SURV_FILE, JSON.stringify({ actif: surv.actif })); } catch (e) {} };
+  const dodo = ms => new Promise(r => setTimeout(r, ms));
+  const lumiereAllumee = () => { const l = (etat.lights_report || []).filter(x => x.node === 'chamber_light')[0]; return !l || l.mode === 'on'; };
+  const lumiere = on => commande({ system: { sequence_id: String(seq++), command: 'ledctrl', led_node: 'chamber_light',
+    led_mode: on ? 'on' : 'off', led_on_time: 500, led_off_time: 500, loop_times: 0, interval_time: 0 } }, 'ledctrl');
+
+  async function photo() {   // une image fraîche de la caméra (15 s au plus)
+    const t = Date.now();
+    for (let i = 0; i < 50; i++) {
+      demandeA = Date.now(); camera();
+      if (image && imageA > t + 500) return image;
+      await dodo(300);
+    }
+    throw new Error(camErreur || 'La caméra ne donne pas d\'image');
+  }
+  async function photoEclairee() {   // dans le noir, l'IA ne voit rien : on allume la lumière le temps de la photo
+    const eteinte = !lumiereAllumee();
+    if (eteinte) { try { await lumiere(true); await dodo(2500); } catch (e) {} }
+    try { return await photo(); } finally { if (eteinte) { try { await lumiere(false); } catch (e) {} } }
+  }
+
+  async function verifier(manuel) {
+    if (verifEnCours) throw new Error('Vérification déjà en cours');
+    verifEnCours = true; verifA = Date.now();
+    try {
+      let img = await photoEclairee();
+      let r = await analyser(img, !!manuel);
+      if (r.etat === 'echec' && r.confiance >= SEUIL && !manuel) {   // 2e avis, sur une nouvelle image
+        await dodo(CONFIRMER_APRES);
+        if (etat.gcode_state !== 'RUNNING') { derniere = Object.assign({ heure: Date.now() }, r, { etat: 'incertain', raison: 'Impression plus en cours' }); return derniere; }
+        img = await photoEclairee();
+        const r2 = await analyser(img, true);
+        r = r2.etat === 'echec' && r2.confiance >= SEUIL ? r2 : Object.assign({}, r2, { doute: r.raison });
+      }
+      survErreur = '';
+      derniere = Object.assign({ heure: Date.now() }, r);
+      if (r.etat === 'echec' && r.confiance >= SEUIL && !manuel && etat.gcode_state === 'RUNNING') {
+        try { await action('pause'); } catch (e) { survErreur = 'Pause refusée : ' + e.message; }
+        pauseIA = { heure: Date.now(), raison: r.raison, confiance: r.confiance, image: img, fichier: etat.subtask_name || '' };
+        pushover('🍝 L\'IA a mis ton impression en pause : ' + r.raison + ' (' + (etat.subtask_name || 'impression') + '). Va voir la caméra.');
+      }
+      return derniere;
+    } catch (e) {
+      survErreur = e.code === 429 ? 'Limite gratuite de Gemini atteinte, nouvel essai plus tard'
+        : e.code === 'CLE' ? e.message
+        : /API key|401|403/.test(String(e.code) + e.message) ? 'Clé Gemini refusée (section IA)' : e.message;
+      throw new Error(survErreur);
+    } finally { verifEnCours = false; }
+  }
+
+  setInterval(() => {
+    const e = etat;
+    if (e.subtask_name !== tacheVue) { tacheVue = e.subtask_name; derniere = null; if (e.gcode_state === 'RUNNING' || e.gcode_state === 'PREPARE') pauseIA = null; }   // nouvelle impression
+    if (pauseIA && e.gcode_state === 'RUNNING' && !repriseA) repriseA = Date.now();   // reprise après une pause de l'IA
+    if (e.gcode_state !== 'RUNNING') repriseA = 0;
+    if (!surv.actif || verifEnCours || !connecte || e.gcode_state !== 'RUNNING') return;
+    if ((+e.layer_num || 0) < 3) return;                                 // les premières couches : rien à juger encore
+    if (e.stg_cur !== undefined && +e.stg_cur !== 0 && +e.stg_cur !== 255 && +e.stg_cur !== -1) return;   // calibration, changement de filament…
+    if (repriseA && Date.now() - repriseA < 10 * 60000) return;         // tu viens de reprendre : on te laisse 10 min tranquille
+    if (Date.now() - verifA < INTERVALLE) return;
+    verifier(false).catch(() => {});
+  }, 15000);
 
   const pc = v => v === undefined || v === '' ? undefined : Math.round(100 * (+v) / 15);   // l'imprimante donne 0 à 15
   const h4 = n => ('0000' + (n >>> 0).toString(16).toUpperCase()).slice(-4);
@@ -203,8 +276,15 @@ module.exports = () => {
         const n = Math.max(1, Math.min(4, parseInt(niveau, 10) || 2));
         return commande({ print: { sequence_id: String(seq++), command: 'print_speed', param: String(n) } }, 'print_speed');
       } },
-      lumiere: { label: 'Lumière', run: ({ on }) => commande({ system: { sequence_id: String(seq++), command: 'ledctrl', led_node: 'chamber_light',
-        led_mode: on ? 'on' : 'off', led_on_time: 500, led_off_time: 500, loop_times: 0, interval_time: 0 } }, 'ledctrl') },
+      lumiere: { label: 'Lumière', run: ({ on }) => lumiere(!!on) },
+      surveillance: { label: 'Surveillance IA', run: async ({ actif }) => { surv.actif = !!actif; sauverSurv(); return 'OK'; } },
+      verifier: { label: 'Vérifier maintenant', run: async () => {
+        if (!connecte) throw new Error('Imprimante pas connectée');
+        const r = await verifier(true);
+        return { etat: r.etat, raison: r.raison, confiance: r.confiance };
+      } },
+      pauseIA: { label: 'Image de la pause IA', run: async () => pauseIA ? { image: 'data:image/jpeg;base64,' + pauseIA.image.toString('base64'), raison: pauseIA.raison, heure: pauseIA.heure } : null },
+      oublierPause: { label: 'Fermer l\'alerte IA', run: async () => { pauseIA = null; return 'OK'; } },
     },
     async status() {
       if (!cfg.ip) return { configure: false };
@@ -227,6 +307,9 @@ module.exports = () => {
         hms: (e.hms || []).map(h => code32(h.attr) + '_' + code32(h.code)),
         erreurTexte: e.print_error ? code32(e.print_error) : '',
         caisson: e.chamber_temper, lumiere: lum ? lum.mode === 'on' : undefined, ams, erreurCode: e.print_error || 0,
+        ia: { actif: !!surv.actif, cle: !!(() => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'ia.json'), 'utf8')).cle; } catch (x) { return ''; } })(),
+          enCours: verifEnCours, erreur: survErreur, derniere: derniere && { heure: derniere.heure, etat: derniere.etat, raison: derniere.raison, confiance: derniere.confiance },
+          pause: pauseIA && { heure: pauseIA.heure, raison: pauseIA.raison, fichier: pauseIA.fichier } },
       };
     },
   };

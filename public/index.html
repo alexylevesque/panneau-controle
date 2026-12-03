@@ -434,6 +434,27 @@
   .imp-amsi .barre i { display: block; height: 100%; border-radius: 3px; }
   .imp-err { flex: none; background: rgba(255,107,107,.14); border: 1px solid rgba(255,107,107,.45); color: #ffc9c9; border-radius: 16px; padding: 12px 16px; margin-bottom: 12px; font-size: 15px; }
   .imp-cfg { margin: auto; width: 560px; padding: 26px; }
+  .imp-ia { display: flex; align-items: center; padding: 10px 14px; margin-top: 12px; }
+  #v-imprimante .imp-main { padding: 12px 24px; }
+  #v-imprimante .imp-ring { width: 140px; height: 140px; }
+  .imp-ia .ia-ic { width: 44px; height: 44px; border-radius: 50%; flex: none; display: flex; align-items: center; justify-content: center; font-size: 22px; background: rgba(122,162,255,.16); margin-right: 12px; }
+  .imp-ia .ia-txt { flex: 1; min-width: 0; }
+  .imp-ia .ia-txt b { display: block; font-size: 16px; font-weight: 500; }
+  .imp-ia .ia-txt small { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .imp-ia .ia-txt small.bad { color: #ffb86b; }
+  .imp-ia .ia-txt small.ok { color: #5fd39a; }
+  .imp-ia .ia-go { flex: none; height: 38px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--glass-b); background: transparent; color: var(--txt); font-size: 14px; font-family: inherit; margin-left: 8px; }
+  .imp-ia .ia-go[disabled] { opacity: .35; }
+  .ia-sw { flex: none; width: 52px; height: 30px; border-radius: 15px; background: rgba(255,255,255,.16); position: relative; margin-left: 10px; transition: background .2s; }
+  .ia-sw::after { content: ''; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: left .2s; }
+  .ia-sw.on { background: #2fd2a0; }
+  .ia-sw.on::after { left: 25px; }
+  .imp-iapause { flex: none; display: flex; align-items: center; background: rgba(255,184,107,.14); border: 1px solid rgba(255,184,107,.5); border-radius: 18px; padding: 12px; margin-bottom: 12px; }
+  .imp-iapause img { width: 120px; height: 68px; object-fit: cover; border-radius: 10px; flex: none; margin-right: 14px; background: #000; }
+  .imp-iapause div { flex: 1; min-width: 0; color: #ffe0bd; font-size: 15px; }
+  .imp-iapause div b { display: block; color: #fff; font-size: 16px; margin-bottom: 2px; }
+  .imp-iapause button { flex: none; height: 40px; padding: 0 14px; border-radius: 12px; border: 0; margin-left: 8px; font-size: 14px; font-family: inherit; background: rgba(255,255,255,.12); color: var(--txt); }
+  .imp-iapause button.go { background: linear-gradient(135deg, #2fd2a0, #22a57d); color: #fff; }
   .imp-cfg .how { margin-bottom: 6px; }
 
   /* ---- Maison ---- */
@@ -912,9 +933,11 @@
         </div>
         <div class="section">Vitesse</div>
         <div class="imp-vit" id="impVit"><a data-n="1">Silencieux</a><a data-n="2">Standard</a><a data-n="3">Sport</a><a data-n="4">Fou</a></div>
+        <div class="ph-card imp-ia" id="impIa"><span class="ia-ic">🍝</span><div class="ia-txt"><b>Surveillance IA</b><small id="impIaTxt">…</small></div><button class="ia-go" id="impIaGo">Vérifier</button><span class="ia-sw" id="impIaSw"></span></div>
         
       </div>
       <div class="imp-right">
+        <div class="imp-iapause" id="impIaPause" style="display:none"><img id="impIaImg" alt=""><div><b>L'IA a mis l'impression en pause</b><span id="impIaRaison"></span></div><button class="go" id="impIaRep">Reprendre</button><button id="impIaX">Fermer</button></div>
         <div class="imp-err" id="impErr" style="display:none"></div>
         <div class="ph-card imp-cam" id="impCam"><img id="impImg" alt=""><span id="impCamTxt">Caméra</span></div>
         <div class="imp-bas">
@@ -2005,7 +2028,51 @@
     $('impHum').innerHTML = ht;
     $('impHum').style.display = ht ? '' : 'none';
     $('impAms').innerHTML = h || '<div class="bt-vide">' + (r.connecte ? 'Aucun filament détecté.' : 'Le filament s\'affichera ici.') + '</div>';
+    renderIa(r);
   }
+  // Surveillance IA (spaghetti) : état, interrupteur, alerte quand l'IA a mis en pause
+  var iaImgHeure = 0;
+  function heure(t) { var d = new Date(t); return d.getHours() + ':' + two(d.getMinutes()); }
+  function renderIa(r) {
+    var ia = r.ia || {}, en = r.etat === 'RUNNING' || r.etat === 'PAUSE' || r.etat === 'PREPARE', d = ia.derniere, txt, cl = '';
+    $('impIaSw').className = 'ia-sw' + (ia.actif ? ' on' : '');
+    $('impIaGo').disabled = !r.connecte || !en || !ia.cle || ia.enCours;
+    if (!ia.cle) { txt = 'Ajoute ta clé Gemini dans la section IA'; cl = 'bad'; }
+    else if (!ia.actif) txt = 'Éteinte : l\'IA ne regarde pas la caméra';
+    else if (ia.enCours) txt = 'L\'IA regarde la caméra…';
+    else if (ia.erreur) { txt = ia.erreur; cl = 'bad'; }
+    else if (d && d.etat === 'echec') { txt = '⚠️ ' + d.raison + ' · ' + heure(d.heure); cl = 'bad'; }
+    else if (d && d.etat === 'ok') { txt = 'Tout va bien · ' + heure(d.heure); cl = 'ok'; }
+    else if (d) txt = 'Pas sûre : ' + d.raison + ' · ' + heure(d.heure);
+    else txt = en ? 'Regarde la caméra aux 3 min (dès la couche 3)' : 'Regardera la caméra pendant les impressions';
+    $('impIaTxt').textContent = txt; $('impIaTxt').className = cl;
+    var p = ia.pause;
+    $('impIaPause').style.display = r.connecte && p ? '' : 'none';
+    if (p) {
+      $('impIaRaison').textContent = p.raison + ' (' + heure(p.heure) + '). Regarde la caméra : si tout est correct, reprends.';
+      $('impIaRep').style.display = r.etat === 'PAUSE' ? '' : 'none';
+      if (p.heure !== iaImgHeure) {
+        iaImgHeure = p.heure;
+        api('POST', '/api/imprimante/action/pauseIA', {}, function (x) { var res = x && x.ok && x.result; if (res && res.image) $('impIaImg').src = res.image; });
+      }
+    }
+  }
+  $('impIaSw').onclick = function () {
+    var on = !(imp && imp.ia && imp.ia.actif);
+    impAction('surveillance', { actif: on }, on ? 'Surveillance IA allumée 🍝' : 'Surveillance IA éteinte');
+  };
+  $('impIaGo').onclick = function () {
+    toast('L\'IA regarde la caméra…');
+    api('POST', '/api/imprimante/action/verifier', {}, function (x) {
+      if (!x || !x.ok) return toast((x && x.error) || 'Erreur', true);
+      var v = x.result;
+      toast(v.etat === 'ok' ? 'Tout va bien ✔ ' + v.raison : v.etat === 'echec' ? '⚠️ ' + v.raison + ' (pas de pause : vérification manuelle)' : 'Pas sûre : ' + v.raison, v.etat === 'echec');
+      refreshImp();
+    });
+  };
+  $('impIaRep').onclick = function () { impAction('reprendre', null, 'Reprise ▶️'); api('POST', '/api/imprimante/action/oublierPause', {}, function () {}); };
+  $('impIaX').onclick = function () { api('POST', '/api/imprimante/action/oublierPause', {}, function () { refreshImp(); }); };
+
   function tuileImp(r) {
     if (!r || !r.configure) { $('mImpEtat').innerHTML = ''; $('mImpSous').textContent = 'À configurer'; return; }
     var en = r.etat === 'RUNNING' || r.etat === 'PAUSE' || r.etat === 'PREPARE';
