@@ -5,6 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const https = require('https');
 const qs = require('querystring');
+// Pas de « node:crypto » : le Node de la tablette (Termux) est trop vieux pour ce préfixe
 const os = require('os');
 
 // Identifiants iOS -> nom d'appli dans le panneau
@@ -129,7 +130,7 @@ function garderPhoto(nom, jpg) {
   const b = jpg ? Buffer.from(String(jpg), 'base64') : null;
   if (!b || b.length < 100 || b.length > 3e6 || b[0] !== 0xff || b[1] !== 0xd8) { photos[nom] = { rien: Date.now() }; }
   else {
-    const f = require('node:crypto').createHash('md5').update(nom).digest('hex').slice(0, 16) + '.jpg';
+    const f = require('crypto').createHash('md5').update(nom).digest('hex').slice(0, 16) + '.jpg';
     try { fs.mkdirSync(PHOTO_DIR, { recursive: true }); fs.writeFileSync(path.join(PHOTO_DIR, f), b); photos[nom] = '/contacts/' + f + '?' + Date.now().toString(36); }
     catch (e) { photos[nom] = { rien: Date.now(), erreur: e.code };   // disque plein ou en lecture seule : pas de photo
     }
@@ -142,7 +143,7 @@ const PAR_DIR = path.join(__dirname, '..', '..', 'paroles');
 const PAR_BASE = process.env.PAROLES_URL || 'https://lrclib.net';   // PAROLES_URL : pour les tests seulement
 const parMemoire = {}, parEnCours = {};
 function lireUrl(url, cb) {
-  const mod = url.startsWith('http:') ? require('node:http') : https;
+  const mod = url.startsWith('http:') ? require('http') : https;
   const req = mod.get(url, { timeout: 10000, headers: { 'User-Agent': 'Panneau/1.0' } }, res => {
     let out = ''; res.setEncoding('utf8'); res.on('data', c => (out += c));
     res.on('end', () => { let j = null; try { j = JSON.parse(out); } catch (e) {} cb(res.statusCode, j); });
@@ -197,7 +198,7 @@ function chercherParoles(artiste, titre, album, duree, cb) {
 function paroles(artiste, titre, album, duree) {
   return new Promise(resolve => {
     if (!titre) return resolve({ trouve: false });
-    const cle = require('node:crypto').createHash('md5').update((artiste || '').toLowerCase() + '|' + titre.toLowerCase()).digest('hex').slice(0, 16);
+    const cle = require('crypto').createHash('md5').update((artiste || '').toLowerCase() + '|' + titre.toLowerCase()).digest('hex').slice(0, 16);
     const f = path.join(PAR_DIR, cle + '.json');
     let v = parMemoire[cle];
     if (!v) { try { v = JSON.parse(fs.readFileSync(f, 'utf8')); if (v.trouve) parMemoire[cle] = v; } catch (e) { v = null; /* pas encore cherchée */ } }
@@ -615,7 +616,7 @@ module.exports = (cfg) => {
         const mac = macDispo();
         if (!mac) throw new Error(Object.keys(liste).some(k => estMac(liste[k]) && Date.now() - (liste[k].vu || 0) < 20000)
           ? 'Le Mac se met à jour, réessaie dans quelques secondes' : 'Allume un Mac : c\'est lui qui envoie le message à ta place');
-        const k = Date.now().toString(36) + require('node:crypto').randomBytes(3).toString('hex');
+        const k = Date.now().toString(36) + require('crypto').randomBytes(3).toString('hex');
         envois[k] = { etat: 'attente', t: Date.now(), qui: String(qui || 'iphone'), id: n.id, texte, mac: mac.nom };
         aEnvoyer.push({ n: k, a: n.titre, t: texte });
         return { n: k, mac: mac.nom };
