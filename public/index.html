@@ -523,6 +523,26 @@
   .wf-qr .lbl { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 4px; }
   .wf-qr small { display: block; color: var(--muted); font-size: 13px; margin: 4px 0 10px; }
   .wf-qr a { color: var(--accent); font-size: 14px; cursor: pointer; }
+  .bx { display: flex; align-items: center; padding: 16px 18px 16px 20px; margin-bottom: 14px; flex: none; }
+  .bx .bx-ic { width: 46px; height: 46px; border-radius: 14px; background: rgba(122,162,255,.16); color: #a9c1ff; display: flex; align-items: center; justify-content: center; margin-right: 14px; flex: none; }
+  .bx .bx-ic svg { width: 24px; height: 24px; fill: currentColor; }
+  .bx .bx-n { flex: 1; min-width: 0; }
+  .bx .bx-n b { display: block; font-weight: 500; font-size: 17px; }
+  .bx .bx-n small { color: var(--muted); font-size: 13px; }
+  .bx-btn { height: 46px; padding: 0 20px; border-radius: 14px; border: 1px solid rgba(255,184,107,.4); background: rgba(255,184,107,.12); color: var(--warm); font-size: 15px; font-weight: 600; font-family: inherit;
+            display: flex; align-items: center; flex: none; }
+  .bx-btn svg { width: 19px; height: 19px; fill: currentColor; margin-right: 8px; }
+  .bx-btn:active { transform: scale(.97); }
+  .bx-btn:disabled { opacity: .45; }
+  .bx.tourne .bx-ic svg { -webkit-animation: tourne 1.6s linear infinite; animation: tourne 1.6s linear infinite; }
+  .bx-barre { height: 4px; border-radius: 2px; background: rgba(255,255,255,.08); margin-top: 8px; overflow: hidden; }
+  .bx-barre i { display: block; height: 100%; width: 0; background: var(--warm); border-radius: 2px; -webkit-transition: width 1s linear; transition: width 1s linear; }
+  .bx-txt { font-size: 17px; line-height: 1.5; color: #d6dbef; margin: 16px 0 4px; }
+  .bx-txt small { display: block; color: var(--muted); font-size: 14px; margin-top: 6px; }
+  .bx-bas { display: flex; margin-top: 18px; }
+  .bx-bas .pw { height: 60px; }
+  .bx-bas .pw.bx-go { background: linear-gradient(135deg, #ffb86b, #f08a3c); color: #1b1200; margin-right: 0; }
+  .bx-bas .pw.off { margin-right: 14px; }
 
   /* Icônes dessinées de la télécommande */
   .dpad button svg { width: 44px; height: 44px; fill: rgba(242,244,251,.85); }
@@ -936,10 +956,30 @@
           <div class="ph-card wf-qr" id="wfQr"></div>
         </div>
         <div class="wf-d">
+          <div class="ph-card bx" id="bx">
+            <div class="bx-ic"><svg viewBox="0 0 24 24"><path d="M17.65 6.35A7.96 7.96 0 0 0 12 4a8 8 0 1 0 7.73 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4z"/></svg></div>
+            <div class="bx-n"><b>Box Internet Bell</b><small id="bxSous">…</small><div class="bx-barre" id="bxBarre" style="display:none"><i id="bxProg"></i></div></div>
+            <button class="bx-btn" id="bxBtn"><svg viewBox="0 0 24 24"><path d="M17.65 6.35A7.96 7.96 0 0 0 12 4a8 8 0 1 0 7.73 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4z"/></svg>Redémarrer</button>
+          </div>
           <div class="ph-card wf-app">
             <div class="wf-app-t"><b id="wfNb">Appareils sur le Wi-Fi</b><a id="wfScan">Rechercher</a></div>
             <div class="wf-liste" id="wfListe"></div>
           </div>
+        </div>
+      </div>
+    </div>
+    <div class="sheet" id="bxSheet">
+      <div class="sheet-box">
+        <div class="sheet-top"><div class="sheet-meta"><b id="bxSheetT">Redémarrer la box?</b><small id="bxSheetS">Box Internet Bell</small></div><button class="x" id="bxX">✕</button></div>
+        <div id="bxConfirme">
+          <div class="bx-txt">Internet et le Wi-Fi vont couper dans toute la maison pendant <b>3 à 5 minutes</b>, puis tout revient tout seul.<small>Le panneau reste allumé et te dit quand c'est revenu.</small></div>
+          <div class="bx-bas"><button class="pw off" id="bxNon">Annuler</button><button class="pw bx-go" id="bxOui">Redémarrer</button></div>
+          <a class="bx-lien" id="bxChanger" style="display:block; margin-top:14px; color:var(--accent); font-size:14px; text-align:center; cursor:pointer">Changer le mot de passe de la box</a>
+        </div>
+        <div id="bxMdpZone" style="display:none">
+          <div class="bx-txt">Pour redémarrer la box, le panneau a besoin de son <b>mot de passe administrateur</b>.<small>C'est celui écrit sur l'étiquette sous la box (« Mot de passe admin »), ou celui que tu as choisi si tu l'as changé. Il reste seulement sur la tablette.</small></div>
+          <div class="po-f"><input id="bxMdp" type="password" placeholder="Mot de passe admin de la box"></div>
+          <button class="pw on po-ok" id="bxMdpOk">Vérifier et enregistrer</button>
         </div>
       </div>
     </div>
@@ -2104,6 +2144,48 @@
     api('POST', '/api/wifi/action/scanner', {}, function () { refreshWifi(); });
     setTimeout(refreshWifi, 500);
   };
+  // ---- Box Internet : redémarrage ----
+  var bx = null;
+  function renderBox() {
+    if (!bx) return;
+    var r = bx.redemarrage, sous = '', barre = false, pct = 0;
+    $('bx').className = 'ph-card bx' + (r && !r.fini ? ' tourne' : '');
+    if (r && !r.fini) {
+      var m = Math.floor(r.depuis / 60), sec = r.depuis % 60;
+      sous = (r.coupee ? 'Redémarre… Internet revient bientôt' : 'Redémarrage demandé…') + ' · ' + m + ':' + two(sec);
+      barre = true; pct = Math.min(95, Math.round(100 * r.depuis / 240));
+    } else if (r && r.fini) sous = r.longue ? 'La box ne répond pas encore. Vérifie ses lumières.' : 'De retour ✓ Internet est revenu';
+    else sous = bx.configure ? 'Si Internet bloque, redémarre-la d\'ici' : 'Mot de passe de la box à entrer une fois';
+    $('bxSous').textContent = sous;
+    $('bxBarre').style.display = barre ? '' : 'none'; $('bxProg').style.width = pct + '%';
+    $('bxBtn').disabled = !!(r && !r.fini);
+  }
+  function refreshBox() { api('GET', '/api/box/status', null, function (r) { if (r && !r.error) { bx = r; renderBox(); } }); }
+  function bxFeuille(mdp) {
+    $('bxConfirme').style.display = mdp ? 'none' : ''; $('bxMdpZone').style.display = mdp ? '' : 'none';
+    $('bxSheetT').textContent = mdp ? 'Mot de passe de la box' : 'Redémarrer la box?';
+    $('bxMdp').value = ''; $('bxSheet').className = 'sheet show';
+  }
+  $('bxBtn').onclick = function () { bxFeuille(!(bx && bx.configure)); };
+  $('bxX').onclick = $('bxNon').onclick = function () { $('bxSheet').className = 'sheet'; };
+  $('bxChanger').onclick = function () { bxFeuille(true); };
+  $('bxMdpOk').onclick = function () {
+    toast('Vérification avec la box…');
+    api('POST', '/api/box/action/config', { mdp: $('bxMdp').value }, function (x) {
+      if (!x || !x.ok) return toast((x && x.error) || 'Erreur', true);
+      toast(x.result); refreshBox(); bxFeuille(false);
+    });
+  };
+  $('bxOui').onclick = function () {
+    $('bxSheet').className = 'sheet';
+    api('POST', '/api/box/action/redemarrer', {}, function (x) {
+      if (!x || !x.ok) return toast((x && x.error) || 'Erreur', true);
+      toast(x.result); refreshBox();
+    });
+  };
+  refreshBox();
+  setInterval(function () { if (wfOuvert || (bx && bx.redemarrage)) refreshBox(); }, 1000);
+
   function refreshWifi() { api('GET', '/api/wifi/status', null, function (r) { if (r && !r.error) { wf = r; renderWifi(); } }); }
   refreshWifi();
   var wfTic = 0;
