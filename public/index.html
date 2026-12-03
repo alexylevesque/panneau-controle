@@ -2462,14 +2462,17 @@
   // Lancer une impression : ouvre l'appli Bambu Handy (MakerWorld + envoi à la P1S). Sur la tablette Android (Fully Kiosk),
   // on passe par son interface JavaScript si elle est activée, sinon par un lien intent:. Ailleurs : le site MakerWorld.
   var HANDY = 'bbl.intl.bambulab.com';
-  $('impHandy').onclick = function () {
-    if (window.fully && fully.startApplication) { try { fully.startApplication(HANDY); return; } catch (e) {} }
+  function ouvrirHandy() {
+    var fk = globalThis.fully;
+    if (fk && typeof fk.startApplication === 'function') return fk.startApplication(HANDY);
     if (/Android/i.test(navigator.userAgent)) {
       location.href = 'intent://#Intent;package=' + HANDY + ';S.browser_fallback_url=' + encodeURIComponent('https://play.google.com/store/apps/details?id=' + HANDY) + ';end';
       return;
     }
-    window.open('https://makerworld.com/', '_blank');
-  };
+    globalThis.open('https://makerworld.com/', '_blank', 'noopener,noreferrer');
+  }
+  $('impHandy').onclick = ouvrirHandy;
+
   function refreshImp() { api('GET', '/api/imprimante/status', null, function (r) { if (r) { imp = r; renderImp(); tuileImp(r); } }); }
   function impAction(a, corps, ok) {
     api('POST', '/api/imprimante/action/' + a, corps || {}, function (r) {
