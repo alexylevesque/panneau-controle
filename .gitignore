@@ -16,6 +16,9 @@ firetv-adbkey.pem
 affiches.json
 public/affiches/
 vega-dernier.json
+imprimante-ia.json
+box.json
+temps-ecran.json
 contacts.json
 public/contacts/
 paroles/

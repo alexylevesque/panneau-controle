@@ -509,6 +509,27 @@
   .imp-amsi .barre i { display: block; height: 100%; border-radius: 3px; }
   .imp-err { flex: none; background: rgba(255,107,107,.14); border: 1px solid rgba(255,107,107,.45); color: #ffc9c9; border-radius: 16px; padding: 12px 16px; margin-bottom: 12px; font-size: 15px; }
   .imp-cfg { margin: auto; width: 560px; padding: 26px; }
+  .imp-ia { display: flex; align-items: center; padding: 10px 14px; margin-top: 12px; }
+  #v-imprimante .imp-main { padding: 12px 24px; }
+  #v-imprimante .imp-ring { width: 140px; height: 140px; }
+  .imp-ia .ia-ic { width: 44px; height: 44px; border-radius: 50%; flex: none; display: flex; align-items: center; justify-content: center; font-size: 22px; background: rgba(122,162,255,.16); margin-right: 12px; }
+  .imp-ia .ia-txt { flex: 1; min-width: 0; }
+  .imp-ia .ia-txt b { display: block; font-size: 16px; font-weight: 500; }
+  .imp-ia .ia-txt small { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .imp-ia .ia-txt small.bad { color: #ffb86b; }
+  .imp-ia .ia-txt small.ok { color: #5fd39a; }
+  .imp-ia .ia-go { flex: none; height: 38px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--glass-b); background: transparent; color: var(--txt); font-size: 14px; font-family: inherit; margin-left: 8px; }
+  .imp-ia .ia-go[disabled] { opacity: .35; }
+  .ia-sw { flex: none; width: 52px; height: 30px; border-radius: 15px; background: rgba(255,255,255,.16); position: relative; margin-left: 10px; transition: background .2s; }
+  .ia-sw::after { content: ''; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: left .2s; }
+  .ia-sw.on { background: #2fd2a0; }
+  .ia-sw.on::after { left: 25px; }
+  .imp-iapause { flex: none; display: flex; align-items: center; background: rgba(255,184,107,.14); border: 1px solid rgba(255,184,107,.5); border-radius: 18px; padding: 12px; margin-bottom: 12px; }
+  .imp-iapause img { width: 120px; height: 68px; object-fit: cover; border-radius: 10px; flex: none; margin-right: 14px; background: #000; }
+  .imp-iapause div { flex: 1; min-width: 0; color: #ffe0bd; font-size: 15px; }
+  .imp-iapause div b { display: block; color: #fff; font-size: 16px; margin-bottom: 2px; }
+  .imp-iapause button { flex: none; height: 40px; padding: 0 14px; border-radius: 12px; border: 0; margin-left: 8px; font-size: 14px; font-family: inherit; background: rgba(255,255,255,.12); color: var(--txt); }
+  .imp-iapause button.go { background: linear-gradient(135deg, #2fd2a0, #22a57d); color: #fff; }
   .imp-cfg .how { margin-bottom: 6px; }
 
   /* ---- Maison ---- */
@@ -522,6 +543,48 @@
   .m-tuile small { color: var(--muted); font-size: 14px; margin-top: 4px; }
   .m-tuile.m-bientot { opacity: .45; }
   .m-tuile .m-live { position: absolute; top: 24px; right: 24px; }
+  /* ---- Temps d'écran télé ---- */
+  .te-btn { margin-top: 18px; width: 340px; height: 58px; border-radius: 18px; background: var(--glass); border: 1px solid var(--glass-b);
+            color: var(--txt); font: inherit; font-size: 15px; display: flex; align-items: center; padding: 0 18px; }
+  .te-btn:active { background: var(--glass-on); transform: scale(.98); }
+  .te-btn svg { width: 22px; height: 22px; fill: var(--accent); margin-right: 12px; flex: none; }
+  .te-btn span { flex: 1; text-align: left; }
+  .te-btn b { font-weight: 500; color: var(--muted); margin-right: 10px; }
+  .te-btn i { font-style: normal; color: var(--muted); font-size: 22px; }
+  #capBtn { margin-top: 12px; }
+  .cap-box { width: 900px; }
+  .cap-re { height: 40px; padding: 0 18px; margin-right: 10px; border-radius: 999px; border: 0; background: var(--glass-on); color: var(--txt); font: inherit; font-size: 15px; }
+  .cap-img { margin-top: 18px; aspect-ratio: 16 / 9; border-radius: 16px; background: #000 center / contain no-repeat; display: flex; align-items: center; justify-content: center;
+             color: var(--muted); font-size: 16px; text-align: center; padding: 30px; line-height: 1.5; }
+  #v-ecran { flex-direction: column; min-height: 0; padding-top: 18px; }
+  .te { display: flex; flex: 1; min-height: 0; padding-bottom: 6px; }
+  .te-jour { width: 400px; flex: none; margin-right: 22px; padding: 24px 26px; display: flex; flex-direction: column; min-height: 0; }
+  .te-sem { flex: 1; min-width: 0; padding: 24px 26px 18px; display: flex; flex-direction: column; min-height: 0; }
+  .te-k { font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+  .te-tot { font-size: 52px; font-weight: 200; line-height: 1.1; margin-top: 6px; font-variant-numeric: tabular-nums; }
+  .te-sous { color: var(--muted); font-size: 15px; margin-top: 4px; min-height: 18px; }
+  .te-liste { margin-top: 22px; overflow-y: auto; flex: 1; min-height: 0; }
+  .te-app { display: flex; align-items: center; margin-bottom: 16px; }
+  .te-app .te-pt { width: 12px; height: 12px; border-radius: 4px; flex: none; margin-right: 12px; }
+  .te-app .te-n { flex: 1; min-width: 0; }
+  .te-app .te-n div { display: flex; justify-content: space-between; font-size: 16px; margin-bottom: 6px; }
+  .te-app .te-n div b { font-weight: 500; font-variant-numeric: tabular-nums; }
+  .te-barre { height: 6px; border-radius: 3px; background: rgba(255,255,255,.08); }
+  .te-barre i { display: block; height: 100%; border-radius: 3px; }
+  .te-vide { color: var(--muted); font-size: 15px; line-height: 1.5; }
+  .te-graph { flex: 1; min-height: 0; display: flex; align-items: stretch; margin-top: 18px; position: relative; }
+  .te-col { flex: 1; display: flex; flex-direction: column; align-items: center; cursor: pointer; border-radius: 14px; padding: 8px 0 6px; }
+  .te-col.on { background: rgba(255,255,255,.07); }
+  .te-col .te-v { font-size: 12px; color: var(--muted); height: 16px; font-variant-numeric: tabular-nums; }
+  .te-col .te-pile { flex: 1; width: 38px; display: flex; flex-direction: column-reverse; margin: 4px 0 8px; }
+  .te-col .te-pile i { display: block; width: 100%; }
+  .te-col .te-pile i:first-child { border-radius: 0 0 6px 6px; }
+  .te-col .te-pile i:last-child { border-top-left-radius: 6px; border-top-right-radius: 6px; }
+  .te-col .te-j { font-size: 14px; color: var(--muted); text-transform: capitalize; }
+  .te-col.on .te-j { color: var(--txt); font-weight: 500; }
+  .te-leg { display: flex; flex-wrap: wrap; margin-top: 10px; font-size: 14px; color: var(--muted); }
+  .te-leg span { display: inline-flex; align-items: center; margin: 4px 18px 0 0; }
+  .te-leg i { width: 10px; height: 10px; border-radius: 3px; margin-right: 7px; }
   .m-retour { color: var(--muted); font-size: 15px; margin: 0 0 12px 4px; cursor: pointer; display: inline-block; }
   .m-retour b { color: var(--txt); font-weight: 500; }
   .wf { display: flex; flex: 1; min-height: 0; }
@@ -556,6 +619,26 @@
   .wf-qr .lbl { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 4px; }
   .wf-qr small { display: block; color: var(--muted); font-size: 13px; margin: 4px 0 10px; }
   .wf-qr a { color: var(--accent); font-size: 14px; cursor: pointer; }
+  .bx { display: flex; align-items: center; padding: 16px 18px 16px 20px; margin-bottom: 14px; flex: none; }
+  .bx .bx-ic { width: 46px; height: 46px; border-radius: 14px; background: rgba(122,162,255,.16); color: #a9c1ff; display: flex; align-items: center; justify-content: center; margin-right: 14px; flex: none; }
+  .bx .bx-ic svg { width: 24px; height: 24px; fill: currentColor; }
+  .bx .bx-n { flex: 1; min-width: 0; }
+  .bx .bx-n b { display: block; font-weight: 500; font-size: 17px; }
+  .bx .bx-n small { color: var(--muted); font-size: 13px; }
+  .bx-btn { height: 46px; padding: 0 20px; border-radius: 14px; border: 1px solid rgba(255,184,107,.4); background: rgba(255,184,107,.12); color: var(--warm); font-size: 15px; font-weight: 600; font-family: inherit;
+            display: flex; align-items: center; flex: none; }
+  .bx-btn svg { width: 19px; height: 19px; fill: currentColor; margin-right: 8px; }
+  .bx-btn:active { transform: scale(.97); }
+  .bx-btn:disabled { opacity: .45; }
+  .bx.tourne .bx-ic svg { -webkit-animation: tourne 1.6s linear infinite; animation: tourne 1.6s linear infinite; }
+  .bx-barre { height: 4px; border-radius: 2px; background: rgba(255,255,255,.08); margin-top: 8px; overflow: hidden; }
+  .bx-barre i { display: block; height: 100%; width: 0; background: var(--warm); border-radius: 2px; -webkit-transition: width 1s linear; transition: width 1s linear; }
+  .bx-txt { font-size: 17px; line-height: 1.5; color: #d6dbef; margin: 16px 0 4px; }
+  .bx-txt small { display: block; color: var(--muted); font-size: 14px; margin-top: 6px; }
+  .bx-bas { display: flex; margin-top: 18px; }
+  .bx-bas .pw { height: 60px; }
+  .bx-bas .pw.bx-go { background: linear-gradient(135deg, #ffb86b, #f08a3c); color: #1b1200; margin-right: 0; }
+  .bx-bas .pw.off { margin-right: 14px; }
 
   /* Icônes dessinées de la télécommande */
   .dpad button svg { width: 44px; height: 44px; fill: rgba(242,244,251,.85); }
@@ -728,6 +811,8 @@
         <button class="rb" data-k="home" title="Accueil"><svg viewBox="0 0 24 24"><path d="M12 3 2 12h3v8h5v-6h4v6h5v-8h3z"/></svg><small>Accueil</small></button>
         <button class="rb" data-k="menu" title="Menu"><svg viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg><small>Menu</small></button>
       </div>
+      <button class="te-btn" id="teBtn"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 2h12v6l-4 4 4 4v6H6v-6l4-4-4-4zm2 2v3.2l4 4 4-4V4zm4 9-4 4V20h8v-3z"/></svg><span>Temps d'écran</span><b id="teBtnTot"></b><i>›</i></button>
+      <button class="te-btn" id="capBtn"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 3 7.2 5H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3zm3 5a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg><span>Voir l'écran de la télé</span><i>›</i></button>
     </div>
 
     <div class="remote-right">
@@ -763,6 +848,35 @@
       <button class="pair" id="pairBtn"><svg viewBox="0 0 24 24"><path d="M10.6 13.4a1 1 0 0 0 1.4 0l4-4a3 3 0 0 0-4.2-4.2l-1.5 1.5 1.4 1.4 1.5-1.5a1 1 0 0 1 1.4 1.4l-4 4a1 1 0 0 0 0 1.4zm2.8-2.8a1 1 0 0 0-1.4 0l-4 4a3 3 0 0 0 4.2 4.2l1.5-1.5-1.4-1.4-1.5 1.5a1 1 0 0 1-1.4-1.4l4-4a1 1 0 0 0 0-1.4z"/></svg>La Fire TV n'est pas jumelée : appuie ici pour la jumeler</button>
     </div>
   </div>
+
+  <!-- Temps d'écran télé -->
+  <div class="view" id="v-ecran">
+    <a class="m-retour" id="teRetour">‹ <b>Télé</b> / Temps d'écran</a>
+    <div class="te">
+      <div class="ph-card te-jour">
+        <div class="te-k" id="teJourNom">Aujourd'hui</div>
+        <div class="te-tot" id="teJourTot">0 min</div>
+        <div class="te-sous" id="teJourSous"></div>
+        <div class="te-liste" id="teListe"></div>
+      </div>
+      <div class="ph-card te-sem">
+        <div class="te-k">Cette semaine</div>
+        <div class="te-tot" id="teSemTot">0 min</div>
+        <div class="te-sous" id="teSemSous"></div>
+        <div class="te-graph" id="teGraph"></div>
+        <div class="te-leg" id="teLeg"></div>
+      </div>
+    </div>
+  </div>
+
+    <!-- Voir l'écran de la télé -->
+    <div class="sheet" id="cap">
+      <div class="sheet-box cap-box">
+        <div class="sheet-top"><div class="sheet-meta"><b>Écran de la télé</b><small id="capQuand"></small></div>
+          <button class="cap-re" id="capRe">Actualiser</button><button class="x" id="capClose">✕</button></div>
+        <div class="cap-img" id="capImg"></div>
+      </div>
+    </div>
 
   <!-- Appareils -->
   <div class="view" id="v-appareils">
@@ -903,9 +1017,11 @@
         </div>
         <div class="section">Vitesse</div>
         <div class="imp-vit" id="impVit"><a data-n="1">Silencieux</a><a data-n="2">Standard</a><a data-n="3">Sport</a><a data-n="4">Fou</a></div>
+        <div class="ph-card imp-ia" id="impIa"><span class="ia-ic">🍝</span><div class="ia-txt"><b>Surveillance IA</b><small id="impIaTxt">…</small></div><button class="ia-go" id="impIaGo">Vérifier</button><span class="ia-sw" id="impIaSw"></span></div>
         
       </div>
       <div class="imp-right">
+        <div class="imp-iapause" id="impIaPause" style="display:none"><img id="impIaImg" alt=""><div><b>L'IA a mis l'impression en pause</b><span id="impIaRaison"></span></div><button class="go" id="impIaRep">Reprendre</button><button id="impIaX">Fermer</button></div>
         <div class="imp-err" id="impErr" style="display:none"></div>
         <div class="ph-card imp-cam" id="impCam"><img id="impImg" alt=""><span id="impCamTxt">Caméra</span></div>
         <div class="imp-bas">
@@ -947,10 +1063,30 @@
           <div class="ph-card wf-qr" id="wfQr"></div>
         </div>
         <div class="wf-d">
+          <div class="ph-card bx" id="bx">
+            <div class="bx-ic"><svg viewBox="0 0 24 24"><path d="M17.65 6.35A7.96 7.96 0 0 0 12 4a8 8 0 1 0 7.73 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4z"/></svg></div>
+            <div class="bx-n"><b>Box Internet Bell</b><small id="bxSous">…</small><div class="bx-barre" id="bxBarre" style="display:none"><i id="bxProg"></i></div></div>
+            <button class="bx-btn" id="bxBtn"><svg viewBox="0 0 24 24"><path d="M17.65 6.35A7.96 7.96 0 0 0 12 4a8 8 0 1 0 7.73 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4z"/></svg>Redémarrer</button>
+          </div>
           <div class="ph-card wf-app">
             <div class="wf-app-t"><b id="wfNb">Appareils sur le Wi-Fi</b><a id="wfScan">Rechercher</a></div>
             <div class="wf-liste" id="wfListe"></div>
           </div>
+        </div>
+      </div>
+    </div>
+    <div class="sheet" id="bxSheet">
+      <div class="sheet-box">
+        <div class="sheet-top"><div class="sheet-meta"><b id="bxSheetT">Redémarrer la box?</b><small id="bxSheetS">Box Internet Bell</small></div><button class="x" id="bxX">✕</button></div>
+        <div id="bxConfirme">
+          <div class="bx-txt">Internet et le Wi-Fi vont couper dans toute la maison pendant <b>3 à 5 minutes</b>, puis tout revient tout seul.<small>Le panneau reste allumé et te dit quand c'est revenu.</small></div>
+          <div class="bx-bas"><button class="pw off" id="bxNon">Annuler</button><button class="pw bx-go" id="bxOui">Redémarrer</button></div>
+          <a class="bx-lien" id="bxChanger" style="display:block; margin-top:14px; color:var(--accent); font-size:14px; text-align:center; cursor:pointer">Changer le mot de passe de la box</a>
+        </div>
+        <div id="bxMdpZone" style="display:none">
+          <div class="bx-txt">Pour redémarrer la box, le panneau a besoin de son <b>mot de passe administrateur</b>.<small>C'est celui écrit sur l'étiquette sous la box (« Mot de passe admin »), ou celui que tu as choisi si tu l'as changé. Il reste seulement sur la tablette.</small></div>
+          <div class="po-f"><input id="bxMdp" type="password" placeholder="Mot de passe admin de la box"></div>
+          <button class="pw on po-ok" id="bxMdpOk">Vérifier et enregistrer</button>
         </div>
       </div>
     </div>
@@ -1033,9 +1169,10 @@
 
   // ---- Navigation ----
   var navLinks = $('nav').getElementsByTagName('a');
-  var SOUS = { imprimante: 'maison' };   // pages rangées dans un onglet (ex. Imprimante dans Maison)
+  var SOUS = { imprimante: 'maison', ecran: 'tele' };   // pages rangées dans un onglet (ex. Imprimante dans Maison)
   function show(v) {
     if (v === 'tele') setTimeout(npCharger, 0);
+    if (v === 'tele' || v === 'ecran') setTimeout(teCharger, 0);
     for (var i = 0; i < navLinks.length; i++) {
       var a = navLinks[i]; if (!a.getAttribute('data-v')) continue;
       a.className = a.getAttribute('data-v') === (SOUS[v] || v) ? 'on' : '';
@@ -1218,6 +1355,100 @@
     });
   }
   npCharger(); setInterval(npCharger, 3000);
+
+  // ---- Temps d'écran télé ----
+  var TE_COUL = { 'Netflix': '#e5484d', 'YouTube': '#f5a524', 'Prime Video': '#3d9bff', 'Disney+': '#8b7bff' };
+  var TE_AUTRES = ['#46c9a6', '#e879c9', '#7fd3ff', '#c3d36b', '#ff8f6b'];
+  var teDonnees = null, teChoix = 6;
+  function teCouleur(nom, ordre) {
+    if (TE_COUL[nom]) return TE_COUL[nom];
+    return TE_AUTRES[Math.max(0, ordre.indexOf(nom)) % TE_AUTRES.length];
+  }
+  function teDuree(s) {
+    var m = Math.round((s || 0) / 60);
+    if (m < 60) return m + ' min';
+    return Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + two(m % 60) : '');
+  }
+  function teTrier(applis) {
+    return Object.keys(applis).filter(function (k) { return applis[k] >= 30; }).sort(function (a, b) { return applis[b] - applis[a]; });
+  }
+  function teRendre() {
+    var d = teDonnees; if (!d || !d.jours) return;
+    var jours = d.jours, sem = {}, semTot = 0, max = 0;
+    jours.forEach(function (j) {
+      Object.keys(j.applis).forEach(function (a) { sem[a] = (sem[a] || 0) + j.applis[a]; });
+      semTot += j.total; if (j.total > max) max = j.total;
+    });
+    var ordre = teTrier(sem).filter(function (a) { return !TE_COUL[a]; });
+    $('teBtnTot').textContent = jours[6].total >= 60 ? teDuree(jours[6].total) : '';
+    // Le jour choisi (aujourd'hui par défaut)
+    var j = jours[teChoix], noms = teTrier(j.applis);
+    var nomJour = j.nom + ' ' + Number(j.jour.slice(8));
+    if (teChoix === 6) nomJour = "Aujourd'hui";
+    else if (teChoix === 5) nomJour = 'Hier';
+    $('teJourNom').textContent = nomJour;
+    $('teJourTot').textContent = teDuree(j.total);
+    $('teJourSous').textContent = noms.length ? 'Surtout ' + noms[0] : '';
+    var h = '';
+    if (!noms.length) h = '<div class="te-vide">Rien de regardé' + (teChoix === 6 ? " pour l'instant aujourd'hui." : ' ce jour-là.') + '<br>Le temps se compte tout seul, minute par minute, quand une appli est ouverte sur la télé.</div>';
+    noms.forEach(function (a) {
+      var c = teCouleur(a, ordre);
+      h += '<div class="te-app"><span class="te-pt" style="background:' + c + '"></span><div class="te-n"><div><span>' + esc(a) + '</span><b>' + teDuree(j.applis[a]) +
+        '</b></div><div class="te-barre"><i style="width:' + Math.max(2, 100 * j.applis[a] / j.applis[noms[0]]) + '%;background:' + c + '"></i></div></div></div>';
+    });
+    $('teListe').innerHTML = h;
+    // La semaine
+    $('teSemTot').textContent = teDuree(semTot);
+    $('teSemSous').textContent = semTot >= 60 ? 'En moyenne ' + teDuree(semTot / 7) + ' par jour' : '';
+    var g = '';
+    jours.forEach(function (jj, i) {
+      var p = '';
+      teTrier(jj.applis).forEach(function (a) {
+        p += '<i style="height:' + (max ? 100 * jj.applis[a] / max : 0) + '%;background:' + teCouleur(a, ordre) + '"></i>';
+      });
+      g += '<div class="te-col' + (i === teChoix ? ' on' : '') + '" data-i="' + i + '"><div class="te-v">' + (jj.total >= 60 ? teDuree(jj.total) : '') +
+        '</div><div class="te-pile">' + p + '</div><div class="te-j">' + (i === 6 ? 'Auj.' : esc(jj.nom)) + '</div></div>';
+    });
+    $('teGraph').innerHTML = g;
+    for (var col of $('teGraph').children) col.onclick = function () { teChoix = +this.dataset.i; teRendre(); };
+    $('teLeg').innerHTML = teTrier(sem).map(function (a) {
+      return '<span><i style="background:' + teCouleur(a, ordre) + '"></i>' + esc(a) + '</span>';
+    }).join('');
+  }
+  function teCharger() {
+    api('POST', '/api/firetv/action/tempsEcran', {}, function (x) {
+      if (x && x.ok) { teDonnees = x.result; teRendre(); }
+    });
+  }
+  // ---- Voir l'écran de la télé ----
+  var capOcc = false;
+  function capPrendre() {
+    if (capOcc) return;
+    capOcc = true;
+    $('capQuand').textContent = 'Photo en cours…';
+    api('POST', '/api/firetv/action/capture', {}, function (x) {
+      capOcc = false;
+      if (x && x.ok) {
+        $('capImg').style.backgroundImage = 'url("' + x.result.url + '")'; $('capImg').textContent = '';
+        var d = new Date(x.result.quand);
+        $('capQuand').textContent = 'Prise à ' + d.getHours() + ':' + two(d.getMinutes());
+      } else {
+        $('capImg').style.backgroundImage = ''; $('capQuand').textContent = '';
+        $('capImg').textContent = (x && x.error) || 'La télé ne répond pas';
+      }
+    });
+  }
+  $('capBtn').onclick = function () {
+    $('capImg').style.backgroundImage = ''; $('capImg').textContent = 'Un instant…';
+    $('cap').className = 'sheet show'; capPrendre();
+  };
+  $('capRe').onclick = capPrendre;
+  $('capClose').onclick = function () { $('cap').className = 'sheet'; };
+  $('teBtn').onclick = function () { teChoix = 6; show('ecran'); };
+  $('teRetour').onclick = function () { show('tele'); };
+  setInterval(function () {
+    if ($('v-ecran').classList.contains('on') || $('v-tele').classList.contains('on')) teCharger();
+  }, 60000);
 
   // ---- État Fire TV, météo, Wi-Fi ----
   function refreshTv() {
@@ -2022,7 +2253,51 @@
     $('impHum').innerHTML = ht;
     $('impHum').style.display = ht ? '' : 'none';
     $('impAms').innerHTML = h || '<div class="bt-vide">' + (r.connecte ? 'Aucun filament détecté.' : 'Le filament s\'affichera ici.') + '</div>';
+    renderIa(r);
   }
+  // Surveillance IA (spaghetti) : état, interrupteur, alerte quand l'IA a mis en pause
+  var iaImgHeure = 0;
+  function heure(t) { var d = new Date(t); return d.getHours() + ':' + two(d.getMinutes()); }
+  function renderIa(r) {
+    var ia = r.ia || {}, en = r.etat === 'RUNNING' || r.etat === 'PAUSE' || r.etat === 'PREPARE', d = ia.derniere, txt, cl = '';
+    $('impIaSw').className = 'ia-sw' + (ia.actif ? ' on' : '');
+    $('impIaGo').disabled = !r.connecte || !en || !ia.cle || ia.enCours;
+    if (!ia.cle) { txt = 'Ajoute ta clé Gemini dans la section IA'; cl = 'bad'; }
+    else if (!ia.actif) txt = 'Éteinte : l\'IA ne regarde pas la caméra';
+    else if (ia.enCours) txt = 'L\'IA regarde la caméra…';
+    else if (ia.erreur) { txt = ia.erreur; cl = 'bad'; }
+    else if (d && d.etat === 'echec') { txt = '⚠️ ' + d.raison + ' · ' + heure(d.heure); cl = 'bad'; }
+    else if (d && d.etat === 'ok') { txt = 'Tout va bien · ' + heure(d.heure); cl = 'ok'; }
+    else if (d) txt = 'Pas sûre : ' + d.raison + ' · ' + heure(d.heure);
+    else txt = en ? 'Regarde la caméra aux 3 min (dès la couche 3)' : 'Regardera la caméra pendant les impressions';
+    $('impIaTxt').textContent = txt; $('impIaTxt').className = cl;
+    var p = ia.pause;
+    $('impIaPause').style.display = r.connecte && p ? '' : 'none';
+    if (p) {
+      $('impIaRaison').textContent = p.raison + ' (' + heure(p.heure) + '). Regarde la caméra : si tout est correct, reprends.';
+      $('impIaRep').style.display = r.etat === 'PAUSE' ? '' : 'none';
+      if (p.heure !== iaImgHeure) {
+        iaImgHeure = p.heure;
+        api('POST', '/api/imprimante/action/pauseIA', {}, function (x) { var res = x && x.ok && x.result; if (res && res.image) $('impIaImg').src = res.image; });
+      }
+    }
+  }
+  $('impIaSw').onclick = function () {
+    var on = !(imp && imp.ia && imp.ia.actif);
+    impAction('surveillance', { actif: on }, on ? 'Surveillance IA allumée 🍝' : 'Surveillance IA éteinte');
+  };
+  $('impIaGo').onclick = function () {
+    toast('L\'IA regarde la caméra…');
+    api('POST', '/api/imprimante/action/verifier', {}, function (x) {
+      if (!x || !x.ok) return toast((x && x.error) || 'Erreur', true);
+      var v = x.result;
+      toast(v.etat === 'ok' ? 'Tout va bien ✔ ' + v.raison : v.etat === 'echec' ? '⚠️ ' + v.raison + ' (pas de pause : vérification manuelle)' : 'Pas sûre : ' + v.raison, v.etat === 'echec');
+      refreshImp();
+    });
+  };
+  $('impIaRep').onclick = function () { impAction('reprendre', null, 'Reprise ▶️'); api('POST', '/api/imprimante/action/oublierPause', {}, function () {}); };
+  $('impIaX').onclick = function () { api('POST', '/api/imprimante/action/oublierPause', {}, function () { refreshImp(); }); };
+
   function tuileImp(r) {
     if (!r || !r.configure) { $('mImpEtat').innerHTML = ''; $('mImpSous').textContent = 'À configurer'; return; }
     var en = r.etat === 'RUNNING' || r.etat === 'PAUSE' || r.etat === 'PREPARE';
@@ -2161,6 +2436,48 @@
     api('POST', '/api/wifi/action/scanner', {}, function () { refreshWifi(); });
     setTimeout(refreshWifi, 500);
   };
+  // ---- Box Internet : redémarrage ----
+  var bx = null;
+  function renderBox() {
+    if (!bx) return;
+    var r = bx.redemarrage, sous = '', barre = false, pct = 0;
+    $('bx').className = 'ph-card bx' + (r && !r.fini ? ' tourne' : '');
+    if (r && !r.fini) {
+      var m = Math.floor(r.depuis / 60), sec = r.depuis % 60;
+      sous = (r.coupee ? 'Redémarre… Internet revient bientôt' : 'Redémarrage demandé…') + ' · ' + m + ':' + two(sec);
+      barre = true; pct = Math.min(95, Math.round(100 * r.depuis / 240));
+    } else if (r && r.fini) sous = r.longue ? 'La box ne répond pas encore. Vérifie ses lumières.' : 'De retour ✓ Internet est revenu';
+    else sous = bx.configure ? 'Si Internet bloque, redémarre-la d\'ici' : 'Mot de passe de la box à entrer une fois';
+    $('bxSous').textContent = sous;
+    $('bxBarre').style.display = barre ? '' : 'none'; $('bxProg').style.width = pct + '%';
+    $('bxBtn').disabled = !!(r && !r.fini);
+  }
+  function refreshBox() { api('GET', '/api/box/status', null, function (r) { if (r && !r.error) { bx = r; renderBox(); } }); }
+  function bxFeuille(mdp) {
+    $('bxConfirme').style.display = mdp ? 'none' : ''; $('bxMdpZone').style.display = mdp ? '' : 'none';
+    $('bxSheetT').textContent = mdp ? 'Mot de passe de la box' : 'Redémarrer la box?';
+    $('bxMdp').value = ''; $('bxSheet').className = 'sheet show';
+  }
+  $('bxBtn').onclick = function () { bxFeuille(!(bx && bx.configure)); };
+  $('bxX').onclick = $('bxNon').onclick = function () { $('bxSheet').className = 'sheet'; };
+  $('bxChanger').onclick = function () { bxFeuille(true); };
+  $('bxMdpOk').onclick = function () {
+    toast('Vérification avec la box…');
+    api('POST', '/api/box/action/config', { mdp: $('bxMdp').value }, function (x) {
+      if (!x || !x.ok) return toast((x && x.error) || 'Erreur', true);
+      toast(x.result); refreshBox(); bxFeuille(false);
+    });
+  };
+  $('bxOui').onclick = function () {
+    $('bxSheet').className = 'sheet';
+    api('POST', '/api/box/action/redemarrer', {}, function (x) {
+      if (!x || !x.ok) return toast((x && x.error) || 'Erreur', true);
+      toast(x.result); refreshBox();
+    });
+  };
+  refreshBox();
+  setInterval(function () { if (wfOuvert || (bx && bx.redemarrage)) refreshBox(); }, 1000);
+
   function refreshWifi() { api('GET', '/api/wifi/status', null, function (r) { if (r && !r.error) { wf = r; renderWifi(); } }); }
   refreshWifi();
   var wfTic = 0;

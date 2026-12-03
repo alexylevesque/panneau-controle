@@ -221,8 +221,68 @@ module.exports = (cfg) => {
     return dernier;
   }
 
+  // ---- Temps d'écran : chaque minute, on note l'appli à l'écran (lue par vda, ADB ou Pont Télé) ----
+  // Gardé dans temps-ecran.json : { "2026-12-03": { "Netflix": 3600, … } } en secondes, 35 jours.
+  const TEMPS_FILE = path.join(__dirname, '..', '..', 'temps-ecran.json');
+  let temps = {};
+  try { temps = JSON.parse(fs.readFileSync(TEMPS_FILE, 'utf8')) || {}; } catch (e) {}
+  const jourDe = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  let tempsDernier = Date.now();
+  async function noterTemps() {
+    const maintenant = Date.now();
+    const ecart = Math.min(90, Math.round((maintenant - tempsDernier) / 1000));   // max 90 s si le serveur a dormi
+    tempsDernier = maintenant;
+    let r;
+    try { r = await lireEnCours(); } catch (e) { return; }
+    // Seulement une vraie appli lue sur la télé (pas l'accueil, pas « ouverte depuis le panneau » sans preuve)
+    if (!r || r.erreur || r.erreurVega || r.accueil || !(r.pkgVega || r.pkg) || !r.appNom) return;
+    const jour = jourDe(new Date());
+    temps[jour] = temps[jour] || {};
+    temps[jour][r.appNom] = (temps[jour][r.appNom] || 0) + ecart;
+    const garder = jourDe(new Date(maintenant - 35 * 864e5));
+    Object.keys(temps).forEach(j => { if (j < garder) delete temps[j]; });
+    try { fs.writeFileSync(TEMPS_FILE, JSON.stringify(temps)); } catch (e) {}
+  }
+  if (cfg.vega !== false || cfg.adb === true) setInterval(noterTemps, 60 * 1000).unref();
+  function tempsEcran() {
+    const jours = [];
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - i);
+      const j = jourDe(d), applis = temps[j] || {};
+      jours.push({ jour: j, nom: d.toLocaleDateString('fr-CA', { weekday: 'short' }).replace('.', ''),
+        applis, total: Object.values(applis).reduce((a, b) => a + b, 0) });
+    }
+    return { jours };
+  }
+
+  // ---- Voir l'écran de la télé : capture prise sur la Fire TV Vega (outil gwsi-tool-screenshooter, par vda) ----
+  const PNG = Buffer.from('89504e470d0a1a0a', 'hex');
+  let captureEnCours = null;
+  async function capture() {
+    if (captureEnCours) return captureEnCours;
+    captureEnCours = (async () => {
+      if (!adbc) adbc = require('./adbnode')({ ip: cfg.ip, port: cfg.adbPort || 5555, cleFichier: path.join(__dirname, '..', '..', 'firetv-adbkey.pem') });
+      // Fichier temporaire unique créé par mktemp (pas de nom fixe dans un dossier partagé), effacé tout de suite après
+      const prendre = lire => 'f=$(mktemp) || exit 1; e=$(gwsi-tool-screenshooter "$f" 2>&1) || { echo "ERREUR $(echo "$e" | tail -1)"; rm -f "$f"; exit 1; }; ' + lire + ' "$f"; rm -f "$f"';
+      // On essaie d'abord le fichier tel quel, sinon en base64 (si la télé abîme les octets)
+      let img = await adbc.shellBrut(prendre('cat'), 30000);
+      const erreur = img.slice(0, 200).toString('utf8').match(/(?:^ERREUR (.*))|(?:not found)|(?:mktemp)/);
+      if (erreur) throw new Error('Capture impossible sur cette télé (' + (erreur[1] || erreur[0]).slice(0, 120) + ')');
+      if (!img.slice(0, 8).equals(PNG)) {
+        const b64 = (await adbc.shellBrut(prendre('base64'), 30000)).toString('utf8').replace(/[^A-Za-z0-9+/=]/g, '');
+        img = Buffer.from(b64, 'base64');
+      }
+      if (!img.slice(0, 8).equals(PNG)) throw new Error('Image de la télé illisible');
+      // Envoyée dans la réponse (protégée par le jeton), pas gardée dans public/
+      return { url: 'data:image/png;base64,' + img.toString('base64'), quand: Date.now() };
+    })();
+    try { return await captureEnCours; } finally { captureEnCours = null; }
+  }
+
   const actions = {
     encours: { label: 'En ce moment', run: () => lireEnCours() },
+    capture: { label: "Voir l'écran", run: () => capture() },
+    tempsEcran: { label: "Temps d'écran", run: async () => tempsEcran() },
     // Reçu de l'appli Pont Télé sur la Fire TV (Vega). On garde aussi le dernier envoi pour le diagnostic.
     vega: { label: 'Pont Télé', run: async (d) => {
       vega = Object.assign({}, d, { recu: Date.now() });
