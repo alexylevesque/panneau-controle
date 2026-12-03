@@ -118,7 +118,7 @@ module.exports = function (opts) {
             if (f) f.morceaux.push(data);
           } else if (cmd === CLSE) {
             const f = flux[a1];
-            if (f) { delete flux[a1]; s.write(paquet(CLSE, a1, a0)); f.fin(null, Buffer.concat(f.morceaux).toString('utf8')); }
+            if (f) { delete flux[a1]; s.write(paquet(CLSE, a1, a0)); f.fin(null, Buffer.concat(f.morceaux)); }
           }
         }
       });
@@ -126,15 +126,17 @@ module.exports = function (opts) {
     return pret;
   }
 
-  async function shell(cmd) {
+  // Sortie brute (Buffer) : sert aussi pour les images (capture d'écran)
+  async function shellBrut(cmd, delai) {
     await connecter();
     return new Promise((resolve, reject) => {
       const id = prochainId++;
-      const t = setTimeout(() => { delete flux[id]; fermer(); reject(new Error('Fire TV ne répond pas')); }, 10000);
+      const t = setTimeout(() => { delete flux[id]; fermer(); reject(new Error('Fire TV ne répond pas')); }, delai || 10000);
       flux[id] = { distant: 0, morceaux: [], fin: (err, out) => { clearTimeout(t); err ? reject(err) : resolve(out); } };
       sock.write(paquet(OPEN, id, 0, 'shell:' + cmd + '\0'));
     });
   }
+  const shell = cmd => shellBrut(cmd).then(b => b.toString('utf8'));
 
-  return { shell, fermer, etat: () => etat, _pubAndroid: pubAndroid };
+  return { shell, shellBrut, fermer, etat: () => etat, _pubAndroid: pubAndroid };
 };
