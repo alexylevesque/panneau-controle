@@ -185,9 +185,43 @@ public class PontService extends Service {
         f.addAction(BluetoothAdapter.ACTION_STATE_CHANGED);
         registerReceiver(recepteur, f);
         new Thread(this::boucleCommandes, "commandes").start();
+        h.postDelayed(surveiller, 60000);
         if (!ba.isEnabled()) { etat = "Le Bluetooth est éteint : allume-le"; log(etat); return; }
         demarrerBluetooth();
     }
+
+    // ---------- Chien de garde : répare tout seul quand l'iPhone ne revient pas ----------
+    // Le Bluetooth d'Android 6 reste parfois coincé : l'iPhone se connecte mais les notifications ne viennent jamais.
+    // Éteindre et rallumer le Bluetooth règle ça ; on le fait donc nous-mêmes au lieu de demander à l'utilisateur.
+    private int minutesSansIphone = 0, minutesEteint = 0;
+    private long dernierRedemarrage = 0;
+    private boolean redemarrageEnCours = false;
+    private final Runnable surveiller = new Runnable() {
+        @Override public void run() {
+            if (!actif) return;
+            h.postDelayed(this, 60000);
+            if (ba == null) return;
+            if (!ba.isEnabled()) {
+                // Bluetooth éteint depuis 2 min (pas par nous) : on le rallume
+                if (++minutesEteint >= 2 && !redemarrageEnCours) { log("Bluetooth éteint depuis 2 min, je le rallume"); minutesEteint = 0; try { ba.enable(); } catch (Exception e) { } }
+                return;
+            }
+            minutesEteint = 0;
+            boolean connu = !liens.isEmpty() || !prefs.getStringSet("connus", Collections.<String>emptySet()).isEmpty() || prefs.getString("iphone", null) != null;
+            boolean unPret = false;
+            for (Lien l : liens.values()) if (l.pret()) unPret = true;
+            minutesSansIphone = (connu && !unPret) ? minutesSansIphone + 1 : 0;
+            if (minutesSansIphone >= 3 && System.currentTimeMillis() - dernierRedemarrage > 15 * 60000) {
+                log("Aucun iPhone relié depuis 3 min : je redémarre le Bluetooth");
+                minutesSansIphone = 0;
+                dernierRedemarrage = System.currentTimeMillis();
+                redemarrageEnCours = true;
+                try { ba.disable(); } catch (Exception e) { redemarrageEnCours = false; }
+                // Si l'extinction ne vient jamais, on n'attend pas pour rien
+                h.postDelayed(() -> { if (redemarrageEnCours && !ba.isEnabled()) { redemarrageEnCours = false; try { ba.enable(); } catch (Exception e) { } } }, 15000);
+            }
+        }
+    };
 
     private void demarrerBluetooth() {
         ouvrirServeur();
@@ -619,6 +653,10 @@ public class PontService extends Service {
                     for (Lien l : liens.values()) l.fermer();
                     liens.clear(); serveur = null;
                     etat = "Le Bluetooth est éteint : allume-le"; log(etat);
+                    if (redemarrageEnCours) {
+                        redemarrageEnCours = false;
+                        h.postDelayed(() -> { try { ba.enable(); log("Je rallume le Bluetooth"); } catch (Exception e) { } }, 2000);
+                    }
                 }
                 return;
             }
