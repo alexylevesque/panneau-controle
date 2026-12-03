@@ -262,16 +262,16 @@ module.exports = (cfg) => {
     if (captureEnCours) return captureEnCours;
     captureEnCours = (async () => {
       if (!adbc) adbc = require('./adbnode')({ ip: cfg.ip, port: cfg.adbPort || 5555, cleFichier: path.join(__dirname, '..', '..', 'firetv-adbkey.pem') });
-      const f = '/tmp/panneau-capture.png';
-      const msg = (await adbc.shell('gwsi-tool-screenshooter ' + f + ' 2>&1; ls -l ' + f + ' 2>&1')).trim();
-      if (/not found|No such file/i.test(msg)) throw new Error('Capture impossible sur cette télé (' + msg.split('\n').pop().slice(0, 120) + ')');
+      // Fichier temporaire unique créé par mktemp (pas de nom fixe dans un dossier partagé), effacé tout de suite après
+      const prendre = lire => 'f=$(mktemp) || exit 1; e=$(gwsi-tool-screenshooter "$f" 2>&1) || { echo "ERREUR $(echo "$e" | tail -1)"; rm -f "$f"; exit 1; }; ' + lire + ' "$f"; rm -f "$f"';
       // On essaie d'abord le fichier tel quel, sinon en base64 (si la télé abîme les octets)
-      let img = await adbc.shellBrut('cat ' + f, 30000);
+      let img = await adbc.shellBrut(prendre('cat'), 30000);
+      const erreur = img.slice(0, 200).toString('utf8').match(/^ERREUR (.*)|not found|mktemp/);
+      if (erreur) throw new Error('Capture impossible sur cette télé (' + (erreur[1] || erreur[0]).slice(0, 120) + ')');
       if (!img.slice(0, 8).equals(PNG)) {
-        const b64 = (await adbc.shellBrut('base64 ' + f, 30000)).toString('utf8').replace(/[^A-Za-z0-9+/=]/g, '');
+        const b64 = (await adbc.shellBrut(prendre('base64'), 30000)).toString('utf8').replace(/[^A-Za-z0-9+/=]/g, '');
         img = Buffer.from(b64, 'base64');
       }
-      adbc.shell('rm -f ' + f).catch(() => {});
       if (!img.slice(0, 8).equals(PNG)) throw new Error('Image de la télé illisible');
       // Envoyée dans la réponse (protégée par le jeton), pas gardée dans public/
       return { url: 'data:image/png;base64,' + img.toString('base64'), quand: Date.now() };
