@@ -210,7 +210,7 @@ module.exports = (cfg) => {
         const c = l.trim().split(/\s+/);
         if (c.length > 4 && c[1] === 'I' && c[4] === 'VISIBLE' && !pkg) { pkg = c[0]; pid = c[2]; }
       });
-      if (!pkg || ACCUEIL.test(pkg)) return { ecran: true, accueil: !!pkg };
+      if (!pkg || ACCUEIL.test(pkg)) return { ecran: true, accueil: !!pkg, brut: pkg ? undefined : String(liste || '').trim().slice(0, 400) };
       const media = !!pid && new RegExp('Session Pid: ' + pid + '\\b').test(sessions || '');
       const n = s => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
       const cfgApp = (cfg.apps || []).filter(a => a.package === pkg || n(pkg).indexOf(n(a.name)) !== -1)[0];
@@ -228,12 +228,22 @@ module.exports = (cfg) => {
   try { temps = JSON.parse(fs.readFileSync(TEMPS_FILE, 'utf8')) || {}; } catch (e) {}
   const jourDe = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   let tempsDernier = Date.now();
+  let tempsDiag = null;   // dernière vérification, affichée sur la page (pour comprendre un 0)
+  function decrire(r) {
+    if (!r) return 'pas de réponse';
+    if (r.erreurVega || r.erreur) return 'télé injoignable (' + (r.erreurVega || r.erreur) + ')';
+    if (r.accueil) return "écran d'accueil";
+    if (r.pkgVega || r.pkg) return (r.appNom || r.pkgVega || r.pkg) + ' ouvert';
+    if (r.ecran) return 'aucune appli trouvée' + (r.brut ? ' — ' + r.brut.replace(/\s+/g, ' ') : '');
+    return 'mode lecture inconnu';
+  }
   async function noterTemps() {
     const maintenant = Date.now();
     const ecart = Math.min(90, Math.round((maintenant - tempsDernier) / 1000));   // max 90 s si le serveur a dormi
     tempsDernier = maintenant;
     let r;
-    try { r = await lireEnCours(); } catch (e) { return; }
+    try { r = await lireEnCours(); } catch (e) { tempsDiag = { quand: maintenant, texte: 'erreur : ' + e.message }; return; }
+    tempsDiag = { quand: maintenant, texte: decrire(r) };
     // Seulement une vraie appli lue sur la télé (pas l'accueil, pas « ouverte depuis le panneau » sans preuve)
     if (!r || r.erreur || r.erreurVega || r.accueil || !(r.pkgVega || r.pkg) || !r.appNom) return;
     const jour = jourDe(new Date());
@@ -252,7 +262,7 @@ module.exports = (cfg) => {
       jours.push({ jour: j, nom: d.toLocaleDateString('fr-CA', { weekday: 'short' }).replace('.', ''),
         applis, total: Object.values(applis).reduce((a, b) => a + b, 0) });
     }
-    return { jours };
+    return { jours, diag: tempsDiag };
   }
 
   // ---- Voir l'écran de la télé : capture prise sur la Fire TV Vega (outil gwsi-tool-screenshooter, par vda) ----
@@ -263,7 +273,8 @@ module.exports = (cfg) => {
     captureEnCours = (async () => {
       if (!adbc) adbc = require('./adbnode')({ ip: cfg.ip, port: cfg.adbPort || 5555, cleFichier: path.join(__dirname, '..', '..', 'firetv-adbkey.pem') });
       // Fichier temporaire unique créé par mktemp (pas de nom fixe dans un dossier partagé), effacé tout de suite après
-      const prendre = lire => 'f=$(mktemp) || exit 1; e=$(gwsi-tool-screenshooter "$f" 2>&1) || { echo "ERREUR $(echo "$e" | tail -1)"; rm -f "$f"; exit 1; }; ' + lire + ' "$f"; rm -f "$f"';
+      // Dossier temporaire unique (mktemp -d) ; l'outil exige un nom qui finit par .png
+      const prendre = lire => 'd=$(mktemp -d) || exit 1; f="$d/tele.png"; e=$(gwsi-tool-screenshooter "$f" 2>&1) || { echo "ERREUR $(echo "$e" | tail -1)"; rm -rf "$d"; exit 1; }; ' + lire + ' "$f"; rm -rf "$d"';
       // On essaie d'abord le fichier tel quel, sinon en base64 (si la télé abîme les octets)
       let img = await adbc.shellBrut(prendre('cat'), 30000);
       const erreur = img.slice(0, 200).toString('utf8').match(/(?:^ERREUR (.*))|(?:not found)|(?:mktemp)/);
