@@ -823,6 +823,54 @@
   .reg-ver { background: var(--glass); border: 1px solid var(--glass-b); border-radius: 18px; padding: 18px; margin-bottom: 16px; color: var(--muted); }
   .reg .pw { width: 100%; margin: 0 0 22px 0; }
   .reg-link { color: var(--muted); font-size: 14px; }
+  /* ---- Accueil en widgets ---- */
+  #v-accueil { flex-direction: column; align-items: stretch; justify-content: flex-start; }
+  .wgrille { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: calc((100% - 36px) / 3);
+             grid-auto-flow: dense; gap: 18px; margin-top: 18px; overflow-y: auto; }
+  .w { position: relative; background: var(--glass); border: 1px solid var(--glass-b); border-radius: 26px; padding: 20px 22px; overflow: hidden;
+       transition: transform .15s; }
+  .w:active { transform: scale(.985); }
+  .w.large { grid-column: span 2; }
+  .w.grand { grid-column: span 2; grid-row: span 2; }
+  .w h4 { font-size: 12px; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); font-weight: 500; margin-bottom: 8px; }
+  .w .gros { font-size: 40px; font-weight: 300; line-height: 1.1; }
+  .w .sous { color: var(--muted); font-size: 15px; margin-top: 6px; }
+  .w .sous b { color: var(--txt); font-weight: 500; }
+  .w .ligne { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .w .barre2 { height: 8px; border-radius: 9px; background: rgba(255,255,255,.15); margin-top: 12px; overflow: hidden; }
+  .w .barre2 i { display: block; height: 100%; border-radius: 9px; background: var(--ok); }
+  .w .wh-h { font-size: 64px; font-weight: 200; letter-spacing: -2px; line-height: 1; font-variant-numeric: tabular-nums; }
+  .w .wh-h small { font-size: .32em; color: var(--muted); letter-spacing: 0; margin-left: 6px; }
+  .w.large .wh-h { font-size: 84px; } .w.grand .wh-h { font-size: 150px; letter-spacing: -4px; }
+  .w .wh-g { color: var(--accent); font-size: 18px; margin-bottom: 6px; }
+  .w.grand .wh-g { font-size: 22px; margin-bottom: 10px; } .w.grand .wh-d { font-size: 28px; margin-top: 14px; }
+  .w.grand { display: flex; flex-direction: column; justify-content: center; }
+  .w .wh-d { color: var(--muted); font-size: 18px; font-weight: 300; margin-top: 8px; }
+  .w .wm { display: flex; align-items: center; gap: 12px; } .w .wm .ic { font-size: 44px; } .w .wm .t { font-size: 48px; font-weight: 200; }
+  .w.grand .wm .ic, .w.grand .wm .t { font-size: 80px; }
+  .w .wn { margin-top: 4px; } .w .wn div { padding: 7px 0; border-top: 1px solid rgba(255,255,255,.08); font-size: 15px; }
+  .w .wn div:first-child { border-top: 0; } .w .wn small { color: var(--muted); margin-right: 6px; }
+  .w .vide { color: var(--muted); font-size: 15px; }
+  /* Mode modifier */
+  .wmod .w { border: 2px dashed rgba(255,255,255,.55); touch-action: none; }
+  .wmod .w:active { transform: none; }
+  .w .wx, .w .wt { display: none; }
+  .wmod .w .wx { display: flex; position: absolute; top: 8px; left: 8px; width: 34px; height: 34px; border-radius: 50%; background: #ff5a5a;
+                 color: #fff; align-items: center; justify-content: center; font-size: 16px; font-weight: 700; z-index: 2; }
+  .wmod .w .wt { display: block; position: absolute; bottom: 10px; right: 10px; padding: 7px 14px; border-radius: 999px; background: rgba(0,0,0,.35);
+                 color: #fff; font-size: 14px; z-index: 2; }
+  .wmod .w h4, .wmod .w .wh-g { margin-left: 34px; }
+  .w.tire { z-index: 5; box-shadow: 0 20px 40px rgba(0,0,0,.35); opacity: .92; transition: none; }
+  .w.cible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .wtiroir { display: none; margin-top: 14px; background: rgba(15,22,50,.88); border-radius: 24px; padding: 14px 18px; }
+  .wmod .wtiroir { display: block; }
+  .wtiroir-h { display: flex; justify-content: space-between; align-items: center; color: var(--muted); font-size: 14px; margin-bottom: 10px; }
+  .wtiroir-h button { border: 0; border-radius: 999px; background: #fff; color: #2a5bd7; font-weight: 600; font-size: 16px; padding: 10px 22px; font-family: inherit; }
+  .wtiroir-l { display: flex; gap: 12px; overflow-x: auto; }
+  .wtiroir-l a { flex: none; min-width: 120px; text-align: center; padding: 12px 16px; border-radius: 16px; background: rgba(255,255,255,.1); color: #fff; font-size: 15px; }
+  .wtiroir-l a b { display: block; font-size: 26px; margin-bottom: 4px; font-weight: 400; }
+  .wtiroir-l .rien { color: var(--muted); font-size: 15px; padding: 12px 0; }
+
   /* ---- Écran de veille (après 5 min sans toucher) ---- */
   #veille { position: fixed; inset: 0; z-index: 25; display: none; opacity: 0; transition: opacity 1.2s; overflow: hidden;
             background: radial-gradient(1200px 700px at 15% 10%, #26306a 0%, transparent 60%), linear-gradient(160deg, #0b1020, #141a33); }
@@ -860,6 +908,8 @@
 
   <!-- Accueil -->
   <div class="view on" id="v-accueil">
+    <!-- Ancien accueil, caché : ses valeurs (heure, météo) servent encore aux widgets et à la veille -->
+    <div style="display:none">
     <div>
       <div class="greet" id="greet">Bonjour</div>
       <div class="clock"><span id="hm">--:--</span><span class="sec" id="s">00</span></div>
@@ -870,6 +920,9 @@
       <div class="desc" id="wDesc">Sorel-Tracy</div>
       <div class="mini"><span>Max <b id="wMax">–</b></span><span>Min <b id="wMin">–</b></span><span>Vent <b id="wVent">–</b></span></div>
     </div>
+  </div>
+    <div class="wgrille" id="wGrille"></div>
+    <div class="wtiroir" id="wTiroir"><div class="wtiroir-h"><span>Touche un widget pour l'ajouter</span><button id="wTermine">✓ Terminé</button></div><div class="wtiroir-l" id="wListe"></div></div>
   </div>
 
   <!-- Télé -->
@@ -1211,6 +1264,8 @@
       <div class="section">Système</div>
       <div class="reg-ver" id="ver">…</div>
       <button class="pw on" id="updBtn"><span>🔄</span>Mettre à jour</button>
+      <div class="section">Accueil</div>
+      <button class="pw off" id="wRegBtn"><span>🧩</span>Modifier les widgets</button>
       <div class="section">Écran de veille</div>
       <div class="reg-ver" id="veilleTxt">…</div>
       <button class="pw off" id="veilleBtn"><span>🖼️</span>Choisir l'album photos</button>
@@ -1559,7 +1614,7 @@
     });
   }
   // ---- Thème jour / soir : change tout seul au lever et au coucher du soleil ----
-  var SOLEIL = null;
+  var SOLEIL = null, METEO = null;
   function majTheme() {
     if (!SOLEIL || !SOLEIL.lever || !SOLEIL.coucher) return;
     var t = Date.now(), jour = t >= SOLEIL.lever && t < SOLEIL.coucher;
@@ -1571,7 +1626,7 @@
       if (!r) return;
       if (r.soleil) { SOLEIL = r.soleil; majTheme(); }
       if (r.meteo) {
-        var m = r.meteo;
+        var m = r.meteo; METEO = m;
         $('wIcon').textContent = m.icone; $('wTemp').textContent = m.temp + '°';
         $('wDesc').textContent = m.description + ' · ' + m.ville;
         $('wMax').textContent = m.max + '°'; $('wMin').textContent = m.min + '°'; $('wVent').textContent = m.vent + ' km/h';
@@ -2915,6 +2970,170 @@
     $('iaEnv').onclick = function () { iaEnvoyer($('iaTxt').value.trim()); };
     iaFil(); iaStatut(); iaCharger();
   })();
+
+  // ---- Accueil en widgets ----
+  // Chaque widget : nom, icône, page ouverte quand on le touche, et ce qu'il affiche.
+  function majuscule(t) { return t ? t.charAt(0).toUpperCase() + t.slice(1) : ''; }
+  var W_TAILLES = ['petit', 'large', 'grand'], W_NOMS_T = { petit: 'Petit', large: 'Large', grand: 'Grand' };
+  var W_DEPART = [{ type: 'heure', taille: 'grand' }, { type: 'meteo', taille: 'large' }, { type: 'imprimante', taille: 'petit' },
+    { type: 'iphone', taille: 'petit' }, { type: 'musique', taille: 'petit' }, { type: 'tele', taille: 'petit' }, { type: 'macmini', taille: 'large' }];
+  function wAppareil(type) { for (var i = 0; i < devices.length; i++) if (devices[i].type === type) return devices[i]; return null; }
+  var W_TYPES = {
+    heure: { nom: 'Heure', ic: '🕐', rendu: function () {
+      var d = new Date();
+      return '<div class="wh-g">' + esc($('greet').textContent) + '</div><div class="wh-h">' + d.getHours() + ':' + two(d.getMinutes()) +
+        '<small>' + two(d.getSeconds()) + '</small></div><div class="wh-d">' + esc(majuscule($('date').textContent)) + '</div>';
+    } },
+    meteo: { nom: 'Météo', ic: '⛅', rendu: function () {
+      var m = METEO; if (!m) return '<h4>Météo</h4><div class="vide">Météo indisponible</div>';
+      return '<h4>Météo · ' + esc(m.ville) + '</h4><div class="wm"><span class="ic">' + m.icone + '</span><span class="t">' + m.temp + '°</span></div>' +
+        '<div class="sous ligne">' + esc(m.description) + '</div><div class="sous">Max <b>' + m.max + '°</b> &nbsp;Min <b>' + m.min + '°</b> &nbsp;Vent <b>' + m.vent + ' km/h</b></div>';
+    } },
+    imprimante: { nom: 'Imprimante', ic: '🖨️', page: 'imprimante', rendu: function () {
+      var r = imp;
+      if (!r || !r.configure) return '<h4>Imprimante</h4><div class="vide">À configurer</div>';
+      if (!r.connecte) return '<h4>Imprimante</h4><div class="gros">Éteinte</div><div class="sous">Ou injoignable</div>';
+      var en = r.etat === 'RUNNING' || r.etat === 'PAUSE' || r.etat === 'PREPARE';
+      if (!en) return '<h4>Imprimante</h4><div class="gros" style="font-size:30px">' + esc(IMP_ETATS[r.etat] || 'Prête') + '</div>';
+      var reste = r.restant > 0 ? r.restant : 0;
+      return '<h4>Imprimante</h4><div class="gros">' + (r.pourcent || 0) + ' %</div><div class="barre2"><i style="width:' + (r.pourcent || 0) + '%"></i></div>' +
+        '<div class="sous ligne">' + (reste ? 'Reste ' + (reste >= 60 ? Math.floor(reste / 60) + ' h ' + two(reste % 60) : reste + ' min') : esc(r.fichier || '')) + '</div>';
+    } },
+    iphone: { nom: 'iPhone', ic: '📱', page: 'appareils', rendu: function () {
+      var d = wAppareil('iphone');
+      if (!d) return '<h4>iPhone</h4><div class="vide">Pas encore connecté</div>';
+      var p = d.batterie;
+      return '<h4>' + esc(d.nom || 'iPhone') + '</h4><div class="gros">🔋 ' + (p === undefined ? '–' : p + ' %') + '</div>' +
+        '<div class="barre2"><i style="width:' + (p || 0) + '%;background:' + batColor(p) + '"></i></div>' +
+        '<div class="sous">' + (d.bluetooth ? 'Connecté' + (d.enCharge ? ' · en charge' : '') : 'Pas connecté') + '</div>';
+    } },
+    musique: { nom: 'Musique', ic: '🎵', page: 'appareils', rendu: function () {
+      var d = wAppareil('iphone'), m = d && d.bluetooth && d.musique;
+      if (!m || !m.titre) return '<h4>Musique</h4><div class="vide">Rien ne joue</div>';
+      var joue = m.etat === 1 || (m.etat !== 0 && m.vitesse > 0);
+      return '<h4>Musique</h4><div class="gros ligne" style="font-size:24px">' + (joue ? '▶︎ ' : '⏸ ') + esc(m.titre) + '</div>' +
+        '<div class="sous ligne">' + esc(m.artiste || '') + '</div>';
+    } },
+    tele: { nom: 'Télé', ic: '📺', page: 'tele', rendu: function () {
+      var r = npInfo && npInfo.r;
+      if (!r || r.erreur || (!r.bouton && !r.appNom && !r.titre)) return '<h4>Télé</h4><div class="gros">📺</div><div class="sous">Rien d\'ouvert</div>';
+      var app = r.bouton || r.appNom || 'Fire TV';
+      return '<h4>Télé</h4><div class="gros ligne" style="font-size:24px">' + esc(r.titre || app) + '</div>' +
+        '<div class="sous ligne">' + esc(r.titre ? app : '') + (r.joue === undefined ? '' : (r.titre ? ' · ' : '') + (r.joue ? 'En lecture' : 'En pause')) + '</div>';
+    } },
+    macmini: { nom: 'Mac mini', ic: '🖥️', page: 'appareils', rendu: function () {
+      var d = wAppareil('macmini');
+      if (!d) return '<h4>Mac mini</h4><div class="vide">Pas encore relié</div>';
+      var t = d.stats;
+      if (!t || !d.bluetooth) return '<h4>' + esc(d.nom || 'Mac mini') + '</h4><div class="gros" style="font-size:30px">Éteint</div>';
+      return '<h4>' + esc(d.nom || 'Mac mini') + '</h4><div class="sous" style="font-size:18px">Processeur <b>' + (t.cpu === undefined ? '–' : t.cpu + ' %') +
+        '</b> · Mémoire <b>' + (t.ram === undefined ? '–' : t.ram + ' %') + '</b>' + (t.temp !== undefined ? ' · <b>' + Math.round(t.temp) + ' °C</b>' : '') + '</div>';
+    } },
+    wifi: { nom: 'Wi-Fi', ic: '📶', page: 'maison', rendu: function () {
+      var r = wf; if (!r) return '<h4>Wi-Fi</h4><div class="vide">…</div>';
+      return '<h4>Wi-Fi</h4><div class="gros" style="font-size:30px">' + (r.enLigne ? 'En ligne' : 'Coupé') + '</div>' +
+        '<div class="sous">' + (r.enLigne && r.latence !== null ? r.latence + ' ms · ' : '') + (r.appareils || []).length + ' appareils</div>';
+    } },
+    notifs: { nom: 'Notifs iPhone', ic: '🔔', page: 'appareils', rendu: function (taille) {
+      var d = wAppareil('iphone'), l = (d && d.notifs) || [];
+      if (!l.length) return '<h4>Notifications</h4><div class="vide">Aucune notification</div>';
+      var n = taille === 'grand' ? 7 : taille === 'large' ? 2 : 1, h = '';
+      for (var i = 0; i < Math.min(n, l.length); i++)
+        h += '<div class="ligne"><small>' + esc(nomApp(l[i])) + '</small>' + esc(l[i].titre || l[i].texte || '') + '</div>';
+      return '<h4>Notifications · ' + l.length + '</h4><div class="wn">' + h + '</div>';
+    } },
+  };
+
+  var wListe = W_DEPART.slice(), wModif = false, wPret = false;
+  function wDessiner() {
+    var g = $('wGrille'), h = '';
+    wListe.forEach(function (w, i) {
+      h += '<div class="w ' + w.taille + '" data-i="' + i + '"><a class="wx" data-x="' + i + '">✕</a><a class="wt" data-t="' + i + '">' + W_NOMS_T[w.taille] + ' ⤡</a>' +
+        '<div class="wc"></div></div>';
+    });
+    g.innerHTML = h;
+    wMaj();
+    var dispo = Object.keys(W_TYPES).filter(function (t) { return !wListe.some(function (w) { return w.type === t; }); });
+    $('wListe').innerHTML = dispo.length ? dispo.map(function (t) { return '<a data-a="' + t + '"><b>' + W_TYPES[t].ic + '</b>' + W_TYPES[t].nom + '</a>'; }).join('')
+      : '<div class="rien">Tous les widgets sont déjà sur l\'accueil.</div>';
+  }
+  function wMaj() {
+    var cs = $('wGrille').children;
+    for (var i = 0; i < cs.length; i++) {
+      var w = wListe[+cs[i].getAttribute('data-i')], c = cs[i].lastChild, html;
+      try { html = W_TYPES[w.type].rendu(w.taille); } catch (e) { html = '<h4>' + W_TYPES[w.type].nom + '</h4>'; }
+      if (c.innerHTML !== html) c.innerHTML = html;
+    }
+  }
+  setInterval(function () { if ($('v-accueil').className.indexOf('on') > -1) wMaj(); }, 1000);
+
+  function wSauver() { api('POST', '/api/accueil/action/sauver', { widgets: wListe }, function (r) { if (!r || !r.ok) toast('Disposition pas gardée', true); }); }
+  function wEntrer() { if (wModif) return; wModif = true; show('accueil'); document.body.classList.add('wmod'); wDessiner(); }
+  function wSortir() { wModif = false; document.body.classList.remove('wmod'); wDessiner(); wSauver(); toast('Accueil gardé ✔'); }
+  $('wTermine').onclick = wSortir;
+  $('wRegBtn').onclick = wEntrer;
+  $('wListe').onclick = function (e) {
+    var a = e.target.closest('[data-a]'); if (!a) return;
+    wListe.push({ type: a.getAttribute('data-a'), taille: 'petit' }); wDessiner();
+  };
+
+  // Toucher un widget : ouvre sa page. En mode modifier : ✕ enlève, la pastille change la taille, glisser déplace.
+  var wAppui = null, wTire = null;
+  $('wGrille').addEventListener('pointerdown', function (e) {
+    var el = e.target.closest('.w'); if (!el) return;
+    var i = +el.getAttribute('data-i');
+    if (wModif) {
+      if (e.target.closest('.wx') || e.target.closest('.wt')) return;
+      wTire = { el: el, i: i, x: e.clientX, y: e.clientY, cible: -1, bouge: false };
+      try { el.setPointerCapture(e.pointerId); } catch (er) {}
+      return;
+    }
+    // Appui long (0,7 s) sur l'accueil : mode modifier
+    wAppui = { x: e.clientX, y: e.clientY, i: i, long: false, t: setTimeout(function () {
+      if (wAppui) { wAppui.long = true; if (navigator.vibrate) navigator.vibrate(30); wEntrer(); }
+    }, 700) };
+  });
+  $('wGrille').addEventListener('pointermove', function (e) {
+    if (wAppui && (Math.abs(e.clientX - wAppui.x) > 12 || Math.abs(e.clientY - wAppui.y) > 12)) { clearTimeout(wAppui.t); wAppui = null; }
+    if (!wTire) return;
+    var dx = e.clientX - wTire.x, dy = e.clientY - wTire.y;
+    if (!wTire.bouge && Math.abs(dx) + Math.abs(dy) < 8) return;
+    wTire.bouge = true; wTire.el.classList.add('tire');
+    wTire.el.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+    wTire.el.style.pointerEvents = 'none';
+    var sous = document.elementFromPoint(e.clientX, e.clientY), c = sous && sous.closest && sous.closest('.w');
+    wTire.el.style.pointerEvents = '';
+    var ci = c && c !== wTire.el ? +c.getAttribute('data-i') : -1;
+    if (ci !== wTire.cible) {
+      var vieux = document.querySelector('.w.cible'); if (vieux) vieux.classList.remove('cible');
+      if (c && ci > -1) c.classList.add('cible');
+      wTire.cible = ci;
+    }
+  });
+  function wFin(e) {
+    if (wAppui) {
+      clearTimeout(wAppui.t);
+      if (!wAppui.long && e.type === 'pointerup') { var t = W_TYPES[wListe[wAppui.i].type]; if (t && t.page) show(t.page); }
+      wAppui = null;
+    }
+    if (!wTire) return;
+    var d = wTire; wTire = null;
+    if (d.bouge && d.cible > -1) { var w = wListe.splice(d.i, 1)[0]; wListe.splice(d.cible, 0, w); }
+    wDessiner();
+  }
+  $('wGrille').addEventListener('pointerup', wFin);
+  $('wGrille').addEventListener('pointercancel', wFin);
+  $('wGrille').addEventListener('click', function (e) {
+    if (!wModif) return;
+    var x = e.target.closest('.wx'), t = e.target.closest('.wt');
+    if (x) { wListe.splice(+x.getAttribute('data-x'), 1); wDessiner(); }
+    if (t) { var w = wListe[+t.getAttribute('data-t')]; w.taille = W_TAILLES[(W_TAILLES.indexOf(w.taille) + 1) % 3]; wDessiner(); }
+  });
+  api('GET', '/api/accueil/status', null, function (r) {
+    if (r && r.widgets) wListe = r.widgets.filter(function (w) { return W_TYPES[w.type]; });
+    wDessiner();
+  });
+  wDessiner();
 
   refreshTv(); refreshMeteo();
   setInterval(refreshTv, 30000); setInterval(refreshMeteo, 60000);
