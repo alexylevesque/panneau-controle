@@ -107,6 +107,92 @@ function chercherPochette(artiste, titre) {
   return '';
 }
 
+// Photos des contacts (écran d'appel, messages) : l'iPhone ne les envoie pas en Bluetooth.
+// C'est le Mac qui les tire de son appli Contacts (mêmes contacts iCloud) ; on les garde sur la tablette.
+const PHOTO_DIR = path.join(__dirname, '..', '..', 'public', 'contacts');
+const PHOTO_FILE = path.join(__dirname, '..', '..', 'contacts.json');
+let photos = {};   // nom du contact → '/contacts/xxx.jpg', ou { rien: date } si pas de photo
+try { photos = JSON.parse(fs.readFileSync(PHOTO_FILE, 'utf8')); } catch (e) {}
+const photosVoulues = {};   // nom → moment où on l'a demandée au Mac (0 = pas encore)
+const APPS_CONTACTS = { messages: 1, telephone: 1, facetime: 1 };
+function photoDe(nom) {
+  nom = String(nom || '').trim();
+  if (!nom || nom === 'Inconnu' || /^[+\d\s().-]+$/.test(nom)) return '';   // un numéro : pas de fiche
+  const v = photos[nom];
+  if (typeof v === 'string') return v;
+  if (v && Date.now() - v.rien < 3 * 24 * 3600e3) return '';   // pas de photo : on redemande dans 3 jours
+  if (photosVoulues[nom] === undefined) photosVoulues[nom] = 0;
+  return '';
+}
+function garderPhoto(nom, jpg) {
+  delete photosVoulues[nom];
+  const b = jpg ? Buffer.from(String(jpg), 'base64') : null;
+  if (!b || b.length < 100 || b.length > 3e6 || b[0] !== 0xff || b[1] !== 0xd8) { photos[nom] = { rien: Date.now() }; }
+  else {
+    const f = require('crypto').createHash('md5').update(nom).digest('hex').slice(0, 16) + '.jpg';
+    try { fs.mkdirSync(PHOTO_DIR, { recursive: true }); fs.writeFileSync(path.join(PHOTO_DIR, f), b); photos[nom] = '/contacts/' + f + '?' + Date.now().toString(36); }
+    catch (e) { photos[nom] = { rien: Date.now() }; }
+  }
+  try { fs.writeFileSync(PHOTO_FILE, JSON.stringify(photos)); } catch (e) {}
+}
+
+// Paroles synchronisées : LRCLIB (gratuit, sans compte). On les garde sur la tablette.
+const PAR_DIR = path.join(__dirname, '..', '..', 'paroles');
+const PAR_BASE = process.env.PAROLES_URL || 'https://lrclib.net';   // PAROLES_URL : pour les tests seulement
+const parMemoire = {}, parEnCours = {};
+function lireUrl(url, cb) {
+  const mod = url.indexOf('http:') === 0 ? require('http') : https;
+  const req = mod.get(url, { timeout: 10000, headers: { 'User-Agent': 'Panneau/1.0' } }, res => {
+    let out = ''; res.setEncoding('utf8'); res.on('data', c => (out += c));
+    res.on('end', () => { let j = null; try { j = JSON.parse(out); } catch (e) {} cb(res.statusCode, j); });
+  });
+  req.on('error', () => cb(0, null)).on('timeout', function () { this.destroy(); });
+}
+// « [01:02.34]texte » → [[62.34, 'texte'], …]
+function lireLrc(lrc) {
+  const lignes = [];
+  String(lrc || '').split(/\r?\n/).forEach(l => {
+    const tags = []; let m; const re = /\[(\d+):(\d+(?:[.:]\d+)?)\]/g;
+    while ((m = re.exec(l))) tags.push(+m[1] * 60 + parseFloat(m[2].replace(':', '.')));
+    if (!tags.length) return;
+    const texte = l.replace(/\[[^\]]*\]/g, '').trim();
+    tags.forEach(t => lignes.push([Math.round(t * 100) / 100, texte]));
+  });
+  return lignes.sort((a, b) => a[0] - b[0]);
+}
+function paroles(artiste, titre, album, duree) {
+  return new Promise(resolve => {
+    if (!titre) return resolve({ trouve: false });
+    const cle = require('crypto').createHash('md5').update((artiste || '').toLowerCase() + '|' + titre.toLowerCase()).digest('hex').slice(0, 16);
+    const f = path.join(PAR_DIR, cle + '.json');
+    let v = parMemoire[cle];
+    if (!v) { try { v = parMemoire[cle] = JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) {} }
+    if (v && (v.trouve || Date.now() - v.t < 24 * 3600e3)) return resolve(v);   // introuvable : on réessaie demain
+    if (parEnCours[cle]) return parEnCours[cle].push(resolve);
+    parEnCours[cle] = [resolve];
+    const fini = (j, erreurReseau) => {
+      const r = j && (j.syncedLyrics || j.plainLyrics || j.instrumental)
+        ? { trouve: true, synchro: lireLrc(j.syncedLyrics), texte: j.plainLyrics || '', instrumental: !!j.instrumental, t: Date.now() }
+        : { trouve: false, t: Date.now() };
+      if (!erreurReseau) { parMemoire[cle] = r; try { fs.mkdirSync(PAR_DIR, { recursive: true }); fs.writeFileSync(f, JSON.stringify(r)); } catch (e) {} }
+      const attente = parEnCours[cle]; delete parEnCours[cle];
+      attente.forEach(cb => cb(erreurReseau ? { trouve: false, erreur: 'Pas d\'Internet' } : r));
+    };
+    const q = 'artist_name=' + encodeURIComponent(artiste || '') + '&track_name=' + encodeURIComponent(titre);
+    // 1) la chanson exacte (artiste, titre, album, durée) ; 2) sinon une recherche, en prenant la plus proche en durée
+    lireUrl(PAR_BASE + '/api/get?' + q + (album ? '&album_name=' + encodeURIComponent(album) : '') + (duree > 0 ? '&duration=' + Math.round(duree) : ''), (code, j) => {
+      if (code === 200 && j && (j.syncedLyrics || j.plainLyrics || j.instrumental)) return fini(j);
+      lireUrl(PAR_BASE + '/api/search?' + q, (code2, l) => {
+        if (!code && !code2) return fini(null, true);
+        l = Array.isArray(l) ? l.filter(x => x && (x.syncedLyrics || x.plainLyrics)) : [];
+        if (duree > 0) l.sort((a, b) => (!b.syncedLyrics - !a.syncedLyrics) || (Math.abs((a.duration || 0) - duree) - Math.abs((b.duration || 0) - duree)));
+        else l.sort((a, b) => !b.syncedLyrics - !a.syncedLyrics);
+        fini(l[0] && (!(duree > 0) || Math.abs((l[0].duration || duree) - duree) < 8) ? l[0] : null);
+      });
+    });
+  });
+}
+
 module.exports = (cfg) => {
   const FILE = path.join(__dirname, '..', '..', 'appareils.json');
   const EN_LIGNE_MS = (cfg.minutesEnLigne || 20) * 60 * 1000;
@@ -131,7 +217,7 @@ module.exports = (cfg) => {
   const save = () => { try { fs.writeFileSync(FILE, JSON.stringify(liste, null, 2)); } catch (e) {} };
 
   const estMac = a => a && (a.type === 'mac' || a.type === 'macmini');   // MacBook, Mac mini…
-  const MAC_VERSION = 18;   // à monter quand public/mac/installer.sh change : les Mac se mettent à jour tout seuls
+  const MAC_VERSION = 19;   // à monter quand public/mac/installer.sh change : les Mac se mettent à jour tout seuls
 
   // ---- Pushover (faire sonner) ----
   const PO_FILE = path.join(__dirname, '..', '..', 'pushover.json');
@@ -202,6 +288,18 @@ module.exports = (cfg) => {
   // ---- Pont Bluetooth (appli Android sur la tablette) ----
   // Notifs et appels arrivent de l'appli ; les commandes (accepter/refuser) attendent qu'elle les ramasse.
   let commandes = [];
+
+  // ---- Répondre aux messages : le Bluetooth d'Apple (ANCS) ne permet pas d'écrire une réponse,
+  // alors c'est le Mac (appli Messages, même compte iMessage) qui envoie le texte à ta place.
+  const envois = {}, aEnvoyer = [];
+  const macDispo = () => Object.keys(liste).filter(k => estMac(liste[k]) && Date.now() - (liste[k].vu || 0) < 20000 && (liste[k].v || 0) >= MAC_VERSION)
+    .sort((x, y) => (liste[y].type === 'macmini') - (liste[x].type === 'macmini')).map(k => liste[k])[0];
+  const hex = t => Buffer.from(String(t || ''), 'utf8').toString('hex');   // hex : jamais confondu avec MAJ, SONNE…
+  function trouverNotif(qui, id) {
+    const a = iphone(qui), n = a.notifs.find(x => x.id === String(id));
+    if (!n) throw new Error('Ce message n\'est plus là');
+    return { a, n };
+  }
   // Le pont dit de quel iPhone il parle avec « qui » (l'id du panneau). Sans « qui » : ton iPhone.
   function iphone(qui) {
     qui = String(qui || 'iphone');
@@ -232,8 +330,12 @@ module.exports = (cfg) => {
       if (o.notifs) o.notifs = o.notifs.map(n => {
         const ic = icones[n.appId];
         if (ic === undefined) chercherIcone(n.appId);
-        return ic ? Object.assign({}, n, { icone: ic.url, nomApp: ic.nom }) : n;
+        n = ic ? Object.assign({}, n, { icone: ic.url, nomApp: ic.nom }) : Object.assign({}, n);
+        if (APPS_CONTACTS[n.app]) n.photo = photoDe(n.titre);
+        delete n.suggestions;
+        return n;
       });
+      if (o.appel) o.appel = Object.assign({}, o.appel, { photo: photoDe(o.appel.de) });
       o.bluetooth = estMac(a) ? now - (a.vu || 0) < 20000 : !!(a.bt && now - pontVu < 15000);
       if (estMac(a)) {   // état de l'interrupteur du Mac
         if (a.ferme && now - a.ferme < 30000 && (a.vu || 0) - a.ferme < 8000) o.bluetooth = false;   // vient de s'éteindre
@@ -295,10 +397,23 @@ module.exports = (cfg) => {
                     ventilos: n('ventilos'), ventilo: n('ventilo'), ventiloMax: n('ventiloMax'), temp: n('temp') };
         if (p.erreurArret) a.erreurArret = { t: Date.now(), msg: String(p.erreurArret).slice(0, 150) };
         if (JSON.stringify([a.nom, a.batterie, a.enCharge]) !== avant) save();
+        a.v = +p.v || 1;
         if ((+p.v || 1) < MAC_VERSION) return 'MAJ';
         if (a.arret && Date.now() - a.arret < 60000) { delete a.arret; a.ferme = Date.now(); return 'ETEINS'; }
         verifierSonnerie();
-        return po.receipt === 'mac' && po.qui === id ? 'SONNE' : 'OK';
+        let r = po.receipt === 'mac' && po.qui === id ? 'SONNE' : 'OK';
+        // Messages à envoyer et photos de contacts à chercher (en hexadécimal, une commande par mot)
+        while (aEnvoyer.length) {
+          const e = aEnvoyer.shift();
+          if (!envois[e.n] || envois[e.n].etat !== 'attente') continue;
+          envois[e.n].etat = 'envoi'; envois[e.n].pris = Date.now();
+          r += ' ENVOIE:' + e.n + ':' + hex(e.a) + ':' + hex(e.t);
+        }
+        Object.keys(photosVoulues).filter(nom => Date.now() - photosVoulues[nom] > 120000).slice(0, 3).forEach(nom => {
+          photosVoulues[nom] = Date.now();
+          r += ' PHOTO:' + Buffer.from(nom, 'utf8').toString('hex');
+        });
+        return r;
       } },
       // Faire sonner
       pushover: { label: 'Configurer Pushover', run: async ({ user, token }) => {
@@ -441,6 +556,65 @@ module.exports = (cfg) => {
         for (let i = 0; i < fois; i++) vieux.concat([q]).forEach(qq => commandes.push({ qui: qq, musique: CODES[cmd] }));
         return 'OK';
       } },
+      // ---- Répondre à un message ----
+      // Gemini propose 3 réponses courtes (gardées avec le message : on ne redemande pas)
+      suggestions: { label: 'Réponses proposées', run: async ({ qui, id, encore }) => {
+        const { a, n } = trouverNotif(qui, id);
+        if (n.suggestions && !encore) return n.suggestions;
+        if (!global.panneauGemini || !global.panneauGeminiPret()) throw new Error('Ajoute ta clé Gemini dans la section IA pour avoir des réponses proposées');
+        const fil = a.notifs.filter(x => x.app === n.app && x.titre === n.titre).slice(0, 6).reverse().map(x => '- ' + x.texte).join('\n');
+        const consigne = 'Tu aides l\'utilisateur à répondre à ses textos. Il vit au Québec et texte en français québécois familier : court, naturel, ' +
+          'comme un vrai texto entre proches (tutoiement, pas de formule polie, pas de signature, un emoji au plus). ' +
+          'Propose exactement 3 réponses différentes : une qui dit oui ou va dans le sens du message, une qui dit non ou plus tard, une qui pose une question ou propose autre chose. ' +
+          'Au plus 15 mots chacune. Réponds UNIQUEMENT avec un tableau JSON de 3 chaînes, rien d\'autre.';
+        const deja = encore && n.suggestions ? '\n\nPropose des idées différentes de celles-ci : ' + JSON.stringify(n.suggestions) : '';
+        const texte = await global.panneauGemini('Message de ' + (n.titre || 'quelqu\'un') + (fil ? ' (du plus vieux au plus récent) :\n' + fil : ' : ' + n.texte) + deja, consigne);
+        let l = null;
+        try { l = JSON.parse(texte.slice(texte.indexOf('['), texte.lastIndexOf(']') + 1)); } catch (e) {}
+        if (!Array.isArray(l)) l = texte.split('\n').map(x => x.replace(/^[\s\-*\d.)"«]+|["»\s]+$/g, ''));
+        l = l.map(x => String(x || '').trim().slice(0, 200)).filter(Boolean).slice(0, 3);
+        if (!l.length) throw new Error('Gemini n\'a rien proposé, réessaie');
+        n.suggestions = l; save();
+        return l;
+      } },
+      repondre: { label: 'Répondre à un message', run: async ({ qui, id, texte }) => {
+        const { n } = trouverNotif(qui, id);
+        texte = String(texte || '').trim().slice(0, 2000);
+        if (!texte) throw new Error('Écris ta réponse d\'abord');
+        if (n.app !== 'messages') throw new Error('Seulement pour l\'appli Messages : Apple ne laisse pas répondre aux autres applis');
+        const mac = macDispo();
+        if (!mac) throw new Error(Object.keys(liste).some(k => estMac(liste[k]) && Date.now() - (liste[k].vu || 0) < 20000)
+          ? 'Le Mac se met à jour, réessaie dans quelques secondes' : 'Allume un Mac : c\'est lui qui envoie le message à ta place');
+        const k = Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+        envois[k] = { etat: 'attente', t: Date.now(), qui: String(qui || 'iphone'), id: n.id, texte, mac: mac.nom };
+        aEnvoyer.push({ n: k, a: n.titre, t: texte });
+        return { n: k, mac: mac.nom };
+      } },
+      envoi: { label: 'Où en est l\'envoi', run: async ({ n }) => {
+        const e = envois[n]; if (!e) throw new Error('Envoi inconnu');
+        if (e.etat === 'attente' && Date.now() - e.t > 20000) { e.etat = 'erreur'; e.msg = 'Le Mac n\'a pas pris le message (il est peut-être en veille)'; }
+        if (e.etat === 'envoi' && Date.now() - e.pris > 45000) { e.etat = 'erreur'; e.msg = 'Le Mac ne répond pas. Regarde son écran : il demande peut-être une permission'; }
+        return { etat: e.etat, msg: e.msg || '', cible: e.cible || '', mac: e.mac };
+      } },
+      // Le Mac dit si l'envoi a marché
+      envoiFait: { label: 'Envoi fait (Mac)', run: async ({ n, ok, msg, cible }) => {
+        const e = envois[n]; if (!e) return 'OK';
+        e.etat = ok ? 'envoye' : 'erreur'; e.msg = String(msg || '').slice(0, 200); e.cible = String(cible || '').slice(0, 80);
+        if (ok) {
+          const a = iphone(e.qui), x = a.notifs.find(y => y.id === e.id);
+          if (x) { x.reponse = e.texte; x.nonLu = false; save(); }
+        }
+        Object.keys(envois).forEach(c => { if (Date.now() - envois[c].t > 3600e3) delete envois[c]; });
+        return 'OK';
+      } },
+      // Le Mac envoie la photo d'un contact (ou dit qu'il n'en a pas)
+      photoMac: { label: 'Photo de contact (Mac)', run: async ({ h, jpg }) => {
+        const nom = Buffer.from(String(h || ''), 'hex').toString('utf8');
+        if (nom) garderPhoto(nom, jpg);
+        return 'OK';
+      } },
+      // Paroles de la chanson qui joue
+      paroles: { label: 'Paroles', run: async ({ artiste, titre, album, duree }) => paroles(String(artiste || ''), String(titre || ''), String(album || ''), +duree || 0) },
       lu: { label: 'Marquer lu', run: async ({ id, qui }) => {
         const a = iphone(qui); a.notifs.forEach(n => { if (n.id === String(id)) n.nonLu = false; }); save(); return 'OK';
       } },

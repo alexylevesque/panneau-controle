@@ -124,7 +124,7 @@ module.exports = () => {
     if (sansReglage[m] || !v) return undefined;
     return v >= 3 ? { thinkingLevel: 'minimal' } : { thinkingBudget: 0 };
   }
-  async function demander(historique, onTexte, diag) {
+  async function demander(historique, onTexte, diag, consigne) {
     if (!cfg.cle) throw new Error('Ajoute d\'abord ta clé Gemini');
     // Le dernier modèle qui a marché passe en premier ; ceux qui viennent d'échouer passent en dernier (1 h)
     const liste = (await choisirModeles(cfg.cle)).slice(0, 6);
@@ -135,7 +135,7 @@ module.exports = () => {
     for (const m of ordre) {
       for (let essai = 0; essai < 2; essai++) {
         const corps = {
-          systemInstruction: { parts: [{ text: CONSIGNE }] },
+          systemInstruction: { parts: [{ text: consigne || CONSIGNE }] },
           contents: historique.slice(-30).map(x => ({ role: x.r === 'model' ? 'model' : 'user', parts: [{ text: x.t }] })),
         };
         const t = reflexion(m); if (t) corps.generationConfig = { thinkingConfig: t };
@@ -157,6 +157,10 @@ module.exports = () => {
     }
     throw new Error(messageClair(derniere));
   }
+
+  // Pour les autres sections (ex. réponses proposées aux messages de l'iPhone) : une question, une réponse
+  global.panneauGemini = (texte, consigne) => demander([{ r: 'user', t: String(texte) }], () => {}, {}, consigne).then(r => r.texte);
+  global.panneauGeminiPret = () => !!cfg.cle;
 
   const flux = {};   // réponses en cours, par conversation
   const resumeConv = c => ({ id: c.id, titre: c.titre, maj: c.maj, n: c.messages.length });

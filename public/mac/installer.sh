@@ -37,7 +37,7 @@ cat >> "$DOSSIER/agent.sh" <<'AGENT'
 NOM=$(scutil --get ComputerName 2>/dev/null || echo Mac)
 ID=$(cat "$HOME/.panneau/id" 2>/dev/null); [ -z "$ID" ] && ID=mac
 TYPE=$(cat "$HOME/.panneau/type" 2>/dev/null); [ -z "$TYPE" ] && TYPE=mac
-VERSION=18
+VERSION=19
 NCPU=$(sysctl -n hw.ncpu); MEM=$(sysctl -n hw.memsize); PS=$(pagesize)
 BOOT=$(sysctl -n kern.boottime | awk -F'[ ,]+' '{print $4}')
 SMC="$HOME/.panneau/smc"; CLES=""
@@ -48,6 +48,8 @@ if [ -x "$SMC" ] && [ ! -s "$FCLES" ]; then ( "$SMC" cles > "$FCLES.tmp" 2>/dev/
 pkill -f "panneau/serveur.py" 2>/dev/null
 rm -rf "$HOME/.panneau/liens" "$HOME/.panneau/serveur.py" "$HOME/.panneau/cwd" "$HOME/.panneau/essais"
 
+# Lance une commande et l'arrête si elle dépasse N secondes (ex. macOS qui attend une permission)
+avec_delai() { local N=$1; shift; "$@" & local P=$!; ( sleep "$N"; kill $P 2>/dev/null ) & local W=$!; wait $P; local R=$?; kill $W 2>/dev/null; return $R; }
 SONNEUR=""
 arreter_son() { [ -n "$SONNEUR" ] && kill "$SONNEUR" 2>/dev/null; SONNEUR=""; }
 while true; do
@@ -107,10 +109,98 @@ while true; do
   elif [ -n "$SONNEUR" ]; then
     arreter_son
   fi
+  # Répondre à un message depuis le panneau : l'appli Messages du Mac l'envoie (même compte iMessage que l'iPhone)
+  for CMD in $(echo "$R" | grep -o 'ENVOIE:[0-9a-z]*:[0-9a-f]*:[0-9a-f]*'); do
+    (
+      IFS=: read -r _ N HNOM HTEXTE <<< "$CMD"
+      A=$(echo "$HNOM" | xxd -r -p); T=$(echo "$HTEXTE" | xxd -r -p)
+      SORTIE=$(avec_delai 40 osascript "$HOME/.panneau/envoyer.scpt" "$A" "$T" 2>&1); OK=$?
+      SORTIE=$(echo "$SORTIE" | tr -d '"\\\n\r' | head -c 180); [ -z "$SORTIE" ] && SORTIE="pas de réponse (permission à accepter sur le Mac ?)"
+      if [ $OK -eq 0 ]; then D="{\"n\":\"$N\",\"ok\":true,\"cible\":\"$SORTIE\"}"
+      else D="{\"n\":\"$N\",\"ok\":false,\"msg\":\"Messages a refusé : $SORTIE\"}"; fi
+      curl -s -m 5 -X POST -H 'Content-Type: application/json' -d "$D" "$PANNEAU/api/appareils/action/envoiFait" >/dev/null
+    ) &
+  done
+  # Photo d'un contact (pour l'écran d'appel) : tirée de l'appli Contacts, réduite, envoyée au panneau
+  for CMD in $(echo "$R" | grep -o 'PHOTO:[0-9a-f]*'); do
+    (
+      H=${CMD#PHOTO:}; NOMC=$(echo "$H" | xxd -r -p); TMP="$HOME/.panneau/photo-$H"
+      JPG=""; PH=$(avec_delai 20 osascript "$HOME/.panneau/photo.scpt" "$NOMC" "$TMP.tiff" 2>/dev/null)
+      # Ni « ok » ni « rien » : macOS attend sûrement la permission d'accès aux Contacts, le panneau redemandera
+      [ "$PH" != "ok" ] && [ "$PH" != "rien" ] && exit 0
+      if [ "$PH" = "ok" ] && sips -s format jpeg -s formatOptions 80 -Z 400 "$TMP.tiff" --out "$TMP.jpg" >/dev/null 2>&1; then
+        JPG=$(base64 -i "$TMP.jpg" | tr -d '\n')
+      fi
+      printf '{"h":"%s","jpg":"%s"}' "$H" "$JPG" > "$TMP.json"
+      curl -s -m 10 -X POST -H 'Content-Type: application/json' --data-binary @"$TMP.json" "$PANNEAU/api/appareils/action/photoMac" >/dev/null
+      rm -f "$TMP.tiff" "$TMP.jpg" "$TMP.json"
+    ) &
+  done
   sleep 3
 done
 AGENT
 chmod +x "$DOSSIER/agent.sh"
+# Scripts AppleScript : envoyer un message (Messages) et lire la photo d'un contact (Contacts)
+cat > "$DOSSIER/envoyer.applescript" <<'SCPT'
+on run argv
+	set nom to item 1 of argv
+	set texte to item 2 of argv
+	-- 1) Une conversation de groupe qui porte ce nom
+	tell application "Messages"
+		try
+			set c to first chat whose name is nom
+			send texte to c
+			return nom
+		end try
+	end tell
+	-- 2) La fiche du contact (même nom que sur l'iPhone) : son cell, sinon son courriel
+	set cible to ""
+	tell application "Contacts"
+		set ps to every person whose name is nom
+		if (count of ps) = 0 then set ps to every person whose nickname is nom
+		if (count of ps) > 0 then
+			set p to item 1 of ps
+			repeat with ph in phones of p
+				set lb to ""
+				try
+					set lb to label of ph as text
+				end try
+				if cible is "" or lb contains "mobile" or lb contains "iphone" or lb contains "cell" then set cible to value of ph
+			end repeat
+			if cible is "" and (count of emails of p) > 0 then set cible to value of email 1 of p
+		end if
+	end tell
+	-- Pas de fiche : le nom est sûrement le numéro lui-même
+	if cible is "" then set cible to nom
+	tell application "Messages"
+		try
+			send texte to participant cible of (1st account whose service type = iMessage)
+		on error
+			send texte to participant cible of (1st account whose service type = SMS)
+		end try
+	end tell
+	return cible
+end run
+SCPT
+cat > "$DOSSIER/photo.applescript" <<'SCPT'
+on run argv
+	set nom to item 1 of argv
+	tell application "Contacts"
+		set ps to every person whose name is nom
+		if (count of ps) = 0 then set ps to every person whose nickname is nom
+		if (count of ps) = 0 then return "rien"
+		set img to image of item 1 of ps
+	end tell
+	if img is missing value then return "rien"
+	set f to open for access (POSIX file (item 2 of argv)) with write permission
+	set eof f to 0
+	write img to f
+	close access f
+	return "ok"
+end run
+SCPT
+osacompile -o "$DOSSIER/envoyer.scpt" "$DOSSIER/envoyer.applescript" 2>/dev/null
+osacompile -o "$DOSSIER/photo.scpt" "$DOSSIER/photo.applescript" 2>/dev/null
 
 # Ventilateurs + température : petit outil compilé sur place (il faut les outils de développement d'Apple)
 cat > "$DOSSIER/smc.c" <<'SMCSRC'
