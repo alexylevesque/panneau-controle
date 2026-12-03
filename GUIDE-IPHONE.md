@@ -56,6 +56,21 @@ Sur l'iPhone :
 
 ---
 
+## Étape 5 : répondre aux messages depuis la tablette (5 min, une fois)
+
+Apple ne laisse pas un autre appareil écrire une réponse par Bluetooth. C'est donc **le Mac** (Mac mini ou MacBook, allumé) qui envoie ta réponse avec son appli **Messages**.
+
+1. Sur le Mac, ouvre **Messages** : connecte-toi avec le **même compte Apple** que l'iPhone
+2. Sur l'iPhone : **Réglages** > **Apps** > **Messages** > **Transfert de SMS** > active le Mac (pour écrire aussi aux amis qui n'ont pas d'iPhone)
+3. Le programme du Mac se met à jour tout seul. La 1re fois que tu réponds, le Mac demande **« bash veut contrôler Messages »** et **« … accéder à tes contacts »** : touche **OK** / **Autoriser**
+
+✔️ Test : **Appareils** > touche un message de l'appli Messages > choisis une réponse proposée par Gemini (ou écris la tienne) > **Envoyer**. C'est écrit « Envoyé ✔ ».
+
+> Seulement l'appli **Messages** : WhatsApp, Messenger, Snapchat… ne laissent pas répondre depuis un autre appareil.
+> La **photo des contacts** (écran d'appel) vient aussi du Mac, de son appli Contacts.
+
+---
+
 ## Si ça bloque
 
 Envoie une photo de l'écran où tu es bloqué.

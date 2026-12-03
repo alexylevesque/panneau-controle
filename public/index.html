@@ -363,6 +363,81 @@
   .cb.no span { transform: rotate(135deg); }
   .cb.yes { background: #30c46b; }
   .call-hint { color: var(--muted); font-size: 14px; }
+  /* Paroles synchronisées (page Musique) */
+  .mus-app { display: flex; align-items: center; }
+  .mus-app span { flex: 1; min-width: 0; }
+  .par-btn { flex: none; text-transform: none; letter-spacing: 0; font-size: 14px; color: var(--txt); background: rgba(255,255,255,0.12); border-radius: 999px; padding: 7px 14px; margin: -6px 0 -4px 10px; }
+  .par-btn.off { opacity: .45; }
+  .par-btn:active { background: rgba(255,255,255,0.22); }
+  .par { display: none; flex: 1; flex-direction: column; min-height: 0; padding: 8px 14px 0; }
+  .page.paroles .mus { display: none; }
+  .page.paroles .par { display: -webkit-box; display: -webkit-flex; display: flex; }
+  .par-haut { display: flex; align-items: center; flex: none; }
+  .par-img { flex: none; width: 64px; height: 64px; border-radius: 10px; overflow: hidden; background: rgba(255,255,255,0.08); display: flex; align-items: center; justify-content: center; }
+  .par-img img { width: 100%; height: 100%; object-fit: cover; }
+  .par-d { flex: 1; min-width: 0; margin-left: 14px; }
+  .par-d b { display: block; font-size: 18px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .par-d small { display: block; color: var(--muted); font-size: 14px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .par-btns { display: flex; align-items: center; flex: none; }
+  .par-btns a { width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin-left: 6px; }
+  .par-btns a:active { background: rgba(255,255,255,0.12); }
+  .par-btns svg { width: 26px; height: 26px; fill: var(--txt); }
+  .par-btns a.mus-pp { background: var(--txt); }
+  .par-btns a.mus-pp svg { fill: #11131c; }
+  .par-btns .par-btn { width: auto; height: auto; margin: 0 0 0 14px; }
+  .par-zone { flex: 1; min-height: 0; position: relative; overflow: hidden; margin-top: 8px;
+              -webkit-mask-image: linear-gradient(transparent, #000 14%, #000 80%, transparent); mask-image: linear-gradient(transparent, #000 14%, #000 80%, transparent); }
+  .par-zone.libre { overflow-y: auto; -webkit-overflow-scrolling: touch; -webkit-mask-image: none; mask-image: none; }
+  .par-l { position: absolute; left: 0; right: 0; top: 0; padding: 0 8px; -webkit-transition: -webkit-transform .6s ease; transition: transform .6s ease; }
+  .par-zone.libre .par-l { position: static; padding: 12px 8px 30px; }
+  .par-l p { margin: 0; padding: 9px 0; font-size: 27px; font-weight: 700; line-height: 1.25; color: rgba(255,255,255,0.32); -webkit-transition: color .4s; transition: color .4s; }
+  .par-l p.on { color: #fff; }
+  .par-l p.vide { min-height: 20px; }
+  .par-zone.libre .par-l p { color: rgba(255,255,255,0.85); font-size: 22px; font-weight: 600; padding: 5px 0; }
+  .par-info { position: absolute; left: 0; right: 0; top: 40%; text-align: center; color: var(--muted); font-size: 18px; }
+  .par-info b { display: block; font-size: 36px; margin-bottom: 8px; }
+  .par-src { flex: none; text-align: right; color: rgba(255,255,255,0.3); font-size: 11px; padding: 2px 4px 4px; }
+
+  /* Lire un message + répondre */
+  .sh-av { width: 46px; height: 46px; border-radius: 50%; flex: none; margin-right: 12px; background: linear-gradient(135deg, #7aa2ff, #8e6bff) center / cover;
+           display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 500; }
+  .sheet-title { display: flex; align-items: center; }
+  .rep-lbl { color: var(--muted); font-size: 13px; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 10px; display: flex; align-items: center; }
+  .rep-lbl span { flex: 1; }
+  .rep-lbl a { text-transform: none; letter-spacing: 0; color: var(--accent); font-size: 14px; padding: 4px 6px; }
+  .quick button.ia { border-color: rgba(142,107,255,0.55); background: rgba(142,107,255,0.16); text-align: left; }
+  .quick .attente { color: var(--muted); font-size: 15px; padding: 9px 0 17px; }
+  .quick .attente i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #8e6bff; margin-right: 5px; -webkit-animation: clignote 1s infinite alternate; animation: clignote 1s infinite alternate; }
+  .quick .attente i:nth-child(2) { -webkit-animation-delay: .3s; animation-delay: .3s; }
+  .quick .attente i:nth-child(3) { -webkit-animation-delay: .6s; animation-delay: .6s; margin-right: 10px; }
+  @-webkit-keyframes clignote { from { opacity: .2; } to { opacity: 1; } }
+  @keyframes clignote { from { opacity: .2; } to { opacity: 1; } }
+  .reply-row button:disabled { opacity: .5; }
+  .rep-etat { min-height: 20px; margin-top: 10px; font-size: 14px; color: var(--muted); }
+  .rep-etat.ok { color: var(--ok); }
+  .rep-etat.err { color: #ff8a8a; }
+  .rep-deja { margin-top: 16px; padding: 10px 14px; border-radius: 14px; background: rgba(48,196,107,0.12); color: #bfe9cf; font-size: 15px; }
+  .rep-non { margin-top: 18px; color: var(--muted); font-size: 14px; }
+
+  /* Appel entrant : plein écran, photo du contact */
+  #call { background: #0b1020; overflow: hidden; z-index: 30; }
+  #call .call-fond { position: absolute; left: -60px; top: -60px; right: -60px; bottom: -60px; background: radial-gradient(circle at 50% 35%, #1c2a5e, #0b1020 70%) center / cover;
+                     -webkit-filter: blur(40px) brightness(.5) saturate(1.3); filter: blur(40px) brightness(.5) saturate(1.3); }
+  #call .call-box { position: relative; }
+  #call .call-av { width: 210px; height: 210px; font-size: 90px; margin-bottom: 26px; background-size: cover; background-position: center; position: relative;
+                   box-shadow: 0 20px 60px rgba(0,0,0,.5); }
+  #call .call-av:before, #call .call-av:after { content: ''; position: absolute; left: -2px; top: -2px; right: -2px; bottom: -2px; border-radius: 50%; border: 2px solid rgba(255,255,255,.35);
+                   -webkit-animation: onde 2.4s ease-out infinite; animation: onde 2.4s ease-out infinite; }
+  #call .call-av:after { -webkit-animation-delay: 1.2s; animation-delay: 1.2s; }
+  @-webkit-keyframes onde { from { -webkit-transform: scale(1); opacity: .9; } to { -webkit-transform: scale(1.55); opacity: 0; } }
+  @keyframes onde { from { transform: scale(1); opacity: .9; } to { transform: scale(1.55); opacity: 0; } }
+  #call .call-lbl { font-size: 18px; color: rgba(255,255,255,.7); }
+  #call .call-name { font-size: 60px; font-weight: 400; margin: 6px 0 4px; text-shadow: 0 2px 20px rgba(0,0,0,.4); }
+  #call .call-num { font-size: 20px; color: rgba(255,255,255,.65); }
+  #call .call-btns { margin: 60px 0 26px; }
+  #call .cb { width: 120px; height: 120px; margin: 0 80px; font-size: 17px; box-shadow: 0 12px 30px rgba(0,0,0,.35); }
+  #call .cb span { font-size: 42px; }
+  #call .call-hint { color: rgba(255,255,255,.6); font-size: 15px; }
   .how { padding-left: 22px; margin: 6px 0 4px; }
   .how-t { font-weight: 500; margin-top: 16px; }
   #how .sheet-box { width: 760px; }
@@ -725,8 +800,16 @@
           <div class="sheet-meta"><b id="shApp"></b><small id="shTime"></small></div>
           <button class="x" id="shClose">✕</button>
         </div>
-        <div class="sheet-title" id="shTitle"></div>
+        <div class="sheet-title"><div class="sh-av" id="shAv" style="display:none"></div><span id="shTitle"></span></div>
         <div class="sheet-text" id="shText"></div>
+        <div class="rep-deja" id="shDeja" style="display:none"></div>
+        <div class="reply" id="shRep">
+          <div class="rep-lbl"><span>✨ Réponses proposées</span><a id="shAutres">Autres idées</a></div>
+          <div class="quick" id="shQuick"></div>
+          <div class="reply-row"><input id="shInput" placeholder="Écris ta réponse…" maxlength="2000"><button id="shSend">Envoyer</button></div>
+          <div class="rep-etat" id="shEtat"></div>
+        </div>
+        <div class="rep-non" id="shNon" style="display:none"></div>
       </div>
     </div>
 
@@ -747,9 +830,10 @@
 
     <!-- Appel entrant -->
     <div class="call" id="call">
+      <div class="call-fond" id="callFond"></div>
       <div class="call-box">
         <div class="call-av" id="callAv">M</div>
-        <div class="call-lbl">Appel entrant sur ton iPhone</div>
+        <div class="call-lbl" id="callLbl">Appel entrant sur ton iPhone</div>
         <div class="call-name" id="callName">Maman</div>
         <div class="call-num" id="callNum">mobile</div>
         <div class="call-btns">
@@ -1400,24 +1484,36 @@
     var joue = m.etat === 1 || (m.etat !== 0 && m.vitesse > 0);
     if (!$('musTitre')) {
       box.innerHTML = '<div class="mus"><div class="mus-img" id="musImg"><span>🎵</span></div>' +
-        '<div class="mus-d"><div class="mus-app" id="musApp"></div><div class="mus-t" id="musTitre"></div><div class="mus-a" id="musArt"></div>' +
+        '<div class="mus-d"><div class="mus-app"><span id="musApp"></span><a class="par-btn" data-p="1" id="parBtn">Paroles</a></div><div class="mus-t" id="musTitre"></div><div class="mus-a" id="musArt"></div>' +
         '<div class="mus-barre"><div id="musBarre"></div></div><div class="mus-tps"><span id="musEc"></span><span id="musDu"></span></div>' +
         '<div class="mus-btns">' + bouton('precedent') + '<a class="mus-pp" data-c="basculer" id="musPP"></a>' + bouton('suivant') + '</div>' +
-        '<div class="mus-vol">' + bouton('volMoins') + '<div class="mus-niv" id="musNiv"><div class="mus-niv-b"><div id="musVol"><i></i></div></div></div>' + bouton('volPlus') + '</div><div class="mus-pct" id="musPct"></div></div></div>';
+        '<div class="mus-vol">' + bouton('volMoins') + '<div class="mus-niv" id="musNiv"><div class="mus-niv-b"><div id="musVol"><i></i></div></div></div>' + bouton('volPlus') + '</div><div class="mus-pct" id="musPct"></div></div></div>' +
+        '<div class="par"><div class="par-haut"><div class="par-img" id="parImg"></div><div class="par-d"><b id="parTitre"></b><small id="parArt"></small></div>' +
+        '<div class="par-btns">' + bouton('precedent') + '<a class="mus-pp" data-c="basculer" id="parPP"></a>' + bouton('suivant') + '<a class="par-btn" data-p="1">Pochette</a></div></div>' +
+        '<div class="par-zone" id="parZone"><div class="par-l" id="parL"></div></div><div class="par-src">Paroles : LRCLIB</div></div>';
       var bs = box.querySelectorAll('[data-c]');
       for (var i = 0; i < bs.length; i++) bs[i].onclick = function () { commandeMusique(this.getAttribute('data-c')); };
+      var ps = box.querySelectorAll('[data-p]');
+      for (var j = 0; j < ps.length; j++) ps[j].onclick = function () {
+        parOn = !parOn; try { localStorage.setItem('paroles', parOn ? '1' : ''); } catch (e) {}
+        parAffiche(); parIdx = -2; parTic();
+      };
+      parCle = null; parAffiche();
       sliderVolume($('musNiv'));
     }
     function bouton(c) { return '<a data-c="' + c + '">' + MUS_SVG[c] + '</a>'; }
     $('musTitre').textContent = m.titre;
     $('musArt').textContent = [m.artiste, m.album].filter(function (x) { return x; }).join(' · ');
     $('musApp').textContent = m.joueur || '';
-    $('musPP').innerHTML = joue ? MUS_SVG.pause : MUS_SVG.lecture;
+    $('musPP').innerHTML = $('parPP').innerHTML = joue ? MUS_SVG.pause : MUS_SVG.lecture;
+    $('parTitre').textContent = m.titre; $('parArt').textContent = m.artiste || '';
+    parolesMaj(m);
     if (!musVolAttente || Date.now() - musVolAttente > 2500) { musVolAttente = 0; afficherVol(m.volume || 0); }
     var img = $('musImg');
     if (img.getAttribute('data-src') !== (m.image || '')) {
       img.setAttribute('data-src', m.image || '');
       img.innerHTML = m.image ? '<img src="' + esc(m.image) + '">' : '<span>🎵</span>';
+      $('parImg').innerHTML = m.image ? '<img src="' + esc(m.image) + '">' : '🎵';
       var im = img.getElementsByTagName('img')[0];
       if (im) im.onload = function () { fondMusique(im); };
       else fondMusique(null);
@@ -1437,6 +1533,68 @@
       pg.style.background = 'linear-gradient(rgba(10,12,24,0.32), rgba(10,12,24,0.55)), url(' + c.toDataURL() + ') center / 100% 100% no-repeat';
     } catch (e) { pg.style.background = ''; }
   }
+  // ---- Paroles synchronisées (LRCLIB) : la ligne chantée s'allume et défile toute seule ----
+  var parOn = false; try { parOn = localStorage.getItem('paroles') === '1'; } catch (e) {}
+  var parCle = null, parData = null, parIdx = -2;
+  function parAffiche() {
+    var pg = $('pg-musique'); if (!pg) return;
+    pg.className = 'page' + (parOn ? ' paroles' : '');
+  }
+  function parInfo(icone, txt) {
+    $('parZone').className = 'par-zone';
+    $('parL').style.webkitTransform = $('parL').style.transform = '';
+    $('parL').innerHTML = '<div class="par-info"><b>' + icone + '</b>' + esc(txt) + '</div>';
+  }
+  function parolesMaj(m) {
+    var cle = (m.artiste || '') + '|' + m.titre;
+    if (cle === parCle) return;
+    parCle = cle; parData = null; parIdx = -2;
+    $('parBtn').className = 'par-btn';
+    parInfo('🎤', 'Recherche des paroles…');
+    api('POST', '/api/appareils/action/paroles', { artiste: m.artiste, titre: m.titre, album: m.album, duree: m.duree }, function (r) {
+      if (parCle !== cle || !$('parL')) return;
+      var d = r && r.ok ? r.result : null;
+      parData = d;
+      if (!d || !d.trouve) {
+        if (!d || d.erreur) parCle = null;   // pas d'Internet : on réessaiera à la prochaine nouvelle de l'iPhone
+        $('parBtn').className = 'par-btn off';
+        return parInfo('🎵', d && d.erreur ? 'Paroles indisponibles : ' + d.erreur : d ? 'Pas de paroles trouvées pour cette chanson' : 'Paroles indisponibles');
+      }
+      var aSynchro = d.synchro && d.synchro.length;
+      if (d.instrumental && !aSynchro && !d.texte) return parInfo('🎻', 'Instrumental');
+      var h = '';
+      if (aSynchro) {
+        for (var i = 0; i < d.synchro.length; i++) h += '<p' + (d.synchro[i][1] ? '' : ' class="vide"') + '>' + (esc(d.synchro[i][1]) || '♪') + '</p>';
+        $('parZone').className = 'par-zone';
+      } else {   // paroles sans minutage : on les affiche, à faire défiler au doigt
+        var l = String(d.texte).split('\n');
+        for (var k = 0; k < l.length; k++) h += '<p>' + (esc(l[k]) || '&nbsp;') + '</p>';
+        $('parZone').className = 'par-zone libre';
+      }
+      $('parL').innerHTML = h;
+      parTic();
+    });
+  }
+  function parTic(ec) {
+    if (!parOn || !parData || !parData.synchro || !parData.synchro.length || !$('parL')) return;
+    if (ec === undefined) {
+      if (!musInfo) return;
+      var m = musInfo.m;
+      ec = (m.ecoule || 0) + (m.etat === 1 ? (Date.now() - musInfo.recu) / 1000 * (m.vitesse || 1) : 0);
+    }
+    var l = parData.synchro, idx = -1;
+    for (var i = 0; i < l.length; i++) { if (l[i][0] <= ec + 0.25) idx = i; else break; }
+    if (idx === parIdx) return;
+    var ps = $('parL').getElementsByTagName('p');
+    if (parIdx >= 0 && ps[parIdx]) ps[parIdx].className = ps[parIdx].className.replace(/\s*\bon\b/, '');
+    parIdx = idx;
+    var p = ps[Math.max(0, idx)];
+    if (idx >= 0 && p) p.className += ' on';
+    // La ligne chantée reste un peu au-dessus du milieu
+    var y = p ? p.offsetTop + p.offsetHeight / 2 - $('parZone').clientHeight * 0.4 : 0;
+    $('parL').style.webkitTransform = $('parL').style.transform = 'translateY(' + (-Math.max(0, y)) + 'px)';
+  }
+
   // La barre avance toute seule entre deux nouvelles de l'iPhone
   function musTic() {
     if (!musInfo || !$('musBarre')) return;
@@ -1446,8 +1604,9 @@
     $('musBarre').style.width = (m.duree ? Math.min(100, 100 * ec / m.duree) : 0) + '%';
     $('musEc').textContent = minSec(ec);
     $('musDu').textContent = m.duree ? '-' + minSec(m.duree - ec) : '';
+    parTic(ec);
   }
-  setInterval(musTic, 500);
+  setInterval(musTic, 250);
   // Slider du volume : l'iPhone ne connaît que « plus fort / moins fort » (16 crans),
   // alors on envoie le nombre de crans entre le volume actuel et l'endroit où on lâche
   function sliderVolume(el) {
@@ -1639,17 +1798,79 @@
   }
 
   // Lire une notif / répondre
+  // Apple ne laisse pas répondre par Bluetooth : pour l'appli Messages, c'est le Mac qui envoie la réponse.
+  // Gemini propose 3 réponses ; on en touche une pour la mettre dans la case (on peut la changer), puis Envoyer.
   var QUICK = ['Oui 👍', 'Non', 'J\'arrive!', 'Je te rappelle', 'Ok parfait'];
+  var shNotif = null, shQui = null, shEnvoi = null;
+  function avatar(el, nom, photo) {
+    el.style.backgroundImage = photo ? 'url("' + photo + '")' : '';
+    el.textContent = photo ? '' : (String(nom || '?').replace(/^[^A-Za-zÀ-ÿ0-9]+/, '').charAt(0) || '?').toUpperCase();
+  }
   function openNotif(t) {
     if (t.nonLu && !shown.demo) api('POST', '/api/appareils/action/lu', { id: t.id, qui: shown.info.id });
     t.nonLu = false;
+    shNotif = t; shQui = shown.info.id; shEnvoi = null;
     $('shIcon').innerHTML = iconeApp(t);
     $('shApp').textContent = nomApp(t); $('shTime').textContent = t.heure;
     $('shTitle').textContent = t.titre; $('shText').textContent = t.texte;
+    var contact = t.app === 'messages' || t.app === 'telephone' || t.app === 'facetime';
+    $('shAv').style.display = contact ? '' : 'none';
+    if (contact) avatar($('shAv'), t.titre, t.photo);
+    $('shDeja').style.display = t.reponse ? '' : 'none';
+    $('shDeja').textContent = t.reponse ? '✔ Tu as répondu : « ' + t.reponse + ' »' : '';
+    var peut = t.app === 'messages' && !shown.demo;
+    $('shRep').className = peut ? 'reply show' : 'reply';
+    $('shNon').style.display = peut || shown.demo ? 'none' : '';
+    $('shNon').textContent = 'Pour répondre, prends ton iPhone : Apple laisse répondre depuis le panneau seulement dans l\'appli Messages.';
+    $('shInput').value = ''; $('shEtat').textContent = ''; $('shEtat').className = 'rep-etat'; $('shSend').disabled = false;
+    if (peut) suggestions(false);
     $('sheet').className = 'sheet show';
     renderDevices();
   }
-  $('shClose').onclick = function () { $('sheet').className = 'sheet'; };
+  function suggestions(encore) {
+    var t = shNotif;
+    $('shQuick').innerHTML = '<div class="attente"><i></i><i></i><i></i>Gemini prépare des réponses…</div>';
+    api('POST', '/api/appareils/action/suggestions', { qui: shQui, id: t.id, encore: encore }, function (r) {
+      if (shNotif !== t) return;
+      var l = r && r.ok ? r.result : [], h = '';
+      for (var i = 0; i < l.length; i++) h += '<button class="ia" data-t="' + esc(l[i]) + '">' + esc(l[i]) + '</button>';
+      // Si Gemini ne répond pas : des réponses toutes prêtes
+      if (!l.length) for (var k = 0; k < QUICK.length; k++) h += '<button data-t="' + esc(QUICK[k]) + '">' + esc(QUICK[k]) + '</button>';
+      $('shQuick').innerHTML = h;
+      $('shAutres').style.display = l.length ? '' : 'none';
+      var bs = $('shQuick').getElementsByTagName('button');
+      for (var j = 0; j < bs.length; j++) bs[j].onclick = function () { $('shInput').value = this.getAttribute('data-t'); };
+    });
+  }
+  $('shAutres').onclick = function () { if (shNotif) suggestions(true); };
+  function etatEnvoi(txt, cls) { $('shEtat').textContent = txt; $('shEtat').className = 'rep-etat' + (cls ? ' ' + cls : ''); }
+  $('shSend').onclick = function () {
+    var texte = $('shInput').value.replace(/^\s+|\s+$/g, ''), t = shNotif;
+    if (!texte) return toast('Écris ou choisis une réponse', true);
+    $('shSend').disabled = true; etatEnvoi('Envoi…');
+    api('POST', '/api/appareils/action/repondre', { qui: shQui, id: t.id, texte: texte }, function (r) {
+      if (!r || !r.ok) { $('shSend').disabled = false; return etatEnvoi((r && r.error) || 'Erreur', 'err'); }
+      var n = r.result.n, mac = r.result.mac;
+      shEnvoi = n; etatEnvoi('Envoi par ' + mac + '…');
+      var essais = 0;
+      (function suivre() {
+        api('POST', '/api/appareils/action/envoi', { n: n }, function (e) {
+          if (shEnvoi !== n) return;
+          var x = e && e.ok ? e.result : null;
+          if (x && x.etat === 'envoye') {
+            t.reponse = texte;
+            etatEnvoi('Envoyé ✔', 'ok'); toast('Réponse envoyée à ' + t.titre + ' ✔');
+            setTimeout(function () { if (shEnvoi === n) $('sheet').className = 'sheet'; }, 1200);
+            return;
+          }
+          if ((x && x.etat === 'erreur') || ++essais > 40) { $('shSend').disabled = false; return etatEnvoi((x && x.msg) || 'Pas de nouvelles du Mac', 'err'); }
+          setTimeout(suivre, 1000);
+        });
+      })();
+    });
+  };
+  $('shInput').onkeydown = function (e) { if (e.keyCode === 13) $('shSend').onclick(); };
+  $('shClose').onclick = function () { $('sheet').className = 'sheet'; shNotif = null; };
   $('sheet').onclick = function (e) { if (e.target === this) this.className = 'sheet'; };
 
   // Faire sonner (Pushover)
@@ -1681,11 +1902,12 @@
 
   // Appel entrant (démo : appui long sur la pile pour le voir)
   function showCall(c) {
-    $('callName').textContent = c.de; $('callNum').textContent = c.numero || 'mobile';
-    $('callAv').textContent = (c.de || '?').charAt(0).toUpperCase();
+    $('callName').textContent = c.de; $('callNum').textContent = c.numero || '';
+    avatar($('callAv'), c.de, c.photo);
+    $('callFond').style.backgroundImage = c.photo ? 'url("' + c.photo + '")' : '';
     $('call').className = 'call show';
   }
-  var callUid = null, callQui = 'iphone';
+  var callUid = null, callQui = 'iphone', callPhoto = '';
   function answer(yes) {
     $('call').className = 'call';
     if (!callUid) return toast(yes ? 'Exemple : appel accepté' : 'Exemple : appel refusé');
@@ -1709,7 +1931,8 @@
       // Un appel sur n'importe quel iPhone relié ouvre l'écran d'appel
       var c = null;
       for (var i = 0; i < devices.length; i++) if (devices[i].appel) { c = devices[i]; break; }
-      if (c && c.appel.uid !== callUid) { callUid = c.appel.uid; callQui = c.id; showCall(c.appel); }
+      if (c && c.appel.uid !== callUid) { callUid = c.appel.uid; callQui = c.id; callPhoto = c.appel.photo; showCall(c.appel); }
+      else if (c && c.appel.photo !== callPhoto) { callPhoto = c.appel.photo; showCall(c.appel); }   // la photo arrive du Mac
       if (!c && callUid) { callUid = null; $('call').className = 'call'; }
       if (r.sonnerie) { var d = current(); ringCfg = r.sonnerie.configure; ringOn = r.sonnerie.active && (!d || r.sonnerie.qui === d.id); ringUi(); }
       if (r.adresse) $('sigUrl').textContent = r.adresse + '/api/appareils/action/signal';
@@ -1723,6 +1946,8 @@
   document.addEventListener('click', function () { $('devMenu').className = 'devmenu'; });
   $('devMenu').onclick = function (e) { e.stopPropagation(); };
   renderDevices();
+  // L'appel entrant et le réveil s'affichent par-dessus tout, peu importe la section ouverte
+  document.body.appendChild($('call')); document.body.appendChild($('alarme'));
   refreshDevices(); setInterval(refreshDevices, 3000);
 
   // ---- Imprimante 3D ----

@@ -21,3 +21,4 @@ Idées notées pour le panneau, à faire quand Alexy le demande.
 ## Objets à imprimer
 - [ ] Support mural (STL) pour la tablette (Galaxy Tab A 10.1, SM-T580 : 254,2 × 155,3 × 8,2 mm, port USB-C en bas) avec passage pour le chargeur, à imprimer sur la P1S
 - [x] Appareils iPhone : page Musique (pochette Deezer gardée sur la tablette, fond flouté, volume en slider), ✕ sur les notifs, appareils coupés > 5 min cachés
+- [x] iPhone : répondre aux messages (Gemini propose 3 réponses, le Mac envoie par Messages), écran d'appel plein écran avec la photo du contact (tirée des Contacts du Mac), paroles synchronisées dans la page Musique (LRCLIB)
