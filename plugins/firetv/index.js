@@ -266,7 +266,7 @@ module.exports = (cfg) => {
       const prendre = lire => 'f=$(mktemp) || exit 1; e=$(gwsi-tool-screenshooter "$f" 2>&1) || { echo "ERREUR $(echo "$e" | tail -1)"; rm -f "$f"; exit 1; }; ' + lire + ' "$f"; rm -f "$f"';
       // On essaie d'abord le fichier tel quel, sinon en base64 (si la télé abîme les octets)
       let img = await adbc.shellBrut(prendre('cat'), 30000);
-      const erreur = img.slice(0, 200).toString('utf8').match(/^ERREUR (.*)|not found|mktemp/);
+      const erreur = img.slice(0, 200).toString('utf8').match(/(?:^ERREUR (.*))|(?:not found)|(?:mktemp)/);
       if (erreur) throw new Error('Capture impossible sur cette télé (' + (erreur[1] || erreur[0]).slice(0, 120) + ')');
       if (!img.slice(0, 8).equals(PNG)) {
         const b64 = (await adbc.shellBrut(prendre('base64'), 30000)).toString('utf8').replace(/[^A-Za-z0-9+/=]/g, '');

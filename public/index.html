@@ -1215,7 +1215,7 @@
   var teDonnees = null, teChoix = 6;
   function teCouleur(nom, ordre) {
     if (TE_COUL[nom]) return TE_COUL[nom];
-    var i = ordre.indexOf(nom); return TE_AUTRES[(i < 0 ? 0 : i) % TE_AUTRES.length];
+    return TE_AUTRES[Math.max(0, ordre.indexOf(nom)) % TE_AUTRES.length];
   }
   function teDuree(s) {
     var m = Math.round((s || 0) / 60);
@@ -1236,7 +1236,10 @@
     $('teBtnTot').textContent = jours[6].total >= 60 ? teDuree(jours[6].total) : '';
     // Le jour choisi (aujourd'hui par défaut)
     var j = jours[teChoix], noms = teTrier(j.applis);
-    $('teJourNom').textContent = teChoix === 6 ? "Aujourd'hui" : teChoix === 5 ? 'Hier' : j.nom + ' ' + Number(j.jour.slice(8));
+    var nomJour = j.nom + ' ' + Number(j.jour.slice(8));
+    if (teChoix === 6) nomJour = "Aujourd'hui";
+    else if (teChoix === 5) nomJour = 'Hier';
+    $('teJourNom').textContent = nomJour;
     $('teJourTot').textContent = teDuree(j.total);
     $('teJourSous').textContent = noms.length ? 'Surtout ' + noms[0] : '';
     var h = '';
@@ -1260,8 +1263,7 @@
         '</div><div class="te-pile">' + p + '</div><div class="te-j">' + (i === 6 ? 'Auj.' : esc(jj.nom)) + '</div></div>';
     });
     $('teGraph').innerHTML = g;
-    var cols = $('teGraph').children;
-    for (var c = 0; c < cols.length; c++) cols[c].onclick = function () { teChoix = +this.dataset.i; teRendre(); };
+    for (var col of $('teGraph').children) col.onclick = function () { teChoix = +this.dataset.i; teRendre(); };
     $('teLeg').innerHTML = teTrier(sem).map(function (a) {
       return '<span><i style="background:' + teCouleur(a, ordre) + '"></i>' + esc(a) + '</span>';
     }).join('');
@@ -1298,7 +1300,7 @@
   $('teBtn').onclick = function () { teChoix = 6; show('ecran'); };
   $('teRetour').onclick = function () { show('tele'); };
   setInterval(function () {
-    if ($('v-ecran').className.indexOf(' on') !== -1 || $('v-tele').className.indexOf(' on') !== -1) teCharger();
+    if ($('v-ecran').classList.contains('on') || $('v-tele').classList.contains('on')) teCharger();
   }, 60000);
 
   // ---- État Fire TV, météo, Wi-Fi ----
