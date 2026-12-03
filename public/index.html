@@ -23,6 +23,18 @@
   }
   .app { height: 100%; display: flex; flex-direction: column; padding: 30px 44px 22px; }
 
+  /* ---- Thème jour (ciel bleu), du lever au coucher du soleil. Le soir, on garde le bleu nuit ci-dessus. ---- */
+  body { transition: background .8s; }
+  body.jour {
+    --glass: rgba(255,255,255,0.16); --glass-b: rgba(255,255,255,0.30); --glass-on: rgba(255,255,255,0.28);
+    --muted: rgba(255,255,255,0.82); --accent: #fff3c4;
+    background: linear-gradient(160deg, #4f8dff 0%, #6aa8ff 45%, #ffb37a 100%);
+  }
+  body.jour .nav a.on { background: rgba(255,255,255,0.24); }
+  body.jour .devmenu, body.jour .sheet-box { background: #3d6fd6; }
+  body.jour .dev-ring-in, body.jour .imp-ring > div, body.jour .pas .ring div { background: #5b8fe8; }
+  body.jour .clock, body.jour .greet, body.jour .date { text-shadow: 0 2px 16px rgba(30,60,140,0.25); }
+
   /* Haut */
   .top { display: flex; justify-content: space-between; align-items: center; }
   .top .mid { color: var(--muted); font-size: 16px; font-variant-numeric: tabular-nums; }
@@ -1522,9 +1534,18 @@
       $('pairBtn').className = 'pair' + (r && !paired ? ' show' : '');
     });
   }
+  // ---- Thème jour / soir : change tout seul au lever et au coucher du soleil ----
+  var SOLEIL = null;
+  function majTheme() {
+    if (!SOLEIL || !SOLEIL.lever || !SOLEIL.coucher) return;
+    var t = Date.now(), jour = t >= SOLEIL.lever && t < SOLEIL.coucher;
+    if (document.body.classList.contains('jour') !== jour) document.body.classList.toggle('jour', jour);
+  }
+  setInterval(majTheme, 30000);
   function refreshMeteo() {
     api('GET', '/api/meteo/status', null, function (r) {
       if (!r) return;
+      if (r.soleil) { SOLEIL = r.soleil; majTheme(); }
       if (r.meteo) {
         var m = r.meteo;
         $('wIcon').textContent = m.icone; $('wTemp').textContent = m.temp + '°';
