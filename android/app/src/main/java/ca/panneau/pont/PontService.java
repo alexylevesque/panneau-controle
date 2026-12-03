@@ -261,7 +261,7 @@ public class PontService extends Service {
                         // L'iPhone est là : si notre lien vers lui n'est pas encore établi, on abandonne
                         // l'attente automatique (lente) et on se connecte directement tout de suite
                         // (une seule fois aux 10 s : l'iPhone se connecte souvent 3-4 fois d'affilée)
-                        if (!l.relie && System.currentTimeMillis() - l.derniereTentative > 10000) { l.fermer(); l.connecter(false); }
+                        if (!l.relie && System.currentTimeMillis() - l.derniereTentative > 10000) { log(l.nom() + " : je me connecte à lui directement"); l.fermer(); l.connecter(false); }
                     });
                     // On continue de s'annoncer pour qu'un autre iPhone puisse aussi se connecter
                     h.postDelayed(PontService.this::annoncer, 1500);
@@ -327,7 +327,7 @@ public class PontService extends Service {
         long derniereTentative = 0;
         void connecter(boolean auto) {
             if (gatt != null) return;
-            derniereTentative = System.currentTimeMillis();
+            if (!auto) derniereTentative = System.currentTimeMillis();   // seulement les connexions directes
             try {
                 BluetoothDevice d = ba.getRemoteDevice(adresse);
                 if (Build.VERSION.SDK_INT >= 23) gatt = d.connectGatt(PontService.this, auto, rappels, BluetoothDevice.TRANSPORT_LE);
