@@ -468,6 +468,48 @@
   .m-tuile small { color: var(--muted); font-size: 14px; margin-top: 4px; }
   .m-tuile.m-bientot { opacity: .45; }
   .m-tuile .m-live { position: absolute; top: 24px; right: 24px; }
+  /* ---- Temps d'écran télé ---- */
+  .te-btn { margin-top: 18px; width: 340px; height: 58px; border-radius: 18px; background: var(--glass); border: 1px solid var(--glass-b);
+            color: var(--txt); font: inherit; font-size: 15px; display: flex; align-items: center; padding: 0 18px; }
+  .te-btn:active { background: var(--glass-on); transform: scale(.98); }
+  .te-btn svg { width: 22px; height: 22px; fill: var(--accent); margin-right: 12px; flex: none; }
+  .te-btn span { flex: 1; text-align: left; }
+  .te-btn b { font-weight: 500; color: var(--muted); margin-right: 10px; }
+  .te-btn i { font-style: normal; color: var(--muted); font-size: 22px; }
+  #capBtn { margin-top: 12px; }
+  .cap-box { width: 900px; }
+  .cap-re { height: 40px; padding: 0 18px; margin-right: 10px; border-radius: 999px; border: 0; background: var(--glass-on); color: var(--txt); font: inherit; font-size: 15px; }
+  .cap-img { margin-top: 18px; aspect-ratio: 16 / 9; border-radius: 16px; background: #000 center / contain no-repeat; display: flex; align-items: center; justify-content: center;
+             color: var(--muted); font-size: 16px; text-align: center; padding: 30px; line-height: 1.5; }
+  #v-ecran { flex-direction: column; min-height: 0; padding-top: 18px; }
+  .te { display: flex; flex: 1; min-height: 0; padding-bottom: 6px; }
+  .te-jour { width: 400px; flex: none; margin-right: 22px; padding: 24px 26px; display: flex; flex-direction: column; min-height: 0; }
+  .te-sem { flex: 1; min-width: 0; padding: 24px 26px 18px; display: flex; flex-direction: column; min-height: 0; }
+  .te-k { font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+  .te-tot { font-size: 52px; font-weight: 200; line-height: 1.1; margin-top: 6px; font-variant-numeric: tabular-nums; }
+  .te-sous { color: var(--muted); font-size: 15px; margin-top: 4px; min-height: 18px; }
+  .te-liste { margin-top: 22px; overflow-y: auto; flex: 1; min-height: 0; }
+  .te-app { display: flex; align-items: center; margin-bottom: 16px; }
+  .te-app .te-pt { width: 12px; height: 12px; border-radius: 4px; flex: none; margin-right: 12px; }
+  .te-app .te-n { flex: 1; min-width: 0; }
+  .te-app .te-n div { display: flex; justify-content: space-between; font-size: 16px; margin-bottom: 6px; }
+  .te-app .te-n div b { font-weight: 500; font-variant-numeric: tabular-nums; }
+  .te-barre { height: 6px; border-radius: 3px; background: rgba(255,255,255,.08); }
+  .te-barre i { display: block; height: 100%; border-radius: 3px; }
+  .te-vide { color: var(--muted); font-size: 15px; line-height: 1.5; }
+  .te-graph { flex: 1; min-height: 0; display: flex; align-items: stretch; margin-top: 18px; position: relative; }
+  .te-col { flex: 1; display: flex; flex-direction: column; align-items: center; cursor: pointer; border-radius: 14px; padding: 8px 0 6px; }
+  .te-col.on { background: rgba(255,255,255,.07); }
+  .te-col .te-v { font-size: 12px; color: var(--muted); height: 16px; font-variant-numeric: tabular-nums; }
+  .te-col .te-pile { flex: 1; width: 38px; display: flex; flex-direction: column-reverse; margin: 4px 0 8px; }
+  .te-col .te-pile i { display: block; width: 100%; }
+  .te-col .te-pile i:first-child { border-radius: 0 0 6px 6px; }
+  .te-col .te-pile i:last-child { border-top-left-radius: 6px; border-top-right-radius: 6px; }
+  .te-col .te-j { font-size: 14px; color: var(--muted); text-transform: capitalize; }
+  .te-col.on .te-j { color: var(--txt); font-weight: 500; }
+  .te-leg { display: flex; flex-wrap: wrap; margin-top: 10px; font-size: 14px; color: var(--muted); }
+  .te-leg span { display: inline-flex; align-items: center; margin: 4px 18px 0 0; }
+  .te-leg i { width: 10px; height: 10px; border-radius: 3px; margin-right: 7px; }
   .m-retour { color: var(--muted); font-size: 15px; margin: 0 0 12px 4px; cursor: pointer; display: inline-block; }
   .m-retour b { color: var(--txt); font-weight: 500; }
   .wf { display: flex; flex: 1; min-height: 0; }
@@ -674,6 +716,8 @@
         <button class="rb" data-k="home" title="Accueil"><svg viewBox="0 0 24 24"><path d="M12 3 2 12h3v8h5v-6h4v6h5v-8h3z"/></svg><small>Accueil</small></button>
         <button class="rb" data-k="menu" title="Menu"><svg viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg><small>Menu</small></button>
       </div>
+      <button class="te-btn" id="teBtn"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 2h12v6l-4 4 4 4v6H6v-6l4-4-4-4zm2 2v3.2l4 4 4-4V4zm4 9-4 4V20h8v-3z"/></svg><span>Temps d'écran</span><b id="teBtnTot"></b><i>›</i></button>
+      <button class="te-btn" id="capBtn"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 3 7.2 5H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3zm3 5a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg><span>Voir l'écran de la télé</span><i>›</i></button>
     </div>
 
     <div class="remote-right">
@@ -709,6 +753,35 @@
       <button class="pair" id="pairBtn"><svg viewBox="0 0 24 24"><path d="M10.6 13.4a1 1 0 0 0 1.4 0l4-4a3 3 0 0 0-4.2-4.2l-1.5 1.5 1.4 1.4 1.5-1.5a1 1 0 0 1 1.4 1.4l-4 4a1 1 0 0 0 0 1.4zm2.8-2.8a1 1 0 0 0-1.4 0l-4 4a3 3 0 0 0 4.2 4.2l1.5-1.5-1.4-1.4-1.5 1.5a1 1 0 0 1-1.4-1.4l4-4a1 1 0 0 0 0-1.4z"/></svg>La Fire TV n'est pas jumelée : appuie ici pour la jumeler</button>
     </div>
   </div>
+
+  <!-- Temps d'écran télé -->
+  <div class="view" id="v-ecran">
+    <a class="m-retour" id="teRetour">‹ <b>Télé</b> / Temps d'écran</a>
+    <div class="te">
+      <div class="ph-card te-jour">
+        <div class="te-k" id="teJourNom">Aujourd'hui</div>
+        <div class="te-tot" id="teJourTot">0 min</div>
+        <div class="te-sous" id="teJourSous"></div>
+        <div class="te-liste" id="teListe"></div>
+      </div>
+      <div class="ph-card te-sem">
+        <div class="te-k">Cette semaine</div>
+        <div class="te-tot" id="teSemTot">0 min</div>
+        <div class="te-sous" id="teSemSous"></div>
+        <div class="te-graph" id="teGraph"></div>
+        <div class="te-leg" id="teLeg"></div>
+      </div>
+    </div>
+  </div>
+
+    <!-- Voir l'écran de la télé -->
+    <div class="sheet" id="cap">
+      <div class="sheet-box cap-box">
+        <div class="sheet-top"><div class="sheet-meta"><b>Écran de la télé</b><small id="capQuand"></small></div>
+          <button class="cap-re" id="capRe">Actualiser</button><button class="x" id="capClose">✕</button></div>
+        <div class="cap-img" id="capImg"></div>
+      </div>
+    </div>
 
   <!-- Appareils -->
   <div class="view" id="v-appareils">
@@ -972,9 +1045,10 @@
 
   // ---- Navigation ----
   var navLinks = $('nav').getElementsByTagName('a');
-  var SOUS = { imprimante: 'maison' };   // pages rangées dans un onglet (ex. Imprimante dans Maison)
+  var SOUS = { imprimante: 'maison', ecran: 'tele' };   // pages rangées dans un onglet (ex. Imprimante dans Maison)
   function show(v) {
     if (v === 'tele') setTimeout(npCharger, 0);
+    if (v === 'tele' || v === 'ecran') setTimeout(teCharger, 0);
     for (var i = 0; i < navLinks.length; i++) {
       var a = navLinks[i]; if (!a.getAttribute('data-v')) continue;
       a.className = a.getAttribute('data-v') === (SOUS[v] || v) ? 'on' : '';
@@ -1157,6 +1231,100 @@
     });
   }
   npCharger(); setInterval(npCharger, 3000);
+
+  // ---- Temps d'écran télé ----
+  var TE_COUL = { 'Netflix': '#e5484d', 'YouTube': '#f5a524', 'Prime Video': '#3d9bff', 'Disney+': '#8b7bff' };
+  var TE_AUTRES = ['#46c9a6', '#e879c9', '#7fd3ff', '#c3d36b', '#ff8f6b'];
+  var teDonnees = null, teChoix = 6;
+  function teCouleur(nom, ordre) {
+    if (TE_COUL[nom]) return TE_COUL[nom];
+    return TE_AUTRES[Math.max(0, ordre.indexOf(nom)) % TE_AUTRES.length];
+  }
+  function teDuree(s) {
+    var m = Math.round((s || 0) / 60);
+    if (m < 60) return m + ' min';
+    return Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + two(m % 60) : '');
+  }
+  function teTrier(applis) {
+    return Object.keys(applis).filter(function (k) { return applis[k] >= 30; }).sort(function (a, b) { return applis[b] - applis[a]; });
+  }
+  function teRendre() {
+    var d = teDonnees; if (!d || !d.jours) return;
+    var jours = d.jours, sem = {}, semTot = 0, max = 0;
+    jours.forEach(function (j) {
+      Object.keys(j.applis).forEach(function (a) { sem[a] = (sem[a] || 0) + j.applis[a]; });
+      semTot += j.total; if (j.total > max) max = j.total;
+    });
+    var ordre = teTrier(sem).filter(function (a) { return !TE_COUL[a]; });
+    $('teBtnTot').textContent = jours[6].total >= 60 ? teDuree(jours[6].total) : '';
+    // Le jour choisi (aujourd'hui par défaut)
+    var j = jours[teChoix], noms = teTrier(j.applis);
+    var nomJour = j.nom + ' ' + Number(j.jour.slice(8));
+    if (teChoix === 6) nomJour = "Aujourd'hui";
+    else if (teChoix === 5) nomJour = 'Hier';
+    $('teJourNom').textContent = nomJour;
+    $('teJourTot').textContent = teDuree(j.total);
+    $('teJourSous').textContent = noms.length ? 'Surtout ' + noms[0] : '';
+    var h = '';
+    if (!noms.length) h = '<div class="te-vide">Rien de regardé' + (teChoix === 6 ? " pour l'instant aujourd'hui." : ' ce jour-là.') + '<br>Le temps se compte tout seul, minute par minute, quand une appli est ouverte sur la télé.</div>';
+    noms.forEach(function (a) {
+      var c = teCouleur(a, ordre);
+      h += '<div class="te-app"><span class="te-pt" style="background:' + c + '"></span><div class="te-n"><div><span>' + esc(a) + '</span><b>' + teDuree(j.applis[a]) +
+        '</b></div><div class="te-barre"><i style="width:' + Math.max(2, 100 * j.applis[a] / j.applis[noms[0]]) + '%;background:' + c + '"></i></div></div></div>';
+    });
+    $('teListe').innerHTML = h;
+    // La semaine
+    $('teSemTot').textContent = teDuree(semTot);
+    $('teSemSous').textContent = semTot >= 60 ? 'En moyenne ' + teDuree(semTot / 7) + ' par jour' : '';
+    var g = '';
+    jours.forEach(function (jj, i) {
+      var p = '';
+      teTrier(jj.applis).forEach(function (a) {
+        p += '<i style="height:' + (max ? 100 * jj.applis[a] / max : 0) + '%;background:' + teCouleur(a, ordre) + '"></i>';
+      });
+      g += '<div class="te-col' + (i === teChoix ? ' on' : '') + '" data-i="' + i + '"><div class="te-v">' + (jj.total >= 60 ? teDuree(jj.total) : '') +
+        '</div><div class="te-pile">' + p + '</div><div class="te-j">' + (i === 6 ? 'Auj.' : esc(jj.nom)) + '</div></div>';
+    });
+    $('teGraph').innerHTML = g;
+    for (var col of $('teGraph').children) col.onclick = function () { teChoix = +this.dataset.i; teRendre(); };
+    $('teLeg').innerHTML = teTrier(sem).map(function (a) {
+      return '<span><i style="background:' + teCouleur(a, ordre) + '"></i>' + esc(a) + '</span>';
+    }).join('');
+  }
+  function teCharger() {
+    api('POST', '/api/firetv/action/tempsEcran', {}, function (x) {
+      if (x && x.ok) { teDonnees = x.result; teRendre(); }
+    });
+  }
+  // ---- Voir l'écran de la télé ----
+  var capOcc = false;
+  function capPrendre() {
+    if (capOcc) return;
+    capOcc = true;
+    $('capQuand').textContent = 'Photo en cours…';
+    api('POST', '/api/firetv/action/capture', {}, function (x) {
+      capOcc = false;
+      if (x && x.ok) {
+        $('capImg').style.backgroundImage = 'url("' + x.result.url + '")'; $('capImg').textContent = '';
+        var d = new Date(x.result.quand);
+        $('capQuand').textContent = 'Prise à ' + d.getHours() + ':' + two(d.getMinutes());
+      } else {
+        $('capImg').style.backgroundImage = ''; $('capQuand').textContent = '';
+        $('capImg').textContent = (x && x.error) || 'La télé ne répond pas';
+      }
+    });
+  }
+  $('capBtn').onclick = function () {
+    $('capImg').style.backgroundImage = ''; $('capImg').textContent = 'Un instant…';
+    $('cap').className = 'sheet show'; capPrendre();
+  };
+  $('capRe').onclick = capPrendre;
+  $('capClose').onclick = function () { $('cap').className = 'sheet'; };
+  $('teBtn').onclick = function () { teChoix = 6; show('ecran'); };
+  $('teRetour').onclick = function () { show('tele'); };
+  setInterval(function () {
+    if ($('v-ecran').classList.contains('on') || $('v-tele').classList.contains('on')) teCharger();
+  }, 60000);
 
   // ---- État Fire TV, météo, Wi-Fi ----
   function refreshTv() {
