@@ -1839,24 +1839,33 @@
     $('parL').style.webkitTransform = $('parL').style.transform = '';
     $('parL').innerHTML = '<div class="par-info"><b>' + icone + '</b>' + esc(txt) + '</div>';
   }
+  // L'iPhone envoie titre, artiste, album et durée un à la fois : on attend qu'ils soient stables (1,5 s)
+  // avant de chercher, sinon on chercherait le nouveau titre avec l'artiste ou la durée de la chanson d'avant
+  var parAttente = null, parStable = '';
   function parolesMaj(m) {
-    var cle = (m.artiste || '') + '|' + m.titre;
+    var cle = (m.artiste || '') + '|' + m.titre + '|' + Math.round(m.duree || 0);
     if (cle === parCle) return;
-    parCle = cle; parData = null; parIdx = -2;
-    $('parBtn').className = 'par-btn';
-    parInfo('🎤', 'Recherche des paroles…');
+    if (cle !== parStable) {
+      parStable = cle; parData = null; parIdx = -2;
+      $('parBtn').className = 'par-btn';
+      parInfo('🎤', 'Recherche des paroles…');
+      clearTimeout(parAttente);
+      parAttente = setTimeout(function () { if (musInfo) parolesMaj(musInfo.m); }, 1500);
+      return;
+    }
+    parCle = cle;
     api('POST', '/api/appareils/action/paroles', { artiste: m.artiste, titre: m.titre, album: m.album, duree: m.duree }, function (r) {
       if (parCle !== cle || !$('parL')) return;
-      parRendu(r && r.ok ? r.result : null);
+      parRendu(r && r.ok ? r.result : { trouve: false, erreur: (r && r.error) || 'serveur injoignable' }, m);
     });
   }
-  function parRendu(d) {
+  function parRendu(d, m) {
     parData = d;
     if (!d || !d.trouve) {
-      if (!d || d.erreur) parCle = null;   // pas d'Internet : on réessaiera à la prochaine nouvelle de l'iPhone
+      if (d.erreur) { var c = parCle; setTimeout(function () { if (parCle === c) parCle = null; }, 30000); }   // on réessaie dans 30 s
       $('parBtn').className = 'par-btn off';
-      var pourquoi = d ? 'Pas de paroles trouvées pour cette chanson' : 'Paroles indisponibles';
-      return parInfo('🎵', d && d.erreur ? 'Paroles indisponibles : ' + d.erreur : pourquoi);
+      var pourquoi = 'Pas de paroles trouvées pour « ' + m.titre + (m.artiste ? ' » de ' + m.artiste : ' »');
+      return parInfo('🎵', d.erreur ? 'Paroles indisponibles : ' + d.erreur : pourquoi);
     }
     var synchro = d.synchro && d.synchro.length ? d.synchro : null;
     if (d.instrumental && !synchro && !d.texte) return parInfo('🎻', 'Instrumental');

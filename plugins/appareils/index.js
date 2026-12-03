@@ -161,35 +161,60 @@ function lireLrc(lrc) {
   });
   return lignes.sort((a, b) => a[0] - b[0]);
 }
+// « Titre (feat. X) - Remastered 2011 » → « Titre » (pour la recherche de secours)
+function titreSimple(t) {
+  return String(t || '').split(/ [-–] | \(| \[/)[0].trim() || String(t || '');
+}
+const aParoles = j => j && (j.syncedLyrics || j.plainLyrics || j.instrumental);
+// La meilleure version : avec minutage d'abord, puis la durée la plus proche de la chanson qui joue
+function meilleure(liste, duree) {
+  const l = (Array.isArray(liste) ? liste : []).filter(aParoles);
+  const ecart = x => (duree > 0 ? Math.abs((x.duration || duree) - duree) : 0);
+  l.sort((x, y) => (!x.syncedLyrics - !y.syncedLyrics) || (ecart(x) - ecart(y)));
+  return l[0] && ecart(l[0]) < 20 ? l[0] : null;
+}
+// Les essais, du plus précis au plus large, jusqu'à ce qu'un marche
+function chercherParoles(artiste, titre, album, duree, cb) {
+  const enc = encodeURIComponent, simple = titreSimple(titre);
+  const base = 'artist_name=' + enc(artiste) + '&track_name=' + enc(titre);
+  const essais = [
+    '/api/get?' + base + (album ? '&album_name=' + enc(album) : '') + (duree > 0 ? '&duration=' + Math.round(duree) : ''),
+    '/api/search?' + base,
+    '/api/search?q=' + enc((artiste ? artiste + ' ' : '') + simple),
+  ];
+  if (simple !== titre) essais.splice(2, 0, '/api/search?artist_name=' + enc(artiste) + '&track_name=' + enc(simple));
+  let joint = false;
+  (function suivant(i) {
+    if (i >= essais.length) return cb(null, !joint);
+    lireUrl(PAR_BASE + essais[i], (code, j) => {
+      if (code) joint = true;
+      const r = Array.isArray(j) ? meilleure(j, duree) : (code === 200 && aParoles(j) ? j : null);
+      if (r) return cb(r, false);
+      suivant(i + 1);
+    });
+  })(0);
+}
 function paroles(artiste, titre, album, duree) {
   return new Promise(resolve => {
     if (!titre) return resolve({ trouve: false });
     const cle = require('node:crypto').createHash('md5').update((artiste || '').toLowerCase() + '|' + titre.toLowerCase()).digest('hex').slice(0, 16);
     const f = path.join(PAR_DIR, cle + '.json');
     let v = parMemoire[cle];
-    if (!v) { try { v = parMemoire[cle] = JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) {} }
-    if (v && (v.trouve || Date.now() - v.t < 24 * 3600e3)) return resolve(v);   // introuvable : on réessaie demain
+    if (!v) { try { v = JSON.parse(fs.readFileSync(f, 'utf8')); if (v.trouve) parMemoire[cle] = v; } catch (e) { v = null; /* pas encore cherchée */ } }
+    // Trouvées : gardées pour toujours. Introuvables : on réessaie après 10 min (seulement en mémoire)
+    if (v && (v.trouve || Date.now() - v.t < 10 * 60e3)) return resolve(v);
     if (parEnCours[cle]) return parEnCours[cle].push(resolve);
     parEnCours[cle] = [resolve];
-    const fini = (j, erreurReseau) => {
-      const r = j && (j.syncedLyrics || j.plainLyrics || j.instrumental)
-        ? { trouve: true, synchro: lireLrc(j.syncedLyrics), texte: j.plainLyrics || '', instrumental: !!j.instrumental, t: Date.now() }
-        : { trouve: false, t: Date.now() };
-      if (!erreurReseau) { parMemoire[cle] = r; try { fs.mkdirSync(PAR_DIR, { recursive: true }); fs.writeFileSync(f, JSON.stringify(r)); } catch (e) { console.error('[paroles] ' + e.message); } }
+    chercherParoles(artiste, titre, album, duree, (j, horsLigne) => {
+      let r;
+      if (j) {
+        r = { trouve: true, synchro: lireLrc(j.syncedLyrics), texte: j.plainLyrics || '', instrumental: !!j.instrumental, t: Date.now() };
+        try { fs.mkdirSync(PAR_DIR, { recursive: true }); fs.writeFileSync(f, JSON.stringify(r)); } catch (e) { console.error('[paroles] ' + e.message); }
+      } else r = horsLigne ? { trouve: false, erreur: 'LRCLIB injoignable (Internet ?)' } : { trouve: false, t: Date.now() };
+      if (!horsLigne) parMemoire[cle] = r;
+      console.log('[paroles] ' + artiste + ' — ' + titre + ' : ' + (j ? (r.synchro.length ? 'synchronisées' : 'texte seulement') : r.erreur || 'introuvables'));
       const attente = parEnCours[cle]; delete parEnCours[cle];
-      attente.forEach(cb => cb(erreurReseau ? { trouve: false, erreur: 'Pas d\'Internet' } : r));
-    };
-    const q = 'artist_name=' + encodeURIComponent(artiste || '') + '&track_name=' + encodeURIComponent(titre);
-    // 1) la chanson exacte (artiste, titre, album, durée) ; 2) sinon une recherche, en prenant la plus proche en durée
-    lireUrl(PAR_BASE + '/api/get?' + q + (album ? '&album_name=' + encodeURIComponent(album) : '') + (duree > 0 ? '&duration=' + Math.round(duree) : ''), (code, j) => {
-      if (code === 200 && j && (j.syncedLyrics || j.plainLyrics || j.instrumental)) return fini(j);
-      lireUrl(PAR_BASE + '/api/search?' + q, (code2, l) => {
-        if (!code && !code2) return fini(null, true);
-        l = Array.isArray(l) ? l.filter(x => x && (x.syncedLyrics || x.plainLyrics)) : [];
-        if (duree > 0) l.sort((a, b) => (!b.syncedLyrics - !a.syncedLyrics) || (Math.abs((a.duration || 0) - duree) - Math.abs((b.duration || 0) - duree)));
-        else l.sort((a, b) => !b.syncedLyrics - !a.syncedLyrics);
-        fini(l[0] && (duree <= 0 || Math.abs((l[0].duration || duree) - duree) < 8) ? l[0] : null);
-      });
+      attente.forEach(cb => cb(r));
     });
   });
 }
