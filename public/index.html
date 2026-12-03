@@ -569,6 +569,7 @@
   .te-app .te-n div b { font-weight: 500; font-variant-numeric: tabular-nums; }
   .te-barre { height: 6px; border-radius: 3px; background: rgba(255,255,255,.08); }
   .te-barre i { display: block; height: 100%; border-radius: 3px; }
+  .te-diag { margin-top: 8px; font-size: 12px; color: var(--muted); opacity: .7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .te-vide { color: var(--muted); font-size: 15px; line-height: 1.5; }
   .te-graph { flex: 1; min-height: 0; display: flex; align-items: stretch; margin-top: 18px; position: relative; }
   .te-col { flex: 1; display: flex; flex-direction: column; align-items: center; cursor: pointer; border-radius: 14px; padding: 8px 0 6px; }
@@ -863,6 +864,7 @@
         <div class="te-sous" id="teSemSous"></div>
         <div class="te-graph" id="teGraph"></div>
         <div class="te-leg" id="teLeg"></div>
+        <div class="te-diag" id="teDiag"></div>
       </div>
     </div>
   </div>
@@ -1398,6 +1400,10 @@
     // La semaine
     $('teSemTot').textContent = teDuree(semTot);
     $('teSemSous').textContent = semTot >= 60 ? 'En moyenne ' + teDuree(semTot / 7) + ' par jour' : '';
+    if (d.diag) {
+      var dq = new Date(d.diag.quand);
+      $('teDiag').textContent = 'Dernière vérification à ' + dq.getHours() + ':' + two(dq.getMinutes()) + ' : ' + d.diag.texte;
+    } else $('teDiag').textContent = 'Première vérification dans une minute…';
     var g = '';
     jours.forEach(function (jj, i) {
       var p = '';
