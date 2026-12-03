@@ -823,6 +823,23 @@
   .reg-ver { background: var(--glass); border: 1px solid var(--glass-b); border-radius: 18px; padding: 18px; margin-bottom: 16px; color: var(--muted); }
   .reg .pw { width: 100%; margin: 0 0 22px 0; }
   .reg-link { color: var(--muted); font-size: 14px; }
+  /* ---- Écran de veille (après 5 min sans toucher) ---- */
+  #veille { position: fixed; inset: 0; z-index: 25; display: none; opacity: 0; transition: opacity 1.2s; overflow: hidden;
+            background: radial-gradient(1200px 700px at 15% 10%, #26306a 0%, transparent 60%), linear-gradient(160deg, #0b1020, #141a33); }
+  body.jour #veille { background: linear-gradient(160deg, #4f8dff 0%, #6aa8ff 45%, #ffb37a 100%); }
+  #veille.show { display: block; }
+  #veille.vis { opacity: 1; }
+  #veille .vp { position: absolute; inset: 0; background: center / cover no-repeat; opacity: 0; transition: opacity 2s; }
+  #veille .vp.on { opacity: 1; }
+  #veille .vombre { position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,.6) 0%, rgba(0,0,0,0) 45%),
+                    linear-gradient(to bottom, rgba(0,0,0,.25) 0%, rgba(0,0,0,0) 18%); }
+  #veille .vheure { position: absolute; left: 48px; bottom: 74px; font-size: 150px; font-weight: 200; letter-spacing: -4px; line-height: 1;
+                    font-variant-numeric: tabular-nums; text-shadow: 0 2px 20px rgba(0,0,0,.3); }
+  #veille .vdate { position: absolute; left: 54px; bottom: 44px; font-size: 24px; font-weight: 300; color: rgba(255,255,255,.85); }
+  #veille .vmeteo { position: absolute; right: 48px; bottom: 48px; text-align: right; text-shadow: 0 2px 12px rgba(0,0,0,.3); }
+  #veille .vmeteo .t { font-size: 56px; font-weight: 200; }
+  #veille .vmeteo .d { font-size: 18px; color: rgba(255,255,255,.85); }
+  #veille .valbum { position: absolute; top: 30px; right: 40px; font-size: 14px; color: rgba(255,255,255,.75); }
   #toast { position: fixed; left: 50%; bottom: 80px; transform: translateX(-50%); background: rgba(0,0,0,0.75);
            padding: 12px 20px; border-radius: 14px; font-size: 15px; opacity: 0; transition: opacity .2s; pointer-events: none; }
   #toast.show { opacity: 1; }
@@ -1194,6 +1211,10 @@
       <div class="section">Système</div>
       <div class="reg-ver" id="ver">…</div>
       <button class="pw on" id="updBtn"><span>🔄</span>Mettre à jour</button>
+      <div class="section">Écran de veille</div>
+      <div class="reg-ver" id="veilleTxt">…</div>
+      <button class="pw off" id="veilleBtn"><span>🖼️</span>Choisir l'album photos</button>
+      <button class="pw off" id="veilleTest"><span>🌙</span>Voir l'écran de veille</button>
       <div class="section">Imprimante</div>
       <button class="pw off" id="impCfgBtn"><span>🖨️</span>Changer l'imprimante</button>
     </div>
@@ -1204,6 +1225,9 @@
   </div>
 </div>
 <div id="devMenu" class="devmenu"></div>
+<div id="veille"><div class="vp" id="vp0"></div><div class="vp" id="vp1"></div><div class="vombre"></div>
+  <div class="valbum" id="vAlbum"></div><div class="vheure" id="vHeure"></div><div class="vdate" id="vDate"></div>
+  <div class="vmeteo"><div class="t" id="vTemp"></div><div class="d" id="vDesc"></div></div></div>
 <div id="toast"></div>
 
 <script>
@@ -1571,6 +1595,84 @@
     });
   };
   refreshVer();
+
+  // ---- Écran de veille : après 5 min sans toucher. Photos de l'album iCloud, heure, météo. Toucher pour réveiller. ----
+  var VEILLE_APRES = 5 * 60 * 1000, VEILLE_PHOTO = 30 * 1000;
+  var veilleDernier = Date.now(), veilleOn = false, veillePhotos = [], veilleOrdre = [], veilleI = 0, veilleCouche = 0, veillePhotoT = 0;
+  function veilleMelanger() {
+    veilleOrdre = veillePhotos.slice();
+    for (var i = veilleOrdre.length - 1; i > 0; i--) { var k = Math.floor(Math.random() * (i + 1)), t = veilleOrdre[i]; veilleOrdre[i] = veilleOrdre[k]; veilleOrdre[k] = t; }
+    veilleI = 0;
+  }
+  function veilleSuivante() {
+    if (!veillePhotos.length) { $('vp0').className = 'vp'; $('vp1').className = 'vp'; return; }
+    if (veilleI >= veilleOrdre.length) veilleMelanger();
+    var url = veilleOrdre[veilleI++], im = new Image();
+    im.onload = function () {
+      if (!veilleOn) return;
+      var prochaine = $('vp' + (1 - veilleCouche)), actuelle = $('vp' + veilleCouche);
+      prochaine.style.backgroundImage = 'url(' + url + ')';
+      prochaine.className = 'vp on'; actuelle.className = 'vp';
+      veilleCouche = 1 - veilleCouche;
+    };
+    im.src = url;
+    veillePhotoT = Date.now();
+  }
+  function veilleTic() {
+    if (!veilleOn) {
+      if (Date.now() - veilleDernier >= VEILLE_APRES && $('call').className.indexOf('show') === -1) veilleMontrer();
+      return;
+    }
+    var d = new Date();
+    $('vHeure').textContent = d.getHours() + ':' + two(d.getMinutes());
+    var dt = d.toLocaleDateString('fr-CA', { weekday: 'long', day: 'numeric', month: 'long' });
+    $('vDate').textContent = dt.charAt(0).toUpperCase() + dt.slice(1);
+    $('vTemp').textContent = ($('wIcon').textContent || '') + ' ' + ($('wTemp').textContent || '');
+    $('vDesc').textContent = $('wDesc').textContent;
+    if (Date.now() - veillePhotoT >= VEILLE_PHOTO) veilleSuivante();
+    if ($('call').className.indexOf('show') !== -1) veilleCacher();   // un appel entre : on réveille
+  }
+  function veilleMontrer() {
+    veilleOn = true; veillePhotoT = 0; veilleTic();
+    var v = $('veille'); v.className = 'show';
+    setTimeout(function () { if (veilleOn) v.className = 'show vis'; }, 30);
+  }
+  function veilleCacher() {
+    veilleOn = false; veilleDernier = Date.now();
+    var v = $('veille'); v.className = 'show';
+    setTimeout(function () { if (!veilleOn) v.className = ''; }, 400);
+  }
+  // Toucher l'écran : on remet le compteur à zéro. Si la veille est là, le toucher sert seulement à la fermer.
+  ['touchstart', 'mousedown', 'keydown'].forEach(function (ev) {
+    document.addEventListener(ev, function (e) {
+      veilleDernier = Date.now();
+      if (veilleOn) { e.preventDefault(); e.stopPropagation(); veilleCacher(); }
+    }, { capture: true, passive: false });
+  });
+  $('veille').addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); }, true);
+  setInterval(veilleTic, 1000);
+  function veilleCharger() {
+    api('GET', '/api/veille/status', null, function (r) {
+      if (!r) return;
+      var avant = veillePhotos.join('|');
+      veillePhotos = r.photos || [];
+      if (veillePhotos.join('|') !== avant) veilleMelanger();
+      $('vAlbum').textContent = r.nom ? '📷 ' + r.nom : '';
+      $('veilleTxt').textContent = !r.album ? 'Aucun album : la veille montre seulement l\'heure et la météo'
+        : r.erreur ? '⚠️ ' + r.erreur : '📷 ' + r.nom + ' · ' + veillePhotos.length + ' photos';
+    });
+  }
+  veilleCharger(); setInterval(veilleCharger, 10 * 60 * 1000);
+  $('veilleBtn').onclick = function () {
+    var lien = prompt("Colle le lien de l'album partagé iCloud\n(Photos > l'album > Personnes > Site web public > Partager le lien)");
+    if (!lien) return;
+    toast('Téléchargement des photos…');
+    api('POST', '/api/veille/action/album', { lien: lien }, function (r) {
+      if (!r || !r.ok) return toast((r && r.error) || 'Erreur', true);
+      toast((r.result && r.result.message) || 'Album choisi ✔'); veilleCharger();
+    });
+  };
+  $('veilleTest').onclick = function () { setTimeout(veilleMontrer, 300); };
 
 
   // ---- Appareils ----
