@@ -9,6 +9,7 @@ const qs = require('querystring');
 
 const FILE = path.join(__dirname, '..', '..', 'imprimante.json');
 const SURV_FILE = path.join(__dirname, '..', '..', 'imprimante-ia.json');
+const CONSO_FILE = path.join(__dirname, '..', '..', 'imprimante-filament.json');
 const { analyser } = require('./spaghetti');
 const PO_FILE = path.join(__dirname, '..', '..', 'pushover.json');
 
@@ -51,6 +52,7 @@ module.exports = () => {
     if (p.command !== 'push_status') return;
     const avant = etat.gcode_state;
     fusion(etat, p);
+    suivreFilament(avant, etat.gcode_state);
     alerte(avant, etat.gcode_state);
   }
 
@@ -138,12 +140,65 @@ module.exports = () => {
     s.on('close', () => { if (camSock === s) { camSock = null; camBuf = Buffer.alloc(0); } });
   }
 
+  // ---- Filament utilisé par impression, en % de la bobine ----
+  // L'imprimante donne le niveau des bobines Bambu (puce RFID) en %. On note le niveau au début de l'impression
+  // et on compare avec le niveau actuel des bobines qui ont servi. Gardé dans imprimante-filament.json.
+  let fil = (() => { try { return JSON.parse(fs.readFileSync(CONSO_FILE, 'utf8')); } catch (e) { return {}; } })();
+  fil.historique = fil.historique || [];
+  const sauverFil = () => { try { fs.writeFileSync(CONSO_FILE, JSON.stringify(fil)); } catch (e) {} };
+  const ACTIFS = ['RUNNING', 'PAUSE', 'PREPARE'];
+  function bobines() {
+    const b = {}, e = etat;
+    ((e.ams && e.ams.ams) || []).forEach((u, n) => (u.tray || []).forEach(t => {
+      b[String(n * 4 + +t.id)] = { fente: 'ABCD'.charAt(n) + (+t.id + 1), type: t.tray_type || '', couleur: couleur(t.tray_color),
+        reste: t.remain !== undefined && +t.remain >= 0 ? +t.remain : undefined, poids: +t.tray_weight || 0 };
+    }));
+    if (e.vt_tray) b['254'] = { fente: 'Ext', type: e.vt_tray.tray_type || '', couleur: couleur(e.vt_tray.tray_color), reste: undefined, poids: 0 };
+    return b;
+  }
+  function usage(c) {
+    const b = bobines();
+    return Object.keys(c.utilises || {}).map(id => {
+      const x = Object.assign({}, (c.info || {})[id], b[id] && b[id].reste !== undefined ? { reste: b[id].reste } : {}), d = c.debut[id];
+      const pct = d !== undefined && x.reste !== undefined ? Math.max(0, d - x.reste) : undefined;
+      return { fente: x.fente || '?', type: x.type || '', couleur: x.couleur || '', pct, g: pct !== undefined && x.poids ? Math.round(pct * x.poids / 100) : undefined };
+    });
+  }
+  function suivreFilament(avant, apres) {
+    const nom = etat.subtask_name || '';
+    let c = fil.enCours;
+    if (ACTIFS.indexOf(apres) > -1 && (!c || c.fichier !== nom)) {   // nouvelle impression
+      c = fil.enCours = { fichier: nom, debutA: Date.now(), debut: {}, utilises: {} };
+      sauverFil();
+    }
+    if (!c) return;
+    const b = bobines();
+    let change = false;
+    c.info = c.info || {};
+    for (const id in b) {
+      if (b[id].reste !== undefined && c.debut[id] === undefined) { c.debut[id] = b[id].reste; change = true; }
+      if (b[id].type && !(c.info[id] && c.info[id].type)) { c.info[id] = b[id]; change = true; }   // nom, couleur, poids de la bobine
+    }
+    const now = etat.ams && etat.ams.tray_now;
+    if (ACTIFS.indexOf(apres) > -1 && now && now !== '255' && !c.utilises[now]) { c.utilises[now] = true; change = true; }
+    if ((apres === 'FINISH' || apres === 'FAILED') && ACTIFS.indexOf(avant) > -1) {
+      fil.historique.unshift({ fichier: c.fichier, debut: c.debutA, fin: Date.now(), etat: apres, bobines: usage(c) });
+      fil.historique = fil.historique.slice(0, 50);
+      fil.derniere = fil.historique[0]; delete fil.enCours; change = true;
+    }
+    if (change) sauverFil();
+  }
+  function texteConso() {
+    const u = (fil.derniere && fil.derniere.bobines || []).filter(x => x.pct !== undefined);
+    return u.length ? ' (' + u.map(x => x.pct + ' % de la bobine ' + x.fente).join(', ') + ')' : '';
+  }
+
   // ---- Alerte sur l'iPhone quand l'impression finit ou bloque (Pushover, si configuré) ----
   function alerte(avant, apres) {
     if (!avant || avant === apres) return;
     const nom = etat.subtask_name || 'ton impression';
     let texte = '';
-    if (apres === 'FINISH' && (avant === 'RUNNING' || avant === 'PAUSE')) texte = '✅ Impression terminée : ' + nom;
+    if (apres === 'FINISH' && (avant === 'RUNNING' || avant === 'PAUSE')) texte = '✅ Impression terminée : ' + nom + texteConso();
     else if (apres === 'FAILED') texte = '❌ Impression arrêtée : ' + nom;
     else if (apres === 'PAUSE' && avant === 'RUNNING' && etat.print_error) texte = '⏸️ L\'imprimante s\'est mise en pause (' + nom + ')';
     if (texte) pushover(texte);
@@ -181,7 +236,16 @@ module.exports = () => {
   const INTERVALLE = 3 * 60000, CONFIRMER_APRES = 20000, SEUIL = 60;
   let surv = Object.assign({ actif: true }, (() => { try { return JSON.parse(fs.readFileSync(SURV_FILE, 'utf8')); } catch (e) { return {}; } })());
   let verifA = 0, verifEnCours = false, derniere = null, pauseIA = null, survErreur = '', repriseA = 0, tacheVue = '';
-  const sauverSurv = () => { try { fs.writeFileSync(SURV_FILE, JSON.stringify({ actif: surv.actif })); } catch (e) {} };
+  surv.journal = surv.journal || [];
+  const images = {};   // photos des dernières vérifications (en mémoire seulement)
+  const sauverSurv = () => { try { fs.writeFileSync(SURV_FILE, JSON.stringify({ actif: surv.actif, journal: surv.journal })); } catch (e) {} };
+  function noter(r, img, manuel, pause) {   // historique des vérifications de l'IA
+    const x = { heure: r.heure, etat: r.etat, raison: r.raison, confiance: r.confiance, fichier: etat.subtask_name || '', couche: +etat.layer_num || 0, manuel: !!manuel, pause: !!pause };
+    surv.journal.unshift(x); surv.journal = surv.journal.slice(0, 100);
+    images[x.heure] = img;
+    Object.keys(images).sort((a, b) => b - a).slice(30).forEach(k => delete images[k]);
+    sauverSurv();
+  }
   const dodo = ms => new Promise(r => setTimeout(r, ms));
   const lumiereAllumee = () => { const l = (etat.lights_report || []).filter(x => x.node === 'chamber_light')[0]; return !l || l.mode === 'on'; };
   const lumiere = on => commande({ system: { sequence_id: String(seq++), command: 'ledctrl', led_node: 'chamber_light',
@@ -217,7 +281,9 @@ module.exports = () => {
       }
       survErreur = '';
       derniere = Object.assign({ heure: Date.now() }, r);
-      if (r.etat === 'echec' && r.confiance >= SEUIL && !manuel && etat.gcode_state === 'RUNNING') {
+      const pauser = r.etat === 'echec' && r.confiance >= SEUIL && !manuel && etat.gcode_state === 'RUNNING';
+      noter(derniere, img, manuel, pauser);
+      if (pauser) {
         try { await action('pause'); } catch (e) { survErreur = 'Pause refusée : ' + e.message; }
         pauseIA = { heure: Date.now(), raison: r.raison, confiance: r.confiance, image: img, fichier: etat.subtask_name || '' };
         pushover('🍝 L\'IA a mis ton impression en pause : ' + r.raison + ' (' + (etat.subtask_name || 'impression') + '). Va voir la caméra.');
@@ -284,6 +350,11 @@ module.exports = () => {
         return { etat: r.etat, raison: r.raison, confiance: r.confiance };
       } },
       pauseIA: { label: 'Image de la pause IA', run: async () => pauseIA ? { image: 'data:image/jpeg;base64,' + pauseIA.image.toString('base64'), raison: pauseIA.raison, heure: pauseIA.heure } : null },
+      journal: { label: 'Historique de l\'IA', run: async () => surv.journal.map(x => Object.assign({ photo: !!images[x.heure] }, x)) },
+      photo: { label: 'Photo d\'une vérification', run: async ({ heure }) => {
+        const img = images[+heure]; if (!img) throw new Error('Photo plus disponible (gardée jusqu\'au redémarrage du panneau)');
+        return { image: 'data:image/jpeg;base64,' + img.toString('base64') };
+      } },
       oublierPause: { label: 'Fermer l\'alerte IA', run: async () => { pauseIA = null; return 'OK'; } },
     },
     async status() {
@@ -307,6 +378,8 @@ module.exports = () => {
         hms: (e.hms || []).map(h => code32(h.attr) + '_' + code32(h.code)),
         erreurTexte: e.print_error ? code32(e.print_error) : '',
         caisson: e.chamber_temper, lumiere: lum ? lum.mode === 'on' : undefined, ams, erreurCode: e.print_error || 0,
+        filament: fil.enCours ? { enCours: true, bobines: usage(fil.enCours) } : fil.derniere ? { enCours: false, fichier: fil.derniere.fichier, fin: fil.derniere.fin, bobines: fil.derniere.bobines } : null,
+        historique: fil.historique.slice(0, 10),
         ia: { actif: !!surv.actif, cle: !!(() => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'ia.json'), 'utf8')).cle; } catch (x) { return ''; } })(),
           enCours: verifEnCours, erreur: survErreur, derniere: derniere && { heure: derniere.heure, etat: derniere.etat, raison: derniere.raison, confiance: derniere.confiance },
           pause: pauseIA && { heure: pauseIA.heure, raison: pauseIA.raison, fichier: pauseIA.fichier } },

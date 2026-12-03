@@ -32,6 +32,7 @@
   .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
   .dot.ok { background: var(--ok); box-shadow: 0 0 10px var(--ok); }
   .dot.bad { background: var(--bad); box-shadow: 0 0 10px var(--bad); }
+  .dot.warn { background: #ffb86b; box-shadow: 0 0 10px #ffb86b; }
   .bars { display: inline-flex; align-items: flex-end; height: 16px; }
   .bars i { display: block; width: 4px; margin-right: 3px; border-radius: 2px; background: rgba(255,255,255,0.2); }
   .bars i:nth-child(1) { height: 25%; } .bars i:nth-child(2) { height: 50%; }
@@ -507,17 +508,64 @@
   .imp-amsi .barre i { display: block; height: 100%; border-radius: 3px; }
   .imp-err { flex: none; background: rgba(255,107,107,.14); border: 1px solid rgba(255,107,107,.45); color: #ffc9c9; border-radius: 16px; padding: 12px 16px; margin-bottom: 12px; font-size: 15px; }
   .imp-cfg { margin: auto; width: 560px; padding: 26px; }
-  .imp-ia { display: flex; align-items: center; padding: 10px 14px; margin-top: 12px; }
-  #v-imprimante .imp-main { padding: 12px 24px; }
-  #v-imprimante .imp-ring { width: 140px; height: 140px; }
-  .imp-ia .ia-ic { width: 44px; height: 44px; border-radius: 50%; flex: none; display: flex; align-items: center; justify-content: center; font-size: 22px; background: rgba(122,162,255,.16); margin-right: 12px; }
+  /* Cercle de progression (SVG, bouts arrondis) */
+  .imp-ring { width: 160px !important; height: 160px !important; padding: 0 !important; background: none !important; position: relative; }
+  .imp-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); display: block; overflow: visible; }
+  .imp-ring .rail { fill: none; stroke: rgba(255,255,255,.08); stroke-width: 9; }
+  .imp-ring .arc { fill: none; stroke-width: 9; stroke-linecap: round; transition: stroke-dashoffset .6s ease, stroke .3s; filter: drop-shadow(0 0 6px var(--arc-glow, rgba(122,162,255,.45))); }
+  .imp-ring .centre { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: none !important; border-radius: 0 !important; }
+  .imp-ring .centre b { font-size: 44px; font-weight: 250; letter-spacing: -1px; line-height: 1; }
+  .imp-ring .centre b i { font-style: normal; font-size: 20px; color: var(--muted); margin-left: 2px; vertical-align: 16px; }
+  .imp-ring .centre small { color: var(--muted); font-size: 12px; margin-top: 8px; letter-spacing: .3px; text-transform: uppercase; }
+  .imp-ring .centre small em { font-style: normal; color: var(--txt); }
+  #v-imprimante .imp-main { padding: 14px 22px 16px; }
+  #v-imprimante .imp-nom { margin-top: 10px; }
+  #v-imprimante .imp-temps { margin-top: 14px; width: 100%; justify-content: space-around; }
+  #v-imprimante .imp-temps div { margin: 0; }
+  #v-imprimante .imp-btns button { height: 66px; }
+  #v-imprimante .imp-btns .ic { width: 40px; height: 40px; margin-bottom: 5px; }
+  /* Carte Surveillance IA */
+  .imp-ia { display: flex; align-items: center; padding: 12px 14px; margin-top: 12px; cursor: pointer; }
+  .imp-ia:active { background: var(--glass-on); }
+  .imp-ia .ia-ic { width: 42px; height: 42px; border-radius: 13px; flex: none; display: flex; align-items: center; justify-content: center; margin-right: 12px;
+                   background: linear-gradient(135deg, rgba(160,130,255,.28), rgba(122,162,255,.18)); color: #c9b8ff; }
+  .imp-ia .ia-ic svg { width: 22px; height: 22px; fill: currentColor; }
   .imp-ia .ia-txt { flex: 1; min-width: 0; }
-  .imp-ia .ia-txt b { display: block; font-size: 16px; font-weight: 500; }
-  .imp-ia .ia-txt small { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .imp-ia .ia-txt small.bad { color: #ffb86b; }
-  .imp-ia .ia-txt small.ok { color: #5fd39a; }
-  .imp-ia .ia-go { flex: none; height: 38px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--glass-b); background: transparent; color: var(--txt); font-size: 14px; font-family: inherit; margin-left: 8px; }
-  .imp-ia .ia-go[disabled] { opacity: .35; }
+  .imp-ia .ia-txt b { display: flex; align-items: center; font-size: 16px; font-weight: 500; }
+  .imp-ia .ia-txt small { display: block; color: var(--muted); font-size: 13px; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .imp-ia .ia-pt { width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; flex: none; display: inline-block; background: var(--muted); }
+  .imp-ia .ia-pt.ok { background: #5fd39a; box-shadow: 0 0 8px rgba(95,211,154,.6); }
+  .imp-ia .ia-pt.bad { background: #ffb86b; box-shadow: 0 0 8px rgba(255,184,107,.6); }
+  .imp-ia .ia-pt.rouge { background: #ff6b6b; box-shadow: 0 0 8px rgba(255,107,107,.6); }
+  .imp-ia .ia-chev { color: var(--muted); font-size: 22px; margin-left: 10px; flex: none; }
+  /* Historique (IA + impressions) */
+  .hist-box { width: 820px; max-height: 640px; display: flex; flex-direction: column; }
+  .hist-tabs { display: flex; background: var(--glass); border: 1px solid var(--glass-b); border-radius: 14px; padding: 4px; margin: 16px 0 12px; }
+  .hist-tabs a { flex: 1; text-align: center; padding: 10px 0; border-radius: 11px; font-size: 15px; color: var(--muted); cursor: pointer; }
+  .hist-tabs a.on { background: rgba(122,162,255,0.20); color: var(--txt); font-weight: 500; }
+  .hist-liste { overflow-y: auto; flex: 1; min-height: 120px; margin: 0 -6px; padding: 0 6px; }
+  .hist-row { display: flex; align-items: center; padding: 12px 4px; border-bottom: 1px solid var(--glass-b); }
+  .hist-row:last-child { border-bottom: 0; }
+  .hist-h { width: 92px; flex: none; color: var(--muted); font-size: 13px; line-height: 1.35; }
+  .hist-h b { display: block; color: var(--txt); font-size: 17px; font-weight: 400; }
+  .hist-c { flex: 1; min-width: 0; }
+  .hist-c b { display: block; font-size: 15px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hist-c small { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; }
+  .hist-tag { display: inline-block; font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 8px; margin-right: 8px; vertical-align: 1px; }
+  .hist-tag.ok { background: rgba(95,211,154,.16); color: #7fe0b0; }
+  .hist-tag.echec { background: rgba(255,107,107,.16); color: #ff9a9a; }
+  .hist-tag.incertain { background: rgba(255,184,107,.16); color: #ffc98f; }
+  .hist-ph { flex: none; width: 96px; height: 54px; border-radius: 9px; overflow: hidden; margin-left: 12px; background: rgba(255,255,255,.06); border: 0; padding: 0; color: var(--muted); font-size: 12px; font-family: inherit; }
+  .hist-ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .hist-fil { display: flex; flex-wrap: wrap; margin-top: 6px; }
+  .hist-fil span { display: inline-flex; align-items: center; font-size: 13px; background: rgba(255,255,255,.06); border-radius: 8px; padding: 4px 9px; margin: 0 6px 4px 0; }
+  .hist-fil span i { width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; border: 1px solid rgba(255,255,255,.25); }
+  .hist-vide { color: var(--muted); text-align: center; padding: 40px 0; font-size: 15px; }
+  .hist-go { height: 40px; padding: 0 16px; border-radius: 12px; border: 0; margin-right: 10px; font-size: 14px; font-family: inherit; background: linear-gradient(135deg, #2fd2a0, #22a57d); color: #fff; }
+  .hist-go[disabled] { opacity: .35; }
+  .hist-grand { position: fixed; inset: 0; background: rgba(0,0,0,.85); z-index: 30; display: none; align-items: center; justify-content: center; }
+  .hist-grand.show { display: flex; }
+  .hist-grand img { max-width: 92%; max-height: 88%; border-radius: 14px; }
   .ia-sw { flex: none; width: 52px; height: 30px; border-radius: 15px; background: rgba(255,255,255,.16); position: relative; margin-left: 10px; transition: background .2s; }
   .ia-sw::after { content: ''; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: left .2s; }
   .ia-sw.on { background: #2fd2a0; }
@@ -876,6 +924,17 @@
       </div>
     </div>
 
+    <!-- Historique de l'imprimante -->
+    <div class="sheet" id="hist">
+      <div class="sheet-box hist-box">
+        <div class="sheet-top"><div class="sheet-meta"><b>Historique de l'imprimante</b><small id="histSous"></small></div>
+          <button class="hist-go" id="histGo">Vérifier maintenant</button><button class="x" id="histX">✕</button></div>
+        <div class="hist-tabs"><a data-t="ia" class="on">Vérifications de l'IA</a><a data-t="imp">Impressions et filament</a></div>
+        <div class="hist-liste" id="histListe"></div>
+      </div>
+    </div>
+    <div class="hist-grand" id="histGrand"><img id="histGrandImg" alt=""></div>
+
   <!-- Appareils -->
   <div class="view" id="v-appareils">
     <div class="ph">
@@ -1003,10 +1062,10 @@
     <div class="imp" id="impVue" style="display:none">
       <div class="imp-left">
         <div class="ph-card imp-main">
-          <div class="imp-ring" id="impRing"><div><b id="impPct">–</b><small id="impCouche"></small></div></div>
+          <div class="imp-ring" id="impRing"><svg viewBox="0 0 100 100"><defs><linearGradient id="impGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" id="impG1" stop-color="#9ab8ff"/><stop offset="1" id="impG2" stop-color="#6a8cff"/></linearGradient></defs><circle class="rail" cx="50" cy="50" r="44"/><circle class="arc" id="impArc" cx="50" cy="50" r="44" stroke="url(#impGrad)" stroke-dasharray="276.46" stroke-dashoffset="276.46"/></svg><div class="centre"><b id="impPct">–</b><small id="impCouche"></small></div></div>
           <div class="imp-nom" id="impNom">Imprimante</div>
           <div class="imp-sub" id="impEtat"></div>
-          <div class="imp-temps"><div>Reste<b id="impReste">–</b></div><div>Fin vers<b id="impFin">–</b></div><div>Wi-Fi<b id="impWifi">–</b></div></div>
+          <div class="imp-temps"><div>Reste<b id="impReste">–</b></div><div>Fin vers<b id="impFin">–</b></div><div>Filament<b id="impFil">–</b></div></div>
         </div>
         <div class="imp-btns">
           <button id="impPause"><span class="ic"><svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg></span>Pause</button>
@@ -1015,7 +1074,7 @@
         </div>
         <div class="section">Vitesse</div>
         <div class="imp-vit" id="impVit"><a data-n="1">Silencieux</a><a data-n="2">Standard</a><a data-n="3">Sport</a><a data-n="4">Fou</a></div>
-        <div class="ph-card imp-ia" id="impIa"><span class="ia-ic">🍝</span><div class="ia-txt"><b>Surveillance IA</b><small id="impIaTxt">…</small></div><button class="ia-go" id="impIaGo">Vérifier</button><span class="ia-sw" id="impIaSw"></span></div>
+        <div class="ph-card imp-ia" id="impIa"><span class="ia-ic"><svg viewBox="0 0 24 24"><path d="M12 5C6.5 5 2.7 9.2 1.5 11.4a1.2 1.2 0 0 0 0 1.2C2.7 14.8 6.5 19 12 19s9.3-4.2 10.5-6.4a1.2 1.2 0 0 0 0-1.2C21.3 9.2 17.5 5 12 5zm0 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm0-6a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg></span><div class="ia-txt"><b><span class="ia-pt" id="impIaPt"></span>Surveillance IA</b><small id="impIaTxt">…</small></div><span class="ia-sw" id="impIaSw"></span><span class="ia-chev">›</span></div>
         
       </div>
       <div class="imp-right">
@@ -2198,12 +2257,16 @@
     var enCours = r.etat === 'RUNNING' || r.etat === 'PAUSE' || r.etat === 'PREPARE';
     var pct = enCours || r.etat === 'FINISH' ? (r.pourcent || 0) : 0, deg = Math.round(pct * 3.6);
     var c = r.etat === 'FAILED' ? '#ff6b6b' : r.etat === 'PAUSE' ? '#ffb86b' : r.etat === 'FINISH' ? '#5fd39a' : '#7aa2ff';
-    $('impRing').style.background = 'conic-gradient(' + c + ' ' + deg + 'deg, rgba(255,255,255,0.10) ' + deg + 'deg)';
-    $('impPct').textContent = enCours || r.etat === 'FINISH' ? pct + '%' : '–';
-    $('impCouche').textContent = r.couches ? 'couche ' + (r.couche || 0) + ' / ' + r.couches : '';
+    var c2 = r.etat === 'FAILED' ? '#e04848' : r.etat === 'PAUSE' ? '#ff9a3c' : r.etat === 'FINISH' ? '#2fbf86' : '#5b7cff';
+    $('impG1').setAttribute('stop-color', c); $('impG2').setAttribute('stop-color', c2);
+    $('impArc').style.strokeDashoffset = (276.46 * (1 - pct / 100)).toFixed(1);
+    $('impArc').style.opacity = pct > 0 ? 1 : 0;
+    $('impArc').style.setProperty('--arc-glow', c + '73');
+    $('impPct').innerHTML = enCours || r.etat === 'FINISH' ? pct + '<i>%</i>' : '–';
+    $('impCouche').innerHTML = r.couches && enCours ? 'couche <em>' + (r.couche || 0) + '</em> / ' + r.couches : '';
     $('impNom').textContent = r.fichier && r.etat !== 'IDLE' ? r.fichier : 'Imprimante 3D';
     $('impEtat').innerHTML = !r.connecte ? '<span class="etat"><span class="dot bad"></span>' + esc(r.erreur || 'Connexion…') + '</span>'
-      : '<span class="etat' + (r.etat === 'RUNNING' ? ' ok' : '') + '"><span class="dot ok"></span>' + esc(IMP_ETATS[r.etat] || r.etat || 'Connectée') + '</span>';
+      : '<span class="etat' + (r.etat === 'RUNNING' ? ' ok' : '') + '"><span class="dot ' + (r.etat === 'PAUSE' ? 'warn' : r.etat === 'FAILED' ? 'bad' : 'ok') + '"></span>' + esc(IMP_ETATS[r.etat] || r.etat || 'Connectée') + '</span>';
     var ETAPES = { 1: 'Nivellement du plateau', 2: 'Chauffe du plateau', 3: 'Calibration des vibrations', 4: 'Changement de filament',
                    7: 'Chauffe de la buse', 8: 'Calibration de l\'extrusion', 9: 'Scan du plateau', 13: 'Mise à zéro des axes', 14: 'Nettoyage de la buse' };
     if (r.connecte && enCours && ETAPES[r.etape]) $('impEtat').innerHTML = '<span class="etat"><span class="dot ok"></span>' + ETAPES[r.etape] + '</span>';
@@ -2219,8 +2282,9 @@
     $('impVit').className = 'imp-vit' + (r.connecte && enCours ? '' : ' off');
     var vs = $('impVit').getElementsByTagName('a');
     for (var v = 0; v < vs.length; v++) vs[v].className = +vs[v].getAttribute('data-n') === r.vitesse ? 'on' : '';
-    var dbm = parseInt(r.wifi, 10);
-    $('impWifi').textContent = r.connecte && dbm ? (dbm > -60 ? 'Excellent' : dbm > -70 ? 'Bon' : 'Faible') : '–';
+    var fl = r.filament && (r.filament.bobines || []).filter(function (b) { return b.pct !== undefined; });
+    var flPct = fl && fl.length ? fl.reduce(function (a, b) { return a + b.pct; }, 0) : null;
+    $('impFil').textContent = flPct === null ? '–' : flPct + ' %';
     var fv = r.ventilos || {};
     function fan(n, x) { return x === undefined ? '' : '<div>' + n + '<b>' + x + ' %</b><div class="barre"><i style="width:' + x + '%;background:#7aa2ff"></i></div></div>'; }
     $('impFans').innerHTML = r.connecte ? fan('Ventilo pièce', fv.piece) + fan('Auxiliaire', fv.aux) + fan('Caisson', fv.caisson) : '';
@@ -2263,16 +2327,17 @@
   function renderIa(r) {
     var ia = r.ia || {}, en = r.etat === 'RUNNING' || r.etat === 'PAUSE' || r.etat === 'PREPARE', d = ia.derniere, txt, cl = '';
     $('impIaSw').className = 'ia-sw' + (ia.actif ? ' on' : '');
-    $('impIaGo').disabled = !r.connecte || !en || !ia.cle || ia.enCours;
     if (!ia.cle) { txt = 'Ajoute ta clé Gemini dans la section IA'; cl = 'bad'; }
-    else if (!ia.actif) txt = 'Éteinte : l\'IA ne regarde pas la caméra';
-    else if (ia.enCours) txt = 'L\'IA regarde la caméra…';
+    else if (!ia.actif) txt = 'Éteinte';
+    else if (ia.enCours) { txt = 'Regarde la caméra…'; cl = 'ok'; }
     else if (ia.erreur) { txt = ia.erreur; cl = 'bad'; }
-    else if (d && d.etat === 'echec') { txt = '⚠️ ' + d.raison + ' · ' + heure(d.heure); cl = 'bad'; }
+    else if (d && d.etat === 'echec') { txt = d.raison + ' · ' + heure(d.heure); cl = 'rouge'; }
     else if (d && d.etat === 'ok') { txt = 'Tout va bien · ' + heure(d.heure); cl = 'ok'; }
-    else if (d) txt = 'Pas sûre : ' + d.raison + ' · ' + heure(d.heure);
-    else txt = en ? 'Regarde la caméra aux 3 min (dès la couche 3)' : 'Regardera la caméra pendant les impressions';
-    $('impIaTxt').textContent = txt; $('impIaTxt').className = cl;
+    else if (d) { txt = 'Pas sûre · ' + heure(d.heure); cl = 'bad'; }
+    else { txt = en ? 'Regarde la caméra aux 3 min' : 'Prête pour la prochaine impression'; cl = en ? 'ok' : ''; }
+    $('impIaPt').className = 'ia-pt ' + (ia.actif || !ia.cle ? cl : '');
+    $('impIaTxt').textContent = txt;
+
     var p = ia.pause;
     $('impIaPause').style.display = r.connecte && p ? '' : 'none';
     if (p) {
@@ -2284,17 +2349,78 @@
       }
     }
   }
-  $('impIaSw').onclick = function () {
+  $('impIaSw').onclick = function (ev) {
+    ev.stopPropagation();
     var on = !(imp && imp.ia && imp.ia.actif);
-    impAction('surveillance', { actif: on }, on ? 'Surveillance IA allumée 🍝' : 'Surveillance IA éteinte');
+    impAction('surveillance', { actif: on }, on ? 'Surveillance IA allumée' : 'Surveillance IA éteinte');
   };
-  $('impIaGo').onclick = function () {
-    toast('L\'IA regarde la caméra…');
+  // ---- Historique : vérifications de l'IA + impressions (filament utilisé) ----
+  var histOnglet = 'ia', histIa = [];
+  function jour(t) {
+    var d = new Date(t), auj = new Date(), hier = new Date(Date.now() - 864e5);
+    if (d.toDateString() === auj.toDateString()) return 'Aujourd\'hui';
+    if (d.toDateString() === hier.toDateString()) return 'Hier';
+    return d.getDate() + ' ' + ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'][d.getMonth()];
+  }
+  function duree(ms) { var m = Math.round(ms / 60000); return m >= 60 ? Math.floor(m / 60) + ' h ' + two(m % 60) : m + ' min'; }
+  function renderHist() {
+    var tabs = document.querySelectorAll('.hist-tabs a');
+    for (var i = 0; i < tabs.length; i++) tabs[i].className = tabs[i].getAttribute('data-t') === histOnglet ? 'on' : '';
+    var ia = (imp && imp.ia) || {}, en = imp && (imp.etat === 'RUNNING' || imp.etat === 'PAUSE');
+    $('histGo').style.display = histOnglet === 'ia' ? '' : 'none';
+    $('histGo').disabled = !imp || !imp.connecte || !en || !ia.cle || ia.enCours;
+    var h = '';
+    if (histOnglet === 'ia') {
+      var NOMS = { ok: 'OK', echec: 'Raté', incertain: 'Pas sûre' };
+      histIa.forEach(function (x) {
+        h += '<div class="hist-row"><div class="hist-h"><b>' + heure(x.heure) + '</b>' + jour(x.heure) + '</div><div class="hist-c">' +
+          '<b><span class="hist-tag ' + esc(x.etat) + '">' + (NOMS[x.etat] || x.etat) + '</span>' + esc(x.raison) + '</b>' +
+          '<small>' + esc(x.fichier || 'Impression') + (x.couche ? ' · couche ' + x.couche : '') + (x.pause ? ' · <b style="display:inline;color:#ff9a9a">mise en pause</b>' : '') + (x.manuel ? ' · vérifiée à la main' : '') + '</small></div>' +
+          (x.photo ? '<button class="hist-ph" data-h="' + x.heure + '">Photo</button>' : '') + '</div>';
+      });
+      $('histSous').textContent = histIa.length ? histIa.length + ' vérification' + (histIa.length > 1 ? 's' : '') : '';
+      $('histListe').innerHTML = h || '<div class="hist-vide">Aucune vérification pour l\'instant.<br>L\'IA regarde la caméra aux 3 min pendant les impressions.</div>';
+      var phs = $('histListe').querySelectorAll('.hist-ph');
+      for (var p = 0; p < phs.length; p++) chargerPhoto(phs[p]);
+    } else {
+      var liste = ((imp && imp.historique) || []).slice();
+      if (imp && imp.filament && imp.filament.enCours) liste.unshift({ fichier: imp.fichier, enCours: true, bobines: imp.filament.bobines });
+      liste.forEach(function (x) {
+        var fil = (x.bobines || []).map(function (b) {
+          return '<span><i style="background:' + esc(b.couleur || '#888') + '"></i>' + esc(b.fente) + ' ' + esc(b.type) + ' · <b style="font-weight:600;margin-left:4px">' +
+            (b.pct === undefined ? '?' : b.pct + ' %') + '</b>' + (b.g ? '&nbsp;(' + b.g + ' g)' : '') + '</span>';
+        }).join('');
+        h += '<div class="hist-row"><div class="hist-h">' + (x.enCours ? '<b>En cours</b>' : '<b>' + heure(x.fin) + '</b>' + jour(x.fin)) + '</div><div class="hist-c">' +
+          '<b>' + (x.etat === 'FAILED' ? '<span class="hist-tag echec">Arrêtée</span>' : x.enCours ? '' : '<span class="hist-tag ok">Terminée</span>') + esc(x.fichier || 'Impression') + '</b>' +
+          '<small>' + (x.debut && x.fin ? 'Durée ' + duree(x.fin - x.debut) : '') + '</small>' +
+          '<div class="hist-fil">' + (fil || '<span>Filament inconnu</span>') + '</div></div></div>';
+      });
+      $('histSous').textContent = 'Le % vient des bobines Bambu (puce RFID)';
+      $('histListe').innerHTML = h || '<div class="hist-vide">Aucune impression notée pour l\'instant.<br>Le filament utilisé s\'affichera ici après ta prochaine impression.</div>';
+    }
+  }
+  function chargerPhoto(btn) {
+    api('POST', '/api/imprimante/action/photo', { heure: +btn.getAttribute('data-h') }, function (x) {
+      var res = x && x.ok && x.result;
+      if (res && res.image) { btn.innerHTML = '<img src="' + res.image + '" alt="">'; btn.onclick = function () { $('histGrandImg').src = res.image; $('histGrand').className = 'hist-grand show'; }; }
+    });
+  }
+  function ouvrirHist(onglet) {
+    histOnglet = onglet || histOnglet; $('hist').className = 'sheet show'; renderHist();
+    api('POST', '/api/imprimante/action/journal', {}, function (x) { if (x && x.ok) { histIa = x.result || []; renderHist(); } });
+  }
+  $('impIa').onclick = function () { ouvrirHist('ia'); };
+  $('impFil').parentNode.onclick = function () { ouvrirHist('imp'); };
+  $('histX').onclick = function () { $('hist').className = 'sheet'; };
+  $('histGrand').onclick = function () { $('histGrand').className = 'hist-grand'; };
+  var htabs = document.querySelectorAll('.hist-tabs a');
+  for (var ht = 0; ht < htabs.length; ht++) htabs[ht].onclick = function () { histOnglet = this.getAttribute('data-t'); renderHist(); };
+  $('histGo').onclick = function () {
+    $('histGo').disabled = true; $('histGo').textContent = 'L\'IA regarde…';
     api('POST', '/api/imprimante/action/verifier', {}, function (x) {
-      if (!x || !x.ok) return toast((x && x.error) || 'Erreur', true);
-      var v = x.result;
-      toast(v.etat === 'ok' ? 'Tout va bien ✔ ' + v.raison : v.etat === 'echec' ? '⚠️ ' + v.raison + ' (pas de pause : vérification manuelle)' : 'Pas sûre : ' + v.raison, v.etat === 'echec');
-      refreshImp();
+      $('histGo').textContent = 'Vérifier maintenant';
+      if (!x || !x.ok) toast((x && x.error) || 'Erreur', true);
+      refreshImp(); ouvrirHist('ia');
     });
   };
   $('impIaRep').onclick = function () { impAction('reprendre', null, 'Reprise ▶️'); api('POST', '/api/imprimante/action/oublierPause', {}, function () {}); };
