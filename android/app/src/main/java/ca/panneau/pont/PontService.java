@@ -211,8 +211,8 @@ public class PontService extends Service {
             boolean unPret = false;
             for (Lien l : liens.values()) if (l.pret()) unPret = true;
             minutesSansIphone = (connu && !unPret) ? minutesSansIphone + 1 : 0;
-            if (minutesSansIphone >= 3 && System.currentTimeMillis() - dernierRedemarrage > 15 * 60000) {
-                log("Aucun iPhone relié depuis 3 min : je redémarre le Bluetooth");
+            if (minutesSansIphone >= 2 && System.currentTimeMillis() - dernierRedemarrage > 5 * 60000) {
+                log("Aucun iPhone relié depuis 2 min : je redémarre le Bluetooth");
                 minutesSansIphone = 0;
                 dernierRedemarrage = System.currentTimeMillis();
                 redemarrageEnCours = true;
@@ -260,7 +260,8 @@ public class PontService extends Service {
                         Lien l = lien(d.getAddress(), false);
                         // L'iPhone est là : si notre lien vers lui n'est pas encore établi, on abandonne
                         // l'attente automatique (lente) et on se connecte directement tout de suite
-                        if (!l.relie) { l.fermer(); l.connecter(false); }
+                        // (une seule fois aux 10 s : l'iPhone se connecte souvent 3-4 fois d'affilée)
+                        if (!l.relie && System.currentTimeMillis() - l.derniereTentative > 10000) { l.fermer(); l.connecter(false); }
                     });
                     // On continue de s'annoncer pour qu'un autre iPhone puisse aussi se connecter
                     h.postDelayed(PontService.this::annoncer, 1500);
@@ -323,8 +324,10 @@ public class PontService extends Service {
         boolean pret() { return etape >= 2 && qui != null; }
         String nom() { return qui != null ? qui : adresse.substring(adresse.length() - 5); }
 
+        long derniereTentative = 0;
         void connecter(boolean auto) {
             if (gatt != null) return;
+            derniereTentative = System.currentTimeMillis();
             try {
                 BluetoothDevice d = ba.getRemoteDevice(adresse);
                 if (Build.VERSION.SDK_INT >= 23) gatt = d.connectGatt(PontService.this, auto, rappels, BluetoothDevice.TRANSPORT_LE);
@@ -333,7 +336,9 @@ public class PontService extends Service {
         }
 
         void fermer() {
-            if (gatt != null) { try { gatt.close(); } catch (Exception e) { } gatt = null; }
+            // disconnect() avant close() : sinon Android 6 garde une connexion fantôme, et après quelques-unes
+            // le Bluetooth refuse toute nouvelle connexion (il fallait l'éteindre et le rallumer à la main)
+            if (gatt != null) { try { gatt.disconnect(); } catch (Exception e) { } try { gatt.close(); } catch (Exception e) { } gatt = null; }
             relie = false; etape = 0; amsEtape = 0; amsCmds.clear(); amsEcrit = false; enCours = null; aDemander.clear(); ecritures.clear(); ecritureEnCours = false; tampon.reset();
         }
 
@@ -719,11 +724,16 @@ public class PontService extends Service {
         } catch (Exception e) { /* panneau pas lancé */ }
         finally { if (c != null) c.disconnect(); }
     }
+    private void envoyerJournal() {
+        String v = "?";
+        try { v = getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { }
+        poster("pontJournal", donnees(v));
+    }
     private void boucleCommandes() {
         while (actif) {
             try {
                 Thread.sleep(400);   // assez souvent pour que le volume suive le slider
-                if (++tours % 25 == 1) lireNoms();
+                if (++tours % 25 == 1) { lireNoms(); envoyerJournal(); }
                 h.post(() -> {
                     majApercu();
                     JSONArray a = new JSONArray();

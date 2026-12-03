@@ -322,6 +322,7 @@ module.exports = (cfg) => {
   }
 
   let pontVu = 0;
+  let pontJournal = null;
   function vue() {
     const now = Date.now();
     return Object.keys(liste).map(id => {
@@ -474,6 +475,9 @@ module.exports = (cfg) => {
         iphone(id).btAdresse = adresse; save();
         return id;
       } },
+      // Journal de l'appli Pont iPhone (envoyé aux 10 s) : pour voir à distance pourquoi l'iPhone ne se relie pas
+      pontJournal: { label: 'Journal Pont iPhone', run: async (p) => { pontJournal = Object.assign({}, p, { recu: new Date().toISOString() }); return 'OK'; } },
+      pontDiag: { label: 'Diagnostic Pont iPhone', run: async () => pontJournal || { rien: 'Pas encore de journal (Pont iPhone 2.7 ou plus requis)' } },
       // Le pont vient chercher les commandes en attente
       // « prets » = les iPhone vraiment reliés en ce moment (envoyé chaque seconde par le pont 2.1+)
       commandes: { label: 'Commandes', run: async ({ prets } = {}) => {
