@@ -2486,7 +2486,7 @@
             setTimeout(function () { if (shEnvoi === n) $('sheet').className = 'sheet'; }, 1200);
             return;
           }
-          if ((x && x.etat === 'erreur') || ++essais > 40) { $('shSend').disabled = false; return etatEnvoi((x && x.msg) || 'Pas de nouvelles du Mac', 'err'); }
+          if ((x && x.etat === 'erreur') || ++essais > 70) { $('shSend').disabled = false; return etatEnvoi((x && x.msg) || 'Pas de nouvelles du Mac', 'err'); }
           setTimeout(suivre, 1000);
         });
       })();
