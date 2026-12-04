@@ -529,7 +529,8 @@ module.exports = (cfg) => {
         if (Array.isArray(prets)) Object.keys(liste).forEach(k => {
           const on = prets.indexOf(k) >= 0;
           if (on) liste[k].vu = Date.now();
-          if (liste[k].bt !== on && (on || liste[k].btAdresse)) { liste[k].bt = on; save(); }
+          // (aussi un appareil sans adresse resté « relié » : il montrait une vieille chanson sur l'accueil)
+          if (liste[k].bt !== on && (on || liste[k].btAdresse || liste[k].bt)) { liste[k].bt = on; save(); }
         });
         const c = commandes; commandes = []; return c;
       } },
