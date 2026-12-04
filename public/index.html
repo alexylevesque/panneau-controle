@@ -1844,7 +1844,7 @@
       rgSeg('veilleApres', VEILLE_APRES / 60000); rgSeg('veillePhoto', VEILLE_PHOTO / 1000);
     });
   }
-  veilleCharger(); setInterval(veilleCharger, 10 * 60 * 1000);
+  veilleCharger(); setInterval(veilleCharger, 20 * 1000);   // un album collé depuis l'iPhone arrive sur la tablette en 20 s
   $('veilleBtn').onclick = function () {
     var lien = prompt("Colle le lien de l'album partagé iCloud\n(Photos > l'album > bonhomme > Site web public > Partager le lien)");
     if (!lien) return;
@@ -3159,6 +3159,12 @@
     });
     return l[0] || null;
   }
+  // Ouvre Appareils sur cet iPhone, à la bonne page (0 = Notifications, 1 = Musique)
+  function wOuvrirIphone(d, page) {
+    if (d) { devSel = d.id; try { localStorage.setItem('appareil', devSel); } catch (e) {} renderDevices(); }
+    show('appareils');
+    setTimeout(function () { var b = $('notifs'); if (b && b.className.indexOf('pages') > -1) b.scrollLeft = page * b.clientWidth; }, 60);
+  }
   var W_TYPES = {
     heure: { nom: 'Heure', sous: "L'heure et la date", fond: 'linear-gradient(135deg,#7aa2ff,#4f6fd6)', rendu: function () {
       var d = new Date();
@@ -3175,7 +3181,7 @@
         '<div class="sous ligne">' + esc(m.description) + (taille === 'petit' ? '' : ' · Max ' + m.max + '° Min ' + m.min + '°') + '</div>' +
         (taille === 'grand' ? '<div class="sous">Vent ' + m.vent + ' km/h</div>' : '');
     } },
-    musique: { nom: 'Musique', sous: "Ce qui joue sur l'iPhone", fond: 'linear-gradient(160deg,#c2163a,#4a0d2e)', rendu: function (taille) {
+    musique: { nom: 'Musique', sous: "Ce qui joue sur l'iPhone", fond: 'linear-gradient(160deg,#c2163a,#4a0d2e)', ouvrir: function () { wOuvrirIphone(wIphone(true), 1); }, rendu: function (taille) {
       var d = wIphone(true), m = d && d.bluetooth && d.musique;
       if (!m || !m.titre) return '<div class="k">Musique</div><div class="vide">Rien ne joue</div><div class="cov">🎵</div>';
       var img = m.image ? 'url(&quot;' + esc(m.image) + '&quot;)' : '';
@@ -3197,7 +3203,7 @@
         '<div class="z">' + logo + '<div class="ti ligne">' + esc(r.titre || app) + '</div><div class="s ligne">' +
         esc(r.titre ? (r.sous || '') : '') + (r.joue === undefined ? '' : (r.titre && r.sous ? ' · ' : '') + (r.joue ? 'En lecture' : 'En pause')) + '</div></div>';
     } },
-    iphone: { nom: 'iPhone', sous: 'Pile', fond: 'linear-gradient(135deg,#7aa2ff,#4f6fd6)', page: 'appareils', dessin: 'iphone', rendu: function () {
+    iphone: { nom: 'iPhone', sous: 'Pile', fond: 'linear-gradient(135deg,#7aa2ff,#4f6fd6)', page: 'appareils', ouvrir: function () { wOuvrirIphone(wIphone(), 0); }, dessin: 'iphone', rendu: function () {
       var d = wIphone(), des = '<div class="dessin tel">' + DESSIN.iphone + '</div>';
       if (!d) return '<div class="k">iPhone</div><div class="vide">Pas encore connecté</div>' + des;
       var p = d.batterie;
@@ -3227,7 +3233,7 @@
       return '<div class="k">Wi-Fi</div><div class="gros" style="font-size:30px">' + (r.enLigne ? 'En ligne' : 'Coupé') + '</div>' +
         '<div class="sous">' + (r.enLigne && r.latence !== null ? r.latence + ' ms · ' : '') + (r.appareils || []).length + ' appareils</div>';
     } },
-    notifs: { nom: 'Notifications', sous: "Les dernières de l'iPhone", fond: 'linear-gradient(135deg,#ff9f43,#ee5a24)', page: 'appareils', carte: '<div class="dessin" style="font-size:56px;transform:none">🔔</div>', rendu: function (taille) {
+    notifs: { nom: 'Notifications', sous: "Les dernières de l'iPhone", fond: 'linear-gradient(135deg,#ff9f43,#ee5a24)', page: 'appareils', ouvrir: function () { wOuvrirIphone(wIphone(), 0); }, carte: '<div class="dessin" style="font-size:56px;transform:none">🔔</div>', rendu: function (taille) {
       var d = wIphone(), l = (d && d.notifs) || [];
       if (!l.length) return '<div class="k">Notifications</div><div class="vide">Aucune notification</div>';
       var n = taille === 'grand' ? 6 : 2, h = '';
@@ -3399,7 +3405,7 @@
   function wFin(e) {
     if (wAppui) {
       clearTimeout(wAppui.t);
-      if (!wAppui.long && e.type === 'pointerup') { var t = W_TYPES[wListe[wAppui.i].type]; if (t && t.page) show(t.page); }
+      if (!wAppui.long && e.type === 'pointerup') { var t = W_TYPES[wListe[wAppui.i].type]; if (t && t.ouvrir) t.ouvrir(); else if (t && t.page) show(t.page); }
       wAppui = null;
     }
     if (!wTire) return;
