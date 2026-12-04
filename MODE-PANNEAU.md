@@ -163,3 +163,12 @@ Tout se règle dans **Réglages > Écran** (luminosité selon l'heure, écran no
 4. **Langue** : Français. Appuie sur **Écouter un exemple** : tu dois entendre une voix.
 5. Si tu avais désactivé une appli « Synthèse vocale » pendant le ménage (étape 3), réactive-la.
 6. Retourne au panneau > Réglages > Tablette > **Essayer la voix**. La ligne sous le bouton dit ce qui se passe.
+
+### Si le mouvement ne réveille pas l'écran
+
+Dans le panneau : Réglages > Tablette > **Tester le mouvement**. La ligne sous le bouton dit ce qui ne va pas.
+
+1. Paramètres Android > **Applications** > **Fully Kiosk Browser** > **Autorisations** > **Appareil photo** ✅.
+2. Dans Fully (glisse depuis le bord gauche > Settings) > **Motion Detection (PLUS)** > **Enable Visual Motion Detection** ✅.
+   S'il demande la caméra, réponds **Autoriser**.
+3. Redémarre Fully (Réglages > Tablette > Redémarrer Fully Kiosk), puis refais le test.
