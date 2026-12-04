@@ -17,7 +17,7 @@ Apple ne laisse pas la tablette écrire une réponse par Bluetooth. C'est **le M
 Pour répondre :
 
 4. **Appareils** > touche un message de l'appli **Messages**
-5. Touche une des 3 réponses proposées par Gemini (ou écris la tienne)
+5. Écris ta réponse (ou touche une réponse rapide : Oui, Non, J'arrive…)
 6. **Envoyer**
 7. La 1re fois, le Mac demande **« bash veut contrôler Messages »** et **« … accéder à tes contacts »** : touche **OK** / **Autoriser** sur le Mac
 
@@ -53,4 +53,5 @@ Les paroles viennent de **LRCLIB** (gratuit). Une chanson rare peut ne pas en av
 - **Le bouton Paroles n'apparaît pas** : la page Musique n'affiche rien tant que l'iPhone n'est pas relié en Bluetooth (pastille verte **Connecté**)
 - **« Paroles indisponibles : LRCLIB injoignable »** : la tablette n'a pas Internet
 - **« Allume un Mac »** : aucun Mac allumé, la réponse ne peut pas partir
+- **« Le Mac n'a pas la permission »** : sur le Mac, Réglages Système > Confidentialité et sécurité > Automatisation > « bash » : active Messages et Contacts
 - Sinon, envoie une photo de l'écran où tu es bloqué

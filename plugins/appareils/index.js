@@ -247,7 +247,7 @@ module.exports = (cfg) => {
   const save = () => { try { fs.writeFileSync(FILE, JSON.stringify(liste, null, 2)); } catch (e) {} };
 
   const estMac = a => a && (a.type === 'mac' || a.type === 'macmini');   // MacBook, Mac mini…
-  const MAC_VERSION = 19;   // à monter quand public/mac/installer.sh change : les Mac se mettent à jour tout seuls
+  const MAC_VERSION = 20;   // à monter quand public/mac/installer.sh change : les Mac se mettent à jour tout seuls
 
   // ---- Pushover (faire sonner) ----
   const PO_FILE = path.join(__dirname, '..', '..', 'pushover.json');
@@ -639,6 +639,11 @@ module.exports = (cfg) => {
       envoiFait: { label: 'Envoi fait (Mac)', run: async ({ n, ok, msg, cible }) => {
         const e = envois[n]; if (!e) return 'inconnu';
         e.etat = ok ? 'envoye' : 'erreur'; e.msg = String(msg || '').slice(0, 200); e.cible = String(cible || '').slice(0, 80);
+        // -1743 : macOS n'a pas encore donné la permission au programme du Mac de contrôler Messages / Contacts
+        if (!ok && /-1743|-10004|not authori|pas autoris|n.est pas autoris/i.test(e.msg))
+          e.msg = 'Le Mac n\'a pas la permission. Sur le Mac : Réglages Système > Confidentialité et sécurité > Automatisation > « bash » : active Messages et Contacts';
+        else if (!ok && /-1728|Can.t get participant|participant/i.test(e.msg))
+          e.msg = 'Messages ne trouve pas ce contact. Vérifie que ' + e.mac + ' est connecté à iMessage avec ton compte Apple';
         if (ok) {
           const a = iphone(e.qui), x = a.notifs.find(y => y.id === e.id);
           if (x) { x.reponse = e.texte; x.nonLu = false; save(); }

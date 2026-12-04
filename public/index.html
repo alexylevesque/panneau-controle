@@ -1166,7 +1166,7 @@
         <div class="sheet-text" id="shText"></div>
         <div class="rep-deja" id="shDeja" style="display:none"></div>
         <div class="reply" id="shRep">
-          <div class="rep-lbl"><span>✨ Réponses proposées</span><a id="shAutres">Autres idées</a></div>
+          <div class="rep-lbl"><span>Réponses rapides</span></div>
           <div class="quick" id="shQuick"></div>
           <div class="reply-row"><input id="shInput" placeholder="Écris ta réponse…" maxlength="2000"><button id="shSend">Envoyer</button></div>
           <div class="rep-etat" id="shEtat"></div>
@@ -2454,26 +2454,18 @@
     $('shNon').style.display = peut || shown.demo ? 'none' : '';
     $('shNon').textContent = 'Pour répondre, prends ton iPhone : Apple laisse répondre depuis le panneau seulement dans l\'appli Messages.';
     $('shInput').value = ''; $('shEtat').textContent = ''; $('shEtat').className = 'rep-etat'; $('shSend').disabled = false;
-    if (peut) suggestions(false);
+    if (peut) reponsesRapides();
     $('sheet').className = 'sheet show';
     renderDevices();
   }
-  function suggestions(encore) {
-    var t = shNotif;
-    $('shQuick').innerHTML = '<div class="attente"><i></i><i></i><i></i>Gemini prépare des réponses…</div>';
-    api('POST', '/api/appareils/action/suggestions', { qui: shQui, id: t.id, encore: encore }, function (r) {
-      if (shNotif !== t) return;
-      var l = r && r.ok ? r.result : [], h = '';
-      for (var i = 0; i < l.length; i++) h += '<button class="ia" data-t="' + esc(l[i]) + '">' + esc(l[i]) + '</button>';
-      // Si Gemini ne répond pas : des réponses toutes prêtes
-      if (!l.length) for (var k = 0; k < QUICK.length; k++) h += '<button data-t="' + esc(QUICK[k]) + '">' + esc(QUICK[k]) + '</button>';
-      $('shQuick').innerHTML = h;
-      $('shAutres').style.display = l.length ? '' : 'none';
-      var bs = $('shQuick').getElementsByTagName('button');
-      for (var j = 0; j < bs.length; j++) bs[j].onclick = function () { $('shInput').value = this.dataset.t; };
-    });
+  // Réponses rapides toutes prêtes (Gemini retiré : trop lent)
+  function reponsesRapides() {
+    var h = '';
+    for (var k = 0; k < QUICK.length; k++) h += '<button data-t="' + esc(QUICK[k]) + '">' + esc(QUICK[k]) + '</button>';
+    $('shQuick').innerHTML = h;
+    var bs = $('shQuick').getElementsByTagName('button');
+    for (var j = 0; j < bs.length; j++) bs[j].onclick = function () { $('shInput').value = this.dataset.t; $('shInput').focus(); };
   }
-  $('shAutres').onclick = function () { if (shNotif) suggestions(true); };
   function etatEnvoi(txt, cls) { $('shEtat').textContent = txt; $('shEtat').className = 'rep-etat' + (cls ? ' ' + cls : ''); }
   $('shSend').onclick = function () {
     var texte = $('shInput').value.trim(), t = shNotif;
