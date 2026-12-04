@@ -1,92 +1,114 @@
 // Lit le fichier d'impression (.3mf) sur la carte SD de l'imprimante (FTPS implicite, port 990) pour connaître
 // le filament prévu par le trancheur : grammes par filament (type + couleur). Marche avec n'importe quelle bobine,
 // pas seulement les bobines Bambu à puce. Rien à installer : petit client FTPS et lecteur ZIP maison.
+const fs = require('fs');
+const path = require('path');
 const tls = require('tls');
 const zlib = require('zlib');
 
-function ftps(ip, code) {
-  return new Promise((resolve, reject) => {
-    const ctrl = tls.connect({ host: ip, port: 990, rejectUnauthorized: false, timeout: 15000 });
-    let tampon = '', attente = null;
-    const reponses = [];
-    function lireReponses() {
-      for (;;) {
-        const lignes = tampon.split('\r\n');
-        // une réponse finit par une ligne « 123 texte » (les lignes « 123-texte » continuent)
-        let fin = -1;
-        for (let i = 0; i < lignes.length - 1; i++) if (/^\d{3} /.test(lignes[i])) { fin = i; break; }
-        if (fin < 0) return;
-        const l = lignes[fin];
-        tampon = lignes.slice(fin + 1).join('\r\n');
-        reponses.push({ code: +l.slice(0, 3), texte: l.slice(4) });
-        if (attente) { const a = attente; attente = null; a(); }
-      }
-    }
-    let echec = null;
-    function reponse() {
-      return new Promise((ok, ko) => {
-        const essai = () => {
-          if (reponses.length) return ok(reponses.shift());
-          if (echec) return ko(echec);
-          attente = essai;
-        };
-        essai();
-      });
-    }
-    ctrl.on('close', () => { echec = echec || new Error('Connexion FTP fermée'); if (attente) { const a = attente; attente = null; a(); } });
-    async function cmd(c, attendu) {
-      ctrl.write(c + '\r\n');
-      const r = await reponse();
-      if (attendu && String(r.code)[0] !== attendu) { const e = new Error(c.split(' ')[0] + ' : ' + r.code + ' ' + r.texte); e.code = r.code; throw e; }
-      return r;
-    }
-    async function telecharger(chemin, max) {
-      const p = await cmd('PASV', '2');
-      const m = p.texte.match(/(\d+),(\d+),(\d+),(\d+),(\d+),(\d+)/);
-      if (!m) throw new Error('PASV illisible');
-      const port = +m[5] * 256 + +m[6];
-      const morceaux = []; let taille = 0;
-      const data = tls.connect({ host: ip, port, rejectUnauthorized: false, session: ctrl.getSession(), timeout: 30000 });
-      const fini = new Promise((ok, ko) => {
-        data.on('data', d => { taille += d.length; if (taille > max) { data.destroy(); ko(new Error('Fichier trop gros')); } else morceaux.push(d); });
-        data.on('end', ok); data.on('close', ok);
-        data.on('error', ko); data.on('timeout', () => data.destroy(new Error('Transfert trop long')));
-      });
-      fini.catch(() => {});
-      await new Promise((ok, ko) => { data.once('secureConnect', ok); data.once('error', ko); });
-      const r = await cmd('RETR ' + chemin);
-      if (r.code >= 400) { data.destroy(); const e = new Error('Introuvable : ' + chemin); e.code = r.code; throw e; }
-      await fini;
-      const fin = await reponse();
-      if (fin.code >= 400) throw new Error('Transfert raté (' + fin.code + ')');
-      return Buffer.concat(morceaux);
-    }
-    async function lister(dossier) {
-      const p = await cmd('PASV', '2');
-      const m = p.texte.match(/(\d+),(\d+),(\d+),(\d+),(\d+),(\d+)/);
-      if (!m) return [];
-      let txt = '';
-      const data = tls.connect({ host: ip, port: +m[5] * 256 + +m[6], rejectUnauthorized: false, session: ctrl.getSession(), timeout: 15000 });
-      const fini = new Promise(ok => { data.on('data', d => (txt += d)); data.on('close', ok); data.on('error', ok); });
-      await new Promise((ok, ko) => { data.once('secureConnect', ok); data.once('error', ko); });
-      const r = await cmd('NLST ' + dossier);
-      if (r.code >= 400) { data.destroy(); return []; }
-      await fini; await reponse();
-      return txt.split(/\r?\n/).map(x => x.trim()).filter(Boolean).map(x => x.replace(/^.*\//, ''));
-    }
-    ctrl.on('error', reject);
-    ctrl.on('timeout', () => ctrl.destroy(new Error('L\'imprimante ne répond pas (FTP)')));
-    ctrl.on('data', d => { tampon += d.toString('utf8'); lireReponses(); });
-    ctrl.once('secureConnect', async () => {
-      try {
-        await reponse();                                 // 220 bienvenue
-        await cmd('USER bblp', '3');
-        await cmd('PASS ' + code, '2');
-        await cmd('PBSZ 0'); await cmd('PROT P', '2'); await cmd('TYPE I', '2');
-        resolve({ telecharger, lister, fermer: () => { try { ctrl.end('QUIT\r\n'); } catch (e) { ctrl.destroy(); } } });
-      } catch (e) { ctrl.destroy(); reject(e); }
+// Le certificat de l'imprimante est signé par l'autorité de Bambu Lab (fichier repris de l'intégration Home Assistant,
+// ha-bambulab, licence MIT). Le nom dans le certificat est le n° de série, pas l'IP : on ne vérifie que la signature.
+const CA = (() => { try { return fs.readFileSync(path.join(__dirname, 'bambu-ca.pem')); } catch (e) { return undefined; } })();
+const optionsTls = (ip, port, extra) => Object.assign({ host: ip, port, ca: CA, rejectUnauthorized: true,
+  checkServerIdentity: () => undefined, maxVersion: 'TLSv1.2' }, extra);
+const PASV = /(\d+),(\d+),(\d+),(\d+),(\d+),(\d+)/;
+
+class Ftps {
+  constructor(ip) {
+    this.ip = ip; this.tampon = ''; this.reponses = []; this.attente = null; this.echec = null;
+  }
+  ouvrir(code) {
+    return new Promise((resolve, reject) => {
+      const ctrl = this.ctrl = tls.connect(optionsTls(this.ip, 990, { timeout: 15000 }));
+      ctrl.on('error', e => { this.echec = e; reject(e); this.reveiller(); });
+      ctrl.on('timeout', () => ctrl.destroy(new Error('L\'imprimante ne répond pas (FTP)')));
+      ctrl.on('close', () => { this.echec = this.echec || new Error('Connexion FTP fermée'); this.reveiller(); });
+      ctrl.on('data', d => { this.tampon += d.toString('utf8'); this.lireReponses(); });
+      ctrl.once('secureConnect', () => this.connexion(code).then(resolve, e => { ctrl.destroy(); reject(e); }));
     });
+  }
+  async connexion(code) {
+    await this.reponse();                                 // 220 bienvenue
+    await this.cmd('USER bblp', '3');
+    await this.cmd('PASS ' + code, '2');
+    await this.cmd('PBSZ 0');
+    await this.cmd('PROT P', '2');
+    await this.cmd('TYPE I', '2');
+  }
+  reveiller() { if (this.attente) { const a = this.attente; this.attente = null; a(); } }
+  lireReponses() {
+    // une réponse finit par une ligne « 123 texte » (les lignes « 123-texte » continuent)
+    const lignes = this.tampon.split('\r\n');
+    const fin = lignes.slice(0, -1).findIndex(l => /^\d{3} /.test(l));
+    if (fin < 0) return;
+    const l = lignes[fin];
+    this.tampon = lignes.slice(fin + 1).join('\r\n');
+    this.reponses.push({ code: +l.slice(0, 3), texte: l.slice(4) });
+    this.reveiller();
+    this.lireReponses();
+  }
+  reponse() {
+    return new Promise((ok, ko) => {
+      const essai = () => {
+        if (this.reponses.length) ok(this.reponses.shift());
+        else if (this.echec) ko(this.echec);
+        else this.attente = essai;
+      };
+      essai();
+    });
+  }
+  async cmd(c, attendu) {
+    this.ctrl.write(c + '\r\n');
+    const r = await this.reponse();
+    if (attendu && String(r.code)[0] !== attendu) { const e = new Error(c.split(' ')[0] + ' : ' + r.code + ' ' + r.texte); e.code = r.code; throw e; }
+    return r;
+  }
+  // Ouvre le canal de données (mode passif, chiffré avec la même session TLS : l'imprimante l'exige)
+  async donnees() {
+    const m = (await this.cmd('PASV', '2')).texte.match(PASV);
+    if (!m) throw new Error('PASV illisible');
+    const data = tls.connect(optionsTls(this.ip, +m[5] * 256 + +m[6], { session: this.ctrl.getSession(), timeout: 30000 }));
+    await new Promise((ok, ko) => { data.once('secureConnect', ok); data.once('error', ko); });
+    return data;
+  }
+  async transfert(commande, max) {
+    const data = await this.donnees();
+    const recu = lireTout(data, max);
+    const r = await this.cmd(commande);
+    if (r.code >= 400) { data.destroy(); const e = new Error(commande + ' : ' + r.code); e.code = r.code; throw e; }
+    const contenu = await recu;
+    const fin = await this.reponse();
+    if (fin.code >= 400) throw new Error('Transfert raté (' + fin.code + ')');
+    return contenu;
+  }
+  telecharger(chemin, max) { return this.transfert('RETR ' + chemin, max); }
+  async lister(dossier) {
+    try {
+      const txt = (await this.transfert('NLST ' + dossier, 1e6)).toString('utf8');
+      return txt.split(/\r?\n/).map(x => x.trim()).filter(Boolean).map(x => x.replace(/^.*\//, ''));
+    } catch (e) { console.error('[imprimante] liste ' + dossier + ' : ' + e.message); return []; }
+  }
+  fermer() { try { this.ctrl.end('QUIT\r\n'); } catch (e) { this.ctrl.destroy(); } }
+}
+
+function lireTout(data, max) {
+  return new Promise((ok, ko) => {
+    const morceaux = []; let taille = 0;
+    data.on('data', d => {
+      taille += d.length;
+      if (taille > max) data.destroy(new Error('Fichier trop gros'));
+      else morceaux.push(d);
+    });
+    data.on('error', ko);
+    data.on('timeout', () => data.destroy(new Error('Transfert trop long')));
+    data.on('close', () => ok(Buffer.concat(morceaux)));
   });
+}
+
+async function ftps(ip, code) {
+  const f = new Ftps(ip);
+  await f.ouvrir(code);
+  return f;
 }
 
 // Extrait un fichier d'une archive ZIP (le .3mf en est une)
@@ -146,13 +168,13 @@ async function filamentPrevu({ ip, code, gcodeFile, tache }) {
   const plaque = +((String(gcodeFile || '').match(/plate_(\d+)/) || [])[1] || 1);
   const f = await ftps(ip, code);
   try {
-    let essais = candidats(gcodeFile, tache);
+    const essais = candidats(gcodeFile, tache);
     let derniere;
     for (const chemin of essais) {
       try { return lireFilament(await f.telecharger('/' + chemin, 80e6), plaque); } catch (e) { derniere = e; }
     }
     // Pas trouvé par le nom : on cherche dans /cache un fichier qui ressemble au nom de la tâche
-    const norm = s => String(s || '').toLowerCase().replace(/\.gcode\.3mf$|\.3mf$/, '').replace(/[\s_\-]+/g, ' ').trim();
+    const norm = s => String(s || '').toLowerCase().replace(/\.gcode\.3mf$|\.3mf$/, '').replace(/[\s_-]+/g, ' ').trim();
     const liste = (await f.lister('/cache')).filter(n => /\.3mf$/i.test(n) && norm(n) === norm(tache));
     for (const n of liste) {
       try { return lireFilament(await f.telecharger('/cache/' + n, 80e6), plaque); } catch (e) { derniere = e; }
