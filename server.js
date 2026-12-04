@@ -51,9 +51,10 @@ function send(res, code, obj) {
 
 function readBody(req) {
   return new Promise(resolve => {
-    let d = '';
-    req.on('data', c => (d += c));
-    req.on('end', () => { try { resolve(d ? JSON.parse(d) : {}); } catch { resolve({}); } });
+    // Morceaux gardés en octets : un emoji coupé entre deux morceaux restait brisé
+    const morceaux = [];
+    req.on('data', c => morceaux.push(c));
+    req.on('end', () => { const d = Buffer.concat(morceaux).toString('utf8'); try { resolve(d ? JSON.parse(d) : {}); } catch { resolve({}); } });
   });
 }
 
