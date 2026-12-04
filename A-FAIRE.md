@@ -17,6 +17,9 @@ Idées notées pour le panneau, à faire quand Alexy le demande.
 ## Nouvelles sections
 - [x] Imprimante (Bambu Lab P1S) : progression, temps restant, températures, ventilos, filament AMS, caméra, pause/arrêt/lumière/vitesse, alerte de fin sur l'iPhone
 - [x] Imprimante : surveillance IA (spaghetti). Gemini regarde la caméra aux 3 min dès la couche 3 ; s'il voit un raté, un 2e modèle confirme sur une nouvelle image 20 s plus tard, puis pause + alerte iPhone. Interrupteur et bouton « Vérifier » sur la page Imprimante (réglage dans imprimante-ia.json).
+- [x] Imprimante : « Assez de filament ? » pendant l'impression (grammes qui restent à imprimer d'après le .3mf contre le reste de la bobine, bobine de secours pareille comptée), alerte iPhone une fois si ça manque
+- [x] Imprimante : quand l'IA voit un raté, Gemini explique la cause probable et quoi changer (bannière de pause, historique, alerte iPhone ; bouton « Pourquoi ça a raté ? » sur les vieux ratés)
+- [ ] Imprimante : coût de chaque impression en $ (filament + électricité) et total du mois. Maquette montrée, en attente de son OK
 - [ ] Imprimante : lancer une impression depuis la tablette (fichiers du Mac ou MakerWorld)
 - [x] Imprimante : % de bobine utilisé par impression (poids lu dans le .3mf sur la carte SD par FTPS ; sinon bobines Bambu RFID), stats du mois, historique des impressions et des vérifications de l'IA (imprimante-filament.json)
 - [x] Maison : page avec des tuiles. Wi-Fi fait (Internet en direct, appareils branchés, QR pour partager ; test de vitesse retiré à sa demande)

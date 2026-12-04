@@ -97,4 +97,45 @@ async function analyser(jpeg, precis) {
   throw derniere || new Error('Gemini n\'a rien répondu');
 }
 
-module.exports = { analyser };
+// Quand l'IA voit un raté : le meilleur modèle explique la cause probable et quoi changer pour la prochaine fois.
+// contexte : texte avec le filament, les températures, la vitesse, la couche… (ce que l'imprimante dit au moment du raté)
+const CONSIGNE_POURQUOI = 'You are an expert in FDM 3D printing, especially Bambu Lab P1S printers, Bambu Studio and the AMS. ' +
+  'The image comes from the chamber camera; the print just failed (or looks failed). Using the image and the printer data, ' +
+  'give the most probable cause and 2 or 3 concrete fixes for next time (Bambu Studio setting, plate, glue, filament drying, temperature, speed, supports, brim...). ' +
+  'Be specific to what you see and to the data. Write in simple Quebec French, like a friend who knows 3D printing. ' +
+  '"cause": one sentence, max 20 words. "conseils": 2 or 3 short actions, max 14 words each, starting with a verb.';
+const SCHEMA_POURQUOI = {
+  type: 'OBJECT',
+  properties: { cause: { type: 'STRING' }, conseils: { type: 'ARRAY', items: { type: 'STRING' } } },
+  required: ['cause', 'conseils'],
+};
+
+async function expliquer(jpeg, contexte) {
+  const k = cle();
+  if (!k) { const e = new Error('Ajoute ta clé Gemini dans la section IA'); e.code = 'CLE'; throw e; }
+  const vus = {}; let derniere;
+  for (const m of (await choisir(k)).precis) {
+    if (vus[m]) continue; vus[m] = 1;
+    if (Object.keys(vus).length > 3) break;
+    const corps = {
+      systemInstruction: { parts: [{ text: CONSIGNE_POURQUOI }] },
+      contents: [{ role: 'user', parts: [{ inlineData: { mimeType: 'image/jpeg', data: jpeg.toString('base64') } },
+        { text: 'Printer data:\n' + contexte + '\nWhy did it fail and what should I change?' }] }],
+      generationConfig: { responseMimeType: 'application/json', responseSchema: SCHEMA_POURQUOI, temperature: 0.2 },
+    };
+    try {
+      const j = await requete('POST', '/v1beta/models/' + encodeURIComponent(m) + ':generateContent', k, corps);
+      const c = (j.candidates || [])[0];
+      const txt = c && c.content ? (c.content.parts || []).filter(p => !p.thought && p.text).map(p => p.text).join('') : '';
+      const r = JSON.parse(txt);
+      if (!r.cause) throw new Error('Réponse illisible');
+      return { cause: String(r.cause).slice(0, 200), conseils: (Array.isArray(r.conseils) ? r.conseils : []).slice(0, 3).map(x => String(x).slice(0, 140)), modele: m };
+    } catch (e) {
+      derniere = e;
+      if (e.code === 401 || e.code === 403 || /API key/i.test(e.message)) break;
+    }
+  }
+  throw derniere || new Error('Gemini n\'a rien répondu');
+}
+
+module.exports = { analyser, expliquer };
