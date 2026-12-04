@@ -539,6 +539,18 @@
   .imp-iapause button { flex: none; height: 40px; padding: 0 14px; border-radius: 12px; border: 0; margin-left: 8px; font-size: 14px; font-family: inherit; background: rgba(255,255,255,.12); color: var(--txt); }
   .imp-iapause button.go { background: linear-gradient(135deg, #2fd2a0, #22a57d); color: #fff; }
   .imp-cfg .how { margin-bottom: 6px; }
+  .imp-iapause .pq { display: block; margin-top: 6px; color: #fff; font-size: 14px; }
+  .imp-iapause .pq em { font-style: normal; color: #ffe0bd; }
+  .imp-assez { margin: 12px 12px 0; border-radius: 14px; padding: 9px 12px; font-size: 14px; line-height: 1.35; background: rgba(95,211,154,.12); color: #bff0d6; }
+  .imp-assez b { color: #fff; font-weight: 600; }
+  .imp-assez.juste { background: rgba(255,184,107,.14); color: #ffe0bd; }
+  .imp-assez.non { background: rgba(255,107,107,.18); color: #ffd0d0; }
+  .imp-assez.inconnu { background: rgba(255,255,255,.06); color: var(--muted); }
+  .imp-assez div + div { margin-top: 4px; }
+  .hist-pq { margin-top: 8px; background: rgba(122,162,255,.10); border-radius: 12px; padding: 9px 12px; font-size: 14px; line-height: 1.4; }
+  .hist-pq b { display: inline; white-space: normal; font-size: 14px; }
+  .hist-pq ul { margin: 4px 0 0 18px; padding: 0; color: var(--muted); }
+  .hist-pqgo { margin-top: 8px; height: 32px; padding: 0 12px; border-radius: 10px; border: 0; font-size: 13px; font-family: inherit; background: rgba(122,162,255,.18); color: var(--txt); }
 
   /* ---- Maison ---- */
   #v-maison { flex-direction: column; min-height: 0; padding-top: 18px; }
@@ -1246,12 +1258,12 @@
         
       </div>
       <div class="imp-right">
-        <div class="imp-iapause" id="impIaPause" style="display:none"><img id="impIaImg" alt=""><div><b>L'IA a mis l'impression en pause</b><span id="impIaRaison"></span></div><button class="go" id="impIaRep">Reprendre</button><button id="impIaX">Fermer</button></div>
+        <div class="imp-iapause" id="impIaPause" style="display:none"><img id="impIaImg" alt=""><div><b>L'IA a mis l'impression en pause</b><span id="impIaRaison"></span><span class="pq" id="impIaPq"></span></div><button class="go" id="impIaRep">Reprendre</button><button id="impIaX">Fermer</button></div>
         <div class="imp-err" id="impErr" style="display:none"></div>
         <div class="ph-card imp-cam" id="impCam"><img id="impImg" alt=""><span id="impCamTxt">Caméra</span></div>
         <div class="imp-bas">
           <div class="imp-col1"><div class="section">Températures</div><div class="ph-card imp-card"><div class="stats" id="impTemp"></div><div class="imp-fans imp-amsi" id="impFans"></div></div></div>
-          <div class="imp-col2"><div class="section">Filament</div><div class="ph-card imp-card"><div class="ams" id="impAms"></div><div class="imp-fans imp-amsi" id="impHum"></div></div></div>
+          <div class="imp-col2"><div class="section">Filament</div><div class="ph-card imp-card"><div class="imp-assez" id="impAssez" style="display:none"></div><div class="ams" id="impAms"></div><div class="imp-fans imp-amsi" id="impHum"></div></div></div>
         </div>
       </div>
     </div>
@@ -2719,6 +2731,17 @@
     }
     $('impHum').innerHTML = ht;
     $('impHum').style.display = ht ? '' : 'none';
+    var as = r.assez, ah = '';
+    if (r.connecte && as) as.lignes.forEach(function (l) {
+      var nom = esc((l.fente ? l.fente + ' · ' : '') + (l.type || 'filament'));
+      var sec = l.secours && l.secours.length ? ' (+ secours ' + esc(l.secours.join(', ')) + ')' : '';
+      if (l.etat === 'inconnu') ah += '<div>Il faut encore <b>' + l.besoin + ' g</b> de ' + nom + '. Bobine sans puce : reste inconnu.</div>';
+      else if (l.etat === 'non') ah += '<div>⚠️ <b>Pas assez de filament</b> sur ' + nom + ' : il manque environ <b>' + l.manque + ' g</b>. Prépare une autre bobine.</div>';
+      else ah += '<div>' + (l.etat === 'ok' ? '✅ <b>Assez de filament</b>' : '🟠 <b>C\'est juste</b>') + ' sur ' + nom + ' : il faut ' + l.besoin + ' g, il reste ~' + l.dispo + ' g' + sec + '</div>';
+    });
+    $('impAssez').innerHTML = ah;
+    $('impAssez').className = 'imp-assez ' + (as ? as.etat : '');
+    $('impAssez').style.display = ah ? '' : 'none';
     $('impAms').innerHTML = h || '<div class="bt-vide">' + (r.connecte ? 'Aucun filament détecté.' : 'Le filament s\'affichera ici.') + '</div>';
     renderIa(r);
   }
@@ -2746,6 +2769,8 @@
     if (p) {
       $('impIaRaison').textContent = p.raison + ' (' + heure(p.heure) + '). Regarde la caméra : si tout est correct, reprends.';
       $('impIaRep').style.display = r.etat === 'PAUSE' ? '' : 'none';
+      var ex = p.explication;
+      $('impIaPq').innerHTML = ex ? '💡 ' + esc(ex.cause) + (ex.conseils && ex.conseils.length ? '<br><em>À changer : ' + esc(ex.conseils.join(' · ')) + '</em>' : '') : '💡 L\'IA cherche pourquoi…';
       if (p.heure !== iaImgHeure) {
         iaImgHeure = p.heure;
         api('POST', '/api/imprimante/action/pauseIA', {}, function (x) { var res = x && x.ok && x.result; if (res && res.image) $('impIaImg').src = res.image; });
@@ -2778,13 +2803,21 @@
       histIa.forEach(function (x) {
         h += '<div class="hist-row"><div class="hist-h"><b>' + heure(x.heure) + '</b>' + jour(x.heure) + '</div><div class="hist-c">' +
           '<b><span class="hist-tag ' + esc(x.etat) + '">' + (NOMS[x.etat] || x.etat) + '</span>' + esc(x.raison) + '</b>' +
-          '<small>' + esc(x.fichier || 'Impression') + (x.couche ? ' · couche ' + x.couche : '') + (x.pause ? ' · <b style="display:inline;color:#ff9a9a">mise en pause</b>' : '') + (x.manuel ? ' · vérifiée à la main' : '') + '</small></div>' +
+          '<small>' + esc(x.fichier || 'Impression') + (x.couche ? ' · couche ' + x.couche : '') + (x.pause ? ' · <b style="display:inline;color:#ff9a9a">mise en pause</b>' : '') + (x.manuel ? ' · vérifiée à la main' : '') + '</small>' + pqHtml(x) + '</div>' +
           (x.photo ? '<button class="hist-ph" data-h="' + x.heure + '">Photo</button>' : '') + '</div>';
       });
       $('histSous').textContent = histIa.length ? histIa.length + ' vérification' + (histIa.length > 1 ? 's' : '') : '';
       $('histListe').innerHTML = h || '<div class="hist-vide">Aucune vérification pour l\'instant.<br>L\'IA regarde la caméra aux 3 min pendant les impressions.</div>';
       var phs = $('histListe').querySelectorAll('.hist-ph');
       for (var p = 0; p < phs.length; p++) chargerPhoto(phs[p]);
+      var pqs = $('histListe').querySelectorAll('.hist-pqgo');
+      for (var q = 0; q < pqs.length; q++) pqs[q].onclick = function () {
+        var b = this; b.disabled = true; b.textContent = '💡 L\'IA cherche pourquoi…';
+        api('POST', '/api/imprimante/action/expliquer', { heure: +b.getAttribute('data-h') }, function (x) {
+          if (!x || !x.ok) { b.disabled = false; b.textContent = '💡 Pourquoi ça a raté ?'; return toast((x && x.error) || 'Erreur', true); }
+          ouvrirHist('ia');
+        });
+      };
     } else {
       var liste = ((imp && imp.historique) || []).slice();
       if (imp && imp.filament && imp.filament.enCours) liste.unshift({ fichier: imp.fichier, enCours: true, bobines: imp.filament.bobines });
@@ -2807,6 +2840,13 @@
       }
       $('histListe').innerHTML = h || '<div class="hist-vide">Aucune impression notée pour l\'instant.<br>Le filament utilisé s\'affichera ici après ta prochaine impression.</div>';
     }
+  }
+  function pqHtml(x) {
+    var ex = x.explication;
+    if (ex) return '<div class="hist-pq">💡 <b>' + esc(ex.cause) + '</b>' + (ex.conseils && ex.conseils.length ? '<ul><li>' + ex.conseils.map(esc).join('</li><li>') + '</li></ul>' : '') + '</div>';
+    if (x.etat !== 'echec') return '';
+    if (x.explique) return '<div class="hist-pq">💡 L\'IA cherche pourquoi…</div>';
+    return x.photo ? '<button class="hist-pqgo" data-h="' + x.heure + '">💡 Pourquoi ça a raté ?</button>' : '';
   }
   function chargerPhoto(btn) {
     api('POST', '/api/imprimante/action/photo', { heure: +btn.getAttribute('data-h') }, function (x) {
