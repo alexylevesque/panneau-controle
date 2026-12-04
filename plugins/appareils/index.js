@@ -740,7 +740,8 @@ module.exports = (cfg) => {
       // ---- Section Messages ----
       // Le Mac envoie ses dernières conversations (quand elles changent), ou dit pourquoi il ne peut pas
       messagesMac: { label: 'Conversations (Mac)', run: async (p) => {
-        ms.mac = liste[p.id] ? liste[p.id].nom : 'le Mac'; ms.recu = Date.now();
+        const nomMac = liste[p.id] ? liste[p.id].nom : 'le Mac';
+        ms.recu = Date.now();
         if (Array.isArray(p.contacts) && p.contacts.length) {
           const vus = {};
           carnetIdx = {};
@@ -749,8 +750,11 @@ module.exports = (cfg) => {
           carnet.forEach(x => { if (!carnetIdx[cleA(x.a)]) carnetIdx[cleA(x.a)] = x.nom; });
           carnet.sort((x, y) => x.nom.localeCompare(y.nom, 'fr'));
         }
-        if (p.raison) { ms.raison = String(p.raison).slice(0, 20); ms.convos = []; }
-        else { ms.raison = ''; ms.convos = batirConvos(p); }
+        // Deux Mac : celui qui a l'accès gagne. Un Mac sans accès ne cache pas les conversations envoyées par l'autre.
+        if (p.raison) {
+          if (!ms.raison && ms.parMac && ms.parMac !== p.id && Date.now() - ms.bon < 30 * 60000) return 'OK';
+          ms.raison = String(p.raison).slice(0, 20); ms.convos = []; ms.mac = nomMac;
+        } else { ms.raison = ''; ms.convos = batirConvos(p); ms.parMac = p.id; ms.bon = Date.now(); ms.mac = nomMac; }
         ms.v = Date.now().toString(36);
         return 'OK';
       } },
