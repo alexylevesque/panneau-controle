@@ -132,7 +132,7 @@ module.exports = (cfg) => {
     const avant = s.histo[j];
     s.histo[j] = { min: l[0].prix.R, moy: moyenne(l, 'R'), qc };
     if (avant && avant.min < s.histo[j].min) s.histo[j].min = avant.min;  // le plus bas vu dans la journée
-    const jours = Object.keys(s.histo).sort();
+    const jours = Object.keys(s.histo).sort((a, b) => a.localeCompare(b));
     while (jours.length > 60) delete s.histo[jours.shift()];
     save();
     alerter(l[0]);
@@ -180,7 +180,7 @@ module.exports = (cfg) => {
     let rayon = 10, l = autour(o.lat, o.lon, rayon, type);
     while (l.length < 8 && rayon < 40) { rayon += 10; l = autour(o.lat, o.lon, rayon, type); }
     const prix = l.map(st => st.prix[type]);
-    const histo = Object.keys(s.histo).sort().slice(-14).map(j => Object.assign({ jour: j }, s.histo[j]));
+    const histo = Object.keys(s.histo).sort((a, b) => a.localeCompare(b)).slice(-14).map(j => Object.assign({ jour: j }, s.histo[j]));
     return {
       lieu: o, type, rayon, maj, erreur,
       stations: l.slice(0, 40).map(st => ({ id: st.id, nom: st.nom, marque: st.marque, rue: st.rue, ville: st.ville, km: st.km, lat: st.lat, lon: st.lon, prix: st.prix })),

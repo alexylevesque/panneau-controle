@@ -1591,7 +1591,7 @@
       <div class="cm-ong" id="cmOng"><a class="on" data-o="essence">⛽&nbsp; Essence</a><a data-o="colis">📦&nbsp; Colis<i id="cmNb"></i></a></div>
       <div class="cm-rech" id="esRech">
         <svg viewBox="0 0 24 24"><path d="M10 2a8 8 0 0 1 6.32 12.9l5.39 5.4-1.41 1.4-5.4-5.39A8 8 0 1 1 10 2zm0 2a6 6 0 1 0 0 12 6 6 0 0 0 0-12z"/></svg>
-        <input id="esQ" placeholder="Chercher une ville ou un code postal…" autocomplete="off" autocorrect="off" spellcheck="false">
+        <input id="esQ" aria-label="Chercher une ville ou un code postal" placeholder="Chercher une ville ou un code postal…" autocomplete="off" autocorrect="off" spellcheck="false">
         <a class="cm-ici" id="esIci">⌂&nbsp; Chez nous</a>
         <div class="cm-sugg" id="esSugg"></div>
       </div>
@@ -1638,7 +1638,7 @@
     <div class="sheet" id="coAjoutS">
       <div class="sheet-box" style="width:620px">
         <div class="sheet-top"><div class="sheet-meta"><b>Ajouter un colis</b><small>Le numéro de suivi est dans le courriel de confirmation</small></div><button class="x" id="coAjoutX">✕</button></div>
-        <div class="po-f"><input id="coNum" placeholder="Numéro de suivi" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false"><input id="coNom" placeholder="C'est quoi? (ex. Souliers, Filament)" maxlength="40"></div>
+        <div class="po-f"><input id="coNum" aria-label="Numéro de suivi" placeholder="Numéro de suivi" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false"><input id="coNom" aria-label="Nom du colis" placeholder="C'est quoi? (ex. Souliers, Filament)" maxlength="40"></div>
         <div class="co-tr" id="coTr"></div>
         <div class="cm-btns"><button class="go" id="coAjoutOk">Ajouter</button></div>
       </div>
@@ -4155,7 +4155,7 @@
     var p = s.prix[r.type], plein = (ES && ES.plein) || r.plein || 50;
     var choisie = esSel !== null && s.rang !== 1;
     var diff = choisie ? (p - r.min) * plein / 100 : (r.moy - p) * plein / 100;
-    $('esHero').innerHTML = '<div class="k">' + (choisie ? 'Station choisie · ' : 'Le moins cher · ') + esc(r.lieu.maison ? r.lieu.nom : r.lieu.nom) + ' · ' + ES_TYPES[r.type] + '</div>' +
+    $('esHero').innerHTML = '<div class="k">' + (choisie ? 'Station choisie · ' : 'Le moins cher · ') + esc(r.lieu.nom) + ' · ' + ES_TYPES[r.type] + '</div>' +
       '<div class="es-prix">' + esP(p) + '<small>¢/L</small></div>' +
       '<div class="es-sta">' + esLogo(s) + '<div class="es-n"><b>' + esc(s.marque || joliNom(s.nom)) + '</b><small>' + esc(s.rue) + ' · ' + String(s.km).replace('.', ',') + ' km</small></div></div>' +
       '<div class="es-plein"><div>Plein de ' + plein + ' L<b>' + esArgent(p * plein / 100) + '</b></div><div>' + (choisie ? 'De plus que le moins cher' : 'Tu sauves vs la moyenne') +
