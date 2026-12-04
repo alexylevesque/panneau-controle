@@ -519,6 +519,12 @@
   .imp-amsi .barre { height: 6px; border-radius: 3px; background: rgba(255,255,255,0.10); overflow: hidden; margin-top: 8px; }
   .imp-amsi .barre i { display: block; height: 100%; border-radius: 3px; }
   .imp-err { flex: none; background: rgba(255,107,107,.14); border: 1px solid rgba(255,107,107,.45); color: #ffc9c9; border-radius: 16px; padding: 12px 16px; margin-bottom: 12px; font-size: 15px; }
+  .imp-hbtn { position: absolute; top: 8px; right: 0; display: flex; align-items: center; height: 42px; padding: 0 18px 0 10px; border-radius: 21px;
+               background: var(--glass); border: 1px solid var(--glass-b); color: var(--txt); font-size: 15px; cursor: pointer; }
+  .imp-hbtn:active { background: var(--glass-on); }
+  .imp-hbtn i { width: 28px; height: 28px; border-radius: 50%; margin-right: 9px; display: flex; align-items: center; justify-content: center; background: rgba(122,162,255,.22); }
+  .imp-hbtn i svg { width: 16px; height: 16px; fill: #c4d4ff; }
+  #impFil { text-decoration: underline dotted rgba(255,255,255,.35); text-underline-offset: 5px; cursor: pointer; }
   .imp-cfg { margin: auto; width: 560px; padding: 26px; }
   /* Cercle de progression (SVG, bouts arrondis) */
   .imp-ring { width: 160px !important; height: 160px !important; padding: 0 !important; background: none !important; position: relative; }
@@ -1149,6 +1155,7 @@
   <!-- Imprimante 3D (Bambu Lab) -->
   <div class="view" id="v-imprimante">
     <a class="m-retour" id="impRetour">‹ <b>Maison</b> / Imprimante</a>
+    <a class="imp-hbtn" id="impHistBtn"><i><svg viewBox="0 0 24 24"><path d="M13 3a9 9 0 0 0-9 9H1l3.9 3.9L9 12H6a7 7 0 1 1 2.05 4.95l-1.42 1.42A9 9 0 1 0 13 3zm-1 5v5l4.25 2.52.77-1.28-3.52-2.09V8z"/></svg></i>Historique et filament</a>
     <div class="imp" id="impVue" style="display:none">
       <div class="imp-left">
         <div class="ph-card imp-main">
@@ -2451,6 +2458,7 @@
     var cfg = !r || !r.configure || impCfgOuvert;
     $('impCfg').style.display = cfg ? '' : 'none';
     $('impVue').style.display = cfg ? 'none' : '';
+    $('impHistBtn').style.display = cfg ? 'none' : '';
     $('impCfgX').style.display = r && r.configure ? '' : 'none';
     if (cfg || !r) return;
     var enCours = r.etat === 'RUNNING' || r.etat === 'PAUSE' || r.etat === 'PREPARE';
@@ -2615,6 +2623,7 @@
     api('POST', '/api/imprimante/action/journal', {}, function (x) { if (x && x.ok) { histIa = x.result || []; renderHist(); } });
   }
   $('impIa').onclick = function () { ouvrirHist('ia'); };
+  $('impHistBtn').onclick = function () { ouvrirHist('imp'); };
   $('impFil').parentNode.onclick = function () { ouvrirHist('imp'); };
   $('histX').onclick = function () { $('hist').className = 'sheet'; };
   $('histGrand').onclick = function () { $('histGrand').className = 'hist-grand'; };
