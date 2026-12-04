@@ -55,7 +55,8 @@ async function synchroniser() {
   let hote = serveur(tok);
   let r = await post(hote, '/' + tok + '/sharedstreams/webstream', { streamCtag: null });
   if (r.code === 330 && r.json && r.json['X-Apple-MMe-Host']) {
-    hote = r.json['X-Apple-MMe-Host'];
+    hote = String(r.json['X-Apple-MMe-Host']);
+    if (!/^p\d+-sharedstreams\.icloud\.com$/.test(hote)) throw new Error('Réponse inattendue d\'Apple');
     r = await post(hote, '/' + tok + '/sharedstreams/webstream', { streamCtag: null });
   }
   if (r.code !== 200 || !r.json) throw new Error("Album introuvable : vérifie que « Site web public » est activé");
@@ -67,7 +68,8 @@ async function synchroniser() {
     const ds = Object.values(p.derivatives).filter(d => d && d.checksum);
     ds.sort((a, b) => (+a.width || 0) - (+b.width || 0));
     const bon = ds.filter(d => Math.max(+d.width || 0, +d.height || 0) <= 2100).pop() || ds[0];
-    return bon ? { guid: p.photoGuid, sum: bon.checksum } : null;
+    // La « somme » sert de nom de fichier : seulement des lettres et des chiffres
+    return bon && /^[A-Za-z0-9]{1,80}$/.test(bon.checksum) ? { guid: p.photoGuid, sum: bon.checksum } : null;
   }).filter(Boolean);
   fs.mkdirSync(DOSSIER, { recursive: true });
   const manquantes = choix.filter(c => !fs.existsSync(path.join(DOSSIER, c.sum + '.jpg')));
@@ -77,7 +79,8 @@ async function synchroniser() {
     const items = (u.json && u.json.items) || {};
     for (const c of lot) {
       const it = items[c.sum];
-      if (!it) continue;
+      // Les photos viennent seulement des serveurs d'Apple
+      if (!it || !/^[\w.-]+\.(icloud-content|icloud|apple)\.com$/.test(String(it.url_location)) || String(it.url_path).charAt(0) !== '/') continue;
       try { await telecharger('https://' + it.url_location + it.url_path, path.join(DOSSIER, c.sum + '.jpg')); } catch (e) {}
     }
   }

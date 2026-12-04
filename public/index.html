@@ -1710,7 +1710,7 @@
     api('GET', '/api/veille/status', null, function (r) {
       if (!r) return;
       var avant = veillePhotos.join('|');
-      veillePhotos = r.photos || [];
+      veillePhotos = (r.photos || []).filter(function (u) { return /^\/veille\/[A-Za-z0-9]+\.jpg$/.test(u); });
       if (veillePhotos.join('|') !== avant) veilleMelanger();
       $('vAlbum').textContent = r.nom ? '📷 ' + r.nom : '';
       $('veilleTxt').textContent = !r.album ? 'Aucun album : la veille montre seulement l\'heure et la météo'
