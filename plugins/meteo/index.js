@@ -30,6 +30,33 @@ function ping(host, port) {
   });
 }
 
+// Heures du lever et du coucher du soleil, calculées sur place (pas besoin d'Internet).
+// Algorithme du « Almanac for Computers » (US Naval Observatory), précis à 1-2 minutes près.
+function soleil(lat, lon, quand) {
+  const rad = Math.PI / 180, d = quand || new Date();
+  const debut = Date.UTC(d.getFullYear(), 0, 0);
+  const jour = Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - debut) / 86400000);
+  const lngH = lon / 15;
+  function heure(lever) {
+    const t = jour + ((lever ? 6 : 18) - lngH) / 24;
+    const M = 0.9856 * t - 3.289;
+    let L = M + 1.916 * Math.sin(M * rad) + 0.020 * Math.sin(2 * M * rad) + 282.634;
+    L = ((L % 360) + 360) % 360;
+    let RA = Math.atan(0.91764 * Math.tan(L * rad)) / rad;
+    RA = ((RA % 360) + 360) % 360;
+    RA = (RA + Math.floor(L / 90) * 90 - Math.floor(RA / 90) * 90) / 15;
+    const sinDec = 0.39782 * Math.sin(L * rad), cosDec = Math.cos(Math.asin(sinDec));
+    const cosH = (Math.cos(90.833 * rad) - sinDec * Math.sin(lat * rad)) / (cosDec * Math.cos(lat * rad));
+    if (cosH > 1 || cosH < -1) return null;
+    const H = (lever ? 360 - Math.acos(cosH) / rad : Math.acos(cosH) / rad) / 15;
+    const UT = (((H + RA - 0.06571 * t - 6.622 - lngH) % 24) + 24) % 24;
+    return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) + UT * 3600000;
+  }
+  const lever = heure(true); let coucher = heure(false);
+  if (lever && coucher && coucher < lever) coucher += 86400000;
+  return { lever, coucher };
+}
+
 module.exports = (cfg) => {
   const lat = cfg.latitude || 46.04, lon = cfg.longitude || -73.11, ville = cfg.ville || 'Sorel-Tracy';
   let cache = null, cacheAt = 0;
@@ -56,7 +83,7 @@ module.exports = (cfg) => {
     icon: '⛅',
     actions: {},
     async status() {
-      const out = {};
+      const out = { soleil: soleil(lat, lon) };
       try { out.meteo = await meteo(); } catch (e) { out.meteo = null; }
       const ms = await ping('1.1.1.1', 443);
       out.reseau = ms === null ? { niveau: 0, texte: 'Hors ligne' }
