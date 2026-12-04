@@ -1073,9 +1073,9 @@
                    -webkit-user-select: text; user-select: text; }
   .cm-rech input::placeholder { color: var(--muted); }
   .cm-ici { flex: none; height: 38px; border-radius: 999px; padding: 0 14px; display: flex; align-items: center; font-size: 14px; color: var(--txt); background: var(--glass-on); }
-  .cm-ici.loin { background: linear-gradient(135deg, #7aa2ff, #4f6fd6); color: #fff; }
+  .cm-ici.loin { background: #5f85e8; color: #fff; }
   .cm-sugg { position: absolute; left: 0; right: 0; top: 56px; z-index: 15; background: #1b2140; border: 1px solid var(--glass-b); border-radius: 20px;
-             box-shadow: 0 20px 50px rgba(0,0,0,.45); overflow: hidden; display: none; }
+             overflow: hidden; display: none; }
   body.jour .cm-sugg { background: #3d6fd6; }
   .cm-sugg.show { display: block; }
   .cm-sugg a { display: flex; align-items: center; padding: 14px 20px; font-size: 16px; border-bottom: 1px solid var(--glass-b); }
@@ -1088,8 +1088,7 @@
   /* Colonne de gauche : le moins cher + tendance */
   .es-g { width: 372px; flex: none; display: flex; flex-direction: column; min-height: 0; margin-right: 16px; }
   .es-hero { position: relative; overflow: hidden; padding: 18px 22px 16px; border: 0; color: #fff;
-             background: linear-gradient(140deg, #2fd2a0 0%, #1f9f7a 55%, #157a64 100%); box-shadow: 0 14px 40px rgba(20,140,110,.25); }
-  .es-hero:before { content: ''; position: absolute; right: -60px; top: -70px; width: 220px; height: 220px; border-radius: 50%; background: rgba(255,255,255,.12); }
+             background: #1f9f7a; }
   .es-hero .k { position: relative; font-size: 12px; letter-spacing: 1.2px; text-transform: uppercase; font-weight: 600; opacity: .9; }
   .es-prix { position: relative; font-size: 64px; font-weight: 200; line-height: 1; margin-top: 8px; letter-spacing: -2px; font-variant-numeric: tabular-nums; }
   .es-prix small { font-size: 20px; letter-spacing: 0; font-weight: 400; margin-left: 6px; opacity: .85; }
@@ -1102,7 +1101,7 @@
   .es-plein div b { display: block; font-size: 20px; font-weight: 500; opacity: 1; margin-top: 2px; font-variant-numeric: tabular-nums; }
   .es-aller { position: relative; margin-top: 10px; width: 100%; height: 42px; border-radius: 14px; border: 0; background: #fff; color: #157a64;
               font: inherit; font-size: 16px; font-weight: 600; display: flex; align-items: center; justify-content: center; }
-  .es-aller:active { transform: scale(.98); }
+  .es-aller:active { opacity: .8; }
   .es-aller svg { width: 18px; height: 18px; fill: currentColor; margin-right: 8px; }
   .es-tend { margin-top: 14px; flex: 1; min-height: 0; padding: 18px 22px; display: flex; flex-direction: column; }
   .es-tend .te-k { display: flex; align-items: center; }
@@ -1120,14 +1119,14 @@
   .es-lt { display: flex; align-items: center; padding-right: 12px; margin-bottom: 8px; }
   .es-lt .te-k { flex: 1; }
   .es-lt .rg-seg a { padding: 6px 13px; font-size: 13px; }
-  .es-rows { position: relative; flex: 1; overflow-y: auto; min-height: 0; padding-right: 10px; -webkit-overflow-scrolling: touch; }
+  .es-rows { position: relative; flex: 1; overflow-y: auto; min-height: 0; padding-right: 10px; }
   .es-row { display: flex; align-items: center; padding: 10px 10px; border-radius: 16px; margin-bottom: 2px; }
   .es-row.top { background: rgba(95,211,154,.10); }
   .es-row.on { background: var(--glass-on); }
   .es-row:active { background: var(--glass-on); }
   .es-rg { width: 26px; flex: none; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
   .es-logo { width: 42px; height: 42px; border-radius: 13px; flex: none; display: flex; align-items: center; justify-content: center;
-             font-size: 14px; font-weight: 800; letter-spacing: -.5px; color: #fff; box-shadow: inset 0 0 0 1px rgba(255,255,255,.15); }
+             font-size: 14px; font-weight: 800; letter-spacing: -.5px; color: #fff; border: 1px solid rgba(255,255,255,.15); box-sizing: border-box; }
   .es-row .es-n { flex: 1; min-width: 0; margin: 0 12px; }
   .es-row .es-n b { display: block; font-size: 16px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .es-row .es-n small { display: block; font-size: 13px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1154,16 +1153,16 @@
   .cm-btns button:last-child { margin-right: 0; }
   .cm-btns button.go { background: var(--accent); color: #0b1020; }
   .cm-btns button.rouge { background: rgba(255,107,107,.18); color: #ff8a8a; }
-  .cm-btns button:active { transform: scale(.98); }
+  .cm-btns button:active { opacity: .8; }
   /* ---- Colis ---- */
   .co-liste { width: 430px; flex: none; margin-right: 16px; overflow-y: auto; min-height: 0; padding-bottom: 6px; }
   .co-c { position: relative; display: flex; padding: 18px 20px 16px 20px; margin-bottom: 12px; overflow: hidden; }
   .co-c.on { background: var(--glass-on); border-color: rgba(255,255,255,.28); }
-  .co-c:active { transform: scale(.99); }
+  .co-c:active { background: var(--glass-on); }
   .co-boite { width: 54px; height: 54px; flex: none; border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 28px;
-              background: linear-gradient(135deg, #d9a066, #a86b3c); box-shadow: inset 0 -3px 0 rgba(0,0,0,.15); }
-  .co-boite.livre { background: linear-gradient(135deg, #2fd2a0, #1f9f7a); }
-  .co-boite.route { background: linear-gradient(135deg, #ffb86b, #f0803c); }
+              background: #c0844f; }
+  .co-boite.livre { background: #1f9f7a; }
+  .co-boite.route { background: #f59a50; }
   .co-c .co-n { flex: 1; min-width: 0; margin-left: 14px; }
   .co-c .co-n b { display: block; font-size: 18px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .co-c .co-n small { display: block; font-size: 14px; color: var(--muted); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1171,7 +1170,7 @@
   .co-et i { flex: 1; height: 5px; border-radius: 3px; background: rgba(255,255,255,.12); margin-right: 5px; }
   .co-et i:last-child { margin-right: 0; }
   .co-et i.on { background: #ffb86b; } .co-et.fini i.on { background: #5fd39a; }
-  .co-et i.ici { background: linear-gradient(90deg, #ffb86b 0%, #ffb86b 40%, rgba(255,255,255,.12) 40%); }
+  .co-et i.ici { background: #ffb86b; opacity: .55; }
   .co-quand { flex: none; text-align: right; margin-left: 10px; font-size: 13px; color: var(--muted); }
   .co-quand b { display: block; font-size: 17px; font-weight: 500; color: var(--txt); }
   .co-ajout { display: flex; align-items: center; justify-content: center; height: 74px; border-radius: 22px; border: 2px dashed var(--glass-b); color: var(--muted); font-size: 17px; }
@@ -1186,22 +1185,22 @@
   .co-etapes div { flex: 1; position: relative; text-align: center; font-size: 13px; color: var(--muted); padding-top: 26px; }
   .co-etapes div:before { content: ''; position: absolute; top: 7px; left: -50%; right: 50%; height: 4px; background: rgba(255,255,255,.12); }
   .co-etapes div:first-child:before { display: none; }
-  .co-etapes div:after { content: ''; position: absolute; top: 0; left: 50%; margin-left: -9px; width: 18px; height: 18px; border-radius: 50%; background: #2a3158; box-shadow: 0 0 0 3px rgba(255,255,255,.12); }
+  .co-etapes div:after { content: ''; position: absolute; top: 0; left: 50%; margin-left: -9px; width: 18px; height: 18px; border-radius: 50%; background: #2a3158; border: 3px solid #3a4270; box-sizing: border-box; }
   body.jour .co-etapes div:after { background: #5b8fe8; }
   .co-etapes div.on { color: var(--txt); }
-  .co-etapes div.on:before { background: #ffb86b; } .co-etapes div.on:after { background: #ffb86b; box-shadow: 0 0 0 3px rgba(255,184,107,.3); }
-  .co-etapes.fini div.on:before, .co-etapes.fini div.on:after { background: #5fd39a; } .co-etapes.fini div.on:after { box-shadow: 0 0 0 3px rgba(95,211,154,.3); }
-  .co-etapes div.ici:after { box-shadow: 0 0 0 6px rgba(255,184,107,.35); }   /* pas d'animation : le vieux WebView d'Android 6 laissait des bandes à l'écran */
+  .co-etapes div.on:before { background: #ffb86b; } .co-etapes div.on:after { background: #ffb86b; border-color: #c98b4c; }
+  .co-etapes.fini div.on:before, .co-etapes.fini div.on:after { background: #5fd39a; } .co-etapes.fini div.on:after { border-color: #3e9c73; }
+  .co-etapes div.ici:after { border-color: #fff; }   /* rien d'animé ni d'ombré : le vieux WebView d'Android 6 laissait des bandes à l'écran */
   .co-gros { display: flex; align-items: baseline; margin-top: 16px; }
   .co-gros b { font-size: 30px; font-weight: 400; }
   .co-gros span { margin-left: auto; color: var(--muted); font-size: 15px; }
-  .co-evs { flex: 1; min-height: 0; overflow-y: auto; margin-top: 14px; padding-right: 6px; }
+  .co-evs { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: auto; margin-top: 14px; padding-right: 6px; }
   .co-ev { display: flex; position: relative; padding: 0 0 16px 26px; }
   .co-ev:before { content: ''; position: absolute; left: 6px; top: 8px; bottom: -8px; width: 2px; background: rgba(255,255,255,.12); }
   .co-ev:last-child:before { display: none; }
   .co-ev:after { content: ''; position: absolute; left: 1px; top: 4px; width: 12px; height: 12px; border-radius: 50%; background: #3a4270; }
   body.jour .co-ev:after { background: #5b8fe8; }
-  .co-ev:first-child:after { background: #ffb86b; box-shadow: 0 0 0 4px rgba(255,184,107,.25); }
+  .co-ev:first-child:after { background: #ffb86b; }
   .co-ev .co-q { width: 120px; flex: none; font-size: 13px; color: var(--muted); line-height: 1.4; }
   .co-ev .co-t { flex: 1; font-size: 15px; line-height: 1.4; }
   .co-ev .co-t small { display: block; color: var(--muted); font-size: 13px; }
@@ -4244,6 +4243,9 @@
   function esP(p) { return p === null || p === undefined ? '–' : p.toFixed(1).replace('.', ','); }
   function esArgent(d) { return d.toFixed(2).replace('.', ',') + ' $'; }
   // Couleur selon le prix : vert = le moins cher, rouge = 10 ¢ de plus ou pire (une station hors de prix ne rend pas toutes les autres vertes)
+  // Commissions : on ne remplace le HTML que s'il a changé (chaque redessin inutile laisse des bandes sur le vieux WebView)
+  var cmDernier = {};
+  function cmMettre(id, html) { if (cmDernier[id] === html) return; cmDernier[id] = html; $(id).innerHTML = html; }
   function esCoul(p, min, max) { max = Math.min(max, min + 10); var t = max > min ? (p - min) / (max - min) : 0; t = Math.max(0, Math.min(1, t)); return 'hsl(' + Math.round(140 - 140 * t) + ',72%,60%)'; }
   function esLogo(st) {
     var m = MARQUES[st.marque];
@@ -4266,7 +4268,7 @@
   function esStatut() { api('GET', '/api/essence/status', null, function (r) { if (r && r.type) { ES = r; if (!ESL) esType = r.type; esTendance(); } }); }
   function esCharger(ville) {
     api('POST', '/api/essence/action/liste', { ville: ville || '', type: esType }, function (r) {
-      if (!r || !r.ok) { $('esRows').innerHTML = '<div class="es-msg">Prix indisponibles pour l\'instant.<br>' + esc((r && r.error) || '') + '</div>'; return; }
+      if (!r || !r.ok) { cmMettre('esRows', '<div class="es-msg">Prix indisponibles pour l\'instant.<br>' + esc((r && r.error) || '') + '</div>'); return; }
       if (r.result && r.result.introuvable !== undefined) { toast('Aucune station trouvée pour « ' + ville + ' »', true); return; }
       ESL = r.result; esVille = ville || ''; esSel = null; esCharge = Date.now();
       esRendre();
@@ -4297,17 +4299,17 @@
     $('esEcart').textContent = r.max !== null ? esP(r.max - r.min) + ' ¢' : '–';
     var l = esStations();
     if (!l.length) {
-      $('esRows').innerHTML = '<div class="es-msg">' + (r.erreur ? 'Prix indisponibles pour l\'instant.<br>' + esc(r.erreur) : 'Aucune station avec du ' + ES_TYPES[r.type].toLowerCase() + ' autour.') + '</div>';
-      $('esHero').innerHTML = '<div class="k">' + esc(r.lieu.nom) + '</div><div class="es-prix">–</div>';
-      $('esCarte').innerHTML = ''; return;
+      cmMettre('esRows', '<div class="es-msg">' + (r.erreur ? 'Prix indisponibles pour l\'instant.<br>' + esc(r.erreur) : 'Aucune station avec du ' + ES_TYPES[r.type].toLowerCase() + ' autour.') + '</div>');
+      cmMettre('esHero', '<div class="k">' + esc(r.lieu.nom) + '</div><div class="es-prix">–</div>');
+      cmMettre('esCarte', ''); return;
     }
-    $('esRows').innerHTML = l.map(function (s) {
+    cmMettre('esRows', l.map(function (s) {
       var p = s.prix[r.type];
       return '<div class="es-row' + (s.id === esSel ? ' on' : '') + (s.rang === 1 ? ' top' : '') + '" data-id="' + s.id + '"><div class="es-rg">' + s.rang + '</div>' + esLogo(s) +
         '<div class="es-n"><b>' + esc(s.marque || joliNom(s.nom)) + (s.rang === 1 && (s.marque || s.nom).length < 14 ? '<span class="es-top">Le moins cher</span>' : '') + '</b>' +
         '<small>' + esc(s.rue) + ' · ' + esc(s.ville) + ' · ' + String(s.km).replace('.', ',') + ' km</small></div>' +
         '<div class="es-p"><b>' + esP(p) + '<small>¢/L</small></b><i style="width:' + Math.round(14 + 36 * Math.min(1, r.max > r.min ? (p - r.min) / Math.min(r.max - r.min, 10) : 0)) + 'px;background:' + esCoul(p, r.min, r.max) + '"></i></div></div>';
-    }).join('');
+    }).join(''));
     esHero(); esRadar();
   }
   function esHero() {
@@ -4315,12 +4317,12 @@
     var p = s.prix[r.type], plein = (ES && ES.plein) || r.plein || 50;
     var choisie = esSel !== null && s.rang !== 1;
     var diff = choisie ? (p - r.min) * plein / 100 : (r.moy - p) * plein / 100;
-    $('esHero').innerHTML = '<div class="k">' + (choisie ? 'Station choisie · ' : 'Le moins cher · ') + esc(r.lieu.nom) + ' · ' + ES_TYPES[r.type] + '</div>' +
+    cmMettre('esHero', '<div class="k">' + (choisie ? 'Station choisie · ' : 'Le moins cher · ') + esc(r.lieu.nom) + ' · ' + ES_TYPES[r.type] + '</div>' +
       '<div class="es-prix">' + esP(p) + '<small>¢/L</small></div>' +
       '<div class="es-sta">' + esLogo(s) + '<div class="es-n"><b>' + esc(s.marque || joliNom(s.nom)) + '</b><small>' + esc(s.rue) + ' · ' + String(s.km).replace('.', ',') + ' km</small></div></div>' +
       '<div class="es-plein"><div>Plein de ' + plein + ' L<b>' + esArgent(p * plein / 100) + '</b></div><div>' + (choisie ? 'De plus que le moins cher' : 'Tu sauves vs la moyenne') +
       '<b>' + (diff > 0.004 ? (choisie ? '+ ' : '') + esArgent(diff) : '0,00 $') + '</b></div></div>' +
-      '<button class="es-aller" id="esAller"><svg viewBox="0 0 24 24"><path d="M21.7 11.3l-9-9a1 1 0 0 0-1.4 0l-9 9a1 1 0 0 0 0 1.4l9 9a1 1 0 0 0 1.4 0l9-9a1 1 0 0 0 0-1.4zM14 14.5V12h-4v3H8v-4a1 1 0 0 1 1-1h5V7.5l3.5 3.5z"/></svg>Y aller</button>';
+      '<button class="es-aller" id="esAller"><svg viewBox="0 0 24 24"><path d="M21.7 11.3l-9-9a1 1 0 0 0-1.4 0l-9 9a1 1 0 0 0 0 1.4l9 9a1 1 0 0 0 1.4 0l9-9a1 1 0 0 0 0-1.4zM14 14.5V12h-4v3H8v-4a1 1 0 0 1 1-1h5V7.5l3.5 3.5z"/></svg>Y aller</button>');
     $('esAller').onclick = function () { esYAller(s); };
   }
   function esYAller(s) {
@@ -4337,10 +4339,10 @@
   $('esAllerS').onclick = function (e) { if (e.target === this) this.className = 'sheet'; };
 
   // Radar : chez vous au centre, chaque station est un point coloré selon son prix.
-  // Dessin de taille fixe (300 x 300) étiré par le SVG : ne dépend pas de la mise en page, et pas d'animation CSS (le vieux WebView les rate)
+  // Dessin de taille fixe (300 x 300) étiré par le SVG : ne dépend pas de la mise en page, et aucune animation (le vieux WebView d'Android 6 laisse des bandes à l'écran)
   function esRadar() {
-    var r = ESL, box = $('esCarte');
-    if (!r || !r.stations || !r.stations.length) { box.innerHTML = ''; return; }
+    var r = ESL;
+    if (!r || !r.stations || !r.stations.length) { cmMettre('esCarte', ''); return; }
     var S = 300, cx = 150, cy = 146, R = 120;
     var loin = 0.5; r.stations.forEach(function (s) { if (s.km > loin) loin = s.km; });
     var nice = [1, 2, 3, 5, 8, 10, 15, 20, 25, 30, 40, 50], rmax = nice[nice.length - 1];
@@ -4366,9 +4368,7 @@
       var c = esCoul(s.prix[r.type], r.min, r.max);
       if (s.id === esSel) sel = [x, y];
       if (s === meilleur) {
-        best = '<circle cx="' + x + '" cy="' + y + '" r="8" fill="none" stroke="' + c + '" stroke-width="2">' +
-          '<animate attributeName="r" values="8;20" dur="1.8s" repeatCount="indefinite"/>' +
-          '<animate attributeName="stroke-opacity" values=".9;0" dur="1.8s" repeatCount="indefinite"/></circle>' +
+        best = '<circle cx="' + x + '" cy="' + y + '" r="12" fill="none" stroke="' + c + '" stroke-width="2" stroke-opacity=".6"/>' +
           '<circle class="pt" data-id="' + s.id + '" cx="' + x + '" cy="' + y + '" r="7" fill="' + c + '" stroke="#0a0e1e" stroke-opacity=".7" stroke-width="1.5"/>';
         return;
       }
@@ -4377,7 +4377,7 @@
     o += '<circle cx="' + cx + '" cy="' + cy + '" r="4" fill="#fff"/><circle cx="' + cx + '" cy="' + cy + '" r="9" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="2"/>' + pts + best;
     if (sel) o += '<circle cx="' + sel[0] + '" cy="' + sel[1] + '" r="11" fill="none" stroke="#fff" stroke-width="2.5"/>';
     o += '<text x="' + cx + '" y="' + (cy + R + 18) + '" fill="#fff" font-size="12" font-weight="600" text-anchor="middle">● ' + esc(r.lieu.maison ? 'Chez vous' : r.lieu.nom) + ' au centre</text>';
-    box.innerHTML = '<svg viewBox="0 0 ' + S + ' ' + S + '" preserveAspectRatio="xMidYMid meet">' + o + '</svg>';
+    cmMettre('esCarte', '<svg viewBox="0 0 ' + S + ' ' + S + '" preserveAspectRatio="xMidYMid meet">' + o + '</svg>');
   }
   function esChoisir(id) {
     esSel = id; esRendre();
@@ -4394,7 +4394,7 @@
     if (v === null || v === undefined) { b.className = 'es-var'; b.textContent = ''; }
     else { b.className = 'es-var ' + (v < 0 ? 'bas' : v > 0 ? 'haut' : 'pareil'); b.textContent = (v < 0 ? '↓ ' : v > 0 ? '↑ ' : '= ') + esP(Math.abs(v)) + ' ¢ vs hier'; }
     var h = (e.histo || []).filter(function (x) { return x.min; }), box = $('esSpark'), w = box.clientWidth, hh = box.clientHeight;
-    if (h.length < 2) { box.innerHTML = '<div class="vide">Le panneau note le prix le plus bas de ' + esc(e.ville) + ' chaque jour. Le graphique apparaît dès demain.</div>'; return; }
+    if (h.length < 2) { cmMettre('esSpark', '<div class="vide">Le panneau note le prix le plus bas de ' + esc(e.ville) + ' chaque jour. Le graphique apparaît dès demain.</div>'); return; }
     if (!w || !hh) return;
     var mins = h.map(function (x) { return x.min; }), lo = Math.min.apply(null, mins), hi = Math.max.apply(null, mins);
     if (hi - lo < 2) { lo -= 1; hi += 1; }
@@ -4411,7 +4411,7 @@
     var dl = h[h.length - 1];
     o += '<circle cx="' + px(h.length - 1) + '" cy="' + py(dl.min) + '" r="5" fill="#5fd39a" stroke="#fff" stroke-width="2"/>' +
       '<text x="' + (px(h.length - 1) - 8) + '" y="' + (py(dl.min) - 10) + '" fill="#fff" font-size="13" font-weight="600" text-anchor="end">' + esP(dl.min) + ' ¢</text>';
-    box.innerHTML = '<svg viewBox="0 0 ' + w + ' ' + hh + '">' + o + '</svg>';
+    cmMettre('esSpark', '<svg viewBox="0 0 ' + w + ' ' + hh + '">' + o + '</svg>');
   }
 
   // Recherche d'une ville (suggestions prises dans la liste des stations de la Régie)
@@ -4456,14 +4456,14 @@
     $('cmNb').textContent = nb; $('cmNb').className = nb ? 'on' : '';
     if (coSel && !l.some(function (c) { return c.id === coSel; })) coSel = null;
     if (!coSel && l.length) coSel = l[0].id;
-    $('coListe').innerHTML = l.map(function (c) {
+    cmMettre('coListe', l.map(function (c) {
       var n = c.etape ? c.etape.n : -1, bars = '';
       for (var k = 0; k < 4; k++) bars += '<i class="' + (k <= n ? 'on' : k === n + 1 && n > -1 ? 'ici' : '') + '"></i>';
       var quand = n === 3 ? '<b>' + (c.etape.comptoir ? 'À ramasser' : 'Livré') + '</b>' + coJour(c.livreLe) : c.prevu ? 'Prévu<b>' + coJour(c.prevu) + '</b>' : '';
       return '<div class="ph-card co-c' + (c.id === coSel ? ' on' : '') + '" data-id="' + c.id + '"><div class="co-boite' + (n === 3 ? ' livre' : n === 2 ? ' route' : '') + '">' + (n === 3 ? '✅' : n === 2 ? '🚚' : '📦') + '</div>' +
         '<div class="co-n"><b>' + esc(c.nom) + '</b><small>' + esc(c.transporteurNom) + ' · ' + esc(c.direct ? (c.erreur && !c.etape ? 'En attente' : c.etape ? c.etape.mot : 'Recherche…') : 'Suivi sur l\'iPhone') + '</small>' +
         (c.direct ? '<div class="co-et' + (n === 3 ? ' fini' : '') + '">' + bars + '</div>' : '') + '</div>' + (quand ? '<div class="co-quand">' + quand + '</div>' : '') + '</div>';
-    }).join('') + '<div class="co-ajout" id="coAjout">＋&nbsp; Ajouter un colis</div>';
+    }).join('') + '<div class="co-ajout" id="coAjout">＋&nbsp; Ajouter un colis</div>');
     $('coAjout').onclick = coOuvrirAjout;
     coDetail();
   }
@@ -4471,8 +4471,8 @@
     var l = (CO && CO.colis) || [], c = null;
     for (var i = 0; i < l.length; i++) if (l[i].id === coSel) c = l[i];
     if (!c) {
-      $('coDetail').innerHTML = '<div class="co-vide"><div class="big">📦</div><b style="color:var(--txt);font-size:20px;font-weight:500">Aucun colis en route</b>' +
-        'Ajoute un numéro de suivi. Postes Canada est suivi en direct,<br>et ton iPhone reçoit une notif quand il part en livraison et quand il est livré.</div>';
+      cmMettre('coDetail', '<div class="co-vide"><div class="big">📦</div><b style="color:var(--txt);font-size:20px;font-weight:500">Aucun colis en route</b>' +
+        'Ajoute un numéro de suivi. Postes Canada est suivi en direct,<br>et ton iPhone reçoit une notif quand il part en livraison et quand il est livré.</div>');
       return;
     }
     var n = c.etape ? c.etape.n : -1;
@@ -4494,7 +4494,7 @@
     }
     h += '<div class="co-bas">' + (c.direct ? '<a id="coPrev" class="' + (c.prevenir !== false ? 'on' : '') + '">🔔&nbsp; ' + (c.prevenir !== false ? 'Notifs sur l\'iPhone' : 'Pas de notif') + '</a><a id="coQr">📱&nbsp; Voir sur l\'iPhone</a>' : '') +
       '<a class="rouge" id="coEnl">' + (coEnlever === c.id ? 'Touche encore pour enlever' : 'Enlever') + '</a></div>';
-    $('coDetail').innerHTML = h;
+    cmMettre('coDetail', h);
     if ($('coPrev')) $('coPrev').onclick = function () { api('POST', '/api/colis/action/modifier', { id: c.id, prevenir: c.prevenir === false }, function () { coCharger(); }); };
     if ($('coQr')) $('coQr').onclick = function () {
       $('esAllerT').textContent = c.nom; $('esAllerS2').textContent = c.transporteurNom + ' · ' + coNum(c.num);
