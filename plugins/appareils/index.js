@@ -247,7 +247,7 @@ module.exports = (cfg) => {
   const save = () => { try { fs.writeFileSync(FILE, JSON.stringify(liste, null, 2)); } catch (e) {} };
 
   const estMac = a => a && (a.type === 'mac' || a.type === 'macmini');   // MacBook, Mac mini…
-  const MAC_VERSION = 22;   // à monter quand public/mac/installer.sh change : les Mac se mettent à jour tout seuls
+  const MAC_VERSION = 23;   // à monter quand public/mac/installer.sh change : les Mac se mettent à jour tout seuls
 
   // ---- Pushover (faire sonner) ----
   const PO_FILE = path.join(__dirname, '..', '..', 'pushover.json');
@@ -319,6 +319,59 @@ module.exports = (cfg) => {
 
   // ---- Répondre aux messages : le Bluetooth d'Apple (ANCS) ne permet pas d'écrire une réponse,
   // alors c'est le Mac (appli Messages, même compte iMessage) qui envoie le texte à ta place.
+
+  // ---- Section Messages : le Mac lit chat.db (même compte iMessage que l'iPhone) et nous envoie ses dernières conversations ----
+  const ms = { v: '', convos: [], raison: 'attente', mac: '', recu: 0 };
+  let carnet = [], carnetIdx = {};   // contacts du Mac : [{ nom, a }] ; index numéro/courriel → nom
+  const cleA = a => { a = String(a || '').trim().toLowerCase(); const d = a.replace(/[^0-9]/g, ''); return a.indexOf('@') > -1 ? a : d.slice(-10); };
+  const nomDe = a => carnetIdx[cleA(a)] || joliNumero(a);
+  function joliNumero(a) {
+    a = String(a || ''); const d = a.replace(/[^0-9]/g, '');
+    if (a.indexOf('@') > -1 || d.length < 10) return a;
+    const x = d.slice(-10);
+    return (d.length > 10 ? '+' + d.slice(0, d.length - 10) + ' ' : '') + '(' + x.slice(0, 3) + ') ' + x.slice(3, 6) + '-' + x.slice(6);
+  }
+  // Les messages récents ont souvent leur texte seulement dans « attributedBody » (format typedstream d'Apple)
+  function texteAB(hexa) {
+    if (!hexa) return '';
+    const b = Buffer.from(String(hexa), 'hex'), i = b.indexOf('NSString');
+    if (i < 0) return '';
+    let p = i + 8 + 5, n = b[p];
+    if (n === 0x81) { n = b.readUInt16LE(p + 1); p += 3; }
+    else if (n === 0x82) { n = b.readUInt32LE(p + 1); p += 5; }
+    else p += 1;
+    return b.slice(p, p + n).toString('utf8');
+  }
+  // Date d'Apple (depuis 2001, en nanosecondes sur les Mac récents) → millisecondes
+  const dateApple = d => { d = +d || 0; if (d > 1e14) d = d / 1e9; return Math.round((d + 978307200) * 1000); };
+  const PJ = m => /^image/.test(m) ? 'Photo' : /^video/.test(m) ? 'Vidéo' : /^audio/.test(m) ? 'Message vocal' : 'Pièce jointe';
+  function batirConvos(p) {
+    const parts = {};
+    (p.parts || []).forEach(x => (parts[x.c] = parts[x.c] || []).push(x.h));
+    const msgs = {};
+    (p.msgs || []).forEach(x => (msgs[x.c] = msgs[x.c] || []).push(x));
+    return (p.chats || []).map(c => {
+      const membres = parts[c.id] || [], groupe = c.style === 43 || membres.length > 1;
+      const l = (msgs[c.id] || []).sort((x, y) => x.d - y.d || x.id - y.id).map(m => {
+        const texte = String(m.t || texteAB(m.ab) || '').replace(/￼/g, '').trim();
+        const o = { id: m.id, moi: !!m.moi, t: dateApple(m.d), texte, sms: m.svc === 'SMS' };
+        if (m.pj) o.pj = PJ(String(m.mime || ''));
+        if (groupe && !m.moi) o.de = nomDe(m.de).split(' ')[0];
+        if (m.moi) o.etat = m.err ? 'erreur' : m.dr > 0 ? 'lu' : m.di ? 'distribue' : 'envoye';
+        return o;
+      }).filter(m => m.texte || m.pj);
+      const noms = membres.map(nomDe);
+      const nom = c.nom || (groupe ? noms.map(x => x.split(' ')[0]).join(', ') : noms[0] || nomDe(c.ident));
+      const dern = l[l.length - 1];
+      return {
+        id: c.guid, nom, groupe, membres: groupe ? noms : undefined, a: membres, sms: c.svc === 'SMS',
+        photo: groupe ? '' : photoDe(nom), dernier: dern ? dern.t : dateApple(c.d),
+        apercu: dern ? (dern.moi ? 'Toi : ' : groupe && dern.de ? dern.de + ' : ' : '') + (dern.texte || dern.pj) : '',
+        nonLu: (msgs[c.id] || []).filter(m => !m.moi && !m.lu).length,
+        msgs: l,
+      };
+    }).filter(c => c.msgs.length);
+  }
   const envois = {}, journalEnvois = [];   // journal : combien de temps prend chaque envoi (pour trouver ce qui est lent)
   const macDispo = () => Object.keys(liste).filter(k => estMac(liste[k]) && Date.now() - (liste[k].vu || 0) < 20000 && (liste[k].v || 0) >= MAC_VERSION)
     .sort((x, y) => (liste[y].type === 'macmini') - (liste[x].type === 'macmini')).map(k => liste[k])[0];
@@ -482,12 +535,15 @@ module.exports = (cfg) => {
           if (e.etat !== 'attente' && e.etat !== 'envoi') return;
           if (e.etat === 'attente') { e.etat = 'envoi'; e.pris = Date.now(); e.parMac = id; }
           if (e.parMac !== id) return;   // avec deux Mac allumés, un seul l'envoie
-          r += ' ENVOIE:' + k + ':' + hex(e.a) + ':' + hex(e.texte);
+          if (e.fil) r += ' ECRIS:' + k + ':' + hex(e.fil.guid) + ':' + hex(e.fil.h) + ':' + hex(e.fil.svc) + ':' + hex(e.fil.secours) + ':' + hex(e.texte);
+          else r += ' ENVOIE:' + k + ':' + hex(e.a) + ':' + hex(e.texte);
         });
         Object.keys(photosVoulues).filter(nom => Date.now() - photosVoulues[nom] > 120000).slice(0, 3).forEach(nom => {
           photosVoulues[nom] = Date.now();
           r += ' PHOTO:' + Buffer.from(nom, 'utf8').toString('hex');
         });
+        // Le panneau n'a pas encore les conversations : on les demande
+        if (!ms.recu || Date.now() - ms.recu > 10 * 60000) r += ' MSGS';
         return r;
       } },
       // Faire sonner
@@ -675,6 +731,51 @@ module.exports = (cfg) => {
           ? 'Le Mac se met à jour, réessaie dans quelques secondes' : 'Allume un Mac : c\'est lui qui envoie le message à ta place');
         const k = Date.now().toString(36) + require('crypto').randomBytes(3).toString('hex');
         envois[k] = { etat: 'attente', t: Date.now(), qui: String(qui || 'iphone'), id: n.id, a: n.titre, texte, mac: mac.nom };
+        return { n: k, mac: mac.nom };
+      } },
+      // ---- Section Messages ----
+      // Le Mac envoie ses dernières conversations (quand elles changent), ou dit pourquoi il ne peut pas
+      messagesMac: { label: 'Conversations (Mac)', run: async (p) => {
+        ms.mac = liste[p.id] ? liste[p.id].nom : 'le Mac'; ms.recu = Date.now();
+        if (Array.isArray(p.contacts) && p.contacts.length) {
+          const vus = {};
+          carnetIdx = {};
+          carnet = [].concat.apply([], p.contacts.map(l => (Array.isArray(l) ? l : [l]))).map(x => ({ nom: [x.f, x.l].filter(Boolean).join(' ') || x.n || x.o || '', a: String(x.a || '').trim() }))
+            .filter(x => x.nom && x.a && !vus[x.nom + x.a] && (vus[x.nom + x.a] = 1));
+          carnet.forEach(x => { if (!carnetIdx[cleA(x.a)]) carnetIdx[cleA(x.a)] = x.nom; });
+          carnet.sort((x, y) => x.nom.localeCompare(y.nom, 'fr'));
+        }
+        if (p.raison) { ms.raison = String(p.raison).slice(0, 20); ms.convos = []; }
+        else { ms.raison = ''; ms.convos = batirConvos(p); }
+        ms.v = Date.now().toString(36);
+        return 'OK';
+      } },
+      // Le panneau demande les conversations (rien si elles n'ont pas change)
+      messages: { label: 'Conversations', run: async ({ v }) => {
+        const macVu = Object.keys(liste).some(k => estMac(liste[k]) && Date.now() - (liste[k].vu || 0) < 20000);
+        if (!ms.recu || (!macVu && ms.raison)) return { v: 'mac' + macVu, raison: macVu ? 'attente' : 'mac', convos: [] };
+        // Les photos de contacts arrivent après : on les remet à jour
+        let change = false;
+        ms.convos.forEach(c => { if (!c.groupe) { const ph = photoDe(c.nom); if (ph !== c.photo) { c.photo = ph; change = true; } } });
+        if (change) ms.v = Date.now().toString(36);
+        if (v === ms.v) return { meme: true };
+        return { v: ms.v, raison: ms.raison, mac: ms.mac, convos: ms.convos };
+      } },
+      contactsMac: { label: 'Contacts (Mac)', run: async () => carnet },
+      // Écrire dans une conversation (chat = son id) ou à quelqu'un de nouveau (a = numéro ou courriel)
+      ecrire: { label: 'Écrire un message', run: async ({ chat, a, nom, texte }) => {
+        texte = String(texte || '').trim().slice(0, 2000);
+        if (!texte) throw new Error('Écris ton message d\'abord');
+        const c = chat ? ms.convos.find(x => x.id === chat) : null;
+        if (chat && !c) throw new Error('Conversation introuvable');
+        const mac = macDispo();
+        if (!mac) throw new Error(Object.keys(liste).some(k => estMac(liste[k]) && Date.now() - (liste[k].vu || 0) < 20000)
+          ? 'Le Mac se met à jour, réessaie dans quelques secondes' : 'Allume un Mac : c\'est lui qui envoie le message à ta place');
+        const k = Date.now().toString(36) + require('crypto').randomBytes(3).toString('hex');
+        envois[k] = { etat: 'attente', t: Date.now(), qui: 'iphone', texte, mac: mac.nom, a: c ? c.nom : String(nom || a || ''),
+                      fil: c ? { guid: c.groupe ? c.id : '', h: c.groupe ? '' : c.a[0] || '', svc: c.sms ? 'SMS' : '', secours: c.id }
+                             : { guid: '', h: String(a || '').trim(), svc: '', secours: '' } };
+        if (!envois[k].fil.guid && !envois[k].fil.h) throw new Error('À qui ? Choisis un contact');
         return { n: k, mac: mac.nom };
       } },
       envoi: { label: 'Où en est l\'envoi', run: async ({ n }) => {

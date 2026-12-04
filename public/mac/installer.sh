@@ -37,7 +37,7 @@ cat >> "$DOSSIER/agent.sh" <<'AGENT'
 NOM=$(scutil --get ComputerName 2>/dev/null || echo Mac)
 ID=$(cat "$HOME/.panneau/id" 2>/dev/null); [ -z "$ID" ] && ID=mac
 TYPE=$(cat "$HOME/.panneau/type" 2>/dev/null); [ -z "$TYPE" ] && TYPE=mac
-VERSION=22
+VERSION=23
 NCPU=$(sysctl -n hw.ncpu); MEM=$(sysctl -n hw.memsize); PS=$(pagesize)
 BOOT=$(sysctl -n kern.boottime | awk -F'[ ,]+' '{print $4}')
 SMC="$HOME/.panneau/smc"; CLES=""
@@ -140,6 +140,34 @@ while true; do
       for i in 1 2 3; do curl -s -f -m 5 -X POST -H 'Content-Type: application/json' -d "$D" "$PANNEAU/api/appareils/action/envoiFait" >/dev/null && break; sleep 2; done
     ) &
   done
+  # Section Messages : on renvoie les conversations au panneau quand chat.db change (nouveau message, lu, distribué)
+  CHATDB="$HOME/Library/Messages/chat.db"
+  SIGM=$(sqlite3 -readonly "$CHATDB" "select max(ROWID)||'-'||max(date_read)||'-'||max(date_delivered) from message" 2>&1 | head -c 200)
+  if [ "$SIGM" != "$SIGM_AVANT" ] || echo "$R" | grep -q MSGS; then
+    if [ -z "$MSGPID" ] || ! kill -0 "$MSGPID" 2>/dev/null; then
+      SIGM_AVANT="$SIGM"
+      avec_delai 30 /bin/bash "$HOME/.panneau/messages.sh" "$PANNEAU" "$ID" >/dev/null 2>&1 &
+      MSGPID=$!
+    fi
+  fi
+  # Écrire dans une conversation de la section Messages
+  echo "$R" | grep -q 'ECRIS:' && garder_messages
+  for CMD in $(echo "$R" | grep -o 'ECRIS:[0-9a-z]*:[0-9a-f]*:[0-9a-f]*:[0-9a-f]*:[0-9a-f]*:[0-9a-f]*'); do
+    IFS=: read -r _ N HG HH HS HSEC HTEXTE <<< "$CMD"
+    grep -qx "$N" "$HOME/.panneau/pris" 2>/dev/null && continue
+    echo "$N" >> "$HOME/.panneau/pris"; tail -n 50 "$HOME/.panneau/pris" > "$HOME/.panneau/pris.tmp" && mv "$HOME/.panneau/pris.tmp" "$HOME/.panneau/pris"
+    (
+      dex() { [ -n "$1" ] && echo "$1" | xxd -r -p; }
+      DEBUT=$(date +%s)
+      SORTIE=$(avec_delai 40 caffeinate -i osascript "$HOME/.panneau/ecrire.applescript" "$(dex "$HG")" "$(dex "$HH")" "$(dex "$HS")" "$(dex "$HSEC")" "$(dex "$HTEXTE")" 2>&1); OK=$?
+      DUREE=$(( $(date +%s) - DEBUT ))
+      SORTIE=$(echo "$SORTIE" | tr -d '"\\\n\r' | head -c 180); [ -z "$SORTIE" ] && SORTIE="pas de réponse (permission à accepter sur le Mac ?)"
+      if [ $OK -eq 0 ]; then D="{\"n\":\"$N\",\"ok\":true,\"secondes\":$DUREE,\"cible\":\"$SORTIE\"}"
+      else D="{\"n\":\"$N\",\"ok\":false,\"secondes\":$DUREE,\"msg\":\"Messages a refusé : $SORTIE\"}"; fi
+      echo "$(date '+%F %T') ecris ok=$OK ${DUREE}s $SORTIE" >> "$HOME/.panneau/envois.log"
+      for i in 1 2 3; do curl -s -f -m 5 -X POST -H 'Content-Type: application/json' -d "$D" "$PANNEAU/api/appareils/action/envoiFait" >/dev/null && break; sleep 2; done
+    ) &
+  done
   # Photo d'un contact (pour l'écran d'appel) : tirée de l'appli Contacts, réduite, envoyée au panneau
   for CMD in $(echo "$R" | grep -o 'PHOTO:[0-9a-f]*'); do
     (
@@ -228,6 +256,84 @@ on run argv
 	write img to f
 	close access f
 	return "ok"
+end run
+SCPT
+# Section Messages : lit les dernières conversations dans chat.db (il faut l'« Accès complet au disque » pour bash)
+cat > "$DOSSIER/messages.sh" <<'MSGS'
+#!/bin/bash
+PANNEAU="$1"; ID="$2"
+DB="$HOME/Library/Messages/chat.db"; TMP="$HOME/.panneau/msgs"; mkdir -p "$TMP"
+q() { sqlite3 -readonly -json "$DB" "$1" 2> "$TMP/err"; }
+envoyer() { curl -s -m 20 -X POST -H 'Content-Type: application/json' --data-binary @"$1" "$PANNEAU/api/appareils/action/messagesMac" >/dev/null; }
+CHATS=$(q "select c.ROWID id, c.guid, c.chat_identifier ident, c.display_name nom, c.style, c.service_name svc, max(m.date) d
+  from chat c join chat_message_join j on j.chat_id = c.ROWID join message m on m.ROWID = j.message_id
+  group by c.ROWID order by d desc limit 30")
+if [ $? -ne 0 ] || [ -s "$TMP/err" ]; then
+  if grep -qiE 'authori|unable to open|permission' "$TMP/err"; then RA=acces; else RA=erreur; fi
+  printf '{"id":"%s","raison":"%s"}' "$ID" "$RA" > "$TMP/envoi.json"; envoyer "$TMP/envoi.json"; exit 0
+fi
+[ -z "$CHATS" ] && CHATS='[]'
+IDS=$(echo "$CHATS" | grep -o '"id": *[0-9]*' | tr -dc '0-9\n' | paste -sd, -); [ -z "$IDS" ] && IDS=0
+PARTS=$(q "select j.chat_id c, h.id h from chat_handle_join j join handle h on h.ROWID = j.handle_id where j.chat_id in ($IDS)"); [ -z "$PARTS" ] && PARTS='[]'
+MSGS=$(q "select * from (select j.chat_id c, m.ROWID id, m.is_from_me moi, m.date d, m.text t,
+    case when m.text is null or m.text = '' or m.text = char(65532) then hex(m.attributedBody) end ab,
+    m.cache_has_attachments pj,
+    (select a.mime_type from message_attachment_join x join attachment a on a.ROWID = x.attachment_id where x.message_id = m.ROWID limit 1) mime,
+    m.is_read lu, m.date_read dr, m.is_delivered di, m.error err, m.service svc, h.id de,
+    row_number() over (partition by j.chat_id order by m.date desc) rn
+  from chat_message_join j join message m on m.ROWID = j.message_id left join handle h on h.ROWID = m.handle_id
+  where j.chat_id in ($IDS) and m.associated_message_type = 0 and m.item_type = 0) where rn <= 40"); [ -z "$MSGS" ] && MSGS='[]'
+# Carnet de contacts (noms au lieu des numéros) : relu au plus une fois l'heure
+CONTACTS=null
+# (une liste par carnet : le panneau les met ensemble)
+if [ ! -s "$TMP/contacts.ok" ] || [ -n "$(find "$TMP/contacts.ok" -mmin +60 2>/dev/null)" ]; then
+  CONTACTS="["; SEP=""
+  for AB in "$HOME/Library/Application Support/AddressBook/AddressBook-v22.abcddb" "$HOME/Library/Application Support/AddressBook/Sources/"*/AddressBook-v22.abcddb; do
+    [ -f "$AB" ] || continue
+    L=$(sqlite3 -readonly -json "$AB" "select r.ZFIRSTNAME f, r.ZLASTNAME l, r.ZNICKNAME n, r.ZORGANIZATION o, p.ZFULLNUMBER a from ZABCDRECORD r join ZABCDPHONENUMBER p on p.ZOWNER = r.Z_PK
+      union all select r.ZFIRSTNAME, r.ZLASTNAME, r.ZNICKNAME, r.ZORGANIZATION, e.ZADDRESS from ZABCDRECORD r join ZABCDEMAILADDRESS e on e.ZOWNER = r.Z_PK" 2>/dev/null)
+    [ -n "$L" ] && { CONTACTS="$CONTACTS$SEP$L"; SEP=","; }
+  done
+  CONTACTS="$CONTACTS]"; date > "$TMP/contacts.ok"
+fi
+printf '{"id":"%s","chats":%s,"parts":%s,"msgs":%s,"contacts":%s}' "$ID" "$CHATS" "$PARTS" "$MSGS" "$CONTACTS" > "$TMP/envoi.json"
+envoyer "$TMP/envoi.json"
+MSGS
+cat > "$DOSSIER/ecrire.applescript" <<'SCPT'
+-- Écrire dans une conversation : groupe (guid), sinon la personne (numéro ou courriel), sinon le guid de secours
+on run argv
+	set g to item 1 of argv
+	set h to item 2 of argv
+	set svc to item 3 of argv
+	set secours to item 4 of argv
+	set texte to item 5 of argv
+	tell application "Messages"
+		if g is not "" then
+			send texte to chat id g
+			return g
+		end if
+		if h is not "" then
+			if svc is "SMS" then
+				try
+					send texte to participant h of (1st account whose service type = SMS)
+					return h
+				end try
+			end if
+			try
+				send texte to participant h of (1st account whose service type = iMessage)
+				return h
+			end try
+			try
+				send texte to participant h of (1st account whose service type = SMS)
+				return h
+			end try
+		end if
+		if secours is not "" then
+			send texte to chat id secours
+			return secours
+		end if
+	end tell
+	error "conversation introuvable"
 end run
 SCPT
 # (lus tels quels par osascript : une version compilée pouvait manquer si la compilation échouait)
