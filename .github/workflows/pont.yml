@@ -2,6 +2,7 @@
 name: Appli Pont iPhone
 on:
   push:
+    branches: [main]   # seulement main publie la release (les branches des autres fils l'écrasaient)
     paths: ['android/**', '.github/workflows/pont.yml']
   workflow_dispatch:
 permissions:
