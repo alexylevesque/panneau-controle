@@ -461,7 +461,10 @@ public class PontService extends Service {
             @Override public void onCharacteristicWrite(BluetoothGatt g, BluetoothGattCharacteristic c, int status) {
                 final UUID u = c.getUuid();
                 h.post(() -> {
-                    if (AMS_MAJ.equals(u)) { if (amsEtape == 2 || amsEtape == 3) { amsEtape++; amsContinuer(); } }
+                    if (AMS_MAJ.equals(u)) {
+                        if (amsEtape == 2 || amsEtape == 3) { amsEtape++; amsContinuer(); }
+                        else if (amsEcrit) { amsEcrit = false; amsEnvoyer(); }   // fin d'un rafraîchissement
+                    }
                     else if (AMS_COMMANDE.equals(u)) { amsEcrit = false; amsEnvoyer(); }
                     else { ecritureEnCours = false; ecrireSuivant(); }
                 });
@@ -611,6 +614,20 @@ public class PontService extends Service {
         // Une commande : 0 lecture, 1 pause, 2 lecture/pause, 3 suivant, 4 précédent, 5/6 volume, 9/10 avancer/reculer
         void amsCommande(int n) { amsCmds.add(n); amsEnvoyer(); }
 
+        // Toutes les 10 s, on redemande la chanson (ou l'état du lecteur) à l'iPhone. Il renvoie tout de suite
+        // les valeurs actuelles : si un changement de chanson s'est perdu (Bluetooth occupé), le panneau se corrige.
+        boolean amsTour = false;
+        void amsRafraichir() {
+            if (amsEtape < 4 || amsEcrit || ecritureEnCours || gatt == null) return;
+            BluetoothGattService s = ams();
+            BluetoothGattCharacteristic maj = s == null ? null : s.getCharacteristic(AMS_MAJ);
+            if (maj == null) return;
+            amsTour = !amsTour;
+            maj.setValue(amsTour ? new byte[] { 2, 0, 1, 2, 3 } : new byte[] { 0, 0, 1, 2 });
+            maj.setWriteType(BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT);
+            amsEcrit = gatt.writeCharacteristic(maj);
+        }
+
         void amsEnvoyer() {
             if (amsEcrit || amsCmds.isEmpty() || amsEtape < 4) return;
             if (ecritureEnCours) { h.postDelayed(this::amsEnvoyer, 200); return; }
@@ -752,6 +769,7 @@ public class PontService extends Service {
             try {
                 Thread.sleep(400);   // assez souvent pour que le volume suive le slider
                 if (++tours % 25 == 1) { lireNoms(); envoyerJournal(); }
+                if (tours % 25 == 13) h.post(() -> { for (Lien l : liens.values()) if (l.pret()) l.amsRafraichir(); });
                 h.post(() -> {
                     majApercu();
                     JSONArray a = new JSONArray();
