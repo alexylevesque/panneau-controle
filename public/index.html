@@ -914,6 +914,48 @@
   .wajout .c.pris { opacity: .35; }
   .wajout .rien { color: #6b7390; padding: 20px 0; }
 
+  /* ---- Tablette : voile de luminosité, écran noir de nuit, alerte de chaleur ---- */
+  #gradateur { position: fixed; inset: 0; z-index: 60; background: #000; opacity: 0; pointer-events: none; transition: opacity 4s; }
+  #noir { position: fixed; inset: 0; z-index: 70; background: #000; display: none; opacity: 0; transition: opacity 2s; }
+  #noir.show { display: block; } #noir.vis { opacity: 1; }
+  #noir .nh { position: absolute; left: 0; right: 0; top: 50%; margin-top: -40px; text-align: center; font-size: 64px; font-weight: 200;
+              color: rgba(255,255,255,.07); opacity: 0; transition: opacity 1.5s; }
+  #noir.essai .nh { opacity: 1; }
+  #chaud { position: fixed; top: 18px; left: 50%; transform: translate(-50%, -160%); z-index: 80; display: flex; align-items: center; gap: 14px;
+           max-width: 760px; padding: 14px 20px 14px 16px; border-radius: 22px; background: rgba(255,149,0,.95); color: #fff; font-size: 16px;
+           box-shadow: 0 16px 40px rgba(0,0,0,.35); transition: transform .5s cubic-bezier(.2,.9,.3,1.2); }
+  #chaud.show { transform: translate(-50%, 0); }
+  #chaud.brulant { background: rgba(225,40,40,.97); animation: chaudPulse 1.6s infinite; }
+  #chaud.pile { background: rgba(60,60,70,.95); }
+  @keyframes chaudPulse { 50% { box-shadow: 0 0 0 10px rgba(225,40,40,.25), 0 16px 40px rgba(0,0,0,.35); } }
+  #chaud .ci { font-size: 34px; line-height: 1; }
+  #chaud b { display: block; font-size: 18px; }
+  #chaud small { display: block; opacity: .9; font-size: 14px; margin-top: 2px; }
+  #chaud .cx { margin-left: 8px; font-size: 22px; opacity: .8; padding: 4px 8px; }
+  .rg-sw { margin-left: auto; width: 52px; height: 32px; border-radius: 999px; background: rgba(0,0,0,.3); position: relative; flex: none; transition: background .2s; }
+  .rg-sw::after { content: ''; position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%; background: #fff; transition: transform .2s;
+                  box-shadow: 0 2px 6px rgba(0,0,0,.3); }
+  .rg-sw.on { background: #34c759; } .rg-sw.on::after { transform: translateX(20px); }
+  .rg-grp.eteint .rg-dep { opacity: .4; pointer-events: none; }
+  .tb-carte { display: flex; gap: 18px; padding: 22px; align-items: center; }
+  .tb-pile { position: relative; width: 150px; height: 74px; border: 4px solid rgba(255,255,255,.85); border-radius: 18px; padding: 5px; flex: none; }
+  .tb-pile::after { content: ''; position: absolute; right: -14px; top: 22px; width: 8px; height: 22px; border-radius: 0 5px 5px 0; background: rgba(255,255,255,.85); }
+  .tb-pile i { display: block; height: 100%; border-radius: 10px; background: #34c759; transition: width 1s; }
+  .tb-pile i.bas { background: #ff3b30; } .tb-pile i.moyen { background: #ffcc00; }
+  .tb-pile span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 26px; font-weight: 600; text-shadow: 0 1px 6px rgba(0,0,0,.5); }
+  .tb-chiffres { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .tb-chiffres div { background: rgba(0,0,0,.15); border-radius: 16px; padding: 12px 14px; }
+  .tb-chiffres small { display: block; color: var(--muted); font-size: 13px; }
+  .tb-chiffres b { font-size: 26px; font-weight: 500; }
+  .tb-chiffres b.chaud { color: #ffb340; } .tb-chiffres b.brulant { color: #ff6961; }
+  .tb-graphe { padding: 6px 18px 16px; }
+  .tb-graphe svg { width: 100%; height: 120px; display: block; }
+  .tb-graphe .leg { display: flex; justify-content: space-between; color: var(--muted); font-size: 13px; }
+  .w-tablette .tbw { position: absolute; right: 18px; bottom: 18px; width: 64px; height: 32px; border: 3px solid rgba(255,255,255,.85); border-radius: 9px; padding: 3px; }
+  .w-tablette .tbw i { display: block; height: 100%; border-radius: 4px; background: #34c759; }
+  .w-tablette.chaud { background: linear-gradient(135deg,#ffb340,#e8590c) !important; }
+  .w-tablette.brulant { background: linear-gradient(135deg,#ff5f57,#b3141b) !important; }
+
   /* ---- Écran de veille (après 5 min sans toucher) ---- */
   #veille { position: fixed; inset: 0; z-index: 25; display: none; opacity: 0; transition: opacity 1.2s; overflow: hidden;
             background: radial-gradient(1200px 700px at 15% 10%, #26306a 0%, transparent 60%), linear-gradient(160deg, #0b1020, #141a33); }
@@ -1288,7 +1330,7 @@
 
   <!-- Réglages (pour l'instant : juste la mise à jour) -->
   <div class="view" id="v-reglages">
-    <div class="rg-side" id="rgSide"><a data-rg="ecran" class="on"><span class="rg-ic" style="background:#5856d6"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9c0-.5 0-1-.1-1.4A5.5 5.5 0 0 1 12.4 3.1C12.3 3 12.1 3 12 3z"/></svg></span>Écran</a><a data-rg="accueil"><span class="rg-ic" style="background:#ff9500"><svg viewBox="0 0 24 24"><path d="M3 3h8v8H3zm10 0h8v8h-8zM3 13h8v8H3zm10 0h8v8h-8z"/></svg></span>Accueil</a><a data-rg="imprimante"><span class="rg-ic" style="background:#34c759"><svg viewBox="0 0 24 24"><path d="M3 2h18a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zm1 2v16h16V4zm2 2h12v2h-5v1.5h1.5L12 12l-2.5-2.5H11V8H6zm1 10h10v2H7z"/></svg></span>Imprimante 3D</a><a data-rg="systeme"><span class="rg-ic" style="background:#8e8e93"><svg viewBox="0 0 24 24"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1L11 21h4l.4-2.9a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></span>Système</a></div>
+    <div class="rg-side" id="rgSide"><a data-rg="ecran" class="on"><span class="rg-ic" style="background:#5856d6"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9c0-.5 0-1-.1-1.4A5.5 5.5 0 0 1 12.4 3.1C12.3 3 12.1 3 12 3z"/></svg></span>Écran</a><a data-rg="accueil"><span class="rg-ic" style="background:#ff9500"><svg viewBox="0 0 24 24"><path d="M3 3h8v8H3zm10 0h8v8h-8zM3 13h8v8H3zm10 0h8v8h-8z"/></svg></span>Accueil</a><a data-rg="imprimante"><span class="rg-ic" style="background:#34c759"><svg viewBox="0 0 24 24"><path d="M3 2h18a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zm1 2v16h16V4zm2 2h12v2h-5v1.5h1.5L12 12l-2.5-2.5H11V8H6zm1 10h10v2H7z"/></svg></span>Imprimante 3D</a><a data-rg="tablette"><span class="rg-ic" style="background:#30b0c7"><svg viewBox="0 0 24 24"><path d="M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm0 2v14h12V4zm6 15a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/></svg></span>Tablette</a><a data-rg="systeme"><span class="rg-ic" style="background:#8e8e93"><svg viewBox="0 0 24 24"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1L11 21h4l.4-2.9a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></span>Système</a></div>
     <div class="rg-main">
       <div class="rg-page on" id="rg-ecran"><h1>Écran</h1>
         <div class="rg-lbl">Écran de veille</div>
@@ -1297,6 +1339,20 @@
           <div class="rg-row">Démarre après<div class="rg-seg" id="veilleApres"><a data-v="2">2 min</a><a data-v="5">5 min</a><a data-v="10">10 min</a></div></div>
           <div class="rg-row">Change de photo<div class="rg-seg" id="veillePhoto"><a data-v="10">10 s</a><a data-v="30">30 s</a><a data-v="60">1 min</a></div></div>
           <a class="rg-row" id="veilleTest">Voir l'écran de veille maintenant<span class="chev" style="margin-left:auto">›</span></a>
+        </div>
+        <div class="rg-lbl">Luminosité</div>
+        <div class="rg-grp" id="lumGrp">
+          <a class="rg-row" id="lumAutoRow"><div>Selon l'heure<small id="lumMaint">…</small></div><span class="rg-sw" id="lumAuto"></span></a>
+          <div class="rg-row rg-dep"><div>Le jour<small>Du lever au coucher du soleil</small></div><div class="rg-seg" id="lumJour"><a data-v="60">60 %</a><a data-v="80">80 %</a><a data-v="100">100 %</a></div></div>
+          <div class="rg-row rg-dep"><div>Le soir<small>Du coucher du soleil à 22 h</small></div><div class="rg-seg" id="lumSoir"><a data-v="30">30 %</a><a data-v="50">50 %</a><a data-v="70">70 %</a></div></div>
+          <div class="rg-row rg-dep"><div>La nuit<small>De 22 h au lever du soleil</small></div><div class="rg-seg" id="lumNuit"><a data-v="5">5 %</a><a data-v="15">15 %</a><a data-v="30">30 %</a></div></div>
+        </div>
+        <div class="rg-lbl">Écran noir la nuit</div>
+        <div class="rg-grp" id="noirGrp">
+          <a class="rg-row" id="noirRow"><div>Écran noir<small>L'écran devient tout noir. Touche-le pour le rallumer.</small></div><span class="rg-sw" id="noirSw"></span></a>
+          <div class="rg-row rg-dep">De<div class="rg-seg" id="noirDe"><a data-v="23">23 h</a><a data-v="0">minuit</a><a data-v="1">1 h</a><a data-v="2">2 h</a></div></div>
+          <div class="rg-row rg-dep">À<div class="rg-seg" id="noirA"><a data-v="5">5 h</a><a data-v="6">6 h</a><a data-v="7">7 h</a><a data-v="8">8 h</a></div></div>
+          <a class="rg-row" id="noirTest">Essayer l'écran noir maintenant<span class="chev" style="margin-left:auto">›</span></a>
         </div>
         <div class="rg-lbl">Thème</div>
         <div class="rg-grp"><div class="rg-row">Jour et soir automatiques<span class="v" id="rgSoleil">…</span></div></div>
@@ -1309,6 +1365,19 @@
       </div>
       <div class="rg-page" id="rg-imprimante"><h1>Imprimante 3D</h1>
         <div class="rg-grp"><a class="rg-row" id="impCfgBtn"><div>Changer l'imprimante<small id="rgImp">Adresse et code d'accès</small></div><span class="chev" style="margin-left:auto">›</span></a></div>
+      </div>
+      <div class="rg-page" id="rg-tablette"><h1>Tablette</h1>
+        <div class="rg-lbl">Pile et chaleur</div>
+        <div class="rg-grp">
+          <div class="tb-carte"><div class="tb-pile"><i id="tbNiv" style="width:0"></i><span id="tbPct">–</span></div>
+            <div class="tb-chiffres"><div><small>Pile</small><b id="tbTemp">–</b></div><div><small>Processeur</small><b id="tbCpu">–</b></div><div><small>État</small><b id="tbEtat" style="font-size:20px">–</b></div></div></div>
+          <div class="rg-row"><div id="tbCharge">…</div><span class="v" id="tbSante"></span></div>
+          <div class="tb-graphe"><svg id="tbGraphe" viewBox="0 0 600 120" preserveAspectRatio="none"></svg><div class="leg"><span>Il y a 24 h</span><span id="tbLeg">Chaleur de la pile</span><span>Maintenant</span></div></div>
+        </div>
+        <div class="rg-lbl">Alerte de chaleur</div>
+        <div class="rg-grp">
+          <div class="rg-row"><div>M'avertir à partir de<small>Pile chaude : l'écran baisse sa luminosité tout seul pour aider à refroidir</small></div><div class="rg-seg" id="tbAlerte"><a data-v="40">40 °C</a><a data-v="45">45 °C</a><a data-v="50">50 °C</a></div></div>
+        </div>
       </div>
       <div class="rg-page" id="rg-systeme"><h1>Système</h1>
         <div class="rg-grp"><div class="rg-row"><div>Version<small class="reg-ver" id="ver">…</small></div><button class="rg-btn" id="updBtn">Mettre à jour</button></div></div>
@@ -1324,6 +1393,9 @@
 <div id="veille"><div class="vp" id="vp0"></div><div class="vp" id="vp1"></div><div class="vombre"></div>
   <div class="valbum" id="vAlbum"></div><div class="vheure" id="vHeure"></div><div class="vdate" id="vDate"></div>
   <div class="vmeteo"><div class="t" id="vTemp"></div><div class="d" id="vDesc"></div></div></div>
+<div id="gradateur"></div>
+<div id="noir"><div class="nh" id="noirH"></div></div>
+<div id="chaud"><div class="ci" id="chaudI">🔥</div><div><b id="chaudT"></b><small id="chaudS"></small></div><a class="cx" id="chaudX">✕</a></div>
 <div id="toast"></div>
 
 <script>
@@ -1716,7 +1788,7 @@
   }
   function veilleTic() {
     if (!veilleOn) {
-      if (Date.now() - veilleDernier >= VEILLE_APRES && $('call').className.indexOf('show') === -1) veilleMontrer();
+      if (Date.now() - veilleDernier >= VEILLE_APRES && $('call').className.indexOf('show') === -1 && !noirOn) veilleMontrer();
       return;
     }
     var d = new Date();
@@ -1742,10 +1814,12 @@
   ['touchstart', 'mousedown', 'keydown'].forEach(function (ev) {
     document.addEventListener(ev, function (e) {
       veilleDernier = Date.now();
+      if (typeof noirOn !== 'undefined' && noirOn) { e.preventDefault(); e.stopPropagation(); noirCacher(); return; }
       if (veilleOn) { e.preventDefault(); e.stopPropagation(); veilleCacher(); }
     }, { capture: true, passive: false });
   });
   $('veille').addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); }, true);
+  $('noir').addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); }, true);
   setInterval(veilleTic, 1000);
   function veilleCharger() {
     api('GET', '/api/veille/status', null, function (r) {
@@ -1792,6 +1866,144 @@
   $('veilleApres').onclick = function (e) { var a = e.target.closest('[data-v]'); if (!a) return; VEILLE_APRES = +a.getAttribute('data-v') * 60000; rgSeg('veilleApres', +a.getAttribute('data-v')); veilleReglage('apres', +a.getAttribute('data-v')); };
   $('veillePhoto').onclick = function (e) { var a = e.target.closest('[data-v]'); if (!a) return; VEILLE_PHOTO = +a.getAttribute('data-v') * 1000; rgSeg('veillePhoto', +a.getAttribute('data-v')); veilleReglage('photo', +a.getAttribute('data-v')); };
   rgSeg('veilleApres', 5); rgSeg('veillePhoto', 30);
+
+  // ---- Tablette : luminosité selon l'heure, écran noir la nuit, pile et chaleur ----
+  // Avec Fully Kiosk (version Plus, « Enable JavaScript Interface »), on règle la vraie luminosité de l'écran.
+  // Sinon, un voile noir par-dessus la page assombrit l'image.
+  var FULLY = (typeof fully !== 'undefined' && fully && typeof fully.setScreenBrightness === 'function') ? fully : null;
+  var TB = { auto: true, jour: 100, soir: 50, nuit: 15, noir: true, noirDe: 1, noirA: 6, alerte: 45 };
+  var tbEtat = null, tbLumMise = null, noirOn = false, noirEssai = false, chaudCache = 0;
+  function tbPeriode() {
+    var d = new Date(), h = d.getHours(), t = d.getTime();
+    if (SOLEIL && SOLEIL.lever && SOLEIL.coucher) {
+      var lev = new Date(SOLEIL.lever), cou = new Date(SOLEIL.coucher);
+      var minL = lev.getHours() * 60 + lev.getMinutes(), minC = cou.getHours() * 60 + cou.getMinutes(), m = h * 60 + d.getMinutes();
+      if (m >= minL && m < minC) return 'jour';
+      return m >= minC && h < 22 ? 'soir' : 'nuit';
+    }
+    return h >= 7 && h < 18 ? 'jour' : h >= 18 && h < 22 ? 'soir' : 'nuit';
+  }
+  function tbDeg(v) { return String(v).replace('.', ',') + ' °C'; }
+  var TB_NOMS = { jour: 'jour', soir: 'soir', nuit: 'nuit' };
+  function tbLumCible() {
+    if (noirOn) return 0;
+    var chaud = tbEtat && (tbEtat.niveau === 'chaud' || tbEtat.niveau === 'brulant');
+    var p = TB.auto ? TB[tbPeriode()] : 100;
+    if (chaud) p = Math.min(p, tbEtat.niveau === 'brulant' ? 10 : 30);   // la tablette chauffe : on baisse pour aider
+    return p;
+  }
+  function tbAppliquer() {
+    var p = tbLumCible(), sansReglage = !TB.auto && !(tbEtat && tbEtat.niveau !== 'ok' && tbEtat.niveau !== 'inconnu') && !noirOn;
+    if (FULLY) {
+      var v = sansReglage ? -1 : Math.max(noirOn ? 0 : 3, Math.round(p * 2.55));
+      if (v !== tbLumMise) { try { FULLY.setScreenBrightness(v); } catch (e) {} tbLumMise = v; }
+      $('gradateur').style.opacity = 0;
+    } else {
+      // Le voile : 100 % = rien, 5 % = presque noir (on garde assez de lumière pour lire)
+      $('gradateur').style.opacity = sansReglage || noirOn ? 0 : String(Math.round((100 - p) * 0.0085 * 100) / 100);
+    }
+    var per = tbPeriode();
+    $('lumMaint').textContent = !TB.auto ? 'Désactivé : la tablette garde sa luminosité' :
+      'Maintenant : ' + TB_NOMS[per] + ' · ' + p + ' %' + (p < TB[per] ? ' (baissée, la tablette chauffe)' : '') + (FULLY ? '' : ' · écran assombri par un voile');
+  }
+  function tbDansNuit() {
+    var h = new Date().getHours(), de = TB.noirDe, a = TB.noirA;
+    if (de === a) return false;
+    return de < a ? h >= de && h < a : h >= de || h < a;
+  }
+  function noirMontrer(essai) {
+    if (noirOn) return;
+    noirOn = true; noirEssai = !!essai;
+    if (veilleOn) { veilleOn = false; $('veille').className = ''; }
+    var n = $('noir'); n.className = 'show' + (essai ? ' essai' : '');
+    $('noirH').textContent = essai ? "Touche l'écran pour le rallumer" : '';
+    setTimeout(function () { if (noirOn) n.className = 'show vis' + (noirEssai ? ' essai' : ''); }, 30);
+    if (essai) setTimeout(function () { if (noirOn && noirEssai) $('noir').className = 'show vis'; }, 3500);
+    tbAppliquer();
+  }
+  function noirCacher() {
+    noirOn = false; noirEssai = false; veilleDernier = Date.now();
+    var n = $('noir'); n.className = 'show';
+    setTimeout(function () { if (!noirOn) n.className = ''; }, 400);
+    tbAppliquer();
+  }
+  // Chaque seconde : la nuit, après 1 minute sans toucher, l'écran devient noir. Un appel qui entre le rallume.
+  setInterval(function () {
+    var appel = $('call').className.indexOf('show') !== -1;
+    if (noirOn) { if (appel || (!noirEssai && (!TB.noir || !tbDansNuit()))) noirCacher(); return; }
+    if (TB.noir && tbDansNuit() && !appel && Date.now() - veilleDernier >= 60 * 1000) noirMontrer(false);
+  }, 1000);
+  setInterval(tbAppliquer, 30 * 1000);
+
+  // Alerte : pile chaude, très chaude, ou débranchée et presque vide
+  function tbAlerte() {
+    var r = tbEtat, m = r && r.mesure, c = $('chaud');
+    var type = !m ? '' : r.niveau === 'brulant' ? 'brulant' : r.niveau === 'chaud' ? 'chaud' : (!m.branchee && m.pile <= 20 ? 'pile' : '');
+    if (!type || (type !== 'brulant' && Date.now() < chaudCache) || (noirOn && type !== 'brulant')) { c.className = c.className.replace(' show', ''); return; }
+    if (type === 'pile') { $('chaudI').textContent = '🪫'; $('chaudT').textContent = 'Pile faible : ' + m.pile + ' %'; $('chaudS').textContent = 'La tablette est débranchée. Rebranche le chargeur.'; }
+    else {
+      $('chaudI').textContent = type === 'brulant' ? '🥵' : '🔥';
+      $('chaudT').textContent = (type === 'brulant' ? 'La tablette est très chaude : ' : 'La tablette chauffe : ') + (m.tempPile !== null ? tbDeg(m.tempPile) : m.tempCpu + ' °C');
+      $('chaudS').textContent = type === 'brulant' ? "Débranche le chargeur et sors-la de son support jusqu'à ce qu'elle refroidisse."
+        : "J'ai baissé la luminosité. Éloigne-la du soleil ou d'une source de chaleur.";
+    }
+    c.className = type + ' show';
+  }
+  $('chaudX').onclick = function (e) { e.stopPropagation(); chaudCache = Date.now() + 30 * 60 * 1000; tbAlerte(); };
+
+  function tbGraphe(h) {
+    var g = $('tbGraphe'), pts = (h || []).filter(function (x) { return typeof x.c === 'number'; });
+    if (pts.length < 2) { g.innerHTML = '<text x="300" y="66" text-anchor="middle" fill="currentColor" opacity=".5" font-size="16">Le graphique se remplit au fil des heures</text>'; return; }
+    var t1 = Date.now(), t0 = t1 - 24 * 3600 * 1000, min = 20, max = Math.max(50, TB.alerte + 6);
+    var X = function (t) { return Math.max(0, (t - t0) / (t1 - t0) * 600); }, Y = function (v) { return 114 - (Math.min(max, Math.max(min, v)) - min) / (max - min) * 108; };
+    var ligne = pts.map(function (p) { return X(p.t).toFixed(1) + ',' + Y(p.c).toFixed(1); }).join(' ');
+    var ya = Y(TB.alerte).toFixed(1);
+    g.innerHTML = '<defs><linearGradient id="tbDeg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff9f0a" stop-opacity=".5"/><stop offset="1" stop-color="#ff9f0a" stop-opacity="0"/></linearGradient></defs>' +
+      '<line x1="0" x2="600" y1="' + ya + '" y2="' + ya + '" stroke="#ff6961" stroke-dasharray="6 6" stroke-width="1.5" opacity=".8"/>' +
+      '<text x="596" y="' + (ya - 5) + '" text-anchor="end" fill="#ff6961" font-size="13">alerte ' + TB.alerte + ' °C</text>' +
+      '<polygon points="' + X(pts[0].t).toFixed(1) + ',120 ' + ligne + ' ' + X(pts[pts.length - 1].t).toFixed(1) + ',120" fill="url(#tbDeg)"/>' +
+      '<polyline points="' + ligne + '" fill="none" stroke="#ffb340" stroke-width="2.5" stroke-linejoin="round"/>';
+  }
+  var TB_SANTE = { Good: 'Pile en bonne santé', Overheat: 'Pile en surchauffe', Dead: 'Pile morte', 'Over voltage': 'Tension trop haute', Cold: 'Pile froide', GOOD: 'Pile en bonne santé', OVERHEAT: 'Pile en surchauffe' };
+  function tbAfficher() {
+    var r = tbEtat, m = r && r.mesure;
+    if (!m) { $('tbPct').textContent = '–'; $('tbCharge').textContent = "Je n'arrive pas à lire la pile sur cet appareil"; return; }
+    $('tbPct').textContent = m.pile + ' %';
+    $('tbNiv').style.width = Math.max(4, m.pile) + '%';
+    $('tbNiv').className = m.pile <= 20 ? 'bas' : m.pile <= 40 ? 'moyen' : '';
+    var cl = r.niveau === 'brulant' ? 'brulant' : r.niveau === 'chaud' ? 'chaud' : '';
+    $('tbTemp').textContent = m.tempPile !== null ? tbDeg(m.tempPile) : '–'; $('tbTemp').className = cl;
+    $('tbCpu').textContent = m.tempCpu !== null ? m.tempCpu + ' °C' : '–'; $('tbCpu').className = m.tempCpu >= 85 ? 'chaud' : '';
+    $('tbEtat').textContent = r.niveau === 'brulant' ? 'Très chaude' : r.niveau === 'chaud' ? 'Chaude' : 'Normale'; $('tbEtat').className = cl;
+    $('tbCharge').textContent = m.plein ? '🔌 Branchée · pile pleine' : m.charge ? '⚡ En charge' : m.branchee ? '🔌 Branchée' : '🔋 Sur la pile';
+    $('tbSante').textContent = TB_SANTE[m.sante] || m.sante || '';
+    tbGraphe(r.histo);
+  }
+  function tbReglagesUI() {
+    $('lumAuto').className = 'rg-sw' + (TB.auto ? ' on' : ''); $('lumGrp').className = 'rg-grp' + (TB.auto ? '' : ' eteint');
+    $('noirSw').className = 'rg-sw' + (TB.noir ? ' on' : ''); $('noirGrp').className = 'rg-grp' + (TB.noir ? '' : ' eteint');
+    rgSeg('lumJour', TB.jour); rgSeg('lumSoir', TB.soir); rgSeg('lumNuit', TB.nuit);
+    rgSeg('noirDe', TB.noirDe); rgSeg('noirA', TB.noirA); rgSeg('tbAlerte', TB.alerte);
+  }
+  function tbCharger() {
+    api('GET', '/api/tablette/status', null, function (r) {
+      if (!r || !r.reglages) return;
+      tbEtat = r; TB = r.reglages;
+      tbReglagesUI(); tbAppliquer(); tbAlerte(); tbAfficher();
+    });
+  }
+  function tbReglage(champ, v) {
+    TB[champ] = v; tbReglagesUI(); tbAppliquer();
+    var corps = {}; corps[champ] = v;
+    api('POST', '/api/tablette/action/reglages', corps, function (r) { if (!r || !r.ok) toast((r && r.error) || 'Erreur', true); });
+  }
+  $('lumAutoRow').onclick = function () { tbReglage('auto', !TB.auto); };
+  $('noirRow').onclick = function () { tbReglage('noir', !TB.noir); };
+  [['lumJour', 'jour'], ['lumSoir', 'soir'], ['lumNuit', 'nuit'], ['noirDe', 'noirDe'], ['noirA', 'noirA'], ['tbAlerte', 'alerte']].forEach(function (x) {
+    $(x[0]).onclick = function (e) { var a = e.target.closest('[data-v]'); if (a) tbReglage(x[1], +a.getAttribute('data-v')); };
+  });
+  $('noirTest').onclick = function () { setTimeout(function () { noirMontrer(true); }, 300); };
+  tbReglagesUI(); tbCharger(); setInterval(tbCharger, 30 * 1000);
   function heureCourte(t) { var d = new Date(t); return d.getHours() + ' h ' + two(d.getMinutes()); }
   setInterval(function () { if (SOLEIL && SOLEIL.lever) $('rgSoleil').textContent = 'lever ' + heureCourte(SOLEIL.lever) + ' · coucher ' + heureCourte(SOLEIL.coucher); }, 2000);
 
@@ -2972,6 +3184,16 @@
     setTimeout(function () { var b = $('notifs'); if (b && b.className.indexOf('pages') > -1) b.scrollLeft = page * b.clientWidth; }, 60);
   }
   var W_TYPES = {
+    tablette: { nom: 'Tablette', sous: 'Pile et chaleur', fond: 'linear-gradient(135deg,#30b0c7,#1d6f8a)', carte: '<div class="dessin" style="font-size:56px;transform:none">🔋</div>',
+      ouvrir: function () { show('reglages'); var a = document.querySelector('#rgSide [data-rg="tablette"]'); if (a) a.click(); },
+      classe: function () { return tbEtat && (tbEtat.niveau === 'chaud' || tbEtat.niveau === 'brulant') ? tbEtat.niveau : ''; }, rendu: function (taille) {
+      var m = tbEtat && tbEtat.mesure;
+      if (!m) return '<div class="k">Tablette</div><div class="vide">Pile illisible</div>';
+      var chaud = tbEtat.niveau === 'chaud' || tbEtat.niveau === 'brulant';
+      return '<div class="k">Tablette' + (chaud ? ' · 🔥 chaude' : '') + '</div><div class="gros">' + m.pile + ' %</div>' +
+        '<div class="sous">' + (m.tempPile !== null ? tbDeg(m.tempPile) : '') + (taille === 'petit' ? '' : (m.tempPile !== null ? ' · ' : '') + (m.charge ? 'En charge' : m.branchee ? 'Branchée' : 'Sur la pile')) + '</div>' +
+        (taille === 'petit' ? '' : '<div class="tbw"><i style="width:' + Math.max(6, m.pile) + '%;' + (m.pile <= 20 ? 'background:#ff3b30' : '') + '"></i></div>');
+    } },
     heure: { nom: 'Heure', sous: "L'heure et la date", fond: 'linear-gradient(135deg,#7aa2ff,#4f6fd6)', rendu: function () {
       var d = new Date();
       return '<div class="k">' + esc($('greet').textContent) + '</div><div class="h">' + d.getHours() + ':' + two(d.getMinutes()) +
