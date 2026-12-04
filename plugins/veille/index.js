@@ -54,7 +54,7 @@ function postUrl(url, corps) {
     const u = new URL(url), data = JSON.stringify(corps);
     if (u.protocol !== 'https:' || !/^(p\d+-)?ckdatabasews\.icloud\.com$/.test(u.hostname)) return reject(new Error("Réponse inattendue d'Apple"));
     const req = https.request({ host: u.hostname, port: 443, path: u.pathname + u.search, method: 'POST', timeout: 20000,
-      headers: { 'Content-Type': 'text/plain', 'Origin': 'https://www.icloud.com', 'Content-Length': Buffer.byteLength(data) } }, res => {
+      headers: { 'Content-Type': 'text/plain', 'Content-Length': Buffer.byteLength(data) } }, res => {
       let d = ''; res.on('data', c => (d += c));
       res.on('end', () => { let j = null; try { j = JSON.parse(d); } catch (e) {} resolve({ code: res.statusCode, json: j }); });
     });
@@ -70,7 +70,12 @@ async function synchroniserNouveau(tok) {
   const r = await postUrl('https://ckdatabasews.icloud.com/database/1/com.apple.photos.cloud/production/public/records/resolve?' + qs,
     { shortGUIDs: [{ value: tok }] });
   const res = r.json && r.json.results && r.json.results[0];
-  if (r.code === 404 || !res || res.serverErrorCode) throw new Error('Album introuvable : vérifie le lien');
+  const codeErr = res && res.serverErrorCode;
+  if (r.code === 404 || codeErr === 'NOT_FOUND' || codeErr === 'BAD_REQUEST') throw new Error('Album introuvable : vérifie le lien (' + (codeErr || r.code) + ')');
+  if (r.code !== 200 || !res || codeErr) {
+    console.error('[veille] CloudKit resolve', r.code, JSON.stringify(r.json || '').slice(0, 300));
+    throw new Error("Apple refuse l'album (" + (codeErr || 'code ' + r.code) + ')');
+  }
   const acces = res.anonymousPublicAccess || {};
   if (res.requireAppleLogin || !acces.token || !acces.databasePartition) throw new Error("L'album n'est pas public : active « Site web public » dans l'album");
   const part = String(acces.databasePartition).replace(/\/$/, '');
@@ -85,7 +90,7 @@ async function synchroniserNouveau(tok) {
     if (sync) zone.syncToken = sync;
     const z = await postUrl(base, { zones: [zone] });
     const zr = z.json && z.json.zones && z.json.zones[0];
-    if (!zr) throw new Error("Apple n'a pas donné la liste des photos");
+    if (!zr) { console.error('[veille] CloudKit zone', z.code, JSON.stringify(z.json || '').slice(0, 300)); throw new Error("Apple n'a pas donné la liste des photos (code " + z.code + ')'); }
     records = records.concat(zr.records || []);
     if (!zr.moreComing || !zr.syncToken || zr.syncToken === sync) break;
     sync = zr.syncToken;
