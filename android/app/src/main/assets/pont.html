@@ -70,6 +70,9 @@
          background: rgba(255,107,107,0.10); border: 1px solid rgba(255,107,107,0.35); color: var(--bad); }
   .btn:active { background: rgba(255,107,107,0.22); }
   .bas { margin-top: auto; }
+  .btn.maj { background: rgba(122,162,255,0.12); border-color: rgba(122,162,255,0.45); color: var(--accent); margin-bottom: 12px; }
+  .btn.maj:active { background: rgba(122,162,255,0.25); }
+  #majTexte { font-size: 13px; color: var(--muted); margin: 0 0 10px; text-align: center; }
 </style>
 </head>
 <body>
@@ -94,7 +97,9 @@
         </ol>
         <div class="vide" style="font-size:13px">Laisse cette appli tourner : la notification « Pont iPhone actif » la garde en vie.</div>
       </div>
-      <div class="bas"><a class="btn" id="oublier">Oublier les iPhone</a></div>
+      <div class="bas">
+        <div id="maj" style="display:none"><div id="majTexte"></div><a class="btn maj" id="majBtn">Mettre à jour</a></div>
+        <a class="btn" id="oublier">Oublier les iPhone</a></div>
     </div>
     <div class="col d">
       <div class="carte journal">
@@ -143,8 +148,29 @@
     if (window.Pont) window.Pont.oublier();
     rendre();
   };
+  // Mise à jour : le panneau garde la dernière version, l'appli la télécharge et lance l'installation
+  var majDispo = null;
+  function verifierMaj() {
+    if (!window.Pont || !window.Pont.verifierMaj) return;
+    var r = {}; try { r = JSON.parse(window.Pont.verifierMaj()); } catch (e) {}
+    majDispo = r.pret && r.code > r.actuelle ? r : null;
+    majRendre();
+  }
+  function majRendre() {
+    var etat = window.Pont && window.Pont.etatMaj ? window.Pont.etatMaj() : '';
+    $('maj').style.display = majDispo || etat ? 'block' : 'none';
+    $('majTexte').textContent = etat || (majDispo ? 'Nouvelle version ' + majDispo.nom + ' disponible' : '');
+    $('majBtn').textContent = /Erreur/.test(etat) ? 'Réessayer' : 'Mettre à jour';
+  }
+  $('majBtn').onclick = function () {
+    if (!window.Pont || !window.Pont.installerMaj) return;
+    window.Pont.installerMaj(); majRendre();
+  };
   rendre();
   setInterval(rendre, 1000);
+  setTimeout(verifierMaj, 1500);
+  setInterval(verifierMaj, 10 * 60000);
+  setInterval(majRendre, 500);
 </script>
 </body>
 </html>

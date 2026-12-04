@@ -352,6 +352,49 @@ module.exports = (cfg) => {
 
   let pontVu = 0;
   let pontJournal = null;
+
+  // Mises à jour de Pont iPhone : le panneau regarde la dernière version sur GitHub et garde l'APK
+  // sur la tablette (public/pont/). L'appli la prend ensuite en local, sans passer par Chrome.
+  const PONT_DIR = path.join(__dirname, '..', '..', 'public', 'pont');
+  const PONT_APK = path.join(PONT_DIR, 'pont-iphone.apk');
+  const PONT_INFO = path.join(PONT_DIR, 'version.json');
+  const PONT_URL = 'https://github.com/alexylevesque/panneau-controle/releases/download/pont/';
+  let pontDispo = null;   // { code, nom, pret }
+  try { pontDispo = JSON.parse(fs.readFileSync(PONT_INFO, 'utf8')); } catch (e) {}
+  let pontVerifie = 0, pontTelechargement = false;
+  function prendre(url, cb, essais) {
+    const req = https.get(url, { timeout: 20000, headers: { 'User-Agent': 'panneau' } }, res => {
+      if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location && !(essais > 4)) {
+        res.resume(); return prendre(res.headers.location, cb, (essais || 0) + 1);
+      }
+      if (res.statusCode !== 200) { res.resume(); return cb(null); }
+      const morceaux = []; res.on('data', c => morceaux.push(c));
+      res.on('end', () => cb(Buffer.concat(morceaux)));
+      res.on('error', () => cb(null));
+    });
+    req.on('error', () => cb(null)).on('timeout', () => req.destroy());
+  }
+  function verifierPont(force) {
+    if (pontTelechargement || (!force && Date.now() - pontVerifie < 30 * 60000)) return;
+    pontVerifie = Date.now(); pontTelechargement = true;
+    prendre(PONT_URL + 'pont-version.json?t=' + Date.now(), buf => {
+      let v = null; try { v = JSON.parse(String(buf)); } catch (e) {}
+      if (!v || !v.code) { pontTelechargement = false; return; }
+      if (pontDispo && pontDispo.code === v.code && pontDispo.pret && fs.existsSync(PONT_APK)) { pontTelechargement = false; return; }
+      prendre(PONT_URL + 'pont-iphone.apk', apk => {
+        pontTelechargement = false;
+        if (!apk || apk.length < 100000) return;
+        try {
+          fs.mkdirSync(PONT_DIR, { recursive: true });
+          fs.writeFileSync(PONT_APK + '.tmp', apk); fs.renameSync(PONT_APK + '.tmp', PONT_APK);
+          pontDispo = { code: v.code, nom: v.nom, pret: true, taille: apk.length };
+          fs.writeFileSync(PONT_INFO, JSON.stringify(pontDispo));
+        } catch (e) {}
+      });
+    });
+  }
+  verifierPont(true);
+  setInterval(() => verifierPont(false), 5 * 60000);
   function vue() {
     const now = Date.now();
     return Object.keys(liste).map(id => {
@@ -506,6 +549,11 @@ module.exports = (cfg) => {
       } },
       // Journal de l'appli Pont iPhone (envoyé aux 10 s) : pour voir à distance pourquoi l'iPhone ne se relie pas
       pontJournal: { label: 'Journal Pont iPhone', run: async (p) => { pontJournal = Object.assign({}, p, { recu: new Date().toISOString() }); return 'OK'; } },
+      // L'appli Pont iPhone demande s'il y a une nouvelle version (et force une vérif si on le veut)
+      pontMaj: { label: 'Mise à jour Pont iPhone', run: async (p) => {
+        if (p && p.verifier) verifierPont(true);
+        return Object.assign({ verification: pontTelechargement }, pontDispo || { code: 0 });
+      } },
       pontDiag: { label: 'Diagnostic Pont iPhone', run: async () => pontJournal || { rien: 'Pas encore de journal (Pont iPhone 2.7 ou plus requis)' } },
       // Le pont vient chercher les commandes en attente
       // « prets » = les iPhone vraiment reliés en ce moment (envoyé chaque seconde par le pont 2.1+)
@@ -674,7 +722,10 @@ module.exports = (cfg) => {
     },
     async status() {
       verifierSonnerie();
-      return { appareils: vue(), adresse: adresse(),
+      // Alerte du panneau : l'appli Pont iPhone (qui envoie son journal) est plus vieille que la dernière version
+      const pontVieux = pontDispo && pontDispo.pret && pontJournal && pontJournal.version && pontJournal.version !== pontDispo.nom
+        && Date.now() - Date.parse(pontJournal.recu) < 600000 ? pontDispo.nom : '';
+      return { appareils: vue(), adresse: adresse(), pontMaj: pontVieux,
                sonnerie: { configure: !!(po.user && po.token), active: !!po.receipt && Date.now() - (po.depuis || 0) < 600000, qui: po.qui || 'iphone' } };
     },
   };

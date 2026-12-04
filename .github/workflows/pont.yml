@@ -23,5 +23,9 @@ jobs:
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           cp android/app/build/outputs/apk/release/app-release.apk pont-iphone.apk
+          CODE=$(grep -oE 'versionCode +[0-9]+' android/app/build.gradle | grep -oE '[0-9]+')
+          NOM=$(grep -oE 'versionName +"[^"]+"' android/app/build.gradle | sed -E 's/.*"(.*)"/\1/')
+          echo "{\"code\":$CODE,\"nom\":\"$NOM\"}" > pont-version.json
+          cat pont-version.json
           gh release delete pont --yes --cleanup-tag || true
-          gh release create pont pont-iphone.apk --title "Appli Pont iPhone" --notes "Appli Android pour la tablette : relie l'iPhone au panneau." --target "$GITHUB_SHA"
+          gh release create pont pont-iphone.apk pont-version.json --title "Appli Pont iPhone" --notes "Appli Android pour la tablette : relie l'iPhone au panneau." --target "$GITHUB_SHA"

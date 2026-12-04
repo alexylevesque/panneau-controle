@@ -22,6 +22,74 @@ public class MainActivity extends Activity {
             return PontService.donnees(v);
         }
         @JavascriptInterface public void oublier() { PontService.oublier(MainActivity.this); }
+
+        // Mise à jour : le panneau (sur la même tablette) garde la dernière version téléchargée de GitHub.
+        // Renvoie { actuelle, code, nom, pret } ou { erreur }.
+        @JavascriptInterface public String verifierMaj() {
+            try {
+                int actuelle = getPackageManager().getPackageInfo(getPackageName(), 0).versionCode;
+                org.json.JSONObject o = new org.json.JSONObject(lire(PANNEAU + "/api/appareils/action/pontMaj", "{\"verifier\":true}"));
+                org.json.JSONObject r = o.optJSONObject("result");
+                if (r == null) r = new org.json.JSONObject();
+                r.put("actuelle", actuelle);
+                return r.toString();
+            } catch (Exception e) {
+                return "{\"erreur\":\"Panneau injoignable\"}";
+            }
+        }
+        @JavascriptInterface public void installerMaj() {
+            if (majEtat.startsWith("Téléchargement")) return;
+            majEtat = "Téléchargement…";
+            new Thread(new Runnable() { public void run() { telechargerEtInstaller(); } }).start();
+        }
+        @JavascriptInterface public String etatMaj() { return majEtat; }
+    }
+
+    static final String PANNEAU = "http://127.0.0.1:8080";
+    static volatile String majEtat = "";
+
+    static String lire(String adresse, String corps) throws Exception {
+        java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(adresse).openConnection();
+        c.setConnectTimeout(5000); c.setReadTimeout(10000);
+        if (corps != null) {
+            c.setRequestMethod("POST"); c.setDoOutput(true);
+            c.setRequestProperty("Content-Type", "application/json");
+            c.getOutputStream().write(corps.getBytes("UTF-8"));
+        }
+        java.io.InputStream in = c.getInputStream();
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        byte[] b = new byte[8192]; int n;
+        while ((n = in.read(b)) > 0) out.write(b, 0, n);
+        in.close(); c.disconnect();
+        return out.toString("UTF-8");
+    }
+
+    void telechargerEtInstaller() {
+        try {
+            java.io.File dossier = getExternalFilesDir(null);
+            if (dossier == null) dossier = getExternalCacheDir();
+            java.io.File f = new java.io.File(dossier, "pont-iphone.apk");
+            java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(PANNEAU + "/pont/pont-iphone.apk").openConnection();
+            c.setConnectTimeout(5000); c.setReadTimeout(20000);
+            if (c.getResponseCode() != 200) throw new Exception("pas d'APK sur le panneau (" + c.getResponseCode() + ")");
+            int total = c.getContentLength(), recu = 0, n;
+            java.io.InputStream in = c.getInputStream();
+            java.io.FileOutputStream out = new java.io.FileOutputStream(f);
+            byte[] b = new byte[16384];
+            while ((n = in.read(b)) > 0) {
+                out.write(b, 0, n); recu += n;
+                if (total > 0) majEtat = "Téléchargement… " + (recu * 100L / total) + " %";
+            }
+            out.close(); in.close(); c.disconnect();
+            f.setReadable(true, false);
+            majEtat = "Installation…";
+            Intent i = new Intent(Intent.ACTION_VIEW);
+            i.setDataAndType(android.net.Uri.fromFile(f), "application/vnd.android.package-archive");
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(i);
+        } catch (Exception e) {
+            majEtat = "Erreur : " + e.getMessage();
+        }
     }
 
     @Override protected void onCreate(Bundle b) {

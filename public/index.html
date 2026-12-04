@@ -2546,6 +2546,7 @@
   // Aide connexion
   $('howClose').onclick = function () { $('how').className = 'sheet'; };
 
+  var pontMajVu = '';
   function refreshDevices() {
     api('GET', '/api/appareils/status', null, function (r) {
       if (!r) return;
@@ -2559,6 +2560,12 @@
       if (!c && callUid) { callUid = null; $('call').className = 'call'; }
       if (r.sonnerie) { var d = current(); ringCfg = r.sonnerie.configure; ringOn = r.sonnerie.active && (!d || r.sonnerie.qui === d.id); ringUi(); }
       if (r.adresse) $('sigUrl').textContent = r.adresse + '/api/appareils/action/signal';
+      // Nouvelle version de l'appli Pont iPhone : on le dit une fois par version
+      if (r.pontMaj && r.pontMaj !== pontMajVu) {
+        pontMajVu = r.pontMaj;
+        try { if (localStorage.getItem('pontMajVu') === r.pontMaj) return renderDevices(); localStorage.setItem('pontMajVu', r.pontMaj); } catch (e) {}
+        toast('Pont iPhone ' + r.pontMaj + ' est prête : ouvre l\'appli Pont iPhone et touche « Mettre à jour »');
+      }
       renderDevices();
     });
   }
