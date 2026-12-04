@@ -9,9 +9,9 @@ const zlib = require('zlib');
 // Le certificat de l'imprimante est signé par l'autorité de Bambu Lab (fichier repris de l'intégration Home Assistant,
 // ha-bambulab, licence MIT). Le nom dans le certificat est le n° de série, pas l'IP : on ne vérifie que la signature.
 const CA = (() => { try { return fs.readFileSync(path.join(__dirname, 'bambu-ca.pem')); } catch (e) { return undefined; } })();
-const optionsTls = (ip, port, extra) => Object.assign({ host: ip, port, ca: CA, rejectUnauthorized: true,
-  checkServerIdentity: () => undefined, maxVersion: 'TLSv1.2' }, extra);
-const PASV = /(\d+),(\d+),(\d+),(\d+),(\d+),(\d+)/;
+const optionsTls = (ip, port, extra) => ({ host: ip, port, ca: CA, rejectUnauthorized: true,
+  checkServerIdentity: () => undefined, maxVersion: 'TLSv1.2', ...extra });
+const PASV = /(\d{1,3}),(\d{1,3}),(\d{1,3}),(\d{1,3}),(\d{1,3}),(\d{1,3})/;
 
 class Ftps {
   constructor(ip) {
@@ -60,12 +60,12 @@ class Ftps {
   async cmd(c, attendu) {
     this.ctrl.write(c + '\r\n');
     const r = await this.reponse();
-    if (attendu && String(r.code)[0] !== attendu) { const e = new Error(c.split(' ')[0] + ' : ' + r.code + ' ' + r.texte); e.code = r.code; throw e; }
+    if (attendu && !String(r.code).startsWith(attendu)) { const e = new Error(c.split(' ')[0] + ' : ' + r.code + ' ' + r.texte); e.code = r.code; throw e; }
     return r;
   }
   // Ouvre le canal de données (mode passif, chiffré avec la même session TLS : l'imprimante l'exige)
   async donnees() {
-    const m = (await this.cmd('PASV', '2')).texte.match(PASV);
+    const m = PASV.exec((await this.cmd('PASV', '2')).texte);
     if (!m) throw new Error('PASV illisible');
     const data = tls.connect(optionsTls(this.ip, +m[5] * 256 + +m[6], { session: this.ctrl.getSession(), timeout: 30000 }));
     await new Promise((ok, ko) => { data.once('secureConnect', ok); data.once('error', ko); });
@@ -134,7 +134,7 @@ function dezipper(zip, nom) {
   return null;
 }
 
-const attr = (balise, nom) => { const m = balise.match(new RegExp('\\b' + nom + '="([^"]*)"')); return m ? m[1] : ''; };
+const attr = (balise, nom) => { const m = new RegExp(String.raw`\b` + nom + '="([^"]*)"').exec(balise); return m ? m[1] : ''; };
 
 // Filament prévu pour la plaque imprimée : [{ type, couleur, g, m }]
 function lireFilament(zip, plaque) {
@@ -142,13 +142,13 @@ function lireFilament(zip, plaque) {
   if (!xml) throw new Error('Pas d\'infos de tranchage dans le fichier');
   const plaques = String(xml).split('<plate>').slice(1);
   if (!plaques.length) throw new Error('Aucune plaque dans le fichier');
-  const choisie = plaques.find(t => { const m = t.match(/key="index"\s+value="(\d+)"/); return m && +m[1] === plaque; }) || plaques[0];
+  const choisie = plaques.find(t => { const m = /key="index" value="(\d+)"/.exec(t.replace(/\s+/g, ' ')); return m && +m[1] === plaque; }) || plaques[0];
   const fil = (choisie.match(/<filament\b[^>]*>/g) || []).map(b => ({
     type: attr(b, 'type'), couleur: (attr(b, 'color') || '').slice(0, 7).toLowerCase(),
-    g: Math.round((parseFloat(attr(b, 'used_g')) || 0) * 10) / 10, m: parseFloat(attr(b, 'used_m')) || 0,
+    g: Math.round((Number.parseFloat(attr(b, 'used_g')) || 0) * 10) / 10, m: Number.parseFloat(attr(b, 'used_m')) || 0,
   })).filter(f => f.g > 0);
-  const poidsMeta = choisie.match(/key="weight"\s+value="([\d.]+)"/);
-  return { filaments: fil, total: poidsMeta ? Math.round(parseFloat(poidsMeta[1]) * 10) / 10 : fil.reduce((a, f) => a + f.g, 0) };
+  const poidsMeta = /key="weight" value="(\d+(?:\.\d+)?)"/.exec(choisie.replace(/\s+/g, ' '));
+  return { filaments: fil, total: poidsMeta ? Math.round(Number.parseFloat(poidsMeta[1]) * 10) / 10 : fil.reduce((a, f) => a + f.g, 0) };
 }
 
 // Noms possibles du fichier sur la carte SD (même logique que l'intégration Home Assistant de Bambu)
@@ -160,12 +160,12 @@ function candidats(gcodeFile, tache) {
     else c.push(tache + '.gcode.3mf', tache + '.3mf');
   }
   const dedans = [];
-  c.forEach(n => { const b = n.replace(/^.*\//, ''); dedans.push(n.indexOf('/') > -1 ? n : null, 'cache/' + b, b); });
+  c.forEach(n => { const b = n.replace(/^.*\//, ''); dedans.push(n.includes('/') ? n : null, 'cache/' + b, b); });
   return dedans.filter((x, i, a) => x && a.indexOf(x) === i);
 }
 
 async function filamentPrevu({ ip, code, gcodeFile, tache }) {
-  const plaque = +((String(gcodeFile || '').match(/plate_(\d+)/) || [])[1] || 1);
+  const plaque = +((/plate_(\d+)/.exec(String(gcodeFile || '')) || [])[1] || 1);
   const f = await ftps(ip, code);
   try {
     const essais = candidats(gcodeFile, tache);

@@ -186,22 +186,31 @@ module.exports = () => {
       });
     }
     return res.map(r => {
-      const g = r.g !== undefined ? r.g : r.pct !== undefined && r.poids ? Math.round(r.pct * r.poids / 100) : undefined;
+      let g = r.g;
+      if (g === undefined && r.pct !== undefined && r.poids) g = Math.round(r.pct * r.poids / 100);
       return { fente: r.fente, type: r.type, couleur: r.couleur, pct: r.pct, g };
     });
   }
   // Va chercher le fichier d'impression sur la carte SD (quelques essais : il peut arriver après le début)
-  function chercherPrevu(c, essai) {
+  async function chercherPrevu(c, essai) {
     if (c.prevu || c.cherche || !cfg.ip || !cfg.code) return;
     c.cherche = true;
-    filamentPrevu({ ip: cfg.ip, code: cfg.code, gcodeFile: etat.gcode_file, tache: c.fichier }).then(r => {
-      c.prevu = r; c.prevuErreur = ''; sauverFil();
-    }, e => {
+    try {
+      c.prevu = await filamentPrevu({ ip: cfg.ip, code: cfg.code, gcodeFile: etat.gcode_file, tache: c.fichier });
+      c.prevuErreur = ''; sauverFil();
+    } catch (e) {
       c.prevuErreur = e.message;
       console.error('[imprimante] filament prévu : ' + e.message);
-      if ((essai || 0) < 3) setTimeout(() => { if (fil.enCours === c) chercherPrevu(c, (essai || 0) + 1); }, 60000);
-    }).then(() => { c.cherche = false; });
+      if ((essai || 0) < 3) setTimeout(() => { if (fil.enCours === c) chercherPrevu(c, (essai || 0) + 1).catch(() => {}); }, 60000);
+    } finally { c.cherche = false; }
   }
+  function filamentStatut() {
+    const c = fil.enCours, d = fil.derniere;
+    if (c) return { enCours: true, bobines: usage(c), prevu: c.prevu ? c.prevu.total : undefined, erreur: c.prevuErreur || '' };
+    if (d) return { enCours: false, fichier: d.fichier, fin: d.fin, bobines: d.bobines };
+    return null;
+  }
+  function cleIA() { try { return !!JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'ia.json'), 'utf8')).cle; } catch (x) { return false; } }
   function stats() {   // totaux de filament : ce mois-ci et depuis le début
     const t = { mois: { n: 0, g: 0 }, tout: { n: 0, g: 0 } }, d = new Date(), debutMois = new Date(d.getFullYear(), d.getMonth(), 1).getTime();
     fil.historique.forEach(h => {
@@ -219,7 +228,7 @@ module.exports = () => {
       sauverFil();
     }
     if (!c) return;
-    if (apres === 'RUNNING') chercherPrevu(c);
+    if (apres === 'RUNNING') chercherPrevu(c).catch(() => {});
     const b = bobines();
     let change = false;
     c.info = c.info || {};
@@ -427,9 +436,9 @@ module.exports = () => {
         hms: (e.hms || []).map(h => code32(h.attr) + '_' + code32(h.code)),
         erreurTexte: e.print_error ? code32(e.print_error) : '',
         caisson: e.chamber_temper, lumiere: lum ? lum.mode === 'on' : undefined, ams, erreurCode: e.print_error || 0,
-        filament: fil.enCours ? { enCours: true, bobines: usage(fil.enCours), prevu: fil.enCours.prevu ? fil.enCours.prevu.total : undefined, erreur: fil.enCours.prevuErreur || '' } : fil.derniere ? { enCours: false, fichier: fil.derniere.fichier, fin: fil.derniere.fin, bobines: fil.derniere.bobines } : null,
+        filament: filamentStatut(),
         historique: fil.historique.slice(0, 30), statsFilament: stats(),
-        ia: { actif: !!surv.actif, cle: !!(() => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'ia.json'), 'utf8')).cle; } catch (x) { return ''; } })(),
+        ia: { actif: !!surv.actif, cle: cleIA(),
           enCours: verifEnCours, erreur: survErreur, derniere: derniere && { heure: derniere.heure, etat: derniere.etat, raison: derniere.raison, confiance: derniere.confiance },
           pause: pauseIA && { heure: pauseIA.heure, raison: pauseIA.raison, fichier: pauseIA.fichier } },
       };
