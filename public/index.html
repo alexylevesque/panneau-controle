@@ -587,6 +587,9 @@
   .hist-stats small { display: block; color: var(--muted); font-size: 13px; }
   .hist-stats b { display: block; font-size: 26px; font-weight: 300; margin: 2px 0; }
   .hist-stats span { color: var(--muted); font-size: 13px; }
+  .hist-cout { flex: none; text-align: right; margin-left: 12px; }
+  .hist-cout b { display: block; font-size: 22px; font-weight: 300; }
+  .hist-cout small { display: block; font-size: 12px; color: var(--muted); max-width: 150px; }
   .hist-vide { color: var(--muted); text-align: center; padding: 40px 0; font-size: 15px; }
   .hist-go { height: 40px; padding: 0 16px; border-radius: 12px; border: 0; margin-right: 10px; font-size: 14px; font-family: inherit; background: linear-gradient(135deg, #2fd2a0, #22a57d); color: #fff; }
   .hist-go[disabled] { opacity: .35; }
@@ -1452,6 +1455,11 @@
       </div>
       <div class="rg-page" id="rg-imprimante"><h1>Imprimante 3D</h1>
         <div class="rg-grp"><a class="rg-row" id="impCfgBtn"><div>Changer l'imprimante<small id="rgImp">Adresse et code d'accès</small></div><span class="chev" style="margin-left:auto">›</span></a></div>
+        <div class="rg-lbl">Coût des impressions</div>
+        <div class="rg-grp">
+          <div class="rg-row"><div>Filament<small>Prix d'une bobine de 1 kg</small></div><div class="rg-seg" id="prixKg"><a data-v="20">20 $</a><a data-v="25">25 $</a><a data-v="27">27 $</a><a data-v="30">30 $</a><a data-v="35">35 $</a><a data-v="45">45 $</a></div></div>
+          <div class="rg-row"><div>Électricité<small>Prix du kWh (Hydro-Québec : environ 8 ¢)</small></div><div class="rg-seg" id="prixKwh"><a data-v="0.07">7 ¢</a><a data-v="0.08">8 ¢</a><a data-v="0.1">10 ¢</a><a data-v="0.12">12 ¢</a></div></div>
+        </div>
       </div>
       <div class="rg-page" id="rg-tablette"><h1>Tablette</h1>
         <div class="rg-lbl">Pile et chaleur</div>
@@ -2978,7 +2986,8 @@
     $('impIaPt').className = 'ia-pt ' + (ia.actif || !ia.cle ? cl : '');
     $('impIaTxt').textContent = txt;
     var stf = r.statsFilament;
-    $('impHistTxt').textContent = stf && stf.mois.n ? Math.round(stf.mois.g) + ' g ce mois-ci' : 'Impressions, filament, IA';
+    $('impHistTxt').textContent = stf && stf.mois.n ? Math.round(stf.mois.g) + ' g' + (stf.mois.total !== undefined ? ' · ' + argent(stf.mois.total) : '') + ' ce mois-ci' : 'Impressions, filament, IA';
+    if (stf && stf.prix) { rgSeg('prixKg', stf.prix.kg); rgSeg('prixKwh', stf.prix.kwh); }
 
     var p = ia.pause;
     $('impIaPause').style.display = r.connecte && p ? '' : 'none';
@@ -3045,17 +3054,28 @@
         h += '<div class="hist-row"><div class="hist-h">' + (x.enCours ? '<b>En cours</b>' : '<b>' + heure(x.fin) + '</b>' + jour(x.fin)) + '</div><div class="hist-c">' +
           '<b>' + (x.etat === 'FAILED' ? '<span class="hist-tag echec">Arrêtée</span>' : x.enCours ? '' : '<span class="hist-tag ok">Terminée</span>') + esc(x.fichier || 'Impression') + '</b>' +
           '<small>' + (x.debut && x.fin ? 'Durée ' + duree(x.fin - x.debut) : '') + '</small>' +
-          '<div class="hist-fil">' + (fil || '<span>Filament inconnu</span>') + '</div></div></div>';
+          '<div class="hist-fil">' + (fil || '<span>Filament inconnu</span>') + '</div></div>' + coutHtml(x) + '</div>';
       });
-      $('histSous').textContent = '% d\'une bobine de 1 kg, d\'après le fichier d\'impression';
-      var stf = imp && imp.statsFilament;
-      if (stf && stf.tout.n) {
+      var stf = imp && imp.statsFilament, px = stf && stf.prix;
+      $('histSous').textContent = px ? 'Prix réglables (Réglages > Imprimante 3D) : filament ' + px.kg + ' $/kg · électricité ' + argent(px.kwh) + '/kWh' : '% d\'une bobine de 1 kg, d\'après le fichier d\'impression';
+      if (stf && stf.tout.n && stf.mois.total !== undefined) {
+        var mo = stf.mois;
+        h = '<div class="hist-stats"><div><small>Coût ce mois-ci</small><b>' + argent(mo.total) + '</b><span>' + mo.n + ' impression' + (mo.n > 1 ? 's' : '') + ' · ' + Math.round(mo.g) + ' g</span></div>' +
+            '<div><small>Filament</small><b>' + argent(mo.filament) + '</b><span>' + px.kg + ' $/kg · ' + Math.round(mo.g) + ' g</span></div>' +
+            '<div><small>Électricité</small><b>' + argent(mo.elec) + '</b><span>~' + String(mo.kwh).replace('.', ',') + ' kWh · Hydro-Québec</span></div></div>' + h;
+      } else if (stf && stf.tout.n) {
         h = '<div class="hist-stats"><div><small>Ce mois-ci</small><b>' + Math.round(stf.mois.g) + ' g</b><span>' + stf.mois.n + ' impression' + (stf.mois.n > 1 ? 's' : '') + ' · ' + Math.round(stf.mois.g / 10) + ' % de bobine</span></div>' +
             '<div><small>Depuis le début</small><b>' + (stf.tout.g >= 1000 ? String(Math.round(stf.tout.g / 100) / 10).replace('.', ',') + ' kg' : Math.round(stf.tout.g) + ' g') + '</b><span>' + stf.tout.n + ' impression' + (stf.tout.n > 1 ? 's' : '') + '</span></div>' +
             '<div><small>Moyenne</small><b>' + Math.round(stf.tout.g / stf.tout.n) + ' g</b><span>par impression</span></div></div>' + h;
       }
       $('histListe').innerHTML = h || '<div class="hist-vide">Aucune impression notée pour l\'instant.<br>Le filament utilisé s\'affichera ici après ta prochaine impression.</div>';
     }
+  }
+  function argent(v) { return (v || 0).toFixed(2).replace('.', ',') + ' $'; }
+  function coutHtml(x) {
+    var c = x.cout;
+    if (!c || x.enCours) return '';
+    return '<div class="hist-cout"><b>' + argent(c.total) + '</b><small>' + (x.etat === 'FAILED' ? 'perdu sur un raté' : argent(c.filament) + ' filament + ' + argent(c.elec) + ' électricité') + '</small></div>';
   }
   function pqHtml(x) {
     var ex = x.explication;
@@ -3119,6 +3139,13 @@
     if ($('impVit').className.indexOf('off') > -1) return toast('La vitesse se change pendant une impression');
     impAction('vitesse', { niveau: +this.getAttribute('data-n') }, 'Vitesse : ' + this.textContent);
   };
+  [['prixKg', 'kg'], ['prixKwh', 'kwh']].forEach(function (x) {
+    $(x[0]).onclick = function (e) {
+      var a = e.target.closest('[data-v]'); if (!a) return;
+      var corps = {}; corps[x[1]] = +a.getAttribute('data-v'); rgSeg(x[0], corps[x[1]]);
+      impAction('prix', corps, 'Prix enregistré');
+    };
+  });
   $('impCfgBtn').onclick = function () { impCfgOuvert = true; if (imp && imp.ip) $('impIp').value = imp.ip; renderImp(); show('imprimante'); };
   $('impCfgX').onclick = function () { impCfgOuvert = false; renderImp(); };
   $('impSave').onclick = function () {
