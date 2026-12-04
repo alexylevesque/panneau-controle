@@ -37,7 +37,7 @@ cat >> "$DOSSIER/agent.sh" <<'AGENT'
 NOM=$(scutil --get ComputerName 2>/dev/null || echo Mac)
 ID=$(cat "$HOME/.panneau/id" 2>/dev/null); [ -z "$ID" ] && ID=mac
 TYPE=$(cat "$HOME/.panneau/type" 2>/dev/null); [ -z "$TYPE" ] && TYPE=mac
-VERSION=20
+VERSION=21
 NCPU=$(sysctl -n hw.ncpu); MEM=$(sysctl -n hw.memsize); PS=$(pagesize)
 BOOT=$(sysctl -n kern.boottime | awk -F'[ ,]+' '{print $4}')
 SMC="$HOME/.panneau/smc"; CLES=""
@@ -48,8 +48,9 @@ if [ -x "$SMC" ] && [ ! -s "$FCLES" ]; then ( "$SMC" cles > "$FCLES.tmp" 2>/dev/
 pkill -f "panneau/serveur.py" 2>/dev/null
 rm -rf "$HOME/.panneau/liens" "$HOME/.panneau/serveur.py" "$HOME/.panneau/cwd" "$HOME/.panneau/essais"
 
-# Lance une commande et l'arrête si elle dépasse N secondes (ex. macOS qui attend une permission)
-avec_delai() { local N=$1; shift; "$@" & local P=$!; ( sleep "$N"; kill $P 2>/dev/null ) & local W=$!; wait $P; local R=$?; kill $W 2>/dev/null; return $R; }
+# Lance une commande et l'arrête si elle dépasse N secondes (ex. macOS qui attend une permission).
+# Le minuteur n'écrit nulle part : sinon « $(…) » attendait la fin du minuteur (40 s) même quand l'envoi était fini.
+avec_delai() { local N=$1; shift; "$@" & local P=$!; ( sleep "$N"; kill $P 2>/dev/null ) >/dev/null 2>&1 & local W=$!; wait $P; local R=$?; kill $W 2>/dev/null; return $R; }
 SONNEUR=""
 arreter_son() { [ -n "$SONNEUR" ] && kill "$SONNEUR" 2>/dev/null; SONNEUR=""; }
 while true; do

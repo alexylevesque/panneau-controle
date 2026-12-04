@@ -247,7 +247,7 @@ module.exports = (cfg) => {
   const save = () => { try { fs.writeFileSync(FILE, JSON.stringify(liste, null, 2)); } catch (e) {} };
 
   const estMac = a => a && (a.type === 'mac' || a.type === 'macmini');   // MacBook, Mac mini…
-  const MAC_VERSION = 20;   // à monter quand public/mac/installer.sh change : les Mac se mettent à jour tout seuls
+  const MAC_VERSION = 21;   // à monter quand public/mac/installer.sh change : les Mac se mettent à jour tout seuls
 
   // ---- Pushover (faire sonner) ----
   const PO_FILE = path.join(__dirname, '..', '..', 'pushover.json');
@@ -632,7 +632,7 @@ module.exports = (cfg) => {
       envoi: { label: 'Où en est l\'envoi', run: async ({ n }) => {
         const e = envois[n]; if (!e) throw new Error('Envoi inconnu');
         if (e.etat === 'attente' && Date.now() - e.t > 20000) { e.etat = 'erreur'; e.msg = 'Le Mac n\'a pas pris le message (il est peut-être en veille)'; }
-        if (e.etat === 'envoi' && Date.now() - e.pris > 45000) { e.etat = 'erreur'; e.msg = 'Le Mac ne répond pas. Regarde son écran : il demande peut-être une permission'; }
+        if (e.etat === 'envoi' && Date.now() - e.pris > 60000) { e.etat = 'erreur'; e.msg = 'Le Mac ne répond pas. Regarde son écran : il demande peut-être une permission'; }
         return { etat: e.etat, msg: e.msg || '', cible: e.cible || '', mac: e.mac };
       } },
       // Le Mac dit si l'envoi a marché
