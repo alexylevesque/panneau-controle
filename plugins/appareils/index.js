@@ -247,7 +247,7 @@ module.exports = (cfg) => {
   const save = () => { try { fs.writeFileSync(FILE, JSON.stringify(liste, null, 2)); } catch (e) {} };
 
   const estMac = a => a && (a.type === 'mac' || a.type === 'macmini');   // MacBook, Mac mini…
-  const MAC_VERSION = 23;   // à monter quand public/mac/installer.sh change : les Mac se mettent à jour tout seuls
+  const MAC_VERSION = 24;   // à monter quand public/mac/installer.sh change : les Mac se mettent à jour tout seuls
 
   // ---- Pushover (faire sonner) ----
   const PO_FILE = path.join(__dirname, '..', '..', 'pushover.json');
@@ -322,9 +322,14 @@ module.exports = (cfg) => {
 
   // ---- Section Messages : le Mac lit chat.db (même compte iMessage que l'iPhone) et nous envoie ses dernières conversations ----
   const ms = { v: '', convos: [], raison: 'attente', mac: '', recu: 0 };
-  let carnet = [], carnetIdx = {};   // contacts du Mac : [{ nom, a }] ; index numéro/courriel → nom
+  // Contacts du Mac : [{ nom, a }] ; index numéro/courriel → nom. Gardés sur la tablette (sinon, après une mise à jour,
+  // les noms redevenaient des numéros pendant une heure, et sans nom pas de photo).
+  const CARNET_FILE = path.join(__dirname, '..', '..', 'carnet.json');
+  let carnet = [], carnetIdx = {};
+  function indexerCarnet() { carnetIdx = {}; carnet.forEach(x => { if (!carnetIdx[cleA(x.a)]) carnetIdx[cleA(x.a)] = x.nom; }); }
   const cleA = a => { a = String(a || '').trim().toLowerCase(); const d = a.replace(/[^0-9]/g, ''); return a.indexOf('@') > -1 ? a : d.slice(-10); };
   const nomDe = a => carnetIdx[cleA(a)] || joliNumero(a);
+  try { carnet = JSON.parse(fs.readFileSync(CARNET_FILE, 'utf8')); indexerCarnet(); } catch (e) {}
   function joliNumero(a) {
     a = String(a || ''); const d = a.replace(/[^0-9]/g, '');
     if (a.indexOf('@') > -1 || d.length < 10) return a;
@@ -548,6 +553,7 @@ module.exports = (cfg) => {
         });
         // Le panneau n'a pas encore les conversations : on les demande
         if (!ms.recu || Date.now() - ms.recu > 10 * 60000) r += ' MSGS';
+        if (!carnet.length && Date.now() - (ms.carnetDemande || 0) > 120000) { ms.carnetDemande = Date.now(); r += ' MSGS CONTACTS'; }
         return r;
       } },
       // Faire sonner
@@ -744,11 +750,11 @@ module.exports = (cfg) => {
         ms.recu = Date.now();
         if (Array.isArray(p.contacts) && p.contacts.length) {
           const vus = {};
-          carnetIdx = {};
           carnet = [].concat.apply([], p.contacts.map(l => (Array.isArray(l) ? l : [l]))).map(x => ({ nom: [x.f, x.l].filter(Boolean).join(' ') || x.n || x.o || '', a: String(x.a || '').trim() }))
             .filter(x => x.nom && x.a && !vus[x.nom + x.a] && (vus[x.nom + x.a] = 1));
-          carnet.forEach(x => { if (!carnetIdx[cleA(x.a)]) carnetIdx[cleA(x.a)] = x.nom; });
           carnet.sort((x, y) => x.nom.localeCompare(y.nom, 'fr'));
+          indexerCarnet();
+          try { fs.writeFileSync(CARNET_FILE, JSON.stringify(carnet)); } catch (e) {}
         }
         // Deux Mac : celui qui a l'accès gagne. Un Mac sans accès ne cache pas les conversations envoyées par l'autre.
         if (p.raison) {
@@ -768,6 +774,19 @@ module.exports = (cfg) => {
         if (change) ms.v = Date.now().toString(36);
         if (v === ms.v) return { meme: true };
         return { v: ms.v, raison: ms.raison, mac: ms.mac, convos: ms.convos };
+      } },
+      // Vignettes du carnet de contacts du Mac (pour les avatars de Messages et l'écran d'appel)
+      photosCarnet: { label: 'Photos des contacts (Mac)', run: async ({ photos: liste2 }) => {
+        let n = 0;
+        [].concat.apply([], (liste2 || []).map(l => (Array.isArray(l) ? l : [l]))).forEach(x => {
+          const nom = [x.f, x.l].filter(Boolean).join(' ') || x.n || x.o || '';
+          if (!nom || typeof photos[nom] === 'string' || !x.img) return;
+          const b = Buffer.from(String(x.img), 'hex'), i = b.indexOf(Buffer.from([0xff, 0xd8]));
+          if (i < 0) return;
+          garderPhoto(nom, b.slice(i).toString('base64')); n++;
+          [x.n, x.o].forEach(autre => { if (autre && autre !== nom && typeof photos[autre] !== 'string') garderPhoto(autre, b.slice(i).toString('base64')); });
+        });
+        return n;
       } },
       contactsMac: { label: 'Contacts (Mac)', run: async () => carnet },
       // Écrire dans une conversation (chat = son id) ou à quelqu'un de nouveau (a = numéro ou courriel)

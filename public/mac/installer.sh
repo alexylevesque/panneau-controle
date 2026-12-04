@@ -37,7 +37,7 @@ cat >> "$DOSSIER/agent.sh" <<'AGENT'
 NOM=$(scutil --get ComputerName 2>/dev/null || echo Mac)
 ID=$(cat "$HOME/.panneau/id" 2>/dev/null); [ -z "$ID" ] && ID=mac
 TYPE=$(cat "$HOME/.panneau/type" 2>/dev/null); [ -z "$TYPE" ] && TYPE=mac
-VERSION=23
+VERSION=24
 NCPU=$(sysctl -n hw.ncpu); MEM=$(sysctl -n hw.memsize); PS=$(pagesize)
 BOOT=$(sysctl -n kern.boottime | awk -F'[ ,]+' '{print $4}')
 SMC="$HOME/.panneau/smc"; CLES=""
@@ -143,6 +143,8 @@ while true; do
   # Section Messages : on renvoie les conversations au panneau quand chat.db change (nouveau message, lu, distribué)
   CHATDB="$HOME/Library/Messages/chat.db"
   SIGM=$(sqlite3 -readonly "$CHATDB" "select max(ROWID)||'-'||max(date_read)||'-'||max(date_delivered) from message" 2>&1 | head -c 200)
+  # Le panneau n'a pas les contacts (ex. tablette remise à neuf) : on les renvoie tout de suite
+  echo "$R" | grep -q CONTACTS && rm -f "$HOME/.panneau/msgs/contacts.ok"
   if [ "$SIGM" != "$SIGM_AVANT" ] || echo "$R" | grep -q MSGS; then
     if [ -z "$MSGPID" ] || ! kill -0 "$MSGPID" 2>/dev/null; then
       SIGM_AVANT="$SIGM"
@@ -294,10 +296,22 @@ if [ ! -s "$TMP/contacts.ok" ] || [ -n "$(find "$TMP/contacts.ok" -mmin +60 2>/d
       union all select r.ZFIRSTNAME, r.ZLASTNAME, r.ZNICKNAME, r.ZORGANIZATION, e.ZADDRESS from ZABCDRECORD r join ZABCDEMAILADDRESS e on e.ZOWNER = r.Z_PK" 2>/dev/null)
     [ -n "$L" ] && { CONTACTS="$CONTACTS$SEP$L"; SEP=","; }
   done
-  CONTACTS="$CONTACTS]"; date > "$TMP/contacts.ok"
+  CONTACTS="$CONTACTS]"; [ "$CONTACTS" != "[]" ] && date > "$TMP/contacts.ok"
+  # Photos des contacts (petites vignettes du carnet) : envoyées à part, après les conversations
+  PHOTOS="["; SEP=""
+  for AB in "$HOME/Library/Application Support/AddressBook/AddressBook-v22.abcddb" "$HOME/Library/Application Support/AddressBook/Sources/"*/AddressBook-v22.abcddb; do
+    [ -f "$AB" ] || continue
+    L=$(sqlite3 -readonly -json "$AB" "select ZFIRSTNAME f, ZLASTNAME l, ZNICKNAME n, ZORGANIZATION o, hex(ZTHUMBNAILIMAGEDATA) img from ZABCDRECORD where length(ZTHUMBNAILIMAGEDATA) > 100" 2>/dev/null)
+    [ -n "$L" ] && { PHOTOS="$PHOTOS$SEP$L"; SEP=","; }
+  done
+  printf '{"photos":%s]}' "$PHOTOS" > "$TMP/photos.json"
 fi
 printf '{"id":"%s","chats":%s,"parts":%s,"msgs":%s,"contacts":%s}' "$ID" "$CHATS" "$PARTS" "$MSGS" "$CONTACTS" > "$TMP/envoi.json"
 envoyer "$TMP/envoi.json"
+if [ -s "$TMP/photos.json" ]; then
+  curl -s -m 30 -X POST -H 'Content-Type: application/json' --data-binary @"$TMP/photos.json" "$PANNEAU/api/appareils/action/photosCarnet" >/dev/null
+  rm -f "$TMP/photos.json"
+fi
 MSGS
 cat > "$DOSSIER/ecrire.applescript" <<'SCPT'
 -- Écrire dans une conversation : groupe (guid), sinon la personne (numéro ou courriel), sinon le guid de secours
