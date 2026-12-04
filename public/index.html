@@ -519,20 +519,13 @@
   .imp-amsi .barre { height: 6px; border-radius: 3px; background: rgba(255,255,255,0.10); overflow: hidden; margin-top: 8px; }
   .imp-amsi .barre i { display: block; height: 100%; border-radius: 3px; }
   .imp-err { flex: none; background: rgba(255,107,107,.14); border: 1px solid rgba(255,107,107,.45); color: #ffc9c9; border-radius: 16px; padding: 12px 16px; margin-bottom: 12px; font-size: 15px; }
-  .imp-handy { position: absolute; top: 10px; right: 0; display: flex; align-items: center; height: 40px; padding: 0 16px 0 8px; border-radius: 20px;
-               background: var(--glass); border: 1px solid var(--glass-b); color: var(--txt); font-size: 14px; cursor: pointer; }
-  .imp-handy:active { background: var(--glass-on); }
-  .imp-handy i { width: 28px; height: 28px; border-radius: 50%; margin-right: 9px; display: flex; align-items: center; justify-content: center;
-                 background: linear-gradient(135deg, #2fd2a0, #1a9a72); }
-  .imp-handy i svg { width: 15px; height: 15px; fill: #fff; }
-  .imp-handy small { color: var(--muted); margin-left: 6px; font-size: 13px; }
   .imp-cfg { margin: auto; width: 560px; padding: 26px; }
   /* Cercle de progression (SVG, bouts arrondis) */
   .imp-ring { width: 160px !important; height: 160px !important; padding: 0 !important; background: none !important; position: relative; }
   .imp-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); display: block; overflow: visible; }
   .imp-ring .rail { fill: none; stroke: rgba(255,255,255,.08); stroke-width: 9; }
   .imp-ring .arc { fill: none; stroke-width: 9; stroke-linecap: round; transition: stroke-dashoffset .6s ease, stroke .3s; filter: drop-shadow(0 0 6px var(--arc-glow, rgba(122,162,255,.45))); }
-  .imp-ring .centre { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: none !important; border-radius: 0 !important; }
+  .imp-ring .centre { position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: none !important; border-radius: 0 !important; }
   .imp-ring .centre b { font-size: 44px; font-weight: 250; letter-spacing: -1px; line-height: 1; }
   .imp-ring .centre b i { font-style: normal; font-size: 20px; color: var(--muted); margin-left: 2px; vertical-align: 16px; }
   .imp-ring .centre small { color: var(--muted); font-size: 12px; margin-top: 8px; letter-spacing: .3px; text-transform: uppercase; }
@@ -579,10 +572,16 @@
   .hist-fil { display: flex; flex-wrap: wrap; margin-top: 6px; }
   .hist-fil span { display: inline-flex; align-items: center; font-size: 13px; background: rgba(255,255,255,.06); border-radius: 8px; padding: 4px 9px; margin: 0 6px 4px 0; }
   .hist-fil span i { width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; border: 1px solid rgba(255,255,255,.25); }
+  .hist-stats { display: flex; margin: 0 0 6px; }
+  .hist-stats div { flex: 1; background: rgba(255,255,255,.05); border: 1px solid var(--glass-b); border-radius: 16px; padding: 12px 16px; margin-right: 10px; }
+  .hist-stats div:last-child { margin-right: 0; }
+  .hist-stats small { display: block; color: var(--muted); font-size: 13px; }
+  .hist-stats b { display: block; font-size: 26px; font-weight: 300; margin: 2px 0; }
+  .hist-stats span { color: var(--muted); font-size: 13px; }
   .hist-vide { color: var(--muted); text-align: center; padding: 40px 0; font-size: 15px; }
   .hist-go { height: 40px; padding: 0 16px; border-radius: 12px; border: 0; margin-right: 10px; font-size: 14px; font-family: inherit; background: linear-gradient(135deg, #2fd2a0, #22a57d); color: #fff; }
   .hist-go[disabled] { opacity: .35; }
-  .hist-grand { position: fixed; inset: 0; background: rgba(0,0,0,.85); z-index: 30; display: none; align-items: center; justify-content: center; }
+  .hist-grand { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,.85); z-index: 30; display: none; align-items: center; justify-content: center; }
   .hist-grand.show { display: flex; }
   .hist-grand img { max-width: 92%; max-height: 88%; border-radius: 14px; }
   .ia-sw { flex: none; width: 52px; height: 30px; border-radius: 15px; background: rgba(255,255,255,.16); position: relative; margin-left: 10px; transition: background .2s; }
@@ -1150,7 +1149,6 @@
   <!-- Imprimante 3D (Bambu Lab) -->
   <div class="view" id="v-imprimante">
     <a class="m-retour" id="impRetour">‹ <b>Maison</b> / Imprimante</a>
-    <a class="imp-handy" id="impHandy"><i><svg viewBox="0 0 24 24"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.2-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg></i>Lancer une impression<small>Bambu Handy ›</small></a>
     <div class="imp" id="impVue" style="display:none">
       <div class="imp-left">
         <div class="ph-card imp-main">
@@ -2485,7 +2483,7 @@
     for (var v = 0; v < vs.length; v++) vs[v].className = +vs[v].getAttribute('data-n') === r.vitesse ? 'on' : '';
     var fl = r.filament && (r.filament.bobines || []).filter(function (b) { return b.pct !== undefined; });
     var flPct = fl && fl.length ? fl.reduce(function (a, b) { return a + b.pct; }, 0) : null;
-    $('impFil').textContent = flPct === null ? '–' : flPct + ' %';
+    $('impFil').textContent = flPct === null ? '–' : (Math.round(flPct * 10) / 10) + ' %';
     var fv = r.ventilos || {};
     function fan(n, x) { return x === undefined ? '' : '<div>' + n + '<b>' + x + ' %</b><div class="barre"><i style="width:' + x + '%;background:#7aa2ff"></i></div></div>'; }
     $('impFans').innerHTML = r.connecte ? fan('Ventilo pièce', fv.piece) + fan('Auxiliaire', fv.aux) + fan('Caisson', fv.caisson) : '';
@@ -2588,7 +2586,7 @@
       if (imp && imp.filament && imp.filament.enCours) liste.unshift({ fichier: imp.fichier, enCours: true, bobines: imp.filament.bobines });
       liste.forEach(function (x) {
         var fil = (x.bobines || []).map(function (b) {
-          return '<span><i style="background:' + esc(b.couleur || '#888') + '"></i>' + esc(b.fente) + ' ' + esc(b.type) + ' · <b style="font-weight:600;margin-left:4px">' +
+          return '<span><i style="background:' + esc(b.couleur || '#888') + '"></i>' + esc((b.fente ? b.fente + ' ' : '') + (b.type || 'Filament')) + ' · <b style="font-weight:600;margin-left:4px">' +
             (b.pct === undefined ? '?' : b.pct + ' %') + '</b>' + (b.g ? '&nbsp;(' + b.g + ' g)' : '') + '</span>';
         }).join('');
         h += '<div class="hist-row"><div class="hist-h">' + (x.enCours ? '<b>En cours</b>' : '<b>' + heure(x.fin) + '</b>' + jour(x.fin)) + '</div><div class="hist-c">' +
@@ -2596,7 +2594,13 @@
           '<small>' + (x.debut && x.fin ? 'Durée ' + duree(x.fin - x.debut) : '') + '</small>' +
           '<div class="hist-fil">' + (fil || '<span>Filament inconnu</span>') + '</div></div></div>';
       });
-      $('histSous').textContent = 'Le % vient des bobines Bambu (puce RFID)';
+      $('histSous').textContent = '% d\'une bobine de 1 kg, d\'après le fichier d\'impression';
+      var stf = imp && imp.statsFilament;
+      if (stf && stf.tout.n) {
+        h = '<div class="hist-stats"><div><small>Ce mois-ci</small><b>' + Math.round(stf.mois.g) + ' g</b><span>' + stf.mois.n + ' impression' + (stf.mois.n > 1 ? 's' : '') + ' · ' + Math.round(stf.mois.g / 10) + ' % de bobine</span></div>' +
+            '<div><small>Depuis le début</small><b>' + (stf.tout.g >= 1000 ? String(Math.round(stf.tout.g / 100) / 10).replace('.', ',') + ' kg' : Math.round(stf.tout.g) + ' g') + '</b><span>' + stf.tout.n + ' impression' + (stf.tout.n > 1 ? 's' : '') + '</span></div>' +
+            '<div><small>Moyenne</small><b>' + Math.round(stf.tout.g / stf.tout.n) + ' g</b><span>par impression</span></div></div>' + h;
+      }
       $('histListe').innerHTML = h || '<div class="hist-vide">Aucune impression notée pour l\'instant.<br>Le filament utilisé s\'affichera ici après ta prochaine impression.</div>';
     }
   }
@@ -2637,19 +2641,6 @@
   }
   $('mImp').onclick = function () { show('imprimante'); };
   $('impRetour').onclick = function () { show('maison'); };
-  // Lancer une impression : ouvre l'appli Bambu Handy (MakerWorld + envoi à la P1S). Sur la tablette Android (Fully Kiosk),
-  // on passe par son interface JavaScript si elle est activée, sinon par un lien intent:. Ailleurs : le site MakerWorld.
-  var HANDY = 'bbl.intl.bambulab.com';
-  function ouvrirHandy() {
-    var fk = globalThis.fully;
-    if (fk && typeof fk.startApplication === 'function') return fk.startApplication(HANDY);
-    if (/Android/i.test(navigator.userAgent)) {
-      location.href = 'intent://#Intent;package=' + HANDY + ';S.browser_fallback_url=' + encodeURIComponent('https://play.google.com/store/apps/details?id=' + HANDY) + ';end';
-      return;
-    }
-    globalThis.open('https://makerworld.com/', '_blank', 'noopener,noreferrer');
-  }
-  $('impHandy').onclick = ouvrirHandy;
 
   function refreshImp() { api('GET', '/api/imprimante/status', null, function (r) { if (r) { imp = r; renderImp(); tuileImp(r); } }); }
   function impAction(a, corps, ok) {
