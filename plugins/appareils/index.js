@@ -247,7 +247,7 @@ module.exports = (cfg) => {
   const save = () => { try { fs.writeFileSync(FILE, JSON.stringify(liste, null, 2)); } catch (e) {} };
 
   const estMac = a => a && (a.type === 'mac' || a.type === 'macmini');   // MacBook, Mac mini…
-  const MAC_VERSION = 21;   // à monter quand public/mac/installer.sh change : les Mac se mettent à jour tout seuls
+  const MAC_VERSION = 22;   // à monter quand public/mac/installer.sh change : les Mac se mettent à jour tout seuls
 
   // ---- Pushover (faire sonner) ----
   const PO_FILE = path.join(__dirname, '..', '..', 'pushover.json');
@@ -321,7 +321,7 @@ module.exports = (cfg) => {
 
   // ---- Répondre aux messages : le Bluetooth d'Apple (ANCS) ne permet pas d'écrire une réponse,
   // alors c'est le Mac (appli Messages, même compte iMessage) qui envoie le texte à ta place.
-  const envois = {}, aEnvoyer = [];
+  const envois = {}, journalEnvois = [];   // journal : combien de temps prend chaque envoi (pour trouver ce qui est lent)
   const macDispo = () => Object.keys(liste).filter(k => estMac(liste[k]) && Date.now() - (liste[k].vu || 0) < 20000 && (liste[k].v || 0) >= MAC_VERSION)
     .sort((x, y) => (liste[y].type === 'macmini') - (liste[x].type === 'macmini')).map(k => liste[k])[0];
   const hex = t => Buffer.from(String(t || ''), 'utf8').toString('hex');   // hex : jamais confondu avec MAJ, SONNE…
@@ -477,12 +477,15 @@ module.exports = (cfg) => {
         verifierSonnerie();
         let r = po.receipt === 'mac' && po.qui === id ? 'SONNE' : 'OK';
         // Messages à envoyer et photos de contacts à chercher (en hexadécimal, une commande par mot)
-        while (aEnvoyer.length) {
-          const e = aEnvoyer.shift();
-          if (!envois[e.n] || envois[e.n].etat !== 'attente') continue;
-          envois[e.n].etat = 'envoi'; envois[e.n].pris = Date.now();
-          r += ' ENVOIE:' + e.n + ':' + hex(e.a) + ':' + hex(e.t);
-        }
+        // Redonné à chaque passage tant que le Mac n'a pas dit « fini » (une réponse perdue en route ne perd plus le message) :
+        // le Mac se souvient de ceux qu'il a déjà pris et ne les envoie jamais deux fois.
+        Object.keys(envois).forEach(k => {
+          const e = envois[k];
+          if (e.etat !== 'attente' && e.etat !== 'envoi') return;
+          if (e.etat === 'attente') { e.etat = 'envoi'; e.pris = Date.now(); e.parMac = id; }
+          if (e.parMac !== id) return;   // avec deux Mac allumés, un seul l'envoie
+          r += ' ENVOIE:' + k + ':' + hex(e.a) + ':' + hex(e.texte);
+        });
         Object.keys(photosVoulues).filter(nom => Date.now() - photosVoulues[nom] > 120000).slice(0, 3).forEach(nom => {
           photosVoulues[nom] = Date.now();
           r += ' PHOTO:' + Buffer.from(nom, 'utf8').toString('hex');
@@ -673,19 +676,22 @@ module.exports = (cfg) => {
         if (!mac) throw new Error(Object.keys(liste).some(k => estMac(liste[k]) && Date.now() - (liste[k].vu || 0) < 20000)
           ? 'Le Mac se met à jour, réessaie dans quelques secondes' : 'Allume un Mac : c\'est lui qui envoie le message à ta place');
         const k = Date.now().toString(36) + require('crypto').randomBytes(3).toString('hex');
-        envois[k] = { etat: 'attente', t: Date.now(), qui: String(qui || 'iphone'), id: n.id, texte, mac: mac.nom };
-        aEnvoyer.push({ n: k, a: n.titre, t: texte });
+        envois[k] = { etat: 'attente', t: Date.now(), qui: String(qui || 'iphone'), id: n.id, a: n.titre, texte, mac: mac.nom };
         return { n: k, mac: mac.nom };
       } },
       envoi: { label: 'Où en est l\'envoi', run: async ({ n }) => {
         const e = envois[n]; if (!e) throw new Error('Envoi inconnu');
         if (e.etat === 'attente' && Date.now() - e.t > 20000) { e.etat = 'erreur'; e.msg = 'Le Mac n\'a pas pris le message (il est peut-être en veille)'; }
         if (e.etat === 'envoi' && Date.now() - e.pris > 60000) { e.etat = 'erreur'; e.msg = 'Le Mac ne répond pas. Regarde son écran : il demande peut-être une permission'; }
-        return { etat: e.etat, msg: e.msg || '', cible: e.cible || '', mac: e.mac };
+        return { etat: e.etat, msg: e.msg || '', cible: e.cible || '', mac: e.mac, duree: e.duree };
       } },
       // Le Mac dit si l'envoi a marché
-      envoiFait: { label: 'Envoi fait (Mac)', run: async ({ n, ok, msg, cible }) => {
+      envoiFait: { label: 'Envoi fait (Mac)', run: async ({ n, ok, msg, cible, secondes }) => {
         const e = envois[n]; if (!e) return 'inconnu';
+        e.duree = Math.round((Date.now() - e.t) / 1000);
+        journalEnvois.unshift({ quand: new Date().toISOString(), ok: !!ok, total: e.duree, attente: Math.round(((e.pris || e.t) - e.t) / 1000),
+                                messages: +secondes || 0, msg: String(msg || cible || '').slice(0, 120) });
+        journalEnvois.length = Math.min(journalEnvois.length, 20);
         e.etat = ok ? 'envoye' : 'erreur'; e.msg = String(msg || '').slice(0, 200); e.cible = String(cible || '').slice(0, 80);
         // -1743 : macOS n'a pas encore donné la permission au programme du Mac de contrôler Messages / Contacts
         if (!ok && /-1743|-10004|not authori|pas autoris|n.est pas autoris/i.test(e.msg))
@@ -699,6 +705,7 @@ module.exports = (cfg) => {
         Object.keys(envois).forEach(c => { if (Date.now() - envois[c].t > 3600e3) delete envois[c]; });
         return e.etat;
       } },
+      journalEnvois: { label: 'Journal des envois', run: async () => journalEnvois },
       // Le Mac envoie la photo d'un contact (ou dit qu'il n'en a pas)
       photoMac: { label: 'Photo de contact (Mac)', run: async ({ h, jpg }) => {
         const nom = Buffer.from(String(h || ''), 'hex').toString('utf8');

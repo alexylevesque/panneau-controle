@@ -2482,7 +2482,7 @@
           var x = e && e.ok ? e.result : null;
           if (x && x.etat === 'envoye') {
             t.reponse = texte;
-            etatEnvoi('Envoyé ✔', 'ok'); toast('Réponse envoyée à ' + t.titre + ' ✔');
+            etatEnvoi('Envoyé ✔' + (x.duree > 5 ? ' (' + x.duree + ' s)' : ''), 'ok'); toast('Réponse envoyée à ' + t.titre + ' ✔');
             setTimeout(function () { if (shEnvoi === n) $('sheet').className = 'sheet'; }, 1200);
             return;
           }
