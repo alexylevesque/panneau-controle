@@ -138,3 +138,14 @@ Comme la tablette reste toujours branchée, ça ne devrait arriver que rarement.
 ## Mises à jour du panneau
 
 Onglet **Réglages** (en bas) > **🔄 Mettre à jour**. C'est tout.
+
+---
+
+## Luminosité, écran noir la nuit, pile et chaleur
+
+Tout se règle dans **Réglages > Écran** (luminosité selon l'heure, écran noir la nuit) et **Réglages > Tablette** (pile, chaleur, alerte).
+
+- Le panneau baisse la luminosité le soir et la nuit, et rend l'écran tout noir la nuit (1 h à 6 h par défaut). Touche l'écran pour le rallumer.
+- Si la pile chauffe trop, une alerte apparaît en haut et la luminosité baisse toute seule pour aider à refroidir.
+- **Avec Fully Kiosk Plus** : Settings > **Advanced Web Settings** > **Enable JavaScript Interface** ✅. Le panneau règle alors la vraie lumière de l'écran (moins de chaleur, moins d'usure).
+  Sans ça, le panneau assombrit l'image avec un voile noir : ça marche aussi, mais la lumière derrière reste allumée.
