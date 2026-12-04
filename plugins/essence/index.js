@@ -4,6 +4,7 @@
 const fs = require('fs');
 const path = require('path');
 const https = require('https');
+const tls = require('tls');
 const zlib = require('zlib');
 
 const FILE = path.join(__dirname, '..', '..', 'essence.json');
@@ -31,9 +32,24 @@ function joli(t) {
   return t.toLowerCase().replace(/(^|[\s\-'(])([a-zà-ÿ])/g, (m, a, b) => a + b.toUpperCase());
 }
 
+// Le vieux Node de la tablette ne connaît pas l'autorité du certificat de la Régie (SSL.com, 2022) : on l'ajoute
+// aux autorités habituelles. Le certificat du site reste vérifié normalement.
+function autorites() {
+  try {
+    const extra = fs.readFileSync(path.join(__dirname, 'ca-ssl-com.pem'), 'utf8').match(/-----BEGIN CERTIFICATE-----[\s\S]+?-----END CERTIFICATE-----/g) || [];
+    return tls.rootCertificates.concat(extra);
+  } catch (e) {
+    console.error('[essence] certificats SSL.com illisibles : ' + e.message);   // on garde les autorités de Node
+    return null;
+  }
+}
+const CA = autorites();
+
 function telecharger(url) {
   return new Promise((resolve, reject) => {
-    const req = https.get(url, { timeout: 20000, headers: { 'User-Agent': 'Mozilla/5.0 (Linux; Android 6.0.1) Panneau', 'Accept-Encoding': 'gzip' } }, res => {
+    const opts = { timeout: 20000, headers: { 'User-Agent': 'Mozilla/5.0 (Linux; Android 6.0.1) Panneau', 'Accept-Encoding': 'gzip' } };
+    if (CA) opts.ca = CA;
+    const req = https.get(url, opts, res => {
       if (res.statusCode !== 200) { res.resume(); return reject(new Error('Régie : code ' + res.statusCode)); }
       const morceaux = []; res.on('data', c => morceaux.push(c));
       res.on('end', () => {
@@ -107,7 +123,7 @@ module.exports = (cfg) => {
         const j = process.env.ESSENCE_FICHIER ? JSON.parse(fs.readFileSync(process.env.ESSENCE_FICHIER, 'utf8')) : await telecharger(SOURCE);
         lire(j); charge = Date.now(); erreur = '';
         noter();
-      } catch (e) { erreur = e.message; charge = Date.now() - 8 * 60 * 1000; }   // on réessaie dans 2 min
+      } catch (e) { erreur = e.message; charge = Date.now() - 8 * 60 * 1000; console.error('[essence] ' + e.message); }   // on réessaie dans 2 min
       enCours = null;
     })();
     return enCours;
