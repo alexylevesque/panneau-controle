@@ -161,3 +161,15 @@ La première fois, ça prend quelques minutes. À la fin, tu vois « ✅ Pont T�
 ### Pour une Fire TV sous Fire OS (pas la tienne)
 
 Sur les vieilles Fire TV, ce qui joue se lit par **ADB**, sans appli. Active **Options pour les développeurs > Débogage ADB**, puis ajoute `"adb": true` sous `firetv` dans `config.json`. La première fois, accepte « Autoriser le débogage » sur la télé.
+
+---
+
+## Bouton « Reprendre »
+
+Sous **En ce moment**, le bouton **Reprendre Netflix** (ou YouTube, Prime Video, Disney+) rouvre la dernière appli vidéo vue sur la télé, peu importe où tu es sur la Fire TV.
+
+- Le panneau note l'appli à l'écran (par vda, `vlcm list`) et la garde dans `reprendre.json`. Une appli qui joue passe avant une appli seulement ouverte.
+- Le bouton lance `vmsgr send pkg://<appli>` sur la télé. Si l'appli est encore en mémoire, Vega la ramène là où elle était : ta série, en pause. Appuie sur ▶.
+- Si Vega a fermé l'appli entre-temps, elle repart de son accueil. Ta série est alors dans la rangée « Continuer à regarder ».
+- **Limite :** Netflix ne permet pas aux applis maison d'ouvrir un épisode précis, et Vega ne laisse pas lire le titre en cours (voir plus haut). Le panneau ne connaît donc pas l'épisode, seulement l'appli.
+- Si la télé dort, le bouton la réveille puis réessaie une fois.
