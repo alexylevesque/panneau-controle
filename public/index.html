@@ -1713,6 +1713,17 @@
           <div class="rg-row"><div id="tbCharge">…</div><span class="v" id="tbSante"></span></div>
           <div class="tb-graphe"><svg id="tbGraphe" viewBox="0 0 600 120" preserveAspectRatio="none"></svg><div class="leg"><span>Il y a 24 h</span><span id="tbLeg">Chaleur de la pile</span><span>Maintenant</span></div></div>
         </div>
+        <div class="rg-lbl">Fully Kiosk</div>
+        <div class="rg-grp" id="fkGrp">
+          <div class="rg-row"><div><span id="fkTxt">…</span><small id="fkSous"></small></div></div>
+          <a class="rg-row rg-dep" id="fkVoixRow"><div>Voix<small>Dit tout haut : impression terminée, appel entrant, tablette chaude, débranchée. Muette la nuit.</small></div><span class="rg-sw" id="fkVoix"></span></a>
+          <a class="rg-row rg-dep" id="fkEssaiVoix">Essayer la voix<span class="chev" style="margin-left:auto">›</span></a>
+          <a class="rg-row rg-dep" id="fkMouvRow"><div>Se réveille quand tu t'approches<small>La caméra avant voit le mouvement et ferme l'écran de veille</small></div><span class="rg-sw" id="fkMouv"></span></a>
+          <a class="rg-row rg-dep" id="fkEteindreRow"><div>La nuit, éteindre vraiment l'écran<small>Au lieu de l'écran noir. Pour rallumer : le bouton du côté, ou bouger devant si la pièce est éclairée.</small></div><span class="rg-sw" id="fkEteindre"></span></a>
+          <a class="rg-row rg-dep" id="fkAppliquer"><div>Remettre les bons réglages de Fully<small>Redémarre seul s'il plante, démarre avec la tablette, écran toujours allumé…</small></div><span class="chev" style="margin-left:auto">›</span></a>
+          <a class="rg-row rg-dep" id="fkCache">Vider le cache et recharger<span class="chev" style="margin-left:auto">›</span></a>
+          <a class="rg-row rg-dep" id="fkRedemarrer">Redémarrer Fully Kiosk<span class="chev" style="margin-left:auto">›</span></a>
+        </div>
         <div class="rg-lbl">Alerte de chaleur</div>
         <div class="rg-grp">
           <div class="rg-row"><div>M'avertir à partir de<small>Pile chaude : l'écran baisse sa luminosité tout seul pour aider à refroidir</small></div><div class="rg-seg" id="tbAlerte"><a data-v="40">40 °C</a><a data-v="45">45 °C</a><a data-v="50">50 °C</a></div></div>
@@ -2211,8 +2222,8 @@
   // Avec Fully Kiosk (version Plus, « Enable JavaScript Interface »), on règle la vraie luminosité de l'écran.
   // Sinon, un voile noir par-dessus la page assombrit l'image.
   var FULLY = (typeof fully !== 'undefined' && fully && typeof fully.setScreenBrightness === 'function') ? fully : null;
-  var TB = { auto: true, jour: 100, soir: 50, nuit: 15, noir: true, noirDe: 1, noirA: 6, alerte: 45 };
-  var tbEtat = null, tbLumMise = null, noirOn = false, noirEssai = false, chaudCache = 0;
+  var TB = { auto: true, jour: 100, soir: 50, nuit: 15, noir: true, noirDe: 1, noirA: 6, alerte: 45, voix: true, mouvement: true, eteindre: false };
+  var tbAlerteDit = '', tbEtat = null, tbLumMise = null, noirOn = false, noirEssai = false, noirEteint = false, chaudCache = 0;
   function tbPeriode() {
     var d = new Date(), h = d.getHours(), t = d.getTime();
     if (SOLEIL && SOLEIL.lever && SOLEIL.coucher) {
@@ -2260,8 +2271,11 @@
     setTimeout(function () { if (noirOn) n.className = 'show vis' + (noirEssai ? ' essai' : ''); }, 30);
     if (essai) setTimeout(function () { if (noirOn && noirEssai) $('noir').className = 'show vis'; }, 3500);
     tbAppliquer();
+    // Fully Plus : on éteint vraiment l'écran (après le fondu). Il se rallume avec le bouton du côté ou en bougeant devant.
+    if (FULLY && TB.eteindre && !essai) setTimeout(function () { if (noirOn && !noirEssai) { noirEteint = true; try { FULLY.turnScreenOff(true); } catch (e) {} } }, 2500);
   }
   function noirCacher() {
+    if (noirEteint) { noirEteint = false; try { FULLY.turnScreenOn(); } catch (e) {} }
     noirOn = false; noirEssai = false; veilleDernier = Date.now();
     var n = $('noir'); n.className = 'show';
     setTimeout(function () { if (!noirOn) n.className = ''; }, 400);
@@ -2279,6 +2293,7 @@
   function tbAlerte() {
     var r = tbEtat, m = r && r.mesure, c = $('chaud');
     var type = !m ? '' : r.niveau === 'brulant' ? 'brulant' : r.niveau === 'chaud' ? 'chaud' : (!m.branchee && m.pile <= 20 ? 'pile' : '');
+    if (!type) tbAlerteDit = '';
     if (!type || (type !== 'brulant' && Date.now() < chaudCache) || (noirOn && type !== 'brulant')) { c.className = c.className.replace(' show', ''); return; }
     if (type === 'pile') { $('chaudI').textContent = '🪫'; $('chaudT').textContent = 'Pile faible : ' + m.pile + ' %'; $('chaudS').textContent = 'La tablette est débranchée. Rebranche le chargeur.'; }
     else {
@@ -2288,6 +2303,12 @@
         : "J'ai baissé la luminosité. Éloigne-la du soleil ou d'une source de chaleur.";
     }
     c.className = type + ' show';
+    if (type !== tbAlerteDit) {
+      if (type === 'brulant') parler('Attention! La tablette est très chaude. Débranche le chargeur.');
+      else if (type === 'chaud') parler("La tablette chauffe. J'ai baissé la luminosité.");
+      else if (type === 'pile') parler('La pile de la tablette est faible.');
+    }
+    tbAlerteDit = type;
   }
   $('chaudX').onclick = function (e) { e.stopPropagation(); chaudCache = Date.now() + 30 * 60 * 1000; tbAlerte(); };
 
@@ -2324,10 +2345,16 @@
     $('noirSw').className = 'rg-sw' + (TB.noir ? ' on' : ''); $('noirGrp').className = 'rg-grp' + (TB.noir ? '' : ' eteint');
     rgSeg('lumJour', TB.jour); rgSeg('lumSoir', TB.soir); rgSeg('lumNuit', TB.nuit);
     rgSeg('noirDe', TB.noirDe); rgSeg('noirA', TB.noirA); rgSeg('tbAlerte', TB.alerte);
+    $('fkVoix').className = 'rg-sw' + (TB.voix ? ' on' : ''); $('fkMouv').className = 'rg-sw' + (TB.mouvement ? ' on' : '');
+    $('fkEteindre').className = 'rg-sw' + (TB.eteindre ? ' on' : '');
   }
   function tbCharger() {
     api('GET', '/api/tablette/status', null, function (r) {
       if (!r || !r.reglages) return;
+      // La pile n'est pas lisible par le serveur : on demande à Fully (sans la chaleur)
+      if (!r.mesure && FULLY && FULLY.getBatteryLevel) {
+        try { r.mesure = { pile: Math.round(FULLY.getBatteryLevel()), branchee: !!FULLY.isPlugged(), charge: !!FULLY.isPlugged(), tempPile: null, tempCpu: null, sante: '' }; r.niveau = 'ok'; } catch (e) {}
+      }
       tbEtat = r; TB = r.reglages;
       tbReglagesUI(); tbAppliquer(); tbAlerte(); tbAfficher();
     });
@@ -2344,6 +2371,93 @@
   });
   $('noirTest').onclick = function () { setTimeout(function () { noirMontrer(true); }, 300); };
   tbReglagesUI(); tbCharger(); setInterval(tbCharger, 30 * 1000);
+
+  // ---- Fully Kiosk Plus : voix, réveil par mouvement, réglages de Fully posés par le panneau ----
+  // Voix : seulement en dehors de la nuit (heures de l'écran noir)
+  function parler(texte, essai) {
+    if (!essai && (!TB.voix || tbDansNuit())) return;
+    try {
+      if (FULLY && FULLY.textToSpeech) FULLY.textToSpeech(texte, 'fr_CA');
+      else if (window.speechSynthesis) { var u = new SpeechSynthesisUtterance(texte); u.lang = 'fr-CA'; speechSynthesis.speak(u); }
+    } catch (e) {}
+  }
+  // Réglages de Fully que le panneau gère lui-même (clés des réglages de Fully)
+  function fullyReglagesVoulus() {
+    return { restartOnCrash: true, restartAfterUpdate: true, launchOnBoot: true, keepScreenOn: true, forceScreenUnlock: true,
+      preventSleepWhileScreenOff: true, reloadOnScreenOn: false, showCamPreview: false, pauseMotionInBackground: true,
+      motionDetection: !!TB.mouvement, screenOnOnMotion: !!TB.mouvement, stopScreensaverOnMotion: true,
+      timeToScreenOffV2: '0', timeToScreensaverV2: '0', screenBrightness: '' };
+  }
+  function fullyAppliquer(dire) {
+    if (!FULLY || !FULLY.setBooleanSetting) { if (dire) toast("Fully Kiosk Plus n'est pas détecté", true); return; }
+    var v = fullyReglagesVoulus(), n = 0;
+    Object.keys(v).forEach(function (k) {
+      try {
+        if (typeof v[k] === 'boolean') { if (String(FULLY.getBooleanSetting(k)) !== String(v[k])) { FULLY.setBooleanSetting(k, v[k]); n++; } }
+        else if (String(FULLY.getStringSetting(k)) !== v[k]) { FULLY.setStringSetting(k, v[k]); n++; }
+      } catch (e) {}
+    });
+    try { if (TB.mouvement && FULLY.startMotionDetection && !FULLY.isMotionDetectionRunning()) FULLY.startMotionDetection(); } catch (e) {}
+    try { if (!TB.mouvement && FULLY.stopMotionDetection && FULLY.isMotionDetectionRunning()) FULLY.stopMotionDetection(); } catch (e) {}
+    if (dire) toast(n ? n + ' réglages de Fully mis à jour ✔' : 'Fully est déjà bien réglé ✔');
+  }
+  // Quelqu'un bouge devant la tablette : on ferme l'écran de veille (le jour). La nuit, on laisse l'écran noir,
+  // sauf s'il est vraiment éteint : Fully le rallume alors lui-même et l'événement « screenOn » nous le dit.
+  var mouvDernier = 0;
+  window.tbMouvement = function () {
+    if (!TB.mouvement) return;
+    mouvDernier = Date.now();
+    if (veilleOn) veilleCacher();
+  };
+  window.tbEcranAllume = function () { if (noirOn && noirEteint) { noirEteint = false; noirCacher(); } };
+  window.tbPrise = function (branchee) {
+    toast(branchee ? 'Chargeur branché ⚡' : 'Chargeur débranché 🔋', !branchee);
+    if (!branchee) parler('Attention, la tablette est débranchée.');
+    setTimeout(tbCharger, 1500);
+  };
+  if (FULLY && FULLY.bind) {
+    try {
+      FULLY.bind('onMotion', 'window.tbMouvement && tbMouvement();');
+      FULLY.bind('screenOn', 'window.tbEcranAllume && tbEcranAllume();');
+      FULLY.bind('unplugged', 'window.tbPrise && tbPrise(false);');
+      FULLY.bind('pluggedAC', 'window.tbPrise && tbPrise(true);');
+      FULLY.bind('pluggedUSB', 'window.tbPrise && tbPrise(true);');
+    } catch (e) {}
+  }
+  function fullyInfo() {
+    if (!FULLY) {
+      $('fkTxt').textContent = 'Fully Kiosk Plus pas détecté';
+      $('fkSous').textContent = 'Dans Fully : Settings > Advanced Web Settings > Enable JavaScript Interface';
+      $('fkGrp').className = 'rg-grp eteint'; return;
+    }
+    var ver = ''; try { ver = FULLY.getFullyVersion(); } catch (e) {}
+    $('fkTxt').textContent = 'Fully Kiosk ' + ver + ' · relié au panneau ✔';
+    var mouv = false; try { mouv = FULLY.isMotionDetectionRunning(); } catch (e) {}
+    $('fkSous').textContent = TB.mouvement ? (mouv ? 'Caméra avant : surveille le mouvement' + (mouvDernier ? ' · vu il y a ' + Math.max(1, Math.round((Date.now() - mouvDernier) / 60000)) + ' min' : '') : 'Caméra avant : en attente (permission caméra ?)') : 'Réveil par mouvement désactivé';
+    $('fkGrp').className = 'rg-grp';
+  }
+  $('fkVoixRow').onclick = function () { tbReglage('voix', !TB.voix); if (TB.voix) setTimeout(function () { parler('La voix du panneau est activée.'); }, 200); };
+  $('fkMouvRow').onclick = function () { tbReglage('mouvement', !TB.mouvement); fullyAppliquer(false); fullyInfo(); };
+  $('fkEteindreRow').onclick = function () { tbReglage('eteindre', !TB.eteindre); };
+  $('fkEssaiVoix').onclick = function () { parler('Bonjour! Voici la voix du panneau.', true); };
+  $('fkAppliquer').onclick = function () { fullyAppliquer(true); fullyInfo(); };
+  $('fkRedemarrer').onclick = function () { if (!FULLY) return toast("Fully Kiosk Plus n'est pas détecté", true); toast('Fully redémarre…'); setTimeout(function () { try { FULLY.restartApp(); } catch (e) {} }, 800); };
+  $('fkCache').onclick = function () { if (!FULLY) return toast("Fully Kiosk Plus n'est pas détecté", true); try { FULLY.clearCache(); } catch (e) {} toast('Cache vidé, rechargement…'); setTimeout(function () { location.reload(); }, 1200); };
+  // Une fois que les réglages du serveur sont arrivés, on pose ceux de Fully
+  setTimeout(function () { fullyAppliquer(false); fullyInfo(); }, 4000);
+  setInterval(fullyInfo, 30 * 1000);
+
+  // Voix : impression terminée ou arrêtée
+  var impEtatAvant = null;
+  function impParler(r) {
+    var e = r && r.connecte ? r.etat : null;
+    if (impEtatAvant && e && e !== impEtatAvant) {
+      if (e === 'FINISH' && impEtatAvant === 'RUNNING') parler("L'impression 3D est terminée.");
+      else if (e === 'FAILED') parler("Attention, l'impression 3D s'est arrêtée.");
+      else if (e === 'PAUSE' && impEtatAvant === 'RUNNING') parler("L'imprimante 3D est en pause.");
+    }
+    if (e) impEtatAvant = e;
+  }
   function heureCourte(t) { var d = new Date(t); return d.getHours() + ' h ' + two(d.getMinutes()); }
   setInterval(function () { if (SOLEIL && SOLEIL.lever) $('rgSoleil').textContent = 'lever ' + heureCourte(SOLEIL.lever) + ' · coucher ' + heureCourte(SOLEIL.coucher); }, 2000);
 
@@ -3099,7 +3213,7 @@
       // Un appel sur n'importe quel iPhone relié ouvre l'écran d'appel
       var c = null;
       for (var i = 0; i < devices.length; i++) if (devices[i].appel) { c = devices[i]; break; }
-      if (c && c.appel.uid !== callUid) { callUid = c.appel.uid; callQui = c.id; callPhoto = c.appel.photo; showCall(c.appel); }
+      if (c && c.appel.uid !== callUid) { callUid = c.appel.uid; callQui = c.id; callPhoto = c.appel.photo; showCall(c.appel); if (typeof parler === 'function') parler('Appel de ' + (c.appel.de || 'quelqu\'un')); }
       else if (c && c.appel.photo !== callPhoto) { callPhoto = c.appel.photo; showCall(c.appel); }   // la photo arrive du Mac
       if (!c && callUid) { callUid = null; $('call').className = 'call'; }
       if (r.sonnerie) { var d = current(); ringCfg = r.sonnerie.configure; ringOn = r.sonnerie.active && (!d || r.sonnerie.qui === d.id); ringUi(); }
@@ -3368,7 +3482,7 @@
   $('mImp').onclick = function () { show('imprimante'); };
   $('impRetour').onclick = function () { show('maison'); };
 
-  function refreshImp() { api('GET', '/api/imprimante/status', null, function (r) { if (r) { imp = r; renderImp(); tuileImp(r); } }); }
+  function refreshImp() { api('GET', '/api/imprimante/status', null, function (r) { if (r) { imp = r; renderImp(); tuileImp(r); impParler(r); } }); }
   function impAction(a, corps, ok) {
     api('POST', '/api/imprimante/action/' + a, corps || {}, function (r) {
       if (!r || !r.ok) return toast((r && r.error) || 'Erreur', true);

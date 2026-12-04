@@ -147,5 +147,9 @@ Tout se règle dans **Réglages > Écran** (luminosité selon l'heure, écran no
 
 - Le panneau baisse la luminosité le soir et la nuit, et rend l'écran tout noir la nuit (1 h à 6 h par défaut). Touche l'écran pour le rallumer.
 - Si la pile chauffe trop, une alerte apparaît en haut et la luminosité baisse toute seule pour aider à refroidir.
-- **Avec Fully Kiosk Plus** : Settings > **Advanced Web Settings** > **Enable JavaScript Interface** ✅. Le panneau règle alors la vraie lumière de l'écran (moins de chaleur, moins d'usure).
-  Sans ça, le panneau assombrit l'image avec un voile noir : ça marche aussi, mais la lumière derrière reste allumée.
+- **Fully Kiosk Plus** : Settings > **Advanced Web Settings** > **Enable JavaScript Interface** ✅. C'est le seul réglage à faire à la main.
+  Le panneau règle ensuite Fully tout seul (redémarrage s'il plante, démarrage avec la tablette, écran toujours allumé, détection de mouvement)
+  et règle la vraie lumière de l'écran. Tout est dans **Réglages > Tablette > Fully Kiosk** : voix, réveil quand tu t'approches,
+  vrai écran éteint la nuit, « Remettre les bons réglages de Fully », « Redémarrer Fully ».
+  La première fois, Fully peut demander la permission d'utiliser la caméra : réponds **Autoriser**.
+  Sans Fully Plus, le panneau assombrit l'image avec un voile noir : ça marche aussi, mais la lumière derrière reste allumée.

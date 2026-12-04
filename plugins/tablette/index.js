@@ -9,7 +9,8 @@ const ROOT = path.join(__dirname, '..', '..');
 const FICHIER = path.join(ROOT, 'tablette.json');
 
 // Luminosité en % pour le jour, le soir (du coucher du soleil à 22 h) et la nuit (22 h au lever)
-const DEFAUT = { auto: true, jour: 100, soir: 50, nuit: 15, noir: true, noirDe: 1, noirA: 6, alerte: 45 };
+const DEFAUT = { auto: true, jour: 100, soir: 50, nuit: 15, noir: true, noirDe: 1, noirA: 6, alerte: 45,
+  voix: true, mouvement: true, eteindre: false };  // Fully Kiosk Plus : voix, réveil par mouvement, vrai écran éteint la nuit
 let reg = Object.assign({}, DEFAUT);
 try { reg = Object.assign(reg, JSON.parse(fs.readFileSync(FICHIER, 'utf8')).reglages || {}); } catch (e) {}
 function sauver() { try { fs.writeFileSync(FICHIER, JSON.stringify({ reglages: reg })); } catch (e) {} }
@@ -117,7 +118,7 @@ module.exports = () => ({
       label: "Réglages de l'écran",
       run: async (p) => {
         if (typeof p.auto === 'boolean') reg.auto = p.auto;
-        if (typeof p.noir === 'boolean') reg.noir = p.noir;
+        ['noir', 'voix', 'mouvement', 'eteindre'].forEach(k => { if (typeof p[k] === 'boolean') reg[k] = p[k]; });
         ['jour', 'soir', 'nuit'].forEach(k => { const v = entier(p[k], 1, 100); if (v !== null) reg[k] = v; });
         const de = entier(p.noirDe, 0, 23), a = entier(p.noirA, 0, 23), al = entier(p.alerte, 35, 60);
         if (de !== null) reg.noirDe = de;
