@@ -1115,9 +1115,6 @@
   .es-moy { display: flex; margin-top: 8px; }
   .es-moy div { flex: 1; color: var(--muted); font-size: 13px; }
   .es-moy b { display: block; color: var(--txt); font-size: 18px; font-weight: 500; margin-top: 2px; font-variant-numeric: tabular-nums; }
-  .es-alerte { margin-top: 10px; height: 40px; flex: none; border-radius: 14px; display: flex; align-items: center; padding: 0 14px; background: var(--glass); border: 1px solid var(--glass-b); font-size: 15px; }
-  .es-alerte span { flex: 1; } .es-alerte b { font-weight: 600; color: var(--accent); }
-  .es-alerte.on { background: rgba(255,184,107,.16); border-color: rgba(255,184,107,.4); } .es-alerte.on b { color: #ffcf8f; }
   /* Liste des stations */
   .es-liste { flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 0; padding: 18px 8px 8px 20px; }
   .es-lt { display: flex; align-items: center; padding-right: 12px; margin-bottom: 8px; }
@@ -1143,22 +1140,15 @@
   /* Radar des prix */
   .es-radar { width: 330px; flex: none; margin-left: 16px; padding: 18px 18px 16px; display: flex; flex-direction: column; min-height: 0; }
   .es-radar .te-k { margin-left: 4px; }
-  .es-carte { flex: 1; min-height: 0; position: relative; margin-top: 8px; }
+  .es-carte { flex: 1; min-height: 240px; position: relative; margin-top: 8px; }
   .es-carte svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
   .es-carte .pt { cursor: pointer; }
   .es-leg { display: flex; align-items: center; font-size: 12px; color: var(--muted); margin-top: 8px; }
   .es-leg i { flex: 1; height: 6px; border-radius: 3px; margin: 0 8px; background: linear-gradient(90deg, hsl(140,70%,58%), hsl(55,85%,60%), hsl(0,80%,64%)); }
-  .es-pulse { animation: esPulse 1.8s ease-out infinite; transform-box: fill-box; transform-origin: center; }
-  @keyframes esPulse { 0% { transform: scale(1); opacity: .9; } 100% { transform: scale(3.2); opacity: 0; } }
   .es-qr { display: flex; align-items: center; margin-top: 18px; }
   .es-qr img { width: 210px; height: 210px; border-radius: 16px; background: #fff; padding: 12px; flex: none; image-rendering: pixelated; }
   .es-qr div { margin-left: 24px; font-size: 16px; line-height: 1.6; color: #d6dbef; }
   .es-qr div b { display: block; font-size: 22px; font-weight: 500; color: var(--txt); margin-bottom: 6px; }
-  .es-pas { display: flex; align-items: center; justify-content: center; margin: 22px 0 8px; }
-  .es-pas button { width: 64px; height: 64px; border-radius: 50%; border: 0; background: var(--glass-on); color: var(--txt); font-size: 30px; font-family: inherit; }
-  .es-pas button:active { transform: scale(.95); }
-  .es-pas div { width: 220px; text-align: center; font-size: 54px; font-weight: 200; font-variant-numeric: tabular-nums; }
-  .es-pas div small { font-size: 18px; color: var(--muted); margin-left: 4px; }
   .cm-btns { display: flex; margin-top: 16px; }
   .cm-btns button { flex: 1; height: 52px; border-radius: 16px; border: 0; font: inherit; font-size: 16px; font-weight: 600; margin-right: 10px; background: var(--glass-on); color: var(--txt); }
   .cm-btns button:last-child { margin-right: 0; }
@@ -1604,7 +1594,6 @@
           <div class="te-k">Le plus bas · 14 jours<span class="es-var" id="esVar"></span></div>
           <div class="es-spark" id="esSpark"></div>
           <div class="es-moy"><div>Moyenne ici<b id="esMoy">–</b></div><div>Au Québec<b id="esQc">–</b></div><div>Écart<b id="esEcart">–</b></div></div>
-          <a class="es-alerte" id="esAlerte"><span>🔔&nbsp; Alerte prix</span><b id="esAlerteT">Off</b></a>
         </div>
       </div>
       <div class="ph-card es-liste">
@@ -1625,14 +1614,6 @@
       <div class="sheet-box" style="width:640px">
         <div class="sheet-top"><div class="sheet-meta"><b id="esAllerT">Y aller</b><small id="esAllerS2"></small></div><button class="x" id="esAllerX">✕</button></div>
         <div class="es-qr"><img id="esAllerQr" alt=""><div><b>Scanne avec ton iPhone</b>Ouvre la caméra et vise le code : Plans s'ouvre avec le chemin jusqu'à la station.</div></div>
-      </div>
-    </div>
-    <div class="sheet" id="esAlerteS">
-      <div class="sheet-box" style="width:560px">
-        <div class="sheet-top"><div class="sheet-meta"><b>Alerte prix</b><small>Une notif sur ton iPhone quand le régulier passe sous ce prix près de chez vous (une fois par jour)</small></div><button class="x" id="esAlerteX">✕</button></div>
-        <div class="es-pas"><button id="esMoins">−</button><div id="esSeuil">140,0<small>¢/L</small></div><button id="esPlus">+</button></div>
-        <div class="ph-tip" id="esAlerteInfo" style="text-align:center;padding:4px 0 0"></div>
-        <div class="cm-btns"><button class="rouge" id="esAlerteOff">Désactiver</button><button class="go" id="esAlerteOn">Activer l'alerte</button></div>
       </div>
     </div>
     <div class="sheet" id="coAjoutS">
@@ -4198,7 +4179,8 @@
   };
   function esP(p) { return p === null || p === undefined ? '–' : p.toFixed(1).replace('.', ','); }
   function esArgent(d) { return d.toFixed(2).replace('.', ',') + ' $'; }
-  function esCoul(p, min, max) { var t = max > min ? (p - min) / (max - min) : 0; t = Math.max(0, Math.min(1, t)); return 'hsl(' + Math.round(140 - 140 * t) + ',72%,60%)'; }
+  // Couleur selon le prix : vert = le moins cher, rouge = 10 ¢ de plus ou pire (une station hors de prix ne rend pas toutes les autres vertes)
+  function esCoul(p, min, max) { max = Math.min(max, min + 10); var t = max > min ? (p - min) / (max - min) : 0; t = Math.max(0, Math.min(1, t)); return 'hsl(' + Math.round(140 - 140 * t) + ',72%,60%)'; }
   function esLogo(st) {
     var m = MARQUES[st.marque];
     if (!m) {
@@ -4260,7 +4242,7 @@
       return '<div class="es-row' + (s.id === esSel ? ' on' : '') + (s.rang === 1 ? ' top' : '') + '" data-id="' + s.id + '"><div class="es-rg">' + s.rang + '</div>' + esLogo(s) +
         '<div class="es-n"><b>' + esc(s.marque || joliNom(s.nom)) + (s.rang === 1 && (s.marque || s.nom).length < 14 ? '<span class="es-top">Le moins cher</span>' : '') + '</b>' +
         '<small>' + esc(s.rue) + ' · ' + esc(s.ville) + ' · ' + String(s.km).replace('.', ',') + ' km</small></div>' +
-        '<div class="es-p"><b>' + esP(p) + '<small>¢/L</small></b><i style="width:' + Math.round(14 + 36 * (r.max > r.min ? (p - r.min) / (r.max - r.min) : 0)) + 'px;background:' + esCoul(p, r.min, r.max) + '"></i></div></div>';
+        '<div class="es-p"><b>' + esP(p) + '<small>¢/L</small></b><i style="width:' + Math.round(14 + 36 * Math.min(1, r.max > r.min ? (p - r.min) / Math.min(r.max - r.min, 10) : 0)) + 'px;background:' + esCoul(p, r.min, r.max) + '"></i></div></div>';
     }).join('');
     esHero(); esRadar();
   }
@@ -4290,40 +4272,48 @@
   $('esAllerX').onclick = function () { $('esAllerS').className = 'sheet'; };
   $('esAllerS').onclick = function (e) { if (e.target === this) this.className = 'sheet'; };
 
-  // Radar : chez vous au centre, chaque station est un point coloré selon son prix
+  // Radar : chez vous au centre, chaque station est un point coloré selon son prix.
+  // Dessin de taille fixe (300 x 300) étiré par le SVG : ne dépend pas de la mise en page, et pas d'animation CSS (le vieux WebView les rate)
   function esRadar() {
-    var r = ESL, box = $('esCarte'), w = box.clientWidth, h = box.clientHeight;
-    if (!r || !w || !h) return;
-    var cx = w / 2, cy = h / 2, R = Math.min(w, h) / 2 - 22;
+    var r = ESL, box = $('esCarte');
+    if (!r || !r.stations || !r.stations.length) { box.innerHTML = ''; return; }
+    var S = 300, cx = 150, cy = 146, R = 120;
     var loin = 0.5; r.stations.forEach(function (s) { if (s.km > loin) loin = s.km; });
     var nice = [1, 2, 3, 5, 8, 10, 15, 20, 25, 30, 40, 50], rmax = nice[nice.length - 1];
     for (var n = 0; n < nice.length; n++) if (nice[n] >= loin) { rmax = nice[n]; break; }
     // Échelle en racine carrée : les stations du coin s'étalent, celles plus loin restent sur le radar
     var rp = function (km) { return R * Math.sqrt(Math.min(km, rmax) / rmax); };
     var cos = Math.cos(r.lieu.lat * Math.PI / 180);
-    var o = '<defs><radialGradient id="esFond"><stop offset="0" stop-color="rgba(122,162,255,.18)"/><stop offset="1" stop-color="rgba(122,162,255,0)"/></radialGradient></defs>' +
-      '<circle cx="' + cx + '" cy="' + cy + '" r="' + R + '" fill="url(#esFond)"/>' +
-      '<line x1="' + (cx - R) + '" y1="' + cy + '" x2="' + (cx + R) + '" y2="' + cy + '" stroke="rgba(255,255,255,.08)"/><line x1="' + cx + '" y1="' + (cy - R) + '" x2="' + cx + '" y2="' + (cy + R) + '" stroke="rgba(255,255,255,.08)"/>';
+    var o = '<circle cx="' + cx + '" cy="' + cy + '" r="' + R + '" fill="#7aa2ff" fill-opacity=".07"/>' +
+      '<line x1="' + (cx - R) + '" y1="' + cy + '" x2="' + (cx + R) + '" y2="' + cy + '" stroke="#fff" stroke-opacity=".08"/>' +
+      '<line x1="' + cx + '" y1="' + (cy - R) + '" x2="' + cx + '" y2="' + (cy + R) + '" stroke="#fff" stroke-opacity=".08"/>';
     [rmax / 9, rmax * 4 / 9, rmax].forEach(function (d, i) {
       var rr = rp(d);
-      o += '<circle cx="' + cx + '" cy="' + cy + '" r="' + rr + '" fill="none" stroke="rgba(255,255,255,' + (i === 2 ? .22 : .12) + ')" stroke-dasharray="' + (i === 2 ? '0' : '3 5') + '"/>' +
-        '<text x="' + (cx + rr * 0.707 + 3) + '" y="' + (cy + rr * 0.707 + 12) + '" fill="rgba(255,255,255,.5)" font-size="11">' + String(Math.round(d * 10) / 10).replace('.', ',') + ' km</text>';
+      o += '<circle cx="' + cx + '" cy="' + cy + '" r="' + rr.toFixed(1) + '" fill="none" stroke="#fff" stroke-opacity="' + (i === 2 ? '.22' : '.12') + '"' + (i === 2 ? '' : ' stroke-dasharray="3 5"') + '/>' +
+        '<text x="' + (cx + rr * 0.707 + 3).toFixed(1) + '" y="' + (cy + rr * 0.707 + 12).toFixed(1) + '" fill="#fff" fill-opacity=".5" font-size="10">' + String(Math.round(d * 10) / 10).replace('.', ',') + ' km</text>';
     });
-    o += '<text x="' + cx + '" y="' + (cy - R - 7) + '" fill="rgba(255,255,255,.6)" font-size="11" font-weight="600" text-anchor="middle">N</text>';
+    o += '<text x="' + cx + '" y="' + (cy - R - 6) + '" fill="#fff" fill-opacity=".6" font-size="11" font-weight="600" text-anchor="middle">N</text>';
+    // Les plus chères d'abord, pour que les moins chères restent visibles par-dessus
     var l = r.stations.slice().sort(function (a, b) { return b.prix[r.type] - a.prix[r.type]; });
-    var meilleur = r.stations[0], sel = null, pts = '';
+    var meilleur = r.stations[0], sel = null, pts = '', best = '';
     l.forEach(function (s) {
       var dx = (s.lon - r.lieu.lon) * cos * 111.32, dy = (s.lat - r.lieu.lat) * 110.57, d = Math.sqrt(dx * dx + dy * dy) || 0.0001;
-      var x = cx + dx / d * rp(d), y = cy - dy / d * rp(d);
+      var x = (cx + dx / d * rp(d)).toFixed(1), y = (cy - dy / d * rp(d)).toFixed(1);
       var c = esCoul(s.prix[r.type], r.min, r.max);
-      if (s === meilleur) pts += '<circle class="es-pulse" cx="' + x + '" cy="' + y + '" r="7" fill="' + c + '"/>';
       if (s.id === esSel) sel = [x, y];
-      pts += '<circle class="pt" data-id="' + s.id + '" cx="' + x + '" cy="' + y + '" r="' + (s === meilleur ? 8 : 6) + '" fill="' + c + '" stroke="rgba(10,14,30,.7)" stroke-width="1.5"/>';
+      if (s === meilleur) {
+        best = '<circle cx="' + x + '" cy="' + y + '" r="8" fill="none" stroke="' + c + '" stroke-width="2">' +
+          '<animate attributeName="r" values="8;20" dur="1.8s" repeatCount="indefinite"/>' +
+          '<animate attributeName="stroke-opacity" values=".9;0" dur="1.8s" repeatCount="indefinite"/></circle>' +
+          '<circle class="pt" data-id="' + s.id + '" cx="' + x + '" cy="' + y + '" r="7" fill="' + c + '" stroke="#0a0e1e" stroke-opacity=".7" stroke-width="1.5"/>';
+        return;
+      }
+      pts += '<circle class="pt" data-id="' + s.id + '" cx="' + x + '" cy="' + y + '" r="5" fill="' + c + '" stroke="#0a0e1e" stroke-opacity=".7" stroke-width="1.5"/>';
     });
-    o += '<circle cx="' + cx + '" cy="' + cy + '" r="5" fill="#fff"/><circle cx="' + cx + '" cy="' + cy + '" r="10" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="2"/>' + pts;
-    if (sel) o += '<circle cx="' + sel[0] + '" cy="' + sel[1] + '" r="12" fill="none" stroke="#fff" stroke-width="2.5"/>';
-    o += '<text x="' + cx + '" y="' + (cy + R + 17) + '" fill="#fff" font-size="12" font-weight="600" text-anchor="middle">● ' + esc(r.lieu.maison ? 'Chez vous' : r.lieu.nom) + ' au centre</text>';
-    box.innerHTML = '<svg viewBox="0 0 ' + w + ' ' + h + '">' + o + '</svg>';
+    o += '<circle cx="' + cx + '" cy="' + cy + '" r="4" fill="#fff"/><circle cx="' + cx + '" cy="' + cy + '" r="9" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="2"/>' + pts + best;
+    if (sel) o += '<circle cx="' + sel[0] + '" cy="' + sel[1] + '" r="11" fill="none" stroke="#fff" stroke-width="2.5"/>';
+    o += '<text x="' + cx + '" y="' + (cy + R + 18) + '" fill="#fff" font-size="12" font-weight="600" text-anchor="middle">● ' + esc(r.lieu.maison ? 'Chez vous' : r.lieu.nom) + ' au centre</text>';
+    box.innerHTML = '<svg viewBox="0 0 ' + S + ' ' + S + '" preserveAspectRatio="xMidYMid meet">' + o + '</svg>';
   }
   function esChoisir(id) {
     esSel = id; esRendre();
@@ -4331,7 +4321,7 @@
     if (row) { var b = $('esRows'); if (row.offsetTop < b.scrollTop || row.offsetTop + row.offsetHeight > b.scrollTop + b.clientHeight) b.scrollTop = row.offsetTop - 60; }
   }
   $('esRows').onclick = function (e) { var r = e.target.closest('.es-row'); if (r) esChoisir(+r.getAttribute('data-id')); };
-  $('esCarte').onclick = function (e) { var p = e.target.closest('.pt'); if (p) esChoisir(+p.getAttribute('data-id')); };
+  $('esCarte').onclick = function (e) { var id = e.target.getAttribute && e.target.getAttribute('data-id'); if (id) esChoisir(+id); };
 
   // Tendance : le plus bas chez vous, jour par jour (gardé sur la tablette)
   function esTendance() {
@@ -4339,9 +4329,6 @@
     var v = e.variation, b = $('esVar');
     if (v === null || v === undefined) { b.className = 'es-var'; b.textContent = ''; }
     else { b.className = 'es-var ' + (v < 0 ? 'bas' : v > 0 ? 'haut' : 'pareil'); b.textContent = (v < 0 ? '↓ ' : v > 0 ? '↑ ' : '= ') + esP(Math.abs(v)) + ' ¢ vs hier'; }
-    var a = e.alerte || {};
-    $('esAlerte').className = 'es-alerte' + (a.actif ? ' on' : '');
-    $('esAlerteT').textContent = a.actif ? 'Sous ' + esP(a.prix) + ' ¢' : 'Off';
     var h = (e.histo || []).filter(function (x) { return x.min; }), box = $('esSpark'), w = box.clientWidth, hh = box.clientHeight;
     if (h.length < 2) { box.innerHTML = '<div class="vide">Le panneau note le prix le plus bas de ' + esc(e.ville) + ' chaque jour. Le graphique apparaît dès demain.</div>'; return; }
     if (!w || !hh) return;
@@ -4388,31 +4375,6 @@
     esCharger(esVille);
   };
   $('esTri').onclick = function (e) { var a = e.target.closest('[data-v]'); if (a) { esTri = a.getAttribute('data-v'); esRendre(); } };
-
-  // Alerte prix (Pushover, comme « Faire sonner »)
-  var esSeuil = 140;
-  function esSeuilMaj() {
-    $('esSeuil').innerHTML = esP(esSeuil) + '<small>¢/L</small>';
-    var m = ES && ES.meilleur;
-    $('esAlerteInfo').textContent = m ? 'En ce moment, le plus bas à ' + ES.ville + ' : ' + esP(m.prix) + ' ¢/L' : '';
-  }
-  $('esAlerte').onclick = function () {
-    esSeuil = ES && ES.alerte && ES.alerte.prix ? ES.alerte.prix : 140;
-    if (!(ES && ES.alerte && ES.alerte.actif) && ES && ES.meilleur) esSeuil = Math.floor(ES.meilleur.prix) - 3;
-    esSeuilMaj(); $('esAlerteS').className = 'sheet show';
-  };
-  $('esMoins').onclick = function () { esSeuil = Math.round((esSeuil - 0.5) * 10) / 10; esSeuilMaj(); };
-  $('esPlus').onclick = function () { esSeuil = Math.round((esSeuil + 0.5) * 10) / 10; esSeuilMaj(); };
-  function esAlerteSauver(actif) {
-    api('POST', '/api/essence/action/reglages', { alerte: { actif: actif, prix: esSeuil } }, function (r) {
-      if (!r || !r.ok) return toast('Alerte pas gardée', true);
-      toast(actif ? 'Alerte activée sous ' + esP(esSeuil) + ' ¢ 🔔' : 'Alerte désactivée');
-      $('esAlerteS').className = 'sheet'; esStatut();
-    });
-  }
-  $('esAlerteOn').onclick = function () { esAlerteSauver(true); };
-  $('esAlerteOff').onclick = function () { esAlerteSauver(false); };
-  $('esAlerteX').onclick = function () { $('esAlerteS').className = 'sheet'; };
 
   // ---- Colis ----
   function coJour(d) {

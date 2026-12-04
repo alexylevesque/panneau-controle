@@ -1,6 +1,6 @@
 // Commissions > Essence : le prix de l'essence de toutes les stations du Québec, en direct.
 // Source : Régie de l'énergie du Québec (regieessencequebec.ca), mis à jour aux 10 minutes, gratuit et sans clé.
-// Les réglages (ville, type d'essence, alerte) et l'historique des prix vivent dans essence.json sur la tablette.
+// Les réglages (ville, type d'essence) et l'historique des prix vivent dans essence.json sur la tablette.
 const fs = require('fs');
 const path = require('path');
 const https = require('https');
@@ -8,7 +8,6 @@ const tls = require('tls');
 const zlib = require('zlib');
 
 const FILE = path.join(__dirname, '..', '..', 'essence.json');
-const PO_FILE = path.join(__dirname, '..', '..', 'pushover.json');
 const SOURCE = 'https://regieessencequebec.ca/stations.geojson.gz';
 const TYPES = { R: 'Régulier', S: 'Super', D: 'Diesel' };
 
@@ -74,7 +73,7 @@ module.exports = (cfg) => {
   s.type = TYPES[s.type] ? s.type : 'R';
   s.plein = s.plein || 50;                 // litres pour « un plein »
   s.histo = s.histo || {};                 // { '2026-12-03': { min: 146.9, moy: 149.2, qc: 158.1 } }
-  s.alerte = s.alerte || { actif: false, prix: 140, envoye: '' };
+  delete s.alerte;  // l'ancienne alerte prix n'existe plus
   const save = () => { try { fs.writeFileSync(FILE, JSON.stringify(s)); } catch (e) {} };
 
   let stations = [], villes = {}, fsa = {}, maj = null, charge = 0, erreur = '', enCours = null;
@@ -151,22 +150,6 @@ module.exports = (cfg) => {
     const jours = Object.keys(s.histo).sort((a, b) => a.localeCompare(b));
     while (jours.length > 60) delete s.histo[jours.shift()];
     save();
-    alerter(l[0]);
-  }
-
-  // Alerte sur l'iPhone quand l'essence passe sous ton prix (une fois par jour)
-  function alerter(st) {
-    const a = s.alerte;
-    if (!a.actif || !st || st.prix.R > a.prix || a.envoye === jour()) return;
-    let po = {}; try { po = JSON.parse(fs.readFileSync(PO_FILE, 'utf8')); } catch (e) {}
-    if (!po.user || !po.token) return;
-    a.envoye = jour(); save();
-    const body = require('querystring').stringify({ token: po.token, user: po.user, device: 'iphone', title: '⛽ Essence pas chère',
-      message: st.prix.R.toFixed(1).replace('.', ',') + ' ¢/L chez ' + (st.marque || st.nom) + ', ' + st.rue + ' (' + st.ville + ')', sound: 'pushover' });
-    const req = https.request({ host: 'api.pushover.net', path: '/1/messages.json', method: 'POST', timeout: 10000,
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'Content-Length': Buffer.byteLength(body) } }, res => res.resume());
-    req.on('error', () => {}); req.on('timeout', () => req.destroy());
-    req.end(body);
   }
 
   // Où chercher : une ville, un code postal (J3P) ou chez toi
@@ -205,7 +188,7 @@ module.exports = (cfg) => {
     };
   }
 
-  // Premier chargement au démarrage, puis aux 30 min (pour l'historique et l'alerte, même si personne ne regarde)
+  // Premier chargement au démarrage, puis aux 30 min (pour l'historique, même si personne ne regarde)
   setTimeout(() => charger(), 3000);
   setInterval(() => charger(), 30 * 60 * 1000);
 
@@ -218,7 +201,7 @@ module.exports = (cfg) => {
       // Résumé léger pour le widget de l'accueil
       const m = r.stations && r.stations[0];
       const h = r.histo || [], hier = h.length > 1 ? h[h.length - 2] : null;
-      return { ville: MAISON.ville, type: s.type, maj, erreur, alerte: s.alerte, plein: s.plein,
+      return { ville: MAISON.ville, type: s.type, maj, erreur, plein: s.plein,
         meilleur: m ? { prix: m.prix[s.type], marque: m.marque, nom: m.nom, rue: m.rue, km: m.km } : null,
         top: (r.stations || []).slice(0, 3).map(x => ({ prix: x.prix[s.type], marque: x.marque, nom: x.nom, rue: x.rue, km: x.km })),
         moy: r.moy, variation: hier && h[h.length - 1] ? Math.round(10 * (h[h.length - 1].min - hier.min)) / 10 : null, histo: h };
@@ -229,13 +212,8 @@ module.exports = (cfg) => {
       reglages: { label: 'Réglages', run: async (p) => {
         if (TYPES[p.type]) s.type = p.type;
         if (p.plein > 0 && p.plein < 200) s.plein = Math.round(p.plein);
-        if (p.alerte) {
-          if (typeof p.alerte.actif === 'boolean') s.alerte.actif = p.alerte.actif;
-          if (p.alerte.prix > 50 && p.alerte.prix < 400) { s.alerte.prix = Math.round(p.alerte.prix * 10) / 10; s.alerte.envoye = ''; }
-        }
         save();
-        if (s.alerte.actif) { const l = autour(MAISON.lat, MAISON.lon, 10, 'R'); alerter(l[0]); }
-        return { type: s.type, plein: s.plein, alerte: s.alerte };
+        return { type: s.type, plein: s.plein };
       } },
     },
   };
