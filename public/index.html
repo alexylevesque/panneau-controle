@@ -368,6 +368,71 @@
   .rep-etat.ok { color: var(--ok); }
   .rep-etat.err { color: #ff8a8a; }
   .rep-deja { margin-top: 16px; padding: 10px 14px; border-radius: 14px; background: rgba(48,196,107,0.12); color: #bfe9cf; font-size: 15px; }
+
+  /* ---- Messages de l'iPhone (lus sur le Mac : chat.db) ---- */
+  #pg-messages { overflow: hidden; padding: 0; }
+  .ms { flex: 1; min-height: 0; display: flex; }
+  .ms-g { width: 36%; max-width: 340px; flex: none; display: flex; flex-direction: column; border-right: 1px solid var(--glass-b); min-height: 0; }
+  .ms-haut { display: flex; align-items: center; padding: 12px 12px 8px; flex: none; }
+  .ms-haut input { flex: 1; min-width: 0; height: 40px; border-radius: 12px; border: 0; background: rgba(0,0,0,.22); color: var(--txt); padding: 0 14px; font-size: 15px; font-family: inherit; outline: none; -webkit-user-select: text; user-select: text; }
+  .ms-nv { width: 40px; height: 40px; margin-left: 8px; border-radius: 12px; border: 0; background: rgba(10,132,255,.22); color: #6cb4ff; font-size: 20px; flex: none; }
+  .ms-liste { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 0 6px 8px; }
+  .ms-c { display: flex; align-items: center; padding: 10px 8px; border-radius: 14px; position: relative; }
+  .ms-c.on { background: rgba(10,132,255,.20); }
+  .ms-c:active { background: var(--glass-on); }
+  .ms-av { width: 46px; height: 46px; border-radius: 50%; flex: none; margin-right: 12px; background: linear-gradient(135deg, #8e98b8, #5d6787) center / cover;
+           display: flex; align-items: center; justify-content: center; font-size: 19px; font-weight: 500; color: #fff; }
+  .ms-av.gr { background: linear-gradient(135deg, #7aa2ff, #8e6bff); font-size: 17px; }
+  .ms-cb { flex: 1; min-width: 0; }
+  .ms-cl { display: flex; align-items: baseline; }
+  .ms-cl b { flex: 1; min-width: 0; font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ms-cl small { color: var(--muted); font-size: 13px; margin-left: 8px; flex: none; }
+  .ms-ap { color: var(--muted); font-size: 14px; margin-top: 3px; line-height: 1.3; max-height: 2.6em; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .ms-c.nl .ms-ap { color: var(--txt); }
+  .ms-c.nl:before { content: ''; position: absolute; left: -2px; top: 50%; width: 9px; height: 9px; margin-top: -5px; border-radius: 50%; background: #0a84ff; }
+  .ms-d { flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 0; }
+  .ms-ent { display: flex; align-items: center; padding: 12px 18px; border-bottom: 1px solid var(--glass-b); flex: none; }
+  .ms-ent .ms-av { width: 40px; height: 40px; font-size: 17px; }
+  .ms-ent b { font-size: 17px; font-weight: 600; display: block; }
+  .ms-ent small { color: var(--muted); font-size: 13px; }
+  .ms-fil { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 10px 18px 6px; display: flex; flex-direction: column; }
+  .ms-fil > * { flex: none; }
+  .ms-jour { text-align: center; color: var(--muted); font-size: 12px; margin: 14px 0 8px; }
+  .ms-jour b { font-weight: 600; }
+  .ms-qui { color: var(--muted); font-size: 12px; margin: 6px 0 2px 14px; }
+  .ms-b { max-width: 72%; padding: 9px 14px; border-radius: 20px; font-size: 16px; line-height: 1.32; margin-top: 3px; word-wrap: break-word; white-space: pre-wrap; -webkit-user-select: text; user-select: text; }
+  .ms-b.lui { align-self: flex-start; background: rgba(255,255,255,0.13); border-bottom-left-radius: 6px; }
+  .ms-b.moi { align-self: flex-end; background: #0a84ff; color: #fff; border-bottom-right-radius: 6px; }
+  .ms-b.moi.sms { background: #30b35a; }
+  .ms-b.attente { opacity: .6; }
+  .ms-b.rate { background: #6b2a3a; color: #fff; }
+  .ms-b.pj { font-style: italic; opacity: .85; }
+  .ms-et { align-self: flex-end; color: var(--muted); font-size: 12px; margin: 3px 4px 0 0; }
+  .ms-et.err { color: #ff8a8a; }
+  .ms-et a { color: #6cb4ff; text-decoration: underline; margin-left: 6px; }
+  .ms-rap { display: flex; padding: 6px 14px 0; flex: none; overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
+  .ms-rap::-webkit-scrollbar { display: none; }
+  .ms-rap button { flex: none; border: 1px solid var(--glass-b); background: var(--glass); color: var(--txt); border-radius: 999px; padding: 7px 14px; margin-right: 8px; font-size: 14px; font-family: inherit; }
+  .ms-ecr { display: flex; align-items: center; padding: 10px 14px 12px; flex: none; }
+  .ms-ecr input { flex: 1; min-width: 0; height: 46px; border-radius: 23px; border: 1px solid var(--glass-b); background: rgba(0,0,0,.22); color: var(--txt); padding: 0 18px; font-size: 16px; font-family: inherit; outline: none; -webkit-user-select: text; user-select: text; }
+  .ms-ecr button { width: 46px; height: 46px; margin-left: 10px; border-radius: 50%; border: 0; background: #0060df; color: #fff; font-size: 22px; font-weight: 700; flex: none; }
+  .ms-ecr button:disabled { opacity: .35; }
+  .ms-vide { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: var(--muted); padding: 20px 30px; font-size: 15px; line-height: 1.5; }
+  .ms-vide .ic { font-size: 40px; margin-bottom: 8px; display: block; font-style: normal; }
+  .ms-vide ol { text-align: left; margin: 12px 0 0 20px; color: var(--txt); }
+  .ms-vide ol li { margin: 6px 0; }
+  .ms-vide code { background: rgba(0,0,0,.3); padding: 2px 6px; border-radius: 6px; font-size: 14px; }
+  .ms-vide button { margin-top: 16px; border: 0; border-radius: 14px; padding: 12px 20px; background: #0a84ff; color: #fff; font-size: 15px; font-weight: 600; font-family: inherit; }
+  .mac-tabs a i { font-style: normal; display: inline-block; min-width: 18px; height: 18px; line-height: 18px; padding: 0 5px; margin-left: 6px; border-radius: 9px; background: #0060df; color: #fff; font-size: 11px; text-align: center; letter-spacing: 0; box-sizing: border-box; }
+  /* Nouveau message */
+  .nv-a { display: flex; align-items: center; border-bottom: 1px solid var(--glass-b); padding: 4px 0 12px; }
+  .nv-a span { color: var(--muted); margin-right: 10px; font-size: 16px; }
+  .nv-a input { flex: 1; height: 44px; border: 0; background: transparent; color: var(--txt); font-size: 17px; font-family: inherit; outline: none; -webkit-user-select: text; user-select: text; }
+  .nv-l { max-height: 300px; overflow-y: auto; margin: 6px 0 10px; }
+  .nv-p { display: flex; align-items: center; padding: 9px 6px; border-radius: 12px; }
+  .nv-p:active, .nv-p.on { background: rgba(10,132,255,.2); }
+  .nv-p .ms-av { width: 38px; height: 38px; font-size: 16px; }
+  .nv-p small { display: block; color: var(--muted); font-size: 13px; }
   .rep-non { margin-top: 18px; color: var(--muted); font-size: 14px; }
 
   /* Appel entrant : plein écran, photo du contact */
@@ -522,6 +587,9 @@
   .hist-stats small { display: block; color: var(--muted); font-size: 13px; }
   .hist-stats b { display: block; font-size: 26px; font-weight: 300; margin: 2px 0; }
   .hist-stats span { color: var(--muted); font-size: 13px; }
+  .hist-cout { flex: none; text-align: right; margin-left: 12px; }
+  .hist-cout b { display: block; font-size: 22px; font-weight: 300; }
+  .hist-cout small { display: block; font-size: 12px; color: var(--muted); max-width: 150px; }
   .hist-vide { color: var(--muted); text-align: center; padding: 40px 0; font-size: 15px; }
   .hist-go { height: 40px; padding: 0 16px; border-radius: 12px; border: 0; margin-right: 10px; font-size: 14px; font-family: inherit; background: linear-gradient(135deg, #2fd2a0, #22a57d); color: #fff; }
   .hist-go[disabled] { opacity: .35; }
@@ -539,6 +607,18 @@
   .imp-iapause button { flex: none; height: 40px; padding: 0 14px; border-radius: 12px; border: 0; margin-left: 8px; font-size: 14px; font-family: inherit; background: rgba(255,255,255,.12); color: var(--txt); }
   .imp-iapause button.go { background: linear-gradient(135deg, #2fd2a0, #22a57d); color: #fff; }
   .imp-cfg .how { margin-bottom: 6px; }
+  .imp-iapause .pq { display: block; margin-top: 6px; color: #fff; font-size: 14px; }
+  .imp-iapause .pq em { font-style: normal; color: #ffe0bd; }
+  .imp-assez { margin: 12px 12px 0; border-radius: 14px; padding: 9px 12px; font-size: 14px; line-height: 1.35; background: rgba(95,211,154,.12); color: #bff0d6; }
+  .imp-assez b { color: #fff; font-weight: 600; }
+  .imp-assez.juste { background: rgba(255,184,107,.14); color: #ffe0bd; }
+  .imp-assez.non { background: rgba(255,107,107,.18); color: #ffd0d0; }
+  .imp-assez.inconnu { background: rgba(255,255,255,.06); color: var(--muted); }
+  .imp-assez div + div { margin-top: 4px; }
+  .hist-pq { margin-top: 8px; background: rgba(122,162,255,.10); border-radius: 12px; padding: 9px 12px; font-size: 14px; line-height: 1.4; }
+  .hist-pq b { display: inline; white-space: normal; font-size: 14px; }
+  .hist-pq ul { margin: 4px 0 0 18px; padding: 0; color: var(--muted); }
+  .hist-pqgo { margin-top: 8px; height: 32px; padding: 0 12px; border-radius: 10px; border: 0; font-size: 13px; font-family: inherit; background: rgba(122,162,255,.18); color: var(--txt); }
 
   /* ---- Maison ---- */
   #v-maison { flex-direction: column; min-height: 0; padding-top: 18px; }
@@ -913,6 +993,48 @@
   .wajout .c .dessin { position: absolute; right: 10px; bottom: 8px; transform: scale(.75); transform-origin: bottom right; }
   .wajout .c.pris { opacity: .35; }
   .wajout .rien { color: #6b7390; padding: 20px 0; }
+
+  /* ---- Tablette : voile de luminosité, écran noir de nuit, alerte de chaleur ---- */
+  #gradateur { position: fixed; inset: 0; z-index: 60; background: #000; opacity: 0; pointer-events: none; transition: opacity 4s; }
+  #noir { position: fixed; inset: 0; z-index: 70; background: #000; display: none; opacity: 0; transition: opacity 2s; }
+  #noir.show { display: block; } #noir.vis { opacity: 1; }
+  #noir .nh { position: absolute; left: 0; right: 0; top: 50%; margin-top: -40px; text-align: center; font-size: 64px; font-weight: 200;
+              color: rgba(255,255,255,.07); opacity: 0; transition: opacity 1.5s; }
+  #noir.essai .nh { opacity: 1; }
+  #chaud { position: fixed; top: 18px; left: 50%; transform: translate(-50%, -160%); z-index: 80; display: flex; align-items: center; gap: 14px;
+           max-width: 760px; padding: 14px 20px 14px 16px; border-radius: 22px; background: rgba(255,149,0,.95); color: #fff; font-size: 16px;
+           box-shadow: 0 16px 40px rgba(0,0,0,.35); transition: transform .5s cubic-bezier(.2,.9,.3,1.2); }
+  #chaud.show { transform: translate(-50%, 0); }
+  #chaud.brulant { background: rgba(225,40,40,.97); animation: chaudPulse 1.6s infinite; }
+  #chaud.pile { background: rgba(60,60,70,.95); }
+  @keyframes chaudPulse { 50% { box-shadow: 0 0 0 10px rgba(225,40,40,.25), 0 16px 40px rgba(0,0,0,.35); } }
+  #chaud .ci { font-size: 34px; line-height: 1; }
+  #chaud b { display: block; font-size: 18px; }
+  #chaud small { display: block; opacity: .9; font-size: 14px; margin-top: 2px; }
+  #chaud .cx { margin-left: 8px; font-size: 22px; opacity: .8; padding: 4px 8px; }
+  .rg-sw { margin-left: auto; width: 52px; height: 32px; border-radius: 999px; background: rgba(0,0,0,.3); position: relative; flex: none; transition: background .2s; }
+  .rg-sw::after { content: ''; position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%; background: #fff; transition: transform .2s;
+                  box-shadow: 0 2px 6px rgba(0,0,0,.3); }
+  .rg-sw.on { background: #34c759; } .rg-sw.on::after { transform: translateX(20px); }
+  .rg-grp.eteint .rg-dep { opacity: .4; pointer-events: none; }
+  .tb-carte { display: flex; gap: 18px; padding: 22px; align-items: center; }
+  .tb-pile { position: relative; width: 150px; height: 74px; border: 4px solid rgba(255,255,255,.85); border-radius: 18px; padding: 5px; flex: none; }
+  .tb-pile::after { content: ''; position: absolute; right: -14px; top: 22px; width: 8px; height: 22px; border-radius: 0 5px 5px 0; background: rgba(255,255,255,.85); }
+  .tb-pile i { display: block; height: 100%; border-radius: 10px; background: #34c759; transition: width 1s; }
+  .tb-pile i.bas { background: #ff3b30; } .tb-pile i.moyen { background: #ffcc00; }
+  .tb-pile span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 26px; font-weight: 600; text-shadow: 0 1px 6px rgba(0,0,0,.5); }
+  .tb-chiffres { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .tb-chiffres div { background: rgba(0,0,0,.15); border-radius: 16px; padding: 12px 14px; }
+  .tb-chiffres small { display: block; color: var(--muted); font-size: 13px; }
+  .tb-chiffres b { font-size: 26px; font-weight: 500; }
+  .tb-chiffres b.chaud { color: #ffb340; } .tb-chiffres b.brulant { color: #ff6961; }
+  .tb-graphe { padding: 6px 18px 16px; }
+  .tb-graphe svg { width: 100%; height: 120px; display: block; }
+  .tb-graphe .leg { display: flex; justify-content: space-between; color: var(--muted); font-size: 13px; }
+  .w-tablette .tbw { position: absolute; right: 18px; bottom: 18px; width: 64px; height: 32px; border: 3px solid rgba(255,255,255,.85); border-radius: 9px; padding: 3px; }
+  .w-tablette .tbw i { display: block; height: 100%; border-radius: 4px; background: #34c759; }
+  .w-tablette.chaud { background: linear-gradient(135deg,#ffb340,#e8590c) !important; }
+  .w-tablette.brulant { background: linear-gradient(135deg,#ff5f57,#b3141b) !important; }
 
   /* ---- Écran de veille (après 5 min sans toucher) ---- */
   #veille { position: fixed; inset: 0; z-index: 25; display: none; opacity: 0; transition: opacity 1.2s; overflow: hidden;
@@ -1298,6 +1420,16 @@
       </div>
     </div>
 
+    <!-- Nouveau message (envoyé par le Mac) -->
+    <div class="sheet" id="nv">
+      <div class="sheet-box">
+        <div class="sheet-top"><div class="sheet-meta"><b>Nouveau message</b><small>Envoyé par le Mac, avec ton compte iMessage</small></div><button class="x" id="nvX">✕</button></div>
+        <div class="nv-a"><span>À :</span><input id="nvA" placeholder="Nom ou numéro"></div>
+        <div class="nv-l" id="nvL"></div>
+        <div class="reply-row"><input id="nvTexte" placeholder="Écris ton message…" maxlength="2000"><button id="nvEnv" disabled>Envoyer</button></div>
+      </div>
+    </div>
+
     <!-- Configuration de « Faire sonner » (Pushover) -->
     <div class="sheet" id="po">
       <div class="sheet-box">
@@ -1375,12 +1507,12 @@
         
       </div>
       <div class="imp-right">
-        <div class="imp-iapause" id="impIaPause" style="display:none"><img id="impIaImg" alt=""><div><b>L'IA a mis l'impression en pause</b><span id="impIaRaison"></span></div><button class="go" id="impIaRep">Reprendre</button><button id="impIaX">Fermer</button></div>
+        <div class="imp-iapause" id="impIaPause" style="display:none"><img id="impIaImg" alt=""><div><b>L'IA a mis l'impression en pause</b><span id="impIaRaison"></span><span class="pq" id="impIaPq"></span></div><button class="go" id="impIaRep">Reprendre</button><button id="impIaX">Fermer</button></div>
         <div class="imp-err" id="impErr" style="display:none"></div>
         <div class="ph-card imp-cam" id="impCam"><img id="impImg" alt=""><span id="impCamTxt">Caméra</span></div>
         <div class="imp-bas">
           <div class="imp-col1"><div class="section">Températures</div><div class="ph-card imp-card"><div class="stats" id="impTemp"></div><div class="imp-fans imp-amsi" id="impFans"></div></div></div>
-          <div class="imp-col2"><div class="section">Filament</div><div class="ph-card imp-card"><div class="ams" id="impAms"></div><div class="imp-fans imp-amsi" id="impHum"></div></div></div>
+          <div class="imp-col2"><div class="section">Filament</div><div class="ph-card imp-card"><div class="imp-assez" id="impAssez" style="display:none"></div><div class="ams" id="impAms"></div><div class="imp-fans imp-amsi" id="impHum"></div></div></div>
         </div>
       </div>
     </div>
@@ -1532,7 +1664,7 @@
 
   <!-- Réglages (pour l'instant : juste la mise à jour) -->
   <div class="view" id="v-reglages">
-    <div class="rg-side" id="rgSide"><a data-rg="ecran" class="on"><span class="rg-ic" style="background:#5856d6"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9c0-.5 0-1-.1-1.4A5.5 5.5 0 0 1 12.4 3.1C12.3 3 12.1 3 12 3z"/></svg></span>Écran</a><a data-rg="accueil"><span class="rg-ic" style="background:#ff9500"><svg viewBox="0 0 24 24"><path d="M3 3h8v8H3zm10 0h8v8h-8zM3 13h8v8H3zm10 0h8v8h-8z"/></svg></span>Accueil</a><a data-rg="imprimante"><span class="rg-ic" style="background:#34c759"><svg viewBox="0 0 24 24"><path d="M3 2h18a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zm1 2v16h16V4zm2 2h12v2h-5v1.5h1.5L12 12l-2.5-2.5H11V8H6zm1 10h10v2H7z"/></svg></span>Imprimante 3D</a><a data-rg="systeme"><span class="rg-ic" style="background:#8e8e93"><svg viewBox="0 0 24 24"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1L11 21h4l.4-2.9a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></span>Système</a></div>
+    <div class="rg-side" id="rgSide"><a data-rg="ecran" class="on"><span class="rg-ic" style="background:#5856d6"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9c0-.5 0-1-.1-1.4A5.5 5.5 0 0 1 12.4 3.1C12.3 3 12.1 3 12 3z"/></svg></span>Écran</a><a data-rg="accueil"><span class="rg-ic" style="background:#ff9500"><svg viewBox="0 0 24 24"><path d="M3 3h8v8H3zm10 0h8v8h-8zM3 13h8v8H3zm10 0h8v8h-8z"/></svg></span>Accueil</a><a data-rg="imprimante"><span class="rg-ic" style="background:#34c759"><svg viewBox="0 0 24 24"><path d="M3 2h18a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zm1 2v16h16V4zm2 2h12v2h-5v1.5h1.5L12 12l-2.5-2.5H11V8H6zm1 10h10v2H7z"/></svg></span>Imprimante 3D</a><a data-rg="tablette"><span class="rg-ic" style="background:#30b0c7"><svg viewBox="0 0 24 24"><path d="M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm0 2v14h12V4zm6 15a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/></svg></span>Tablette</a><a data-rg="systeme"><span class="rg-ic" style="background:#8e8e93"><svg viewBox="0 0 24 24"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1L11 21h4l.4-2.9a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></span>Système</a></div>
     <div class="rg-main">
       <div class="rg-page on" id="rg-ecran"><h1>Écran</h1>
         <div class="rg-lbl">Écran de veille</div>
@@ -1541,6 +1673,20 @@
           <div class="rg-row">Démarre après<div class="rg-seg" id="veilleApres"><a data-v="2">2 min</a><a data-v="5">5 min</a><a data-v="10">10 min</a></div></div>
           <div class="rg-row">Change de photo<div class="rg-seg" id="veillePhoto"><a data-v="10">10 s</a><a data-v="30">30 s</a><a data-v="60">1 min</a></div></div>
           <a class="rg-row" id="veilleTest">Voir l'écran de veille maintenant<span class="chev" style="margin-left:auto">›</span></a>
+        </div>
+        <div class="rg-lbl">Luminosité</div>
+        <div class="rg-grp" id="lumGrp">
+          <a class="rg-row" id="lumAutoRow"><div>Selon l'heure<small id="lumMaint">…</small></div><span class="rg-sw" id="lumAuto"></span></a>
+          <div class="rg-row rg-dep"><div>Le jour<small>Du lever au coucher du soleil</small></div><div class="rg-seg" id="lumJour"><a data-v="60">60 %</a><a data-v="80">80 %</a><a data-v="100">100 %</a></div></div>
+          <div class="rg-row rg-dep"><div>Le soir<small>Du coucher du soleil à 22 h</small></div><div class="rg-seg" id="lumSoir"><a data-v="30">30 %</a><a data-v="50">50 %</a><a data-v="70">70 %</a></div></div>
+          <div class="rg-row rg-dep"><div>La nuit<small>De 22 h au lever du soleil</small></div><div class="rg-seg" id="lumNuit"><a data-v="5">5 %</a><a data-v="15">15 %</a><a data-v="30">30 %</a></div></div>
+        </div>
+        <div class="rg-lbl">Écran noir la nuit</div>
+        <div class="rg-grp" id="noirGrp">
+          <a class="rg-row" id="noirRow"><div>Écran noir<small>L'écran devient tout noir. Touche-le pour le rallumer.</small></div><span class="rg-sw" id="noirSw"></span></a>
+          <div class="rg-row rg-dep">De<div class="rg-seg" id="noirDe"><a data-v="23">23 h</a><a data-v="0">minuit</a><a data-v="1">1 h</a><a data-v="2">2 h</a></div></div>
+          <div class="rg-row rg-dep">À<div class="rg-seg" id="noirA"><a data-v="5">5 h</a><a data-v="6">6 h</a><a data-v="7">7 h</a><a data-v="8">8 h</a></div></div>
+          <a class="rg-row" id="noirTest">Essayer l'écran noir maintenant<span class="chev" style="margin-left:auto">›</span></a>
         </div>
         <div class="rg-lbl">Thème</div>
         <div class="rg-grp"><div class="rg-row">Jour et soir automatiques<span class="v" id="rgSoleil">…</span></div></div>
@@ -1553,6 +1699,24 @@
       </div>
       <div class="rg-page" id="rg-imprimante"><h1>Imprimante 3D</h1>
         <div class="rg-grp"><a class="rg-row" id="impCfgBtn"><div>Changer l'imprimante<small id="rgImp">Adresse et code d'accès</small></div><span class="chev" style="margin-left:auto">›</span></a></div>
+        <div class="rg-lbl">Coût des impressions</div>
+        <div class="rg-grp">
+          <div class="rg-row"><div>Filament<small>Prix d'une bobine de 1 kg</small></div><div class="rg-seg" id="prixKg"><a data-v="20">20 $</a><a data-v="25">25 $</a><a data-v="27">27 $</a><a data-v="30">30 $</a><a data-v="35">35 $</a><a data-v="45">45 $</a></div></div>
+          <div class="rg-row"><div>Électricité<small>Prix du kWh (Hydro-Québec : environ 8 ¢)</small></div><div class="rg-seg" id="prixKwh"><a data-v="0.07">7 ¢</a><a data-v="0.08">8 ¢</a><a data-v="0.1">10 ¢</a><a data-v="0.12">12 ¢</a></div></div>
+        </div>
+      </div>
+      <div class="rg-page" id="rg-tablette"><h1>Tablette</h1>
+        <div class="rg-lbl">Pile et chaleur</div>
+        <div class="rg-grp">
+          <div class="tb-carte"><div class="tb-pile"><i id="tbNiv" style="width:0"></i><span id="tbPct">–</span></div>
+            <div class="tb-chiffres"><div><small>Pile</small><b id="tbTemp">–</b></div><div><small>Processeur</small><b id="tbCpu">–</b></div><div><small>État</small><b id="tbEtat" style="font-size:20px">–</b></div></div></div>
+          <div class="rg-row"><div id="tbCharge">…</div><span class="v" id="tbSante"></span></div>
+          <div class="tb-graphe"><svg id="tbGraphe" viewBox="0 0 600 120" preserveAspectRatio="none"></svg><div class="leg"><span>Il y a 24 h</span><span id="tbLeg">Chaleur de la pile</span><span>Maintenant</span></div></div>
+        </div>
+        <div class="rg-lbl">Alerte de chaleur</div>
+        <div class="rg-grp">
+          <div class="rg-row"><div>M'avertir à partir de<small>Pile chaude : l'écran baisse sa luminosité tout seul pour aider à refroidir</small></div><div class="rg-seg" id="tbAlerte"><a data-v="40">40 °C</a><a data-v="45">45 °C</a><a data-v="50">50 °C</a></div></div>
+        </div>
       </div>
       <div class="rg-page" id="rg-systeme"><h1>Système</h1>
         <div class="rg-grp"><div class="rg-row"><div>Version<small class="reg-ver" id="ver">…</small></div><button class="rg-btn" id="updBtn">Mettre à jour</button></div></div>
@@ -1568,6 +1732,9 @@
 <div id="veille"><div class="vp" id="vp0"></div><div class="vp" id="vp1"></div><div class="vombre"></div>
   <div class="valbum" id="vAlbum"></div><div class="vheure" id="vHeure"></div><div class="vdate" id="vDate"></div>
   <div class="vmeteo"><div class="t" id="vTemp"></div><div class="d" id="vDesc"></div></div></div>
+<div id="gradateur"></div>
+<div id="noir"><div class="nh" id="noirH"></div></div>
+<div id="chaud"><div class="ci" id="chaudI">🔥</div><div><b id="chaudT"></b><small id="chaudS"></small></div><a class="cx" id="chaudX">✕</a></div>
 <div id="toast"></div>
 
 <script>
@@ -1961,7 +2128,7 @@
   }
   function veilleTic() {
     if (!veilleOn) {
-      if (Date.now() - veilleDernier >= VEILLE_APRES && $('call').className.indexOf('show') === -1) veilleMontrer();
+      if (Date.now() - veilleDernier >= VEILLE_APRES && $('call').className.indexOf('show') === -1 && !noirOn) veilleMontrer();
       return;
     }
     var d = new Date();
@@ -1987,10 +2154,12 @@
   ['touchstart', 'mousedown', 'keydown'].forEach(function (ev) {
     document.addEventListener(ev, function (e) {
       veilleDernier = Date.now();
+      if (typeof noirOn !== 'undefined' && noirOn) { e.preventDefault(); e.stopPropagation(); noirCacher(); return; }
       if (veilleOn) { e.preventDefault(); e.stopPropagation(); veilleCacher(); }
     }, { capture: true, passive: false });
   });
   $('veille').addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); }, true);
+  $('noir').addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); }, true);
   setInterval(veilleTic, 1000);
   function veilleCharger() {
     api('GET', '/api/veille/status', null, function (r) {
@@ -2037,6 +2206,144 @@
   $('veilleApres').onclick = function (e) { var a = e.target.closest('[data-v]'); if (!a) return; VEILLE_APRES = +a.getAttribute('data-v') * 60000; rgSeg('veilleApres', +a.getAttribute('data-v')); veilleReglage('apres', +a.getAttribute('data-v')); };
   $('veillePhoto').onclick = function (e) { var a = e.target.closest('[data-v]'); if (!a) return; VEILLE_PHOTO = +a.getAttribute('data-v') * 1000; rgSeg('veillePhoto', +a.getAttribute('data-v')); veilleReglage('photo', +a.getAttribute('data-v')); };
   rgSeg('veilleApres', 5); rgSeg('veillePhoto', 30);
+
+  // ---- Tablette : luminosité selon l'heure, écran noir la nuit, pile et chaleur ----
+  // Avec Fully Kiosk (version Plus, « Enable JavaScript Interface »), on règle la vraie luminosité de l'écran.
+  // Sinon, un voile noir par-dessus la page assombrit l'image.
+  var FULLY = (typeof fully !== 'undefined' && fully && typeof fully.setScreenBrightness === 'function') ? fully : null;
+  var TB = { auto: true, jour: 100, soir: 50, nuit: 15, noir: true, noirDe: 1, noirA: 6, alerte: 45 };
+  var tbEtat = null, tbLumMise = null, noirOn = false, noirEssai = false, chaudCache = 0;
+  function tbPeriode() {
+    var d = new Date(), h = d.getHours(), t = d.getTime();
+    if (SOLEIL && SOLEIL.lever && SOLEIL.coucher) {
+      var lev = new Date(SOLEIL.lever), cou = new Date(SOLEIL.coucher);
+      var minL = lev.getHours() * 60 + lev.getMinutes(), minC = cou.getHours() * 60 + cou.getMinutes(), m = h * 60 + d.getMinutes();
+      if (m >= minL && m < minC) return 'jour';
+      return m >= minC && h < 22 ? 'soir' : 'nuit';
+    }
+    return h >= 7 && h < 18 ? 'jour' : h >= 18 && h < 22 ? 'soir' : 'nuit';
+  }
+  function tbDeg(v) { return String(v).replace('.', ',') + ' °C'; }
+  var TB_NOMS = { jour: 'jour', soir: 'soir', nuit: 'nuit' };
+  function tbLumCible() {
+    if (noirOn) return 0;
+    var chaud = tbEtat && (tbEtat.niveau === 'chaud' || tbEtat.niveau === 'brulant');
+    var p = TB.auto ? TB[tbPeriode()] : 100;
+    if (chaud) p = Math.min(p, tbEtat.niveau === 'brulant' ? 10 : 30);   // la tablette chauffe : on baisse pour aider
+    return p;
+  }
+  function tbAppliquer() {
+    var p = tbLumCible(), sansReglage = !TB.auto && !(tbEtat && tbEtat.niveau !== 'ok' && tbEtat.niveau !== 'inconnu') && !noirOn;
+    if (FULLY) {
+      var v = sansReglage ? -1 : Math.max(noirOn ? 0 : 3, Math.round(p * 2.55));
+      if (v !== tbLumMise) { try { FULLY.setScreenBrightness(v); } catch (e) {} tbLumMise = v; }
+      $('gradateur').style.opacity = 0;
+    } else {
+      // Le voile : 100 % = rien, 5 % = presque noir (on garde assez de lumière pour lire)
+      $('gradateur').style.opacity = sansReglage || noirOn ? 0 : String(Math.round((100 - p) * 0.0085 * 100) / 100);
+    }
+    var per = tbPeriode();
+    $('lumMaint').textContent = !TB.auto ? 'Désactivé : la tablette garde sa luminosité' :
+      'Maintenant : ' + TB_NOMS[per] + ' · ' + p + ' %' + (p < TB[per] ? ' (baissée, la tablette chauffe)' : '') + (FULLY ? '' : ' · écran assombri par un voile');
+  }
+  function tbDansNuit() {
+    var h = new Date().getHours(), de = TB.noirDe, a = TB.noirA;
+    if (de === a) return false;
+    return de < a ? h >= de && h < a : h >= de || h < a;
+  }
+  function noirMontrer(essai) {
+    if (noirOn) return;
+    noirOn = true; noirEssai = !!essai;
+    if (veilleOn) { veilleOn = false; $('veille').className = ''; }
+    var n = $('noir'); n.className = 'show' + (essai ? ' essai' : '');
+    $('noirH').textContent = essai ? "Touche l'écran pour le rallumer" : '';
+    setTimeout(function () { if (noirOn) n.className = 'show vis' + (noirEssai ? ' essai' : ''); }, 30);
+    if (essai) setTimeout(function () { if (noirOn && noirEssai) $('noir').className = 'show vis'; }, 3500);
+    tbAppliquer();
+  }
+  function noirCacher() {
+    noirOn = false; noirEssai = false; veilleDernier = Date.now();
+    var n = $('noir'); n.className = 'show';
+    setTimeout(function () { if (!noirOn) n.className = ''; }, 400);
+    tbAppliquer();
+  }
+  // Chaque seconde : la nuit, après 1 minute sans toucher, l'écran devient noir. Un appel qui entre le rallume.
+  setInterval(function () {
+    var appel = $('call').className.indexOf('show') !== -1;
+    if (noirOn) { if (appel || (!noirEssai && (!TB.noir || !tbDansNuit()))) noirCacher(); return; }
+    if (TB.noir && tbDansNuit() && !appel && Date.now() - veilleDernier >= 60 * 1000) noirMontrer(false);
+  }, 1000);
+  setInterval(tbAppliquer, 30 * 1000);
+
+  // Alerte : pile chaude, très chaude, ou débranchée et presque vide
+  function tbAlerte() {
+    var r = tbEtat, m = r && r.mesure, c = $('chaud');
+    var type = !m ? '' : r.niveau === 'brulant' ? 'brulant' : r.niveau === 'chaud' ? 'chaud' : (!m.branchee && m.pile <= 20 ? 'pile' : '');
+    if (!type || (type !== 'brulant' && Date.now() < chaudCache) || (noirOn && type !== 'brulant')) { c.className = c.className.replace(' show', ''); return; }
+    if (type === 'pile') { $('chaudI').textContent = '🪫'; $('chaudT').textContent = 'Pile faible : ' + m.pile + ' %'; $('chaudS').textContent = 'La tablette est débranchée. Rebranche le chargeur.'; }
+    else {
+      $('chaudI').textContent = type === 'brulant' ? '🥵' : '🔥';
+      $('chaudT').textContent = (type === 'brulant' ? 'La tablette est très chaude : ' : 'La tablette chauffe : ') + (m.tempPile !== null ? tbDeg(m.tempPile) : m.tempCpu + ' °C');
+      $('chaudS').textContent = type === 'brulant' ? "Débranche le chargeur et sors-la de son support jusqu'à ce qu'elle refroidisse."
+        : "J'ai baissé la luminosité. Éloigne-la du soleil ou d'une source de chaleur.";
+    }
+    c.className = type + ' show';
+  }
+  $('chaudX').onclick = function (e) { e.stopPropagation(); chaudCache = Date.now() + 30 * 60 * 1000; tbAlerte(); };
+
+  function tbGraphe(h) {
+    var g = $('tbGraphe'), pts = (h || []).filter(function (x) { return typeof x.c === 'number'; });
+    if (pts.length < 2) { g.innerHTML = '<text x="300" y="66" text-anchor="middle" fill="currentColor" opacity=".5" font-size="16">Le graphique se remplit au fil des heures</text>'; return; }
+    var t1 = Date.now(), t0 = t1 - 24 * 3600 * 1000, min = 20, max = Math.max(50, TB.alerte + 6);
+    var X = function (t) { return Math.max(0, (t - t0) / (t1 - t0) * 600); }, Y = function (v) { return 114 - (Math.min(max, Math.max(min, v)) - min) / (max - min) * 108; };
+    var ligne = pts.map(function (p) { return X(p.t).toFixed(1) + ',' + Y(p.c).toFixed(1); }).join(' ');
+    var ya = Y(TB.alerte).toFixed(1);
+    g.innerHTML = '<defs><linearGradient id="tbDeg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff9f0a" stop-opacity=".5"/><stop offset="1" stop-color="#ff9f0a" stop-opacity="0"/></linearGradient></defs>' +
+      '<line x1="0" x2="600" y1="' + ya + '" y2="' + ya + '" stroke="#ff6961" stroke-dasharray="6 6" stroke-width="1.5" opacity=".8"/>' +
+      '<text x="596" y="' + (ya - 5) + '" text-anchor="end" fill="#ff6961" font-size="13">alerte ' + TB.alerte + ' °C</text>' +
+      '<polygon points="' + X(pts[0].t).toFixed(1) + ',120 ' + ligne + ' ' + X(pts[pts.length - 1].t).toFixed(1) + ',120" fill="url(#tbDeg)"/>' +
+      '<polyline points="' + ligne + '" fill="none" stroke="#ffb340" stroke-width="2.5" stroke-linejoin="round"/>';
+  }
+  var TB_SANTE = { Good: 'Pile en bonne santé', Overheat: 'Pile en surchauffe', Dead: 'Pile morte', 'Over voltage': 'Tension trop haute', Cold: 'Pile froide', GOOD: 'Pile en bonne santé', OVERHEAT: 'Pile en surchauffe' };
+  function tbAfficher() {
+    var r = tbEtat, m = r && r.mesure;
+    if (!m) { $('tbPct').textContent = '–'; $('tbCharge').textContent = "Je n'arrive pas à lire la pile sur cet appareil"; return; }
+    $('tbPct').textContent = m.pile + ' %';
+    $('tbNiv').style.width = Math.max(4, m.pile) + '%';
+    $('tbNiv').className = m.pile <= 20 ? 'bas' : m.pile <= 40 ? 'moyen' : '';
+    var cl = r.niveau === 'brulant' ? 'brulant' : r.niveau === 'chaud' ? 'chaud' : '';
+    $('tbTemp').textContent = m.tempPile !== null ? tbDeg(m.tempPile) : '–'; $('tbTemp').className = cl;
+    $('tbCpu').textContent = m.tempCpu !== null ? m.tempCpu + ' °C' : '–'; $('tbCpu').className = m.tempCpu >= 85 ? 'chaud' : '';
+    $('tbEtat').textContent = r.niveau === 'brulant' ? 'Très chaude' : r.niveau === 'chaud' ? 'Chaude' : 'Normale'; $('tbEtat').className = cl;
+    $('tbCharge').textContent = m.plein ? '🔌 Branchée · pile pleine' : m.charge ? '⚡ En charge' : m.branchee ? '🔌 Branchée' : '🔋 Sur la pile';
+    $('tbSante').textContent = TB_SANTE[m.sante] || m.sante || '';
+    tbGraphe(r.histo);
+  }
+  function tbReglagesUI() {
+    $('lumAuto').className = 'rg-sw' + (TB.auto ? ' on' : ''); $('lumGrp').className = 'rg-grp' + (TB.auto ? '' : ' eteint');
+    $('noirSw').className = 'rg-sw' + (TB.noir ? ' on' : ''); $('noirGrp').className = 'rg-grp' + (TB.noir ? '' : ' eteint');
+    rgSeg('lumJour', TB.jour); rgSeg('lumSoir', TB.soir); rgSeg('lumNuit', TB.nuit);
+    rgSeg('noirDe', TB.noirDe); rgSeg('noirA', TB.noirA); rgSeg('tbAlerte', TB.alerte);
+  }
+  function tbCharger() {
+    api('GET', '/api/tablette/status', null, function (r) {
+      if (!r || !r.reglages) return;
+      tbEtat = r; TB = r.reglages;
+      tbReglagesUI(); tbAppliquer(); tbAlerte(); tbAfficher();
+    });
+  }
+  function tbReglage(champ, v) {
+    TB[champ] = v; tbReglagesUI(); tbAppliquer();
+    var corps = {}; corps[champ] = v;
+    api('POST', '/api/tablette/action/reglages', corps, function (r) { if (!r || !r.ok) toast((r && r.error) || 'Erreur', true); });
+  }
+  $('lumAutoRow').onclick = function () { tbReglage('auto', !TB.auto); };
+  $('noirRow').onclick = function () { tbReglage('noir', !TB.noir); };
+  [['lumJour', 'jour'], ['lumSoir', 'soir'], ['lumNuit', 'nuit'], ['noirDe', 'noirDe'], ['noirA', 'noirA'], ['tbAlerte', 'alerte']].forEach(function (x) {
+    $(x[0]).onclick = function (e) { var a = e.target.closest('[data-v]'); if (a) tbReglage(x[1], +a.getAttribute('data-v')); };
+  });
+  $('noirTest').onclick = function () { setTimeout(function () { noirMontrer(true); }, 300); };
+  tbReglagesUI(); tbCharger(); setInterval(tbCharger, 30 * 1000);
   function heureCourte(t) { var d = new Date(t); return d.getHours() + ' h ' + two(d.getMinutes()); }
   setInterval(function () { if (SOLEIL && SOLEIL.lever) $('rgSoleil').textContent = 'lever ' + heureCourte(SOLEIL.lever) + ' · coucher ' + heureCourte(SOLEIL.coucher); }, 2000);
 
@@ -2095,6 +2402,7 @@
   }
   var PAGES_IPHONE = [
     { id: 'notifs', nom: 'Notifications' },
+    { id: 'messages', nom: 'Messages' },
     { id: 'musique', nom: 'Musique' }
   ];
   function pagesMac(d) {
@@ -2385,6 +2693,198 @@
     }
   }
 
+  // ---- Messages de l'iPhone : le Mac lit ses conversations (chat.db, même compte iMessage) et envoie à ta place ----
+  var MS = { convos: [], v: '', raison: 'attente', mac: '', chat: null, envois: [], cherche: '', sigListe: '', sigFil: '', lus: {}, contacts: null };
+  try { MS.lus = JSON.parse(localStorage.getItem('msLus') || '{}'); } catch (e) {}
+  var MS_JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
+  function msQuand(t, long) {
+    var d = new Date(t), a = new Date(), hier = new Date(a.getFullYear(), a.getMonth(), a.getDate() - 1);
+    var hm = d.getHours() + ':' + two(d.getMinutes());
+    if (d.toDateString() === a.toDateString()) return long ? '<b>Aujourd\'hui</b> ' + hm : hm;
+    if (d.toDateString() === hier.toDateString()) return long ? '<b>Hier</b> ' + hm : 'Hier';
+    if (a - d < 6 * 864e5) return long ? '<b>' + MS_JOURS[d.getDay()] + '</b> ' + hm : MS_JOURS[d.getDay()];
+    return (long ? '<b>' : '') + d.getDate() + '/' + (d.getMonth() + 1) + (long ? '</b> ' + hm : '');
+  }
+  function msInitiales(nom) {
+    var m = String(nom || '?').replace(/[^A-Za-zÀ-ÿ0-9 ]+/g, ' ').trim().split(/\s+/);
+    if (/^[+\d(]/.test(String(nom || ''))) return '#';
+    return ((m[0] || '?').charAt(0) + (m.length > 1 && !/^\d/.test(m[0]) ? m[1].charAt(0) : '')).toUpperCase();
+  }
+  function msAvatar(c, cls) {
+    var gr = c.groupe && !c.photo;
+    return '<div class="ms-av' + (gr ? ' gr' : '') + (cls ? ' ' + cls : '') + '"' + (c.photo ? ' style="background-image:url(\'' + esc(c.photo) + '\')"' : '') + '>' +
+      (c.photo ? '' : gr ? '👥' : esc(msInitiales(c.nom))) + '</div>';
+  }
+  function msNonLu(c) { return c.nonLu > 0 && (MS.lus[c.id] || 0) < c.dernier; }
+  function msCharger() {
+    if (!$('pg-messages')) return;
+    api('POST', '/api/appareils/action/messages', { v: MS.v }, function (r) {
+      if (!r || !r.ok || !r.result || r.result.meme) return;
+      var x = r.result;
+      MS.v = x.v || ''; MS.raison = x.raison || ''; MS.mac = x.mac || ''; MS.convos = x.convos || [];
+      msRendre();
+    });
+  }
+  function msBadge() {
+    var n = 0; for (var i = 0; i < MS.convos.length; i++) if (msNonLu(MS.convos[i])) n++;
+    var as = $('macTabs').getElementsByTagName('a');
+    for (var k = 0; k < as.length; k++) if (/^Messages/.test(as[k].textContent)) as[k].innerHTML = 'Messages' + (n ? '<i>' + n + '</i>' : '');
+  }
+  function msBatir() {
+    var p = $('pg-messages'); if (!p || $('msListe')) return;
+    p.innerHTML = '<div class="ms"><div class="ms-g"><div class="ms-haut"><input id="msCherche" placeholder="Rechercher"><button class="ms-nv" id="msNv">✎</button></div>' +
+      '<div class="ms-liste" id="msListe"></div></div><div class="ms-d" id="msD"></div></div>';
+    $('msCherche').oninput = function () { MS.cherche = this.value; MS.sigListe = ''; msRendre(); };
+    $('msNv').onclick = nvOuvrir;
+  }
+  function msRendre() {
+    msBatir(); if (!$('msListe')) return;
+    msBadge();
+    if (MS.raison) {   // Pas de messages : on dit pourquoi
+      var h = MS.raison === 'acces'
+        ? '<div class="ms-vide"><i class="ic">🔐</i>Le Mac doit avoir le droit de lire tes messages (une seule fois) :<ol>' +
+          '<li>Sur ' + esc(MS.mac || 'le Mac') + ' : <b>Réglages Système</b> &gt; <b>Confidentialité et sécurité</b> &gt; <b>Accès complet au disque</b></li>' +
+          '<li>Touche <b>+</b>, puis <b>Cmd + Maj + G</b> et écris <code>/bin/bash</code></li><li>Active <b>bash</b>. Tes conversations arrivent ici d\'ici quelques secondes.</li></ol></div>'
+        : MS.raison === 'mac' ? '<div class="ms-vide"><i class="ic">💻</i>Allume un Mac : c\'est lui qui lit tes conversations et les envoie à ta place.</div>'
+        : '<div class="ms-vide"><i class="ic">💬</i>Le Mac va chercher tes conversations…</div>';
+      if (MS.sigListe !== h) { MS.sigListe = h; $('msListe').innerHTML = ''; $('msD').innerHTML = h; MS.sigFil = ''; }
+      return;
+    }
+    var q = MS.cherche.toLowerCase(), l = MS.convos.filter(function (c) {
+      return !q || c.nom.toLowerCase().indexOf(q) > -1 || (c.apercu || '').toLowerCase().indexOf(q) > -1;
+    });
+    if (!MS.chat && MS.convos[0]) MS.chat = MS.convos[0].id;
+    var h2 = '';
+    for (var i = 0; i < l.length; i++) {
+      var c = l[i];
+      h2 += '<div class="ms-c' + (c.id === MS.chat ? ' on' : '') + (msNonLu(c) ? ' nl' : '') + '" data-id="' + esc(c.id) + '">' + msAvatar(c) +
+        '<div class="ms-cb"><div class="ms-cl"><b>' + esc(c.nom) + '</b><small>' + msQuand(c.dernier) + '</small></div><div class="ms-ap">' + esc(c.apercu || '') + '</div></div></div>';
+    }
+    h2 = h2 || '<div class="bt-vide">' + (q ? 'Aucune conversation trouvée.' : 'Aucune conversation.') + '</div>';
+    if (h2 !== MS.sigListe) {
+      MS.sigListe = h2; $('msListe').innerHTML = h2;
+      var cs = $('msListe').getElementsByClassName('ms-c');
+      for (var k = 0; k < cs.length; k++) cs[k].onclick = function () { msOuvrir(this.getAttribute('data-id')); };
+    }
+    msFil();
+  }
+  function msConvo(id) { for (var i = 0; i < MS.convos.length; i++) if (MS.convos[i].id === id) return MS.convos[i]; return null; }
+  function msOuvrir(id) {
+    MS.chat = id; var c = msConvo(id);
+    if (c) { MS.lus[id] = c.dernier; try { localStorage.setItem('msLus', JSON.stringify(MS.lus)); } catch (e) {} }
+    MS.sigListe = ''; MS.sigFil = ''; msRendre();
+  }
+  function msFil() {
+    var c = msConvo(MS.chat), d = $('msD');
+    if (!c) { if (MS.sigFil !== '-') { MS.sigFil = '-'; d.innerHTML = '<div class="ms-vide"><i class="ic">💬</i>Choisis une conversation.</div>'; } return; }
+    if (MS.lus[c.id] !== c.dernier && document.querySelector('#v-appareils.on')) { MS.lus[c.id] = c.dernier; try { localStorage.setItem('msLus', JSON.stringify(MS.lus)); } catch (e) {} }
+    // On garde la case où tu écris : seul le fil est redessiné
+    if (!$('msTexte') || d.getAttribute('data-id') !== c.id) {
+      d.setAttribute('data-id', c.id);
+      var rap = '';
+      for (var r = 0; r < QUICK.length; r++) rap += '<button>' + esc(QUICK[r]) + '</button>';
+      d.innerHTML = '<div class="ms-ent">' + msAvatar(c) + '<div><b>' + esc(c.nom) + '</b><small>' + (c.groupe ? esc((c.membres || []).join(', ')) : c.sms ? 'SMS' : 'iMessage') + '</small></div></div>' +
+        '<div class="ms-fil" id="msFil"></div><div class="ms-rap" id="msRap">' + rap + '</div>' +
+        '<div class="ms-ecr"><input id="msTexte" maxlength="2000" placeholder="' + (c.sms ? 'Message texte' : 'iMessage') + '"><button id="msEnv" disabled>↑</button></div>';
+      MS.sigFil = '';
+      $('msTexte').oninput = function () { $('msEnv').disabled = !this.value.trim(); };
+      $('msTexte').onkeydown = function (e) { if (e.keyCode === 13) msEnvoyer(); };
+      $('msEnv').onclick = msEnvoyer;
+      var bs = $('msRap').getElementsByTagName('button');
+      for (var b = 0; b < bs.length; b++) bs[b].onclick = function () { $('msTexte').value = this.textContent; msEnvoyer(); };
+    }
+    // Messages envoyés du panneau : affichés tout de suite, retirés quand le Mac les voit dans la conversation
+    var envs = MS.envois.filter(function (e) {
+      if (e.chat !== c.id) return false;
+      for (var j = c.msgs.length - 1; j >= 0 && j >= c.msgs.length - 8; j--) if (c.msgs[j].moi && c.msgs[j].texte === e.texte && c.msgs[j].t > e.t - 120000) return false;
+      return true;
+    });
+    MS.envois = MS.envois.filter(function (e) { return e.chat !== c.id || envs.indexOf(e) > -1; });
+    var h = '', avant = 0, qui = '', dernierMoi = -1;
+    for (var i = 0; i < c.msgs.length; i++) if (c.msgs[i].moi) dernierMoi = i;
+    for (var k = 0; k < c.msgs.length; k++) {
+      var m = c.msgs[k];
+      if (m.t - avant > 3600e3) { h += '<div class="ms-jour">' + msQuand(m.t, true) + '</div>'; qui = ''; }
+      if (c.groupe && !m.moi && m.de !== qui) h += '<div class="ms-qui">' + esc(m.de || '') + '</div>';
+      qui = m.moi ? '' : m.de; avant = m.t;
+      h += '<div class="ms-b ' + (m.moi ? 'moi' + (m.sms ? ' sms' : '') : 'lui') + (m.pj && !m.texte ? ' pj' : '') + '">' + esc(m.texte || (m.pj ? '📎 ' + m.pj : '')) + '</div>';
+      if (k === dernierMoi && !envs.length && m.etat) h += '<div class="ms-et">' + (m.etat === 'lu' ? 'Lu' : m.etat === 'distribue' ? 'Distribué' : m.etat === 'erreur' ? 'Pas distribué' : 'Envoyé') + '</div>';
+    }
+    for (var e = 0; e < envs.length; e++) {
+      var x = envs[e];
+      h += '<div class="ms-b moi' + (c.sms ? ' sms' : '') + (x.etat === 'erreur' ? ' rate' : x.etat === 'envoye' ? '' : ' attente') + '">' + esc(x.texte) + '</div>';
+      if (e === envs.length - 1 || x.etat === 'erreur')
+        h += '<div class="ms-et' + (x.etat === 'erreur' ? ' err' : '') + '">' + (x.etat === 'erreur' ? '⚠ ' + esc(x.msg || 'Pas envoyé') + '<a data-e="' + e + '">Réessayer</a>' : x.etat === 'envoye' ? 'Envoyé' : 'Envoi par ' + esc(x.mac || 'le Mac') + '…') + '</div>';
+    }
+    if (h !== MS.sigFil) {
+      var f = $('msFil'), bas = !MS.sigFil || f.scrollHeight - f.scrollTop - f.clientHeight < 80;
+      MS.sigFil = h; f.innerHTML = h;
+      var re = f.getElementsByTagName('a');
+      for (var a = 0; a < re.length; a++) re[a].onclick = function () { var x2 = envs[+this.getAttribute('data-e')]; MS.envois.splice(MS.envois.indexOf(x2), 1); msEcrire(x2.chat, x2.texte); };
+      if (bas) f.scrollTop = f.scrollHeight;
+    }
+  }
+  function msEnvoyer() {
+    var t = $('msTexte').value.trim(); if (!t || !MS.chat) return;
+    $('msTexte').value = ''; $('msEnv').disabled = true;
+    msEcrire(MS.chat, t);
+  }
+  // Envoie (conversation existante : chat ; nouvelle : a = numéro ou courriel)
+  function msEcrire(chat, texte, a, nom) {
+    var e = { chat: chat || ('nv:' + a), texte: texte, t: Date.now(), etat: 'attente' };
+    MS.envois.push(e); MS.sigFil = ''; msFil();
+    api('POST', '/api/appareils/action/ecrire', { chat: chat, a: a, nom: nom, texte: texte }, function (r) {
+      if (!r || !r.ok) { e.etat = 'erreur'; e.msg = (r && r.error) || 'Erreur'; MS.sigFil = ''; msFil(); return; }
+      e.mac = r.result.mac;
+      (function suivre() {
+        api('POST', '/api/appareils/action/envoi', { n: r.result.n }, function (s) {
+          var x = s && s.ok ? s.result : { etat: 'erreur', msg: (s && s.error) || 'Erreur' };
+          if (x.etat !== e.etat) { e.etat = x.etat; e.msg = x.msg; MS.sigFil = ''; msFil(); }
+          if (x.etat === 'attente' || x.etat === 'envoi') setTimeout(suivre, 800);
+          else if (x.etat === 'envoye') MS.v = '';   // le Mac renvoie la conversation tout de suite
+        });
+      })();
+    });
+  }
+  // ---- Nouveau message ----
+  var nvChoix = null;
+  function nvOuvrir() {
+    nvChoix = null; $('nvA').value = ''; $('nvTexte').value = ''; $('nvEnv').disabled = true;
+    $('nv').className = 'sheet show'; nvListe();
+    if (!MS.contacts) api('POST', '/api/appareils/action/contactsMac', {}, function (r) { MS.contacts = r && r.ok ? r.result : []; nvListe(); });
+    setTimeout(function () { $('nvA').focus(); }, 50);
+  }
+  function nvListe() {
+    var q = $('nvA').value.toLowerCase().trim(), qn = q.replace(/[^0-9]/g, ''), l = (MS.contacts || []).filter(function (p) {
+      return q && (p.nom.toLowerCase().indexOf(q) > -1 || (qn.length > 2 && p.a.replace(/[^0-9]/g, '').indexOf(qn) > -1) || p.a.toLowerCase().indexOf(q) > -1);
+    }).slice(0, 30);
+    var h = '';
+    for (var i = 0; i < l.length; i++) h += '<div class="nv-p' + (nvChoix && nvChoix.a === l[i].a ? ' on' : '') + '" data-i="' + i + '">' + msAvatar(l[i]) + '<div><b>' + esc(l[i].nom) + '</b><small>' + esc(l[i].a) + '</small></div></div>';
+    if (!h && qn.length >= 10) h = '<div class="nv-p on"><div class="ms-av">#</div><div><b>' + esc(q) + '</b><small>Envoyer à ce numéro</small></div></div>';
+    $('nvL').innerHTML = h || (q ? '<div class="bt-vide">' + (MS.contacts ? 'Personne trouvé.' : 'Le Mac cherche tes contacts…') + '</div>' : '');
+    var ps = $('nvL').getElementsByClassName('nv-p');
+    for (var k = 0; k < ps.length; k++) ps[k].onclick = function () {
+      var p = l[+this.getAttribute('data-i')];
+      if (p) { nvChoix = p; $('nvA').value = p.nom; } nvListe(); $('nvTexte').focus();
+    };
+    if (!l.length && qn.length >= 10) nvChoix = { nom: q, a: q };
+    $('nvEnv').disabled = !nvChoix || !$('nvTexte').value.trim();
+  }
+  $('nvA').oninput = function () { nvChoix = null; nvListe(); };
+  $('nvTexte').oninput = function () { $('nvEnv').disabled = !nvChoix || !this.value.trim(); };
+  $('nvX').onclick = function () { $('nv').className = 'sheet'; };
+  $('nvEnv').onclick = function () {
+    var t = $('nvTexte').value.trim(); if (!nvChoix || !t) return;
+    // Déjà une conversation avec cette personne : on y va
+    var c = null;
+    for (var i = 0; i < MS.convos.length; i++) if (!MS.convos[i].groupe && (MS.convos[i].nom === nvChoix.nom || (MS.convos[i].a || []).indexOf(nvChoix.a) > -1)) { c = MS.convos[i]; break; }
+    $('nv').className = 'sheet';
+    if (c) { msOuvrir(c.id); msEcrire(c.id, t); }
+    else { msEcrire(null, t, nvChoix.a, nvChoix.nom); toast('Envoi à ' + nvChoix.nom + '…'); }
+  };
+  setInterval(function () { if (document.querySelector('#v-appareils.on')) msCharger(); }, 3000);
+  setInterval(msCharger, 30000);
+
   function renderDevices() {
     var real = current();
     // Les parties pas encore branchées gardent les exemples
@@ -2417,6 +2917,7 @@
     $('macTabs').style.display = '';
     batirPages(PAGES_IPHONE);
     musique(d);
+    if (!$('msListe')) { msBatir(); msCharger(); }
 
     // Notifications
     h = '';
@@ -2699,6 +3200,17 @@
     }
     $('impHum').innerHTML = ht;
     $('impHum').style.display = ht ? '' : 'none';
+    var as = r.assez, ah = '';
+    if (r.connecte && as) as.lignes.forEach(function (l) {
+      var nom = esc((l.fente ? l.fente + ' · ' : '') + (l.type || 'filament'));
+      var sec = l.secours && l.secours.length ? ' (+ secours ' + esc(l.secours.join(', ')) + ')' : '';
+      if (l.etat === 'inconnu') ah += '<div>Il faut encore <b>' + l.besoin + ' g</b> de ' + nom + '. Bobine sans puce : reste inconnu.</div>';
+      else if (l.etat === 'non') ah += '<div>⚠️ <b>Pas assez de filament</b> sur ' + nom + ' : il manque environ <b>' + l.manque + ' g</b>. Prépare une autre bobine.</div>';
+      else ah += '<div>' + (l.etat === 'ok' ? '✅ <b>Assez de filament</b>' : '🟠 <b>C\'est juste</b>') + ' sur ' + nom + ' : il faut ' + l.besoin + ' g, il reste ~' + l.dispo + ' g' + sec + '</div>';
+    });
+    $('impAssez').innerHTML = ah;
+    $('impAssez').className = 'imp-assez ' + (as ? as.etat : '');
+    $('impAssez').style.display = ah ? '' : 'none';
     $('impAms').innerHTML = h || '<div class="bt-vide">' + (r.connecte ? 'Aucun filament détecté.' : 'Le filament s\'affichera ici.') + '</div>';
     renderIa(r);
   }
@@ -2719,13 +3231,16 @@
     $('impIaPt').className = 'ia-pt ' + (ia.actif || !ia.cle ? cl : '');
     $('impIaTxt').textContent = txt;
     var stf = r.statsFilament;
-    $('impHistTxt').textContent = stf && stf.mois.n ? Math.round(stf.mois.g) + ' g ce mois-ci' : 'Impressions, filament, IA';
+    $('impHistTxt').textContent = stf && stf.mois.n ? Math.round(stf.mois.g) + ' g' + (stf.mois.total !== undefined ? ' · ' + argent(stf.mois.total) : '') + ' ce mois-ci' : 'Impressions, filament, IA';
+    if (stf && stf.prix) { rgSeg('prixKg', stf.prix.kg); rgSeg('prixKwh', stf.prix.kwh); }
 
     var p = ia.pause;
     $('impIaPause').style.display = r.connecte && p ? '' : 'none';
     if (p) {
       $('impIaRaison').textContent = p.raison + ' (' + heure(p.heure) + '). Regarde la caméra : si tout est correct, reprends.';
       $('impIaRep').style.display = r.etat === 'PAUSE' ? '' : 'none';
+      var ex = p.explication;
+      $('impIaPq').innerHTML = ex ? '💡 ' + esc(ex.cause) + (ex.conseils && ex.conseils.length ? '<br><em>À changer : ' + esc(ex.conseils.join(' · ')) + '</em>' : '') : '💡 L\'IA cherche pourquoi…';
       if (p.heure !== iaImgHeure) {
         iaImgHeure = p.heure;
         api('POST', '/api/imprimante/action/pauseIA', {}, function (x) { var res = x && x.ok && x.result; if (res && res.image) $('impIaImg').src = res.image; });
@@ -2758,13 +3273,21 @@
       histIa.forEach(function (x) {
         h += '<div class="hist-row"><div class="hist-h"><b>' + heure(x.heure) + '</b>' + jour(x.heure) + '</div><div class="hist-c">' +
           '<b><span class="hist-tag ' + esc(x.etat) + '">' + (NOMS[x.etat] || x.etat) + '</span>' + esc(x.raison) + '</b>' +
-          '<small>' + esc(x.fichier || 'Impression') + (x.couche ? ' · couche ' + x.couche : '') + (x.pause ? ' · <b style="display:inline;color:#ff9a9a">mise en pause</b>' : '') + (x.manuel ? ' · vérifiée à la main' : '') + '</small></div>' +
+          '<small>' + esc(x.fichier || 'Impression') + (x.couche ? ' · couche ' + x.couche : '') + (x.pause ? ' · <b style="display:inline;color:#ff9a9a">mise en pause</b>' : '') + (x.manuel ? ' · vérifiée à la main' : '') + '</small>' + pqHtml(x) + '</div>' +
           (x.photo ? '<button class="hist-ph" data-h="' + x.heure + '">Photo</button>' : '') + '</div>';
       });
       $('histSous').textContent = histIa.length ? histIa.length + ' vérification' + (histIa.length > 1 ? 's' : '') : '';
       $('histListe').innerHTML = h || '<div class="hist-vide">Aucune vérification pour l\'instant.<br>L\'IA regarde la caméra aux 3 min pendant les impressions.</div>';
       var phs = $('histListe').querySelectorAll('.hist-ph');
       for (var p = 0; p < phs.length; p++) chargerPhoto(phs[p]);
+      var pqs = $('histListe').querySelectorAll('.hist-pqgo');
+      for (var q = 0; q < pqs.length; q++) pqs[q].onclick = function () {
+        var b = this; b.disabled = true; b.textContent = '💡 L\'IA cherche pourquoi…';
+        api('POST', '/api/imprimante/action/expliquer', { heure: +b.getAttribute('data-h') }, function (x) {
+          if (!x || !x.ok) { b.disabled = false; b.textContent = '💡 Pourquoi ça a raté ?'; return toast((x && x.error) || 'Erreur', true); }
+          ouvrirHist('ia');
+        });
+      };
     } else {
       var liste = ((imp && imp.historique) || []).slice();
       if (imp && imp.filament && imp.filament.enCours) liste.unshift({ fichier: imp.fichier, enCours: true, bobines: imp.filament.bobines });
@@ -2776,17 +3299,35 @@
         h += '<div class="hist-row"><div class="hist-h">' + (x.enCours ? '<b>En cours</b>' : '<b>' + heure(x.fin) + '</b>' + jour(x.fin)) + '</div><div class="hist-c">' +
           '<b>' + (x.etat === 'FAILED' ? '<span class="hist-tag echec">Arrêtée</span>' : x.enCours ? '' : '<span class="hist-tag ok">Terminée</span>') + esc(x.fichier || 'Impression') + '</b>' +
           '<small>' + (x.debut && x.fin ? 'Durée ' + duree(x.fin - x.debut) : '') + '</small>' +
-          '<div class="hist-fil">' + (fil || '<span>Filament inconnu</span>') + '</div></div></div>';
+          '<div class="hist-fil">' + (fil || '<span>Filament inconnu</span>') + '</div></div>' + coutHtml(x) + '</div>';
       });
-      $('histSous').textContent = '% d\'une bobine de 1 kg, d\'après le fichier d\'impression';
-      var stf = imp && imp.statsFilament;
-      if (stf && stf.tout.n) {
+      var stf = imp && imp.statsFilament, px = stf && stf.prix;
+      $('histSous').textContent = px ? 'Prix réglables (Réglages > Imprimante 3D) : filament ' + px.kg + ' $/kg · électricité ' + argent(px.kwh) + '/kWh' : '% d\'une bobine de 1 kg, d\'après le fichier d\'impression';
+      if (stf && stf.tout.n && stf.mois.total !== undefined) {
+        var mo = stf.mois;
+        h = '<div class="hist-stats"><div><small>Coût ce mois-ci</small><b>' + argent(mo.total) + '</b><span>' + mo.n + ' impression' + (mo.n > 1 ? 's' : '') + ' · ' + Math.round(mo.g) + ' g</span></div>' +
+            '<div><small>Filament</small><b>' + argent(mo.filament) + '</b><span>' + px.kg + ' $/kg · ' + Math.round(mo.g) + ' g</span></div>' +
+            '<div><small>Électricité</small><b>' + argent(mo.elec) + '</b><span>~' + String(mo.kwh).replace('.', ',') + ' kWh · Hydro-Québec</span></div></div>' + h;
+      } else if (stf && stf.tout.n) {
         h = '<div class="hist-stats"><div><small>Ce mois-ci</small><b>' + Math.round(stf.mois.g) + ' g</b><span>' + stf.mois.n + ' impression' + (stf.mois.n > 1 ? 's' : '') + ' · ' + Math.round(stf.mois.g / 10) + ' % de bobine</span></div>' +
             '<div><small>Depuis le début</small><b>' + (stf.tout.g >= 1000 ? String(Math.round(stf.tout.g / 100) / 10).replace('.', ',') + ' kg' : Math.round(stf.tout.g) + ' g') + '</b><span>' + stf.tout.n + ' impression' + (stf.tout.n > 1 ? 's' : '') + '</span></div>' +
             '<div><small>Moyenne</small><b>' + Math.round(stf.tout.g / stf.tout.n) + ' g</b><span>par impression</span></div></div>' + h;
       }
       $('histListe').innerHTML = h || '<div class="hist-vide">Aucune impression notée pour l\'instant.<br>Le filament utilisé s\'affichera ici après ta prochaine impression.</div>';
     }
+  }
+  function argent(v) { return (v || 0).toFixed(2).replace('.', ',') + ' $'; }
+  function coutHtml(x) {
+    var c = x.cout;
+    if (!c || x.enCours) return '';
+    return '<div class="hist-cout"><b>' + argent(c.total) + '</b><small>' + (x.etat === 'FAILED' ? 'perdu sur un raté' : argent(c.filament) + ' filament + ' + argent(c.elec) + ' électricité') + '</small></div>';
+  }
+  function pqHtml(x) {
+    var ex = x.explication;
+    if (ex) return '<div class="hist-pq">💡 <b>' + esc(ex.cause) + '</b>' + (ex.conseils && ex.conseils.length ? '<ul><li>' + ex.conseils.map(esc).join('</li><li>') + '</li></ul>' : '') + '</div>';
+    if (x.etat !== 'echec') return '';
+    if (x.explique) return '<div class="hist-pq">💡 L\'IA cherche pourquoi…</div>';
+    return x.photo ? '<button class="hist-pqgo" data-h="' + x.heure + '">💡 Pourquoi ça a raté ?</button>' : '';
   }
   function chargerPhoto(btn) {
     api('POST', '/api/imprimante/action/photo', { heure: +btn.getAttribute('data-h') }, function (x) {
@@ -2843,6 +3384,13 @@
     if ($('impVit').className.indexOf('off') > -1) return toast('La vitesse se change pendant une impression');
     impAction('vitesse', { niveau: +this.getAttribute('data-n') }, 'Vitesse : ' + this.textContent);
   };
+  [['prixKg', 'kg'], ['prixKwh', 'kwh']].forEach(function (x) {
+    $(x[0]).onclick = function (e) {
+      var a = e.target.closest('[data-v]'); if (!a) return;
+      var corps = {}; corps[x[1]] = +a.getAttribute('data-v'); rgSeg(x[0], corps[x[1]]);
+      impAction('prix', corps, 'Prix enregistré');
+    };
+  });
   $('impCfgBtn').onclick = function () { impCfgOuvert = true; if (imp && imp.ip) $('impIp').value = imp.ip; renderImp(); show('imprimante'); };
   $('impCfgX').onclick = function () { impCfgOuvert = false; renderImp(); };
   $('impSave').onclick = function () {
@@ -3217,6 +3765,16 @@
     setTimeout(function () { var b = $('notifs'); if (b && b.className.indexOf('pages') > -1) b.scrollLeft = page * b.clientWidth; }, 60);
   }
   var W_TYPES = {
+    tablette: { nom: 'Tablette', sous: 'Pile et chaleur', fond: 'linear-gradient(135deg,#30b0c7,#1d6f8a)', carte: '<div class="dessin" style="font-size:56px;transform:none">🔋</div>',
+      ouvrir: function () { show('reglages'); var a = document.querySelector('#rgSide [data-rg="tablette"]'); if (a) a.click(); },
+      classe: function () { return tbEtat && (tbEtat.niveau === 'chaud' || tbEtat.niveau === 'brulant') ? tbEtat.niveau : ''; }, rendu: function (taille) {
+      var m = tbEtat && tbEtat.mesure;
+      if (!m) return '<div class="k">Tablette</div><div class="vide">Pile illisible</div>';
+      var chaud = tbEtat.niveau === 'chaud' || tbEtat.niveau === 'brulant';
+      return '<div class="k">Tablette' + (chaud ? ' · 🔥 chaude' : '') + '</div><div class="gros">' + m.pile + ' %</div>' +
+        '<div class="sous">' + (m.tempPile !== null ? tbDeg(m.tempPile) : '') + (taille === 'petit' ? '' : (m.tempPile !== null ? ' · ' : '') + (m.charge ? 'En charge' : m.branchee ? 'Branchée' : 'Sur la pile')) + '</div>' +
+        (taille === 'petit' ? '' : '<div class="tbw"><i style="width:' + Math.max(6, m.pile) + '%;' + (m.pile <= 20 ? 'background:#ff3b30' : '') + '"></i></div>');
+    } },
     heure: { nom: 'Heure', sous: "L'heure et la date", fond: 'linear-gradient(135deg,#7aa2ff,#4f6fd6)', rendu: function () {
       var d = new Date();
       return '<div class="k">' + esc($('greet').textContent) + '</div><div class="h">' + d.getHours() + ':' + two(d.getMinutes()) +

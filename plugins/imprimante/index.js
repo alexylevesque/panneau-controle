@@ -10,8 +10,9 @@ const qs = require('querystring');
 const FILE = path.join(__dirname, '..', '..', 'imprimante.json');
 const SURV_FILE = path.join(__dirname, '..', '..', 'imprimante-ia.json');
 const CONSO_FILE = path.join(__dirname, '..', '..', 'imprimante-filament.json');
-const { analyser } = require('./spaghetti');
+const { analyser, expliquer } = require('./spaghetti');
 const { filamentPrevu } = require('./fichier');
+const PRIX_FILE = path.join(__dirname, '..', '..', 'imprimante-prix.json');
 const PO_FILE = path.join(__dirname, '..', '..', 'pushover.json');
 
 module.exports = () => {
@@ -55,6 +56,7 @@ module.exports = () => {
     fusion(etat, p);
     suivreFilament(avant, etat.gcode_state);
     alerte(avant, etat.gcode_state);
+    alerteFilament();
   }
 
   function lire(d) {
@@ -211,13 +213,29 @@ module.exports = () => {
     return null;
   }
   function cleIA() { try { return !!JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'ia.json'), 'utf8')).cle; } catch (x) { return false; } }
-  function stats() {   // totaux de filament : ce mois-ci et depuis le début
-    const t = { mois: { n: 0, g: 0 }, tout: { n: 0, g: 0 } }, d = new Date(), debutMois = new Date(d.getFullYear(), d.getMonth(), 1).getTime();
+  // ---- Coût de chaque impression : filament ($/kg) + électricité ($/kWh). Prix réglables, gardés dans imprimante-prix.json ----
+  // La P1S tire environ 120 W en moyenne pendant une impression (plateau chaud + moteurs + ventilos).
+  const KWH_PAR_H = 0.12;
+  const prix = () => { let p = {}; try { p = JSON.parse(fs.readFileSync(PRIX_FILE, 'utf8')); } catch (e) {} return { kg: +p.kg > 0 ? +p.kg : 27, kwh: +p.kwh > 0 ? +p.kwh : 0.08 }; };
+  const cent = x => Math.round(x * 100) / 100;
+  function cout(h, p) {
+    const g = (h.bobines || []).reduce((a, x) => a + (x.g || 0), 0);
+    const kwh = h.debut && h.fin && h.fin > h.debut ? (h.fin - h.debut) / 3600e3 * KWH_PAR_H : 0;
+    return { g, kwh, filament: g / 1000 * p.kg, elec: kwh * p.kwh };
+  }
+  function avecCout(h, p) {
+    const c = cout(h, p);
+    return Object.assign({}, h, { cout: { total: cent(c.filament + c.elec), filament: cent(c.filament), elec: cent(c.elec) } });
+  }
+  function stats() {   // totaux de filament et de $ : ce mois-ci et depuis le début
+    const p = prix(), z = () => ({ n: 0, g: 0, kwh: 0, filament: 0, elec: 0 });
+    const t = { mois: z(), tout: z() }, d = new Date(), debutMois = new Date(d.getFullYear(), d.getMonth(), 1).getTime();
     fil.historique.forEach(h => {
-      const g = (h.bobines || []).reduce((a, x) => a + (x.g || 0), 0);
-      t.tout.n++; t.tout.g += g;
-      if (h.fin >= debutMois) { t.mois.n++; t.mois.g += g; }
+      const c = cout(h, p);
+      [t.tout].concat(h.fin >= debutMois ? [t.mois] : []).forEach(x => { x.n++; x.g += c.g; x.kwh += c.kwh; x.filament += c.filament; x.elec += c.elec; });
     });
+    [t.mois, t.tout].forEach(x => { x.filament = cent(x.filament); x.elec = cent(x.elec); x.total = cent(x.filament + x.elec); x.kwh = Math.round(x.kwh * 10) / 10; });
+    t.prix = p;
     return t;
   }
   function suivreFilament(avant, apres) {
@@ -246,6 +264,47 @@ module.exports = () => {
     }
     if (change) sauverFil();
   }
+  // ---- « Assez de filament ? » : ce qu'il reste à imprimer (d'après le fichier) contre ce qu'il reste sur la bobine ----
+  // Le reste des bobines Bambu (puce) est en % : on le change en grammes avec le poids de la bobine (1 kg si inconnu).
+  // Une 2e bobine pareille dans l'AMS compte comme secours (l'AMS change tout seul quand la 1re est vide).
+  function assezFilament() {
+    const c = fil.enCours;
+    if (!c || !c.prevu || !(c.prevu.filaments || []).length || ACTIFS.indexOf(etat.gcode_state) < 0) return null;
+    const b = bobines(), part = fraction(c), pris = {}, prevus = c.prevu.filaments, utilises = c.utilises || {};
+    const coul = x => String(x || '').toLowerCase();
+    const lignes = prevus.map(f => {
+      const besoin = Math.max(0, Math.round(f.g * (1 - part)));
+      const libres = Object.keys(b).filter(id => !pris[id] && b[id].type);
+      let ids = libres.filter(id => coul(b[id].couleur) === coul(f.couleur) && (!f.type || b[id].type === f.type));
+      if (!ids.length) ids = libres.filter(id => coul(b[id].couleur) === coul(f.couleur));
+      if (!ids.length && prevus.length === 1) {   // une seule couleur : c'est la bobine qui imprime
+        const now = etat.ams && etat.ams.tray_now;
+        ids = Object.keys(utilises).filter(id => b[id]).concat(now && b[now] ? [now] : []).filter((x, i, a) => a.indexOf(x) === i);
+      }
+      ids.sort((x, y) => (utilises[y] ? 1 : 0) - (utilises[x] ? 1 : 0));
+      ids.forEach(id => (pris[id] = true));
+      const l = { type: f.type || '', couleur: f.couleur || '', besoin, fente: ids.length ? b[ids[0]].fente : '', secours: ids.slice(1).map(id => b[id].fente) };
+      const connus = ids.filter(id => b[id].reste !== undefined);
+      if (!ids.length || b[ids[0]].reste === undefined) { l.etat = 'inconnu'; return l; }
+      l.dispo = Math.round(connus.reduce((a, id) => a + b[id].reste * (b[id].poids || 1000) / 100, 0));
+      const marge = Math.max(5, besoin * 0.1);   // le % de la bobine est une estimation : on garde une marge
+      l.etat = l.dispo >= besoin + marge ? 'ok' : l.dispo >= besoin ? 'juste' : 'non';
+      if (l.etat === 'non') l.manque = besoin - l.dispo;
+      return l;
+    });
+    const ordre = ['non', 'juste', 'inconnu', 'ok'];
+    return { lignes, etat: ordre.filter(e => lignes.some(l => l.etat === e))[0] || 'ok' };
+  }
+  function alerteFilament() {   // une seule alerte iPhone par impression
+    const c = fil.enCours;
+    if (!c || c.alerteFil || etat.gcode_state !== 'RUNNING') return;
+    const a = assezFilament();
+    if (!a || a.etat !== 'non') return;
+    c.alerteFil = true; sauverFil();
+    const l = a.lignes.filter(x => x.etat === 'non')[0];
+    pushover('🧵 Pas assez de filament pour finir ' + (etat.subtask_name || 'ton impression') + ' : il manque environ ' + l.manque + ' g sur la bobine ' + l.fente + '. Prépare une autre bobine.');
+  }
+
   function texteConso() {
     const u = (fil.derniere && fil.derniere.bobines || []).filter(x => x.pct !== undefined);
     return u.length ? ' (' + u.map(x => x.pct + ' % de la bobine ' + x.fente).join(', ') + ')' : '';
@@ -295,6 +354,7 @@ module.exports = () => {
   let surv = Object.assign({ actif: true }, (() => { try { return JSON.parse(fs.readFileSync(SURV_FILE, 'utf8')); } catch (e) { return {}; } })());
   let verifA = 0, verifEnCours = false, derniere = null, pauseIA = null, survErreur = '', repriseA = 0, tacheVue = '';
   surv.journal = surv.journal || [];
+  surv.journal.forEach(j => delete j.explique);
   const images = {};   // photos des dernières vérifications (en mémoire seulement)
   const sauverSurv = () => { try { fs.writeFileSync(SURV_FILE, JSON.stringify({ actif: surv.actif, journal: surv.journal })); } catch (e) {} };
   function noter(r, img, manuel, pause) {   // historique des vérifications de l'IA
@@ -303,6 +363,36 @@ module.exports = () => {
     images[x.heure] = img;
     Object.keys(images).sort((a, b) => b - a).slice(30).forEach(k => delete images[k]);
     sauverSurv();
+    return x;
+  }
+  // Ce que l'imprimante dit au moment du raté, pour que Gemini explique la cause
+  function contexte() {
+    const e = etat, b = bobines(), now = e.ams && e.ams.tray_now, hu = ((e.ams && e.ams.ams) || [])[0] || {};
+    const VIT = { 1: 'silent (50%)', 2: 'standard (100%)', 3: 'sport (124%)', 4: 'ludicrous (166%)' };
+    const l = ['File: ' + (e.subtask_name || '?'), 'Progress: ' + (e.mc_percent || 0) + '%, layer ' + (e.layer_num || 0) + ' of ' + (e.total_layer_num || '?')];
+    if (now && b[now]) l.push('Filament printing now: ' + b[now].type + ' ' + b[now].couleur + ' (AMS slot ' + b[now].fente + ')');
+    l.push('Nozzle: ' + Math.round(+e.nozzle_temper || 0) + '°C (target ' + Math.round(+e.nozzle_target_temper || 0) + '), diameter ' + (e.nozzle_diameter || '0.4') + ' mm');
+    l.push('Bed: ' + Math.round(+e.bed_temper || 0) + '°C (target ' + Math.round(+e.bed_target_temper || 0) + ')');
+    if (e.chamber_temper !== undefined) l.push('Chamber: ' + Math.round(+e.chamber_temper) + '°C');
+    l.push('Speed mode: ' + (VIT[e.spd_lvl] || '?'));
+    if (pc(e.cooling_fan_speed) !== undefined) l.push('Part cooling fan: ' + pc(e.cooling_fan_speed) + '%');
+    if (hu.humidity_raw !== undefined && hu.humidity_raw !== '') l.push('AMS humidity: ' + hu.humidity_raw + '%');
+    else if (hu.humidity !== undefined) l.push('AMS humidity index (Bambu scale): ' + hu.humidity + '/5');
+    return l.join('\n');
+  }
+  // Demande l'explication en arrière-plan (la pause n'attend pas après)
+  function pourquoi(entree, img) {
+    if (!entree || !img || entree.explication) return Promise.resolve(entree && entree.explication);
+    entree.explique = true;
+    return expliquer(img, contexte()).then(x => {
+      entree.explication = { cause: x.cause, conseils: x.conseils };
+      if (pauseIA && pauseIA.heure === entree.heure) {
+        pauseIA.explication = entree.explication;
+        pushover('💡 Cause probable : ' + x.cause + (x.conseils.length ? '\nÀ changer : ' + x.conseils.join(' · ') : ''));
+      }
+      return entree.explication;
+    }, e => { console.error('[imprimante] explication : ' + e.message); throw e; })
+      .then(x => { delete entree.explique; sauverSurv(); return x; }, e => { delete entree.explique; sauverSurv(); throw e; });
   }
   const dodo = ms => new Promise(r => setTimeout(r, ms));
   const lumiereAllumee = () => { const l = (etat.lights_report || []).filter(x => x.node === 'chamber_light')[0]; return !l || l.mode === 'on'; };
@@ -340,12 +430,13 @@ module.exports = () => {
       survErreur = '';
       derniere = Object.assign({ heure: Date.now() }, r);
       const pauser = r.etat === 'echec' && r.confiance >= SEUIL && !manuel && etat.gcode_state === 'RUNNING';
-      noter(derniere, img, manuel, pauser);
+      const entree = noter(derniere, img, manuel, pauser);
       if (pauser) {
         try { await action('pause'); } catch (e) { survErreur = 'Pause refusée : ' + e.message; }
-        pauseIA = { heure: Date.now(), raison: r.raison, confiance: r.confiance, image: img, fichier: etat.subtask_name || '' };
+        pauseIA = { heure: derniere.heure, raison: r.raison, confiance: r.confiance, image: img, fichier: etat.subtask_name || '' };
         pushover('🍝 L\'IA a mis ton impression en pause : ' + r.raison + ' (' + (etat.subtask_name || 'impression') + '). Va voir la caméra.');
       }
+      if (r.etat === 'echec') pourquoi(entree, img).catch(() => {});
       return derniere;
     } catch (e) {
       survErreur = e.code === 429 ? 'Limite gratuite de Gemini atteinte, nouvel essai plus tard'
@@ -413,6 +504,20 @@ module.exports = () => {
         const img = images[+heure]; if (!img) throw new Error('Photo plus disponible (gardée jusqu\'au redémarrage du panneau)');
         return { image: 'data:image/jpeg;base64,' + img.toString('base64') };
       } },
+      prix: { label: 'Prix du filament et de l\'électricité', run: async ({ kg, kwh }) => {
+        const p = prix();
+        if (kg !== undefined) { if (!(+kg > 0 && +kg < 500)) throw new Error('Prix du filament invalide'); p.kg = +kg; }
+        if (kwh !== undefined) { if (!(+kwh > 0 && +kwh < 5)) throw new Error('Prix de l\'électricité invalide'); p.kwh = +kwh; }
+        fs.writeFileSync(PRIX_FILE, JSON.stringify(p));
+        return p;
+      } },
+      expliquer: { label: 'Pourquoi ça a raté ?', run: async ({ heure }) => {
+        const x = surv.journal.filter(j => j.heure === +heure)[0];
+        if (!x) throw new Error('Vérification introuvable');
+        if (x.explication) return x.explication;
+        if (!images[x.heure]) throw new Error('Photo plus disponible (gardée jusqu\'au redémarrage du panneau)');
+        return pourquoi(x, images[x.heure]);
+      } },
       oublierPause: { label: 'Fermer l\'alerte IA', run: async () => { pauseIA = null; return 'OK'; } },
     },
     async status() {
@@ -436,11 +541,11 @@ module.exports = () => {
         hms: (e.hms || []).map(h => code32(h.attr) + '_' + code32(h.code)),
         erreurTexte: e.print_error ? code32(e.print_error) : '',
         caisson: e.chamber_temper, lumiere: lum ? lum.mode === 'on' : undefined, ams, erreurCode: e.print_error || 0,
-        filament: filamentStatut(),
-        historique: fil.historique.slice(0, 30), statsFilament: stats(),
+        filament: filamentStatut(), assez: assezFilament(),
+        historique: fil.historique.slice(0, 30).map(function (h) { return avecCout(h, this); }, prix()), statsFilament: stats(),
         ia: { actif: !!surv.actif, cle: cleIA(),
           enCours: verifEnCours, erreur: survErreur, derniere: derniere && { heure: derniere.heure, etat: derniere.etat, raison: derniere.raison, confiance: derniere.confiance },
-          pause: pauseIA && { heure: pauseIA.heure, raison: pauseIA.raison, fichier: pauseIA.fichier } },
+          pause: pauseIA && { heure: pauseIA.heure, raison: pauseIA.raison, fichier: pauseIA.fichier, explication: pauseIA.explication } },
       };
     },
   };
