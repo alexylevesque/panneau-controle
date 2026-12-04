@@ -48,10 +48,12 @@ function jeton(lien) { const m = String(lien || '').match(/#([A-Za-z0-9]+)/); re
 function lienValide(lien) { return !!(jeton(lien) || nouveauJeton(lien)); }
 
 // POST JSON vers une adresse complète (pour CloudKit, le service d'Apple derrière les nouveaux liens)
+// Seulement vers les serveurs CloudKit d'Apple
 function postUrl(url, corps) {
   return new Promise((resolve, reject) => {
     const u = new URL(url), data = JSON.stringify(corps);
-    const req = https.request({ host: u.hostname, port: u.port || 443, path: u.pathname + u.search, method: 'POST', timeout: 20000,
+    if (u.protocol !== 'https:' || !/^(p\d+-)?ckdatabasews\.icloud\.com$/.test(u.hostname)) return reject(new Error("Réponse inattendue d'Apple"));
+    const req = https.request({ host: u.hostname, port: 443, path: u.pathname + u.search, method: 'POST', timeout: 20000,
       headers: { 'Content-Type': 'text/plain', 'Origin': 'https://www.icloud.com', 'Content-Length': Buffer.byteLength(data) } }, res => {
       let d = ''; res.on('data', c => (d += c));
       res.on('end', () => { let j = null; try { j = JSON.parse(d); } catch (e) {} resolve({ code: res.statusCode, json: j }); });
@@ -99,7 +101,7 @@ async function synchroniserNouveau(tok) {
     // La version « Med » (~2048 px) suffit pour l'écran ; sinon la grande, sinon la miniature
     const r = val(f, 'resJPEGMedRes') || val(f, 'resJPEGFullRes') || val(f, 'resJPEGThumbRes');
     if (!r || !r.downloadURL) return null;
-    return { sum: crypto.createHash('md5').update(String(x.recordName)).digest('hex'), url: String(r.downloadURL).replace('${f}', 'photo.jpg'),
+    return { sum: crypto.createHash('sha256').update(String(x.recordName)).digest('hex'), url: String(r.downloadURL).split('$' + '{f}').join('photo.jpg'),
       date: val(a.fields, 'assetDate') || 0 };
   }).filter(Boolean);
   photos.sort((p, q) => q.date - p.date);
