@@ -220,6 +220,9 @@ function paroles(artiste, titre, album, duree) {
   });
 }
 
+// Une notif effacée est reconnue par son numéro, son appli et son texte
+function signature(uid, appId, titre, texte) { return [uid, appId || '', titre || '', texte || ''].join('|'); }
+
 module.exports = (cfg) => {
   const FILE = path.join(__dirname, '..', '..', 'appareils.json');
   const EN_LIGNE_MS = (cfg.minutesEnLigne || 20) * 60 * 1000;
@@ -473,7 +476,7 @@ module.exports = (cfg) => {
         if (p.evt === 'retrait') {
           a.notifs = a.notifs.filter(n => n.id !== uid);
           if (a.appel && a.appel.uid === uid) a.appel = null;
-        } else if (p.evt && (a.masques || []).indexOf(uid) >= 0) {
+        } else if (p.evt && (a.masques || []).indexOf(signature(uid, p.appId, p.titre, p.texte || p.sousTitre)) >= 0) {
           // notif effacée sur le panneau : l'iPhone la renvoie parfois (à la reconnexion), on l'ignore
         } else if (p.evt) {
           const appel = p.categorie === 'appel' || p.categorie === 1;
@@ -552,7 +555,11 @@ module.exports = (cfg) => {
       effacer: { label: 'Effacer une notification', run: async ({ id, qui, tout }) => {
         const a = iphone(qui);
         const ids = tout ? a.notifs.map(n => n.id) : [String(id)];
-        a.masques = (a.masques || []).concat(ids).slice(-300);
+        // On retient la notif au complet (numéro + appli + texte), pas juste son numéro : l'iPhone
+        // renumérote ses notifs à chaque reconnexion, et une nouvelle notif reprenait le numéro d'une
+        // notif effacée… et restait cachée pour toujours.
+        const sigs = a.notifs.filter(n => ids.indexOf(n.id) >= 0).map(n => signature(n.id, n.appId, n.titre, n.texte));
+        a.masques = (a.masques || []).filter(m => m.indexOf('|') > 0).concat(sigs).slice(-300);
         a.notifs = a.notifs.filter(n => ids.indexOf(n.id) < 0);
         save(); return 'OK';
       } },
