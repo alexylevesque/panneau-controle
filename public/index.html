@@ -3000,6 +3000,18 @@
   var W_DEPART = [{ type: 'heure', taille: 'grand' }, { type: 'meteo', taille: 'large' }, { type: 'imprimante', taille: 'petit' },
     { type: 'iphone', taille: 'petit' }, { type: 'musique', taille: 'petit' }, { type: 'tele', taille: 'petit' }, { type: 'macmini', taille: 'large' }];
   function wAppareil(type) { for (var i = 0; i < devices.length; i++) if (devices[i].type === type) return devices[i]; return null; }
+  // Le bon iPhone pour les widgets : celui relié en Bluetooth (sinon un vieil appareil gardé en mémoire
+  // montrait une ancienne chanson). Pour la musique : celui dont la chanson a changé le plus récemment.
+  function wIphone(pourMusique) {
+    var sel = current();
+    if (!pourMusique && sel && sel.type === 'iphone' && sel.bluetooth) return sel;
+    var l = devices.filter(function (x) { return x.type === 'iphone'; });
+    l.sort(function (a, b) {
+      var ma = (a.musique && a.musique.vu) || 0, mb = (b.musique && b.musique.vu) || 0;
+      return (!!b.bluetooth - !!a.bluetooth) || (pourMusique ? mb - ma : 0) || ((b.vu || 0) - (a.vu || 0));
+    });
+    return l[0] || null;
+  }
   var W_TYPES = {
     heure: { nom: 'Heure', ic: '🕐', rendu: function () {
       var d = new Date();
@@ -3022,7 +3034,7 @@
         '<div class="sous ligne">' + (reste ? 'Reste ' + (reste >= 60 ? Math.floor(reste / 60) + ' h ' + two(reste % 60) : reste + ' min') : esc(r.fichier || '')) + '</div>';
     } },
     iphone: { nom: 'iPhone', ic: '📱', page: 'appareils', rendu: function () {
-      var d = wAppareil('iphone');
+      var d = wIphone();
       if (!d) return '<h4>iPhone</h4><div class="vide">Pas encore connecté</div>';
       var p = d.batterie;
       return '<h4>' + esc(d.nom || 'iPhone') + '</h4><div class="gros">🔋 ' + (p === undefined ? '–' : p + ' %') + '</div>' +
@@ -3030,7 +3042,7 @@
         '<div class="sous">' + (d.bluetooth ? 'Connecté' + (d.enCharge ? ' · en charge' : '') : 'Pas connecté') + '</div>';
     } },
     musique: { nom: 'Musique', ic: '🎵', page: 'appareils', rendu: function () {
-      var d = wAppareil('iphone'), m = d && d.bluetooth && d.musique;
+      var d = wIphone(true), m = d && d.bluetooth && d.musique;
       if (!m || !m.titre) return '<h4>Musique</h4><div class="vide">Rien ne joue</div>';
       var joue = m.etat === 1 || (m.etat !== 0 && m.vitesse > 0);
       return '<h4>Musique</h4><div class="gros ligne" style="font-size:24px">' + (joue ? '▶︎ ' : '⏸ ') + esc(m.titre) + '</div>' +
@@ -3057,7 +3069,7 @@
         '<div class="sous">' + (r.enLigne && r.latence !== null ? r.latence + ' ms · ' : '') + (r.appareils || []).length + ' appareils</div>';
     } },
     notifs: { nom: 'Notifs iPhone', ic: '🔔', page: 'appareils', rendu: function (taille) {
-      var d = wAppareil('iphone'), l = (d && d.notifs) || [];
+      var d = wIphone(), l = (d && d.notifs) || [];
       if (!l.length) return '<h4>Notifications</h4><div class="vide">Aucune notification</div>';
       var n = taille === 'grand' ? 7 : taille === 'large' ? 2 : 1, h = '';
       for (var i = 0; i < Math.min(n, l.length); i++)
