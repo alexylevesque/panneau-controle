@@ -823,59 +823,152 @@
   .ia-cfg .bts a { height: 50px; border-radius: 15px; display: flex; align-items: center; padding: 0 22px; font-size: 16px; margin-right: 10px; background: var(--glass-on); }
   .ia-cfg .bts a.prim { background: linear-gradient(135deg,#4f8cf7,#9a6ae0); color: #fff; }
   .ia-cfg small { display: block; color: var(--muted); font-size: 13px; margin-top: 14px; line-height: 1.5; }
-  #v-reglages { align-items: center; justify-content: center; }
-  .reg { width: 460px; text-align: center; }
-  .reg .section { text-align: left; }
-  .reg-ver { background: var(--glass); border: 1px solid var(--glass-b); border-radius: 18px; padding: 18px; margin-bottom: 16px; color: var(--muted); }
-  .reg .pw { width: 100%; margin: 0 0 22px 0; }
+  /* ---- Réglages (v2) : sections à gauche, réglages groupés à droite ---- */
+  #v-reglages { align-items: stretch; padding-top: 18px; }
+  .rg-side { width: 280px; flex: none; display: flex; flex-direction: column; margin-right: 22px; }
+  .rg-side a { display: flex; align-items: center; padding: 12px 14px; border-radius: 18px; font-size: 17px; margin-bottom: 6px; color: var(--txt); }
+  .rg-side a.on { background: var(--glass-on); }
+  .rg-ic { width: 38px; height: 38px; border-radius: 11px; display: flex; align-items: center; justify-content: center; margin-right: 14px; flex: none; }
+  .rg-ic svg { width: 22px; height: 22px; fill: #fff; }
+  .rg-main { flex: 1; min-width: 0; overflow-y: auto; }
+  .rg-page { display: none; } .rg-page.on { display: block; }
+  .rg-page h1 { font-size: 30px; font-weight: 600; margin: 2px 0 16px 6px; }
+  .rg-lbl { font-size: 13px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin: 0 0 8px 8px; }
+  .rg-grp { background: var(--glass); border: 1px solid var(--glass-b); border-radius: 22px; margin-bottom: 20px; overflow: hidden; }
+  .rg-row { display: flex; align-items: center; padding: 14px 18px; border-top: 1px solid var(--glass-b); font-size: 17px; min-height: 60px; color: var(--txt); }
+  .rg-row:first-child { border-top: 0; }
+  a.rg-row:active { background: var(--glass-on); }
+  .rg-row .v { margin-left: auto; color: var(--muted); font-size: 16px; text-align: right; }
+  .rg-row .chev { color: var(--muted); margin-left: 10px; font-size: 22px; }
+  .rg-row small { display: block; color: var(--muted); font-size: 14px; margin-top: 2px; }
+  .rg-seg { margin-left: auto; display: flex; background: rgba(0,0,0,.2); border-radius: 999px; padding: 3px; }
+  .rg-seg a { padding: 7px 15px; border-radius: 999px; font-size: 14px; color: var(--txt); }
+  .rg-seg a.on { background: #fff; color: #2a5bd7; font-weight: 600; }
+  .rg-album { width: 46px; height: 46px; border-radius: 10px; margin-right: 14px; flex: none; background: rgba(255,255,255,.15) center / cover no-repeat;
+              display: flex; align-items: center; justify-content: center; font-size: 22px; }
+  .rg-btn { margin-left: auto; border: 0; border-radius: 999px; padding: 10px 20px; font-size: 15px; font-weight: 600; font-family: inherit;
+            background: linear-gradient(135deg, #2fd2a0, #22a57d); color: #fff; }
+  .reg-ver { color: var(--muted); }
   .reg-link { color: var(--muted); font-size: 14px; }
-  /* ---- Accueil en widgets ---- */
+  /* ---- Accueil en widgets (v2 : cases fixes 4 × 3, vraies images) ---- */
   #v-accueil { flex-direction: column; align-items: stretch; justify-content: flex-start; }
-  .wgrille { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: calc((100% - 36px) / 3);
-             grid-auto-flow: dense; gap: 18px; margin-top: 18px; overflow-y: auto; }
-  .w { position: relative; background: var(--glass); border: 1px solid var(--glass-b); border-radius: 26px; padding: 20px 22px; overflow: hidden;
-       transition: transform .15s; }
+  .wgrille { position: relative; flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(3, 1fr);
+             gap: 16px; margin-top: 18px; }
+  .w { position: relative; border-radius: 28px; padding: 20px 22px; overflow: hidden; color: #fff;
+       background: var(--glass); border: 1px solid var(--glass-b); box-shadow: 0 10px 30px rgba(0,0,0,.12); transition: transform .15s; }
+  body.jour .w { background: rgba(255,255,255,.2); border-color: rgba(255,255,255,.35); box-shadow: 0 10px 30px rgba(30,60,140,.18); }
   .w:active { transform: scale(.985); }
-  .w.large { grid-column: span 2; }
-  .w.grand { grid-column: span 2; grid-row: span 2; }
-  .w h4 { font-size: 12px; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); font-weight: 500; margin-bottom: 8px; }
-  .w .gros { font-size: 40px; font-weight: 300; line-height: 1.1; }
-  .w .sous { color: var(--muted); font-size: 15px; margin-top: 6px; }
-  .w .sous b { color: var(--txt); font-weight: 500; }
+  .w .k { position: relative; font-size: 12px; letter-spacing: 1.2px; text-transform: uppercase; font-weight: 600; opacity: .85; }
+  .w .gros { position: relative; font-size: 40px; font-weight: 300; line-height: 1.1; margin-top: 6px; }
+  .w .sous { position: relative; font-size: 15px; opacity: .85; margin-top: 4px; }
   .w .ligne { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .w .barre2 { height: 8px; border-radius: 9px; background: rgba(255,255,255,.15); margin-top: 12px; overflow: hidden; }
-  .w .barre2 i { display: block; height: 100%; border-radius: 9px; background: var(--ok); }
-  .w .wh-h { font-size: 64px; font-weight: 200; letter-spacing: -2px; line-height: 1; font-variant-numeric: tabular-nums; }
-  .w .wh-h small { font-size: .32em; color: var(--muted); letter-spacing: 0; margin-left: 6px; }
-  .w.large .wh-h { font-size: 84px; } .w.grand .wh-h { font-size: 150px; letter-spacing: -4px; }
-  .w .wh-g { color: var(--accent); font-size: 18px; margin-bottom: 6px; }
-  .w.grand .wh-g { font-size: 22px; margin-bottom: 10px; } .w.grand .wh-d { font-size: 28px; margin-top: 14px; }
-  .w.grand { display: flex; flex-direction: column; justify-content: center; }
-  .w .wh-d { color: var(--muted); font-size: 18px; font-weight: 300; margin-top: 8px; }
-  .w .wm { display: flex; align-items: center; gap: 12px; } .w .wm .ic { font-size: 44px; } .w .wm .t { font-size: 48px; font-weight: 200; }
-  .w.grand .wm .ic, .w.grand .wm .t { font-size: 80px; }
-  .w .wn { margin-top: 4px; } .w .wn div { padding: 7px 0; border-top: 1px solid rgba(255,255,255,.08); font-size: 15px; }
-  .w .wn div:first-child { border-top: 0; } .w .wn small { color: var(--muted); margin-right: 6px; }
-  .w .vide { color: var(--muted); font-size: 15px; }
+  .w .vide { position: relative; font-size: 15px; opacity: .8; margin-top: 8px; }
+  .w .barre2 { position: relative; height: 6px; border-radius: 6px; background: rgba(255,255,255,.25); margin-top: 10px; overflow: hidden; max-width: 60%; }
+  .w .barre2 i { display: block; height: 100%; border-radius: 6px; background: #fff; }
+  .w .dessin { position: absolute; right: 12px; bottom: 10px; pointer-events: none; }
+  .w.petit .dessin { transform: scale(.8); transform-origin: bottom right; }
+  .w.grand .dessin { transform: scale(1.5); transform-origin: bottom right; right: 24px; bottom: 22px; }
+  .w .dessin.tel { right: 18px; bottom: -64px; transform: rotate(-8deg); }
+  .w.grand .dessin.tel { transform: rotate(-8deg) scale(1.6); transform-origin: bottom right; bottom: -40px; }
+  /* Heure */
+  .w-heure { display: flex; flex-direction: column; justify-content: center; }
+  .w-heure .h { font-size: 56px; font-weight: 200; letter-spacing: -2px; line-height: 1; font-variant-numeric: tabular-nums; margin-top: 6px; }
+  .w-heure.large .h { font-size: 92px; letter-spacing: -3px; } .w-heure.grand .h { font-size: 150px; letter-spacing: -5px; }
+  .w-heure .h small { font-size: .3em; opacity: .7; letter-spacing: 0; margin-left: 6px; }
+  .w-heure .d { font-size: 17px; opacity: .9; margin-top: 6px; } .w-heure.grand .d { font-size: 26px; margin-top: 12px; }
+  /* Météo : le ciel suit le temps qu'il fait */
+  .w-meteo { border: 0 !important; }
+  .w-meteo.ciel-soleil { background: linear-gradient(135deg, #ffd36b 0%, #ffa94d 40%, #5aa0ff 100%) !important; }
+  .w-meteo.ciel-nuage { background: linear-gradient(135deg, #9fb3cc 0%, #6f86a6 60%, #50668a 100%) !important; }
+  .w-meteo.ciel-pluie { background: linear-gradient(135deg, #5d6d85 0%, #3e4c63 60%, #2c374a 100%) !important; }
+  .w-meteo.ciel-neige { background: linear-gradient(135deg, #e6eefa 0%, #b9cbe6 50%, #8ea8d0 100%) !important; }
+  .w-meteo.ciel-nuit { background: linear-gradient(135deg, #1b2450 0%, #2c2f6b 60%, #4b3a7a 100%) !important; }
+  .w-meteo .astre { position: absolute; right: -30px; top: -40px; width: 200px; height: 200px; border-radius: 50%;
+                    background: radial-gradient(circle, #fff6c9 0%, #ffd84d 45%, rgba(255,200,60,0) 70%); }
+  .w-meteo.ciel-nuit .astre { right: 20px; top: 20px; width: 70px; height: 70px; background: #f4f1de; box-shadow: 0 0 40px rgba(244,241,222,.6); }
+  .w-meteo.ciel-nuit .astre:after { content: ""; position: absolute; left: 18px; top: -6px; width: 70px; height: 70px; border-radius: 50%; background: #262a5e; }
+  .w-meteo .nuage { position: absolute; right: 50px; bottom: 26px; width: 110px; height: 40px; border-radius: 30px; background: rgba(255,255,255,.92);
+                    box-shadow: 28px -16px 0 4px rgba(255,255,255,.92); }
+  .w-meteo.ciel-pluie .nuage { background: rgba(220,228,240,.9); box-shadow: 28px -16px 0 4px rgba(220,228,240,.9); }
+  .w-meteo .gouttes { position: absolute; right: 70px; bottom: 6px; width: 100px; height: 20px;
+                      background: repeating-linear-gradient(100deg, transparent 0 14px, rgba(255,255,255,.7) 14px 16px); }
+  .w-meteo.ciel-neige { color: #1b2a44; } .w-meteo.ciel-neige .nuage { background: #fff; box-shadow: 28px -16px 0 4px #fff; }
+  .w-meteo .flocons { position: absolute; inset: 0; background-image: radial-gradient(#fff 2px, transparent 3px); background-size: 34px 34px; opacity: .8; }
+  .w-meteo .t { position: relative; font-size: 56px; font-weight: 200; line-height: 1; margin-top: 8px; }
+  .w-meteo.grand .t { font-size: 110px; } .w-meteo.petit .t { font-size: 44px; }
+  .w-meteo.petit .astre { width: 130px; height: 130px; } .w-meteo.petit .nuage { transform: scale(.6); transform-origin: bottom right; right: 20px; bottom: 14px; }
+  /* Musique : la vraie pochette */
+  .w-musique { border: 0 !important; background: linear-gradient(160deg, #3a2a6a, #1a1430) !important; }
+  .w-musique .flou { position: absolute; left: -20%; top: -20%; width: 140%; height: 140%; background: center / cover no-repeat; filter: blur(40px) saturate(1.6); opacity: .75; }
+  .w-musique .voile { position: absolute; inset: 0; background: linear-gradient(rgba(0,0,0,.1), rgba(0,0,0,.45)); }
+  .w-musique .cov { position: absolute; border-radius: 16px; background: rgba(255,255,255,.15) center / cover no-repeat; box-shadow: 0 16px 36px rgba(0,0,0,.45);
+                    display: flex; align-items: center; justify-content: center; font-size: 40px; }
+  .w-musique.petit .cov { right: 16px; bottom: 16px; width: 70px; height: 70px; font-size: 26px; border-radius: 12px; }
+  .w-musique.large .cov { left: 22px; top: 50px; width: 120px; height: 120px; }
+  .w-musique.grand .cov { left: 26px; top: 58px; width: 200px; height: 200px; }
+  .w-musique .info { position: relative; }
+  .w-musique.large .info { margin-left: 140px; margin-top: 22px; } .w-musique.grand .info { margin-left: 226px; margin-top: 44px; }
+  .w-musique .ti { font-size: 20px; font-weight: 600; } .w-musique.grand .ti { font-size: 28px; }
+  .w-musique .ar { font-size: 15px; opacity: .8; margin-top: 3px; } .w-musique.grand .ar { font-size: 18px; }
+  .w-musique.petit .ti { font-size: 16px; margin-top: 6px; max-width: calc(100% - 4px); } .w-musique.petit .ar { font-size: 13px; max-width: 55%; }
+  .w-musique .ctl { position: absolute; left: 0; right: 0; bottom: 18px; display: flex; justify-content: center; align-items: center; gap: 34px; }
+  .w-musique.large .ctl { left: 140px; bottom: 14px; justify-content: flex-start; padding-left: 22px; gap: 22px; }
+  .w-musique .ctl a { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 50%; }
+  .w-musique .ctl svg { width: 28px; height: 28px; fill: #fff; }
+  .w-musique .ctl a.pp { width: 56px; height: 56px; background: #fff; } .w-musique .ctl a.pp svg { fill: #1a1430; }
+  .w-musique .mbar { position: absolute; left: 26px; right: 26px; bottom: 90px; height: 5px; border-radius: 5px; background: rgba(255,255,255,.25); overflow: hidden; }
+  .w-musique .mbar i { display: block; height: 100%; background: #fff; }
+  /* Télé : l'affiche de l'émission + le logo de l'appli */
+  .w-tele { border: 0 !important; background: #0b0d12 !important; }
+  .w-tele .aff { position: absolute; right: 0; top: 0; bottom: 0; width: 58%; background: center / cover no-repeat; }
+  .w-tele .aff:after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, #0b0d12 0%, rgba(11,13,18,.2) 60%, rgba(11,13,18,0)); }
+  .w-tele.petit .aff { width: 100%; opacity: .45; } .w-tele.grand .aff { width: 100%; top: 40%; }
+  .w-tele.grand .aff:after { background: linear-gradient(180deg, #0b0d12 0%, rgba(11,13,18,.1) 50%); }
+  .w-tele .z { position: relative; }
+  .w-tele .logo { height: 26px; margin-top: 4px; } .w-tele .logo img { height: 100%; }
+  .w-tele .ti { font-size: 22px; font-weight: 600; margin-top: 10px; } .w-tele.petit .ti { font-size: 17px; }
+  .w-tele .s { font-size: 14px; opacity: .8; margin-top: 4px; }
+  /* Notifications */
+  .w-notifs .wn { position: relative; margin-top: 8px; }
+  .w-notifs .wn div { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-top: 1px solid rgba(255,255,255,.15); font-size: 15px; }
+  .w-notifs .wn div:first-child { border-top: 0; }
+  .w-notifs .wn img { width: 26px; height: 26px; border-radius: 7px; flex: none; }
+  .w-notifs .wn span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   /* Mode modifier */
-  .wmod .w { border: 2px dashed rgba(255,255,255,.55); touch-action: none; }
+  .wvide { border: 2px dashed rgba(255,255,255,.5); border-radius: 28px; display: none; align-items: center; justify-content: center;
+           font-size: 34px; font-weight: 200; color: #fff; background: rgba(255,255,255,.06); }
+  .wmod .wvide { display: flex; }
+  .wcible { display: none; border: 3px solid #fff; border-radius: 28px; background: rgba(255,255,255,.22); box-shadow: 0 0 0 6px rgba(255,255,255,.18); z-index: 1; }
+  .wcible.non { border-color: #ff6b6b; background: rgba(255,107,107,.2); box-shadow: none; }
+  .wmod .w { touch-action: none; }
   .wmod .w:active { transform: none; }
   .w .wx, .w .wt { display: none; }
-  .wmod .w .wx { display: flex; position: absolute; top: 8px; left: 8px; width: 34px; height: 34px; border-radius: 50%; background: #ff5a5a;
-                 color: #fff; align-items: center; justify-content: center; font-size: 16px; font-weight: 700; z-index: 2; }
-  .wmod .w .wt { display: block; position: absolute; bottom: 10px; right: 10px; padding: 7px 14px; border-radius: 999px; background: rgba(0,0,0,.35);
-                 color: #fff; font-size: 14px; z-index: 2; }
-  .wmod .w h4, .wmod .w .wh-g { margin-left: 34px; }
-  .w.tire { z-index: 5; box-shadow: 0 20px 40px rgba(0,0,0,.35); opacity: .92; transition: none; }
-  .w.cible { outline: 3px solid var(--accent); outline-offset: 2px; }
-  .wtiroir { display: none; margin-top: 14px; background: rgba(15,22,50,.88); border-radius: 24px; padding: 14px 18px; }
-  .wmod .wtiroir { display: block; }
-  .wtiroir-h { display: flex; justify-content: space-between; align-items: center; color: var(--muted); font-size: 14px; margin-bottom: 10px; }
-  .wtiroir-h button { border: 0; border-radius: 999px; background: #fff; color: #2a5bd7; font-weight: 600; font-size: 16px; padding: 10px 22px; font-family: inherit; }
-  .wtiroir-l { display: flex; gap: 12px; overflow-x: auto; }
-  .wtiroir-l a { flex: none; min-width: 120px; text-align: center; padding: 12px 16px; border-radius: 16px; background: rgba(255,255,255,.1); color: #fff; font-size: 15px; }
-  .wtiroir-l a b { display: block; font-size: 26px; margin-bottom: 4px; font-weight: 400; }
-  .wtiroir-l .rien { color: var(--muted); font-size: 15px; padding: 12px 0; }
+  .wmod .w .wx { display: flex; position: absolute; top: 10px; left: 10px; width: 32px; height: 32px; border-radius: 50%; background: rgba(0,0,0,.5);
+                 color: #fff; align-items: center; justify-content: center; font-size: 14px; z-index: 3; }
+  .wmod .w .wt { display: flex; position: absolute; bottom: 12px; right: 12px; gap: 4px; background: rgba(0,0,0,.4); padding: 4px; border-radius: 999px; z-index: 3; }
+  .wmod .w .wt a { padding: 6px 11px; border-radius: 999px; font-size: 13px; color: #fff; }
+  .wmod .w .wt a.on { background: #fff; color: #2a5bd7; font-weight: 600; }
+  .wmod .w .k { margin-left: 34px; }
+  .w.tire { z-index: 5; box-shadow: 0 30px 60px rgba(0,0,0,.35); opacity: .95; transition: none; }
+  .wbarre { display: none; position: fixed; top: 24px; right: 44px; z-index: 20; }
+  .wmod .wbarre { display: flex; }
+  .wbarre button { border: 0; border-radius: 999px; font-weight: 600; font-size: 16px; padding: 11px 22px; margin-left: 10px; font-family: inherit; }
+  .wbarre .b1 { background: rgba(255,255,255,.25); color: #fff; } .wbarre .b2 { background: #fff; color: #2a5bd7; }
+  .waide { display: none; text-align: center; font-size: 15px; opacity: .9; margin-top: 10px; }
+  .wmod .waide { display: block; }
+  .wmod .nav { display: none; }
+  .wmod .top .pill, .wmod .top .topr { visibility: hidden; }
+  /* Fenêtre « Ajouter un widget » */
+  .wajout { display: none; position: fixed; inset: 0; z-index: 22; background: rgba(10,20,50,.45); }
+  .wajout.show { display: block; }
+  .wajout .bo { position: absolute; left: 120px; right: 120px; bottom: 0; background: rgba(245,247,252,.97); color: #1b2030; border-radius: 32px 32px 0 0; padding: 26px 34px 34px; }
+  .wajout h2 { font-size: 24px; font-weight: 600; } .wajout p { color: #6b7390; margin-top: 4px; }
+  .wajout .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 20px; }
+  .wajout .c { height: 150px; border-radius: 22px; position: relative; overflow: hidden; padding: 14px 16px; color: #fff; font-weight: 600; font-size: 16px; }
+  .wajout .c small { display: block; font-weight: 400; opacity: .85; font-size: 13px; margin-top: 2px; }
+  .wajout .c .dessin { position: absolute; right: 10px; bottom: 8px; transform: scale(.75); transform-origin: bottom right; }
+  .wajout .c.pris { opacity: .35; }
+  .wajout .rien { color: #6b7390; padding: 20px 0; }
 
   /* ---- Écran de veille (après 5 min sans toucher) ---- */
   #veille { position: fixed; inset: 0; z-index: 25; display: none; opacity: 0; transition: opacity 1.2s; overflow: hidden;
@@ -928,7 +1021,9 @@
     </div>
   </div>
     <div class="wgrille" id="wGrille"></div>
-    <div class="wtiroir" id="wTiroir"><div class="wtiroir-h"><span>Touche un widget pour l'ajouter</span><button id="wTermine">✓ Terminé</button></div><div class="wtiroir-l" id="wListe"></div></div>
+    <div class="waide">Glisse un widget sur n'importe quelle case · ＋ pour ajouter · Petit / Large / Grand pour la taille</div>
+    <div class="wbarre"><button class="b1" id="wAnnuler">Annuler</button><button class="b2" id="wTermine">✓ Terminé</button></div>
+    <div class="wajout" id="wAjout"><div class="bo"><h2>Ajouter un widget</h2><p>Il ira dans la case que tu as touchée.</p><div class="cards" id="wCartes"></div></div></div>
   </div>
 
   <!-- Télé -->
@@ -1192,7 +1287,7 @@
   <div class="view" id="v-maison">
     <div class="m-grille" id="mAccueil">
       <div class="ph-card m-tuile" id="mWifi"><div class="m-ic"><svg viewBox="0 0 24 24"><path d="M12 18.5a1.75 1.75 0 1 0 0 3.5 1.75 1.75 0 0 0 0-3.5zM12 13c-2.1 0-4 .8-5.4 2.2l1.6 1.6A5.4 5.4 0 0 1 12 15.3c1.5 0 2.8.6 3.8 1.5l1.6-1.6A7.6 7.6 0 0 0 12 13zm0-4.6c-3.4 0-6.5 1.4-8.7 3.6l1.6 1.6A10 10 0 0 1 12 10.7c2.8 0 5.3 1.1 7.1 2.9l1.6-1.6A12.3 12.3 0 0 0 12 8.4zm0-4.6C7.3 3.8 3 5.7 0 8.8l1.6 1.6A14.6 14.6 0 0 1 12 6.1c4.1 0 7.8 1.6 10.4 4.3L24 8.8c-3-3.1-7.3-5-12-5z"/></svg></div><span class="m-live" id="mWifiEtat"></span><b>Wi-Fi</b><small id="mWifiSous">…</small></div>
-      <div class="ph-card m-tuile" id="mImp"><div class="m-ic"><svg viewBox="0 0 24 24"><path d="M18 7V3H6v4H4a2 2 0 0 0-2 2v7h4v5h12v-5h4V9a2 2 0 0 0-2-2zM8 5h8v2H8zm8 14H8v-5h8zm2-7a1 1 0 1 1 0-2 1 1 0 0 1 0 2z"/></svg></div><span class="m-live" id="mImpEtat"></span><b>Imprimante 3D</b><small id="mImpSous">…</small></div>
+      <div class="ph-card m-tuile" id="mImp"><div class="m-ic"><svg viewBox="0 0 24 24"><path d="M3 2h18a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zm1 2v16h16V4zm2 2h12v2h-5v1.5h1.5L12 12l-2.5-2.5H11V8H6zm1 10h10v2H7z"/></svg></div><span class="m-live" id="mImpEtat"></span><b>Imprimante 3D</b><small id="mImpSous">…</small></div>
       <div class="ph-card m-tuile m-bientot"><div class="m-ic"><svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-4 12.74V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.26A7 7 0 0 0 12 2zM9 20h6v1a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1z"/></svg></div><b>Lumières</b><small>Bientôt</small></div>
       <div class="ph-card m-tuile m-bientot"><div class="m-ic"><svg viewBox="0 0 24 24"><path d="M14 14.8V5a2 2 0 1 0-4 0v9.8a4 4 0 1 0 4 0zM12 20a2 2 0 0 1-1-3.73V9h2v7.27A2 2 0 0 1 12 20z"/></svg></div><b>Température</b><small>Bientôt</small></div>
       <div class="ph-card m-tuile m-bientot"><div class="m-ic"><svg viewBox="0 0 24 24"><path d="M16 7V3h-2v4h-4V3H8v4a2 2 0 0 0-2 2v4a6 6 0 0 0 5 5.91V22h2v-3.09A6 6 0 0 0 18 13V9a2 2 0 0 0-2-2z"/></svg></div><b>Prises</b><small>Bientôt</small></div>
@@ -1266,18 +1361,31 @@
 
   <!-- Réglages (pour l'instant : juste la mise à jour) -->
   <div class="view" id="v-reglages">
-    <div class="reg">
-      <div class="section">Système</div>
-      <div class="reg-ver" id="ver">…</div>
-      <button class="pw on" id="updBtn"><span>🔄</span>Mettre à jour</button>
-      <div class="section">Accueil</div>
-      <button class="pw off" id="wRegBtn"><span>🧩</span>Modifier les widgets</button>
-      <div class="section">Écran de veille</div>
-      <div class="reg-ver" id="veilleTxt">…</div>
-      <button class="pw off" id="veilleBtn"><span>🖼️</span>Choisir l'album photos</button>
-      <button class="pw off" id="veilleTest"><span>🌙</span>Voir l'écran de veille</button>
-      <div class="section">Imprimante</div>
-      <button class="pw off" id="impCfgBtn"><span>🖨️</span>Changer l'imprimante</button>
+    <div class="rg-side" id="rgSide"><a data-rg="ecran" class="on"><span class="rg-ic" style="background:#5856d6"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9c0-.5 0-1-.1-1.4A5.5 5.5 0 0 1 12.4 3.1C12.3 3 12.1 3 12 3z"/></svg></span>Écran</a><a data-rg="accueil"><span class="rg-ic" style="background:#ff9500"><svg viewBox="0 0 24 24"><path d="M3 3h8v8H3zm10 0h8v8h-8zM3 13h8v8H3zm10 0h8v8h-8z"/></svg></span>Accueil</a><a data-rg="imprimante"><span class="rg-ic" style="background:#34c759"><svg viewBox="0 0 24 24"><path d="M3 2h18a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zm1 2v16h16V4zm2 2h12v2h-5v1.5h1.5L12 12l-2.5-2.5H11V8H6zm1 10h10v2H7z"/></svg></span>Imprimante 3D</a><a data-rg="systeme"><span class="rg-ic" style="background:#8e8e93"><svg viewBox="0 0 24 24"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1L11 21h4l.4-2.9a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></span>Système</a></div>
+    <div class="rg-main">
+      <div class="rg-page on" id="rg-ecran"><h1>Écran</h1>
+        <div class="rg-lbl">Écran de veille</div>
+        <div class="rg-grp">
+          <a class="rg-row" id="veilleBtn"><span class="rg-album" id="veilleImg">🖼️</span><div><span id="veilleNom">Aucun album</span><small id="veilleTxt">Touche ici pour choisir un album partagé iCloud</small></div><span class="v">Changer</span><span class="chev">›</span></a>
+          <div class="rg-row">Démarre après<div class="rg-seg" id="veilleApres"><a data-v="2">2 min</a><a data-v="5">5 min</a><a data-v="10">10 min</a></div></div>
+          <div class="rg-row">Change de photo<div class="rg-seg" id="veillePhoto"><a data-v="10">10 s</a><a data-v="30">30 s</a><a data-v="60">1 min</a></div></div>
+          <a class="rg-row" id="veilleTest">Voir l'écran de veille maintenant<span class="chev" style="margin-left:auto">›</span></a>
+        </div>
+        <div class="rg-lbl">Thème</div>
+        <div class="rg-grp"><div class="rg-row">Jour et soir automatiques<span class="v" id="rgSoleil">…</span></div></div>
+      </div>
+      <div class="rg-page" id="rg-accueil"><h1>Accueil</h1>
+        <div class="rg-grp">
+          <a class="rg-row" id="wRegBtn"><div>Modifier les widgets<small>Aussi : reste appuyé sur un widget de l'accueil</small></div><span class="chev" style="margin-left:auto">›</span></a>
+          <a class="rg-row" id="wDefaut">Remettre l'accueil de départ<span class="chev" style="margin-left:auto">›</span></a>
+        </div>
+      </div>
+      <div class="rg-page" id="rg-imprimante"><h1>Imprimante 3D</h1>
+        <div class="rg-grp"><a class="rg-row" id="impCfgBtn"><div>Changer l'imprimante<small id="rgImp">Adresse et code d'accès</small></div><span class="chev" style="margin-left:auto">›</span></a></div>
+      </div>
+      <div class="rg-page" id="rg-systeme"><h1>Système</h1>
+        <div class="rg-grp"><div class="rg-row"><div>Version<small class="reg-ver" id="ver">…</small></div><button class="rg-btn" id="updBtn">Mettre à jour</button></div></div>
+      </div>
     </div>
   </div>
 
@@ -1719,13 +1827,19 @@
       veillePhotos = (r.photos || []).filter(function (u) { return /^\/veille\/[A-Za-z0-9]+\.jpg$/.test(u); });
       if (veillePhotos.join('|') !== avant) veilleMelanger();
       $('vAlbum').textContent = r.nom ? '📷 ' + r.nom : '';
-      $('veilleTxt').textContent = !r.album ? 'Aucun album : la veille montre seulement l\'heure et la météo'
-        : r.erreur ? '⚠️ ' + r.erreur : '📷 ' + r.nom + ' · ' + veillePhotos.length + ' photos';
+      $('veilleNom').textContent = r.album ? (r.nom || 'Album iCloud') : 'Aucun album';
+      $('veilleTxt').textContent = !r.album ? 'Touche ici pour choisir un album partagé iCloud'
+        : r.erreur ? '⚠️ ' + r.erreur : veillePhotos.length + ' photos · album iCloud';
+      $('veilleImg').style.backgroundImage = veillePhotos.length ? 'url(' + veillePhotos[0] + ')' : '';
+      $('veilleImg').textContent = veillePhotos.length ? '' : '🖼️';
+      if (r.apres) VEILLE_APRES = r.apres * 60000;
+      if (r.photo) VEILLE_PHOTO = r.photo * 1000;
+      rgSeg('veilleApres', VEILLE_APRES / 60000); rgSeg('veillePhoto', VEILLE_PHOTO / 1000);
     });
   }
   veilleCharger(); setInterval(veilleCharger, 10 * 60 * 1000);
   $('veilleBtn').onclick = function () {
-    var lien = prompt("Colle le lien de l'album partagé iCloud\n(Photos > l'album > Personnes > Site web public > Partager le lien)");
+    var lien = prompt("Colle le lien de l'album partagé iCloud\n(Photos > l'album > bonhomme > Site web public > Partager le lien)");
     if (!lien) return;
     toast('Téléchargement des photos…');
     api('POST', '/api/veille/action/album', { lien: lien }, function (r) {
@@ -1734,6 +1848,25 @@
     });
   };
   $('veilleTest').onclick = function () { setTimeout(veilleMontrer, 300); };
+
+  // ---- Réglages : sections à gauche ----
+  function rgSeg(id, v) { var as = $(id).getElementsByTagName('a'); for (var i = 0; i < as.length; i++) as[i].className = +as[i].getAttribute('data-v') === v ? 'on' : ''; }
+  $('rgSide').onclick = function (e) {
+    var a = e.target.closest('[data-rg]'); if (!a) return;
+    var k = a.getAttribute('data-rg'), as = this.getElementsByTagName('a');
+    for (var i = 0; i < as.length; i++) as[i].className = as[i] === a ? 'on' : '';
+    var ps = document.querySelectorAll('.rg-page');
+    for (var j = 0; j < ps.length; j++) ps[j].className = 'rg-page' + (ps[j].id === 'rg-' + k ? ' on' : '');
+  };
+  function veilleReglage(champ, v) {
+    var corps = {}; corps[champ] = v;
+    api('POST', '/api/veille/action/reglages', corps, function (r) { if (!r || !r.ok) toast((r && r.error) || 'Erreur', true); });
+  }
+  $('veilleApres').onclick = function (e) { var a = e.target.closest('[data-v]'); if (!a) return; VEILLE_APRES = +a.getAttribute('data-v') * 60000; rgSeg('veilleApres', +a.getAttribute('data-v')); veilleReglage('apres', +a.getAttribute('data-v')); };
+  $('veillePhoto').onclick = function (e) { var a = e.target.closest('[data-v]'); if (!a) return; VEILLE_PHOTO = +a.getAttribute('data-v') * 1000; rgSeg('veillePhoto', +a.getAttribute('data-v')); veilleReglage('photo', +a.getAttribute('data-v')); };
+  rgSeg('veilleApres', 5); rgSeg('veillePhoto', 30);
+  function heureCourte(t) { var d = new Date(t); return d.getHours() + ' h ' + two(d.getMinutes()); }
+  setInterval(function () { if (SOLEIL && SOLEIL.lever) $('rgSoleil').textContent = 'lever ' + heureCourte(SOLEIL.lever) + ' · coucher ' + heureCourte(SOLEIL.coucher); }, 2000);
 
 
   // ---- Appareils ----
@@ -2993,13 +3126,26 @@
     iaFil(); iaStatut(); iaCharger();
   })();
 
-  // ---- Accueil en widgets ----
-  // Chaque widget : nom, icône, page ouverte quand on le touche, et ce qu'il affiche.
+  // ---- Accueil en widgets (v2) ----
+  // L'accueil est une grille de 4 × 3 cases. Chaque widget a une case (col, lig) et une taille :
+  // petit = 1 case, large = 2 cases de côté, grand = 2 × 2. On le place où on veut.
   function majuscule(t) { return t ? t.charAt(0).toUpperCase() + t.slice(1) : ''; }
-  var W_TAILLES = ['petit', 'large', 'grand'], W_NOMS_T = { petit: 'Petit', large: 'Large', grand: 'Grand' };
-  var W_DEPART = [{ type: 'heure', taille: 'grand' }, { type: 'meteo', taille: 'large' }, { type: 'imprimante', taille: 'petit' },
-    { type: 'iphone', taille: 'petit' }, { type: 'musique', taille: 'petit' }, { type: 'tele', taille: 'petit' }, { type: 'macmini', taille: 'large' }];
+  var W_COLS = 4, W_LIGS = 3;
+  var W_DIM = { petit: [1, 1], large: [2, 1], grand: [2, 2] }, W_NOMS_T = { petit: 'Petit', large: 'Large', grand: 'Grand' };
+  var W_DEPART = [{ type: 'heure', taille: 'large', col: 0, lig: 0 }, { type: 'meteo', taille: 'large', col: 2, lig: 0 },
+    { type: 'musique', taille: 'grand', col: 0, lig: 1 }, { type: 'iphone', taille: 'petit', col: 2, lig: 1 },
+    { type: 'imprimante', taille: 'petit', col: 3, lig: 1 }, { type: 'tele', taille: 'large', col: 2, lig: 2 }];
+  var DESSIN = { iphone: "<svg viewBox=\"0 0 120 240\" width=\"72\"><defs><linearGradient id=\"ecr\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0\" stop-color=\"#5b7cff\"/><stop offset=\".5\" stop-color=\"#b05cff\"/><stop offset=\"1\" stop-color=\"#ff8a5c\"/></linearGradient><linearGradient id=\"cad\" x1=\"0\" x2=\"1\"><stop offset=\"0\" stop-color=\"#3a3d45\"/><stop offset=\".5\" stop-color=\"#8a8f99\"/><stop offset=\"1\" stop-color=\"#3a3d45\"/></linearGradient></defs><rect x=\"4\" y=\"2\" width=\"112\" height=\"236\" rx=\"22\" fill=\"url(#cad)\"/><rect x=\"9\" y=\"7\" width=\"102\" height=\"226\" rx=\"18\" fill=\"#0a0a0c\"/><rect x=\"13\" y=\"11\" width=\"94\" height=\"218\" rx=\"15\" fill=\"url(#ecr)\"/><rect x=\"45\" y=\"18\" width=\"30\" height=\"9\" rx=\"4.5\" fill=\"#000\"/><text x=\"60\" y=\"70\" text-anchor=\"middle\" fill=\"#fff\" font-size=\"26\" font-weight=\"300\" font-family=\"Inter\">9:41</text><rect x=\"1\" y=\"60\" width=\"3\" height=\"18\" rx=\"1\" fill=\"#555\"/><rect x=\"116\" y=\"70\" width=\"3\" height=\"30\" rx=\"1\" fill=\"#555\"/></svg>", macmini: "<svg viewBox=\"0 0 200 110\" width=\"150\"><defs><linearGradient id=\"mtop\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#f4f5f7\"/><stop offset=\"1\" stop-color=\"#c9ccd2\"/></linearGradient><linearGradient id=\"mfr\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"0\"><stop offset=\"0\" stop-color=\"#a9adb5\"/><stop offset=\".5\" stop-color=\"#d9dce1\"/><stop offset=\"1\" stop-color=\"#a9adb5\"/></linearGradient></defs><ellipse cx=\"100\" cy=\"100\" rx=\"88\" ry=\"7\" fill=\"rgba(0,0,0,.25)\"/><path d=\"M30 20 L170 20 Q185 20 188 34 L192 70 L8 70 L12 34 Q15 20 30 20Z\" fill=\"url(#mtop)\"/><rect x=\"8\" y=\"70\" width=\"184\" height=\"24\" rx=\"6\" fill=\"url(#mfr)\"/><circle cx=\"30\" cy=\"82\" r=\"2\" fill=\"#7fe07f\"/><rect x=\"132\" y=\"79\" width=\"10\" height=\"5\" rx=\"2.5\" fill=\"#33363c\"/><rect x=\"148\" y=\"79\" width=\"10\" height=\"5\" rx=\"2.5\" fill=\"#33363c\"/><circle cx=\"170\" cy=\"82\" r=\"3\" fill=\"#33363c\"/><path d=\"M94 40 q6 -8 12 0 q-6 6 -12 0z\" fill=\"#b9bcc3\"/></svg>", imprimante: "<svg viewBox=\"0 0 160 170\" width=\"110\"><defs><linearGradient id=\"pc\" x1=\"0\" x2=\"1\"><stop offset=\"0\" stop-color=\"#2a2d33\"/><stop offset=\"1\" stop-color=\"#45494f\"/></linearGradient><linearGradient id=\"vit\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0\" stop-color=\"rgba(160,190,220,.35)\"/><stop offset=\"1\" stop-color=\"rgba(40,50,60,.6)\"/></linearGradient></defs><ellipse cx=\"80\" cy=\"162\" rx=\"70\" ry=\"6\" fill=\"rgba(0,0,0,.25)\"/><rect x=\"10\" y=\"8\" width=\"140\" height=\"150\" rx=\"10\" fill=\"url(#pc)\"/><rect x=\"20\" y=\"20\" width=\"120\" height=\"112\" rx=\"6\" fill=\"#15171b\"/><rect x=\"34\" y=\"96\" width=\"92\" height=\"8\" rx=\"2\" fill=\"#555b63\"/><rect x=\"66\" y=\"58\" width=\"28\" height=\"22\" rx=\"3\" fill=\"#c7ccd3\"/><rect x=\"77\" y=\"80\" width=\"6\" height=\"8\" fill=\"#888\"/><path d=\"M58 104 h44 l-6 -14 h-32z\" fill=\"#3fbf7f\"/><rect x=\"20\" y=\"20\" width=\"120\" height=\"112\" rx=\"6\" fill=\"url(#vit)\"/><rect x=\"24\" y=\"140\" width=\"34\" height=\"10\" rx=\"3\" fill=\"#1b1d21\"/><circle cx=\"136\" cy=\"145\" r=\"3\" fill=\"#3fbf7f\"/></svg>" };
+  var LOGOS_TV = { 'Netflix': 'netflix', 'YouTube': 'youtube', 'Prime Video': 'primevideo', 'Disney+': 'disneyplus' };
   function wAppareil(type) { for (var i = 0; i < devices.length; i++) if (devices[i].type === type) return devices[i]; return null; }
+  function wCiel(m) {
+    if (!document.body.classList.contains('jour')) return 'nuit';
+    var i = m ? m.icone : '';
+    if (/❄|🌨/.test(i)) return 'neige';
+    if (/🌧|🌦|⛈/.test(i)) return 'pluie';
+    if (/☁|🌫|⛅/.test(i)) return 'nuage';
+    return 'soleil';
+  }
   // Le bon iPhone pour les widgets : celui relié en Bluetooth (sinon un vieil appareil gardé en mémoire
   // montrait une ancienne chanson). Pour la musique : celui dont la chanson a changé le plus récemment.
   function wIphone(pourMusique) {
@@ -3013,116 +3159,223 @@
     return l[0] || null;
   }
   var W_TYPES = {
-    heure: { nom: 'Heure', ic: '🕐', rendu: function () {
+    heure: { nom: 'Heure', sous: "L'heure et la date", fond: 'linear-gradient(135deg,#7aa2ff,#4f6fd6)', rendu: function () {
       var d = new Date();
-      return '<div class="wh-g">' + esc($('greet').textContent) + '</div><div class="wh-h">' + d.getHours() + ':' + two(d.getMinutes()) +
-        '<small>' + two(d.getSeconds()) + '</small></div><div class="wh-d">' + esc(majuscule($('date').textContent)) + '</div>';
+      return '<div class="k">' + esc($('greet').textContent) + '</div><div class="h">' + d.getHours() + ':' + two(d.getMinutes()) +
+        '<small>' + two(d.getSeconds()) + '</small></div><div class="d">' + esc(majuscule($('date').textContent)) + '</div>';
     } },
-    meteo: { nom: 'Météo', ic: '⛅', rendu: function () {
-      var m = METEO; if (!m) return '<h4>Météo</h4><div class="vide">Météo indisponible</div>';
-      return '<h4>Météo · ' + esc(m.ville) + '</h4><div class="wm"><span class="ic">' + m.icone + '</span><span class="t">' + m.temp + '°</span></div>' +
-        '<div class="sous ligne">' + esc(m.description) + '</div><div class="sous">Max <b>' + m.max + '°</b> &nbsp;Min <b>' + m.min + '°</b> &nbsp;Vent <b>' + m.vent + ' km/h</b></div>';
+    meteo: { nom: 'Météo', sous: 'Sorel-Tracy', fond: 'linear-gradient(135deg,#ffd36b,#5aa0ff)', classe: function () { return 'ciel-' + wCiel(METEO); }, rendu: function (taille) {
+      var m = METEO, c = wCiel(m);
+      var deco = '<div class="astre"></div>' + (c === 'soleil' ? (m && /⛅|🌤/.test(m.icone) ? '<div class="nuage"></div>' : '') : c === 'nuit' ? '' :
+        c === 'neige' ? '<div class="flocons"></div><div class="nuage"></div>' : c === 'pluie' ? '<div class="nuage"></div><div class="gouttes"></div>' : '<div class="nuage"></div>');
+      if (c !== 'soleil' && c !== 'nuit') deco = deco.replace('<div class="astre"></div>', '');
+      if (!m) return deco + '<div class="k">Météo</div><div class="vide">Météo indisponible</div>';
+      return deco + '<div class="k">' + esc(m.ville) + '</div><div class="t">' + m.temp + '°</div>' +
+        '<div class="sous ligne">' + esc(m.description) + (taille === 'petit' ? '' : ' · Max ' + m.max + '° Min ' + m.min + '°') + '</div>' +
+        (taille === 'grand' ? '<div class="sous">Vent ' + m.vent + ' km/h</div>' : '');
     } },
-    imprimante: { nom: 'Imprimante', ic: '🖨️', page: 'imprimante', rendu: function () {
-      var r = imp;
-      if (!r || !r.configure) return '<h4>Imprimante</h4><div class="vide">À configurer</div>';
-      if (!r.connecte) return '<h4>Imprimante</h4><div class="gros">Éteinte</div><div class="sous">Ou injoignable</div>';
-      var en = r.etat === 'RUNNING' || r.etat === 'PAUSE' || r.etat === 'PREPARE';
-      if (!en) return '<h4>Imprimante</h4><div class="gros" style="font-size:30px">' + esc(IMP_ETATS[r.etat] || 'Prête') + '</div>';
-      var reste = r.restant > 0 ? r.restant : 0;
-      return '<h4>Imprimante</h4><div class="gros">' + (r.pourcent || 0) + ' %</div><div class="barre2"><i style="width:' + (r.pourcent || 0) + '%"></i></div>' +
-        '<div class="sous ligne">' + (reste ? 'Reste ' + (reste >= 60 ? Math.floor(reste / 60) + ' h ' + two(reste % 60) : reste + ' min') : esc(r.fichier || '')) + '</div>';
-    } },
-    iphone: { nom: 'iPhone', ic: '📱', page: 'appareils', rendu: function () {
-      var d = wIphone();
-      if (!d) return '<h4>iPhone</h4><div class="vide">Pas encore connecté</div>';
-      var p = d.batterie;
-      return '<h4>' + esc(d.nom || 'iPhone') + '</h4><div class="gros">🔋 ' + (p === undefined ? '–' : p + ' %') + '</div>' +
-        '<div class="barre2"><i style="width:' + (p || 0) + '%;background:' + batColor(p) + '"></i></div>' +
-        '<div class="sous">' + (d.bluetooth ? 'Connecté' + (d.enCharge ? ' · en charge' : '') : 'Pas connecté') + '</div>';
-    } },
-    musique: { nom: 'Musique', ic: '🎵', page: 'appareils', rendu: function () {
+    musique: { nom: 'Musique', sous: "Ce qui joue sur l'iPhone", fond: 'linear-gradient(160deg,#c2163a,#4a0d2e)', rendu: function (taille) {
       var d = wIphone(true), m = d && d.bluetooth && d.musique;
-      if (!m || !m.titre) return '<h4>Musique</h4><div class="vide">Rien ne joue</div>';
+      if (!m || !m.titre) return '<div class="k">Musique</div><div class="vide">Rien ne joue</div><div class="cov">🎵</div>';
+      var img = m.image ? 'url(&quot;' + esc(m.image) + '&quot;)' : '';
       var joue = m.etat === 1 || (m.etat !== 0 && m.vitesse > 0);
-      return '<h4>Musique</h4><div class="gros ligne" style="font-size:24px">' + (joue ? '▶︎ ' : '⏸ ') + esc(m.titre) + '</div>' +
-        '<div class="sous ligne">' + esc(m.artiste || '') + '</div>';
+      var h = '<div class="flou" style="background-image:' + img + '"></div><div class="voile"></div><div class="k">Musique' + (m.joueur ? ' · ' + esc(m.joueur) : '') + '</div>' +
+        '<div class="cov" style="background-image:' + img + '">' + (img ? '' : '🎵') + '</div>' +
+        '<div class="info"><div class="ti ligne">' + esc(m.titre) + '</div><div class="ar ligne">' + esc([m.artiste, taille === 'grand' ? m.album : ''].filter(function (x) { return x; }).join(' · ')) + '</div></div>';
+      if (taille === 'petit') return h;
+      if (taille === 'grand' && m.duree) h += '<div class="mbar"><i style="width:' + Math.min(100, Math.round(100 * (m.ecoule || 0) / m.duree)) + '%"></i></div>';
+      return h + '<div class="ctl"><a data-mc="precedent" data-qui="' + esc(d.id) + '">' + MUS_SVG.precedent + '</a><a class="pp" data-mc="basculer" data-qui="' + esc(d.id) + '">' +
+        (joue ? MUS_SVG.pause : MUS_SVG.lecture) + '</a><a data-mc="suivant" data-qui="' + esc(d.id) + '">' + MUS_SVG.suivant + '</a></div>';
     } },
-    tele: { nom: 'Télé', ic: '📺', page: 'tele', rendu: function () {
+    tele: { nom: 'Télé', sous: "L'émission en cours", fond: '#0b0d12', page: 'tele', carte: '<div class="dessin" style="transform:none"><img src="/logos/netflix.svg" style="height:22px"></div>', rendu: function () {
       var r = npInfo && npInfo.r;
-      if (!r || r.erreur || (!r.bouton && !r.appNom && !r.titre)) return '<h4>Télé</h4><div class="gros">📺</div><div class="sous">Rien d\'ouvert</div>';
-      var app = r.bouton || r.appNom || 'Fire TV';
-      return '<h4>Télé</h4><div class="gros ligne" style="font-size:24px">' + esc(r.titre || app) + '</div>' +
-        '<div class="sous ligne">' + esc(r.titre ? app : '') + (r.joue === undefined ? '' : (r.titre ? ' · ' : '') + (r.joue ? 'En lecture' : 'En pause')) + '</div>';
+      var app = r && !r.erreur ? (r.bouton || r.appNom || '') : '';
+      var logo = LOGOS_TV[app] ? '<div class="logo"><img src="/logos/' + LOGOS_TV[app] + '.svg" alt=""></div>' : '<div class="k">Télé' + (app ? ' · ' + esc(app) : '') + '</div>';
+      if (!app && !(r && r.titre)) return '<div class="k">Télé</div><div class="gros" style="font-size:26px">Rien d\'ouvert</div>';
+      return (r.image ? '<div class="aff" style="background-image:url(&quot;' + esc(r.image) + '&quot;)"></div>' : '') +
+        '<div class="z">' + logo + '<div class="ti ligne">' + esc(r.titre || app) + '</div><div class="s ligne">' +
+        esc(r.titre ? (r.sous || '') : '') + (r.joue === undefined ? '' : (r.titre && r.sous ? ' · ' : '') + (r.joue ? 'En lecture' : 'En pause')) + '</div></div>';
     } },
-    macmini: { nom: 'Mac mini', ic: '🖥️', page: 'appareils', rendu: function () {
-      var d = wAppareil('macmini');
-      if (!d) return '<h4>Mac mini</h4><div class="vide">Pas encore relié</div>';
+    iphone: { nom: 'iPhone', sous: 'Pile', fond: 'linear-gradient(135deg,#7aa2ff,#4f6fd6)', page: 'appareils', dessin: 'iphone', rendu: function () {
+      var d = wIphone(), des = '<div class="dessin tel">' + DESSIN.iphone + '</div>';
+      if (!d) return '<div class="k">iPhone</div><div class="vide">Pas encore connecté</div>' + des;
+      var p = d.batterie;
+      return '<div class="k">' + esc(d.nom || 'iPhone') + '</div><div class="gros">' + (p === undefined ? '–' : p + ' %') + '</div>' +
+        '<div class="sous">' + (d.bluetooth ? 'Connecté' + (d.enCharge ? ' · en charge' : '') : 'Pas connecté') + '</div>' + des;
+    } },
+    imprimante: { nom: 'Imprimante 3D', sous: 'Progression', fond: 'linear-gradient(135deg,#5c6370,#2a2d33)', page: 'imprimante', dessin: 'imprimante', rendu: function () {
+      var r = imp, des = '<div class="dessin">' + DESSIN.imprimante + '</div>';
+      if (!r || !r.configure) return '<div class="k">Imprimante 3D</div><div class="vide">À configurer</div>' + des;
+      if (!r.connecte) return '<div class="k">Imprimante 3D</div><div class="gros" style="font-size:26px">Éteinte</div>' + des;
+      var en = r.etat === 'RUNNING' || r.etat === 'PAUSE' || r.etat === 'PREPARE';
+      if (!en) return '<div class="k">Imprimante 3D</div><div class="gros" style="font-size:26px">' + esc(IMP_ETATS[r.etat] || 'Prête') + '</div>' + des;
+      var reste = r.restant > 0 ? r.restant : 0;
+      return '<div class="k">Imprimante 3D</div><div class="gros">' + (r.pourcent || 0) + ' %</div><div class="barre2"><i style="width:' + (r.pourcent || 0) + '%"></i></div>' +
+        '<div class="sous">' + (reste ? 'Reste ' + (reste >= 60 ? Math.floor(reste / 60) + ' h ' + two(reste % 60) : reste + ' min') : '') + '</div>' + des;
+    } },
+    macmini: { nom: 'Mac mini', sous: 'Processeur, mémoire', fond: 'linear-gradient(135deg,#dfe3ea,#9aa1ad)', page: 'appareils', dessin: 'macmini', rendu: function () {
+      var d = wAppareil('macmini'), des = '<div class="dessin">' + DESSIN.macmini + '</div>';
+      if (!d) return '<div class="k">Mac mini</div><div class="vide">Pas encore relié</div>' + des;
       var t = d.stats;
-      if (!t || !d.bluetooth) return '<h4>' + esc(d.nom || 'Mac mini') + '</h4><div class="gros" style="font-size:30px">Éteint</div>';
-      return '<h4>' + esc(d.nom || 'Mac mini') + '</h4><div class="sous" style="font-size:18px">Processeur <b>' + (t.cpu === undefined ? '–' : t.cpu + ' %') +
-        '</b> · Mémoire <b>' + (t.ram === undefined ? '–' : t.ram + ' %') + '</b>' + (t.temp !== undefined ? ' · <b>' + Math.round(t.temp) + ' °C</b>' : '') + '</div>';
+      if (!t || !d.bluetooth) return '<div class="k">' + esc(d.nom || 'Mac mini') + '</div><div class="gros" style="font-size:26px">Éteint</div>' + des;
+      return '<div class="k">' + esc(d.nom || 'Mac mini') + '</div><div class="gros" style="font-size:30px">' + (t.cpu === undefined ? '–' : t.cpu + ' %') + '</div>' +
+        '<div class="sous">Processeur · Mémoire ' + (t.ram === undefined ? '–' : t.ram + ' %') + (t.temp !== undefined ? ' · ' + Math.round(t.temp) + ' °C' : '') + '</div>' + des;
     } },
-    wifi: { nom: 'Wi-Fi', ic: '📶', page: 'maison', rendu: function () {
-      var r = wf; if (!r) return '<h4>Wi-Fi</h4><div class="vide">…</div>';
-      return '<h4>Wi-Fi</h4><div class="gros" style="font-size:30px">' + (r.enLigne ? 'En ligne' : 'Coupé') + '</div>' +
+    wifi: { nom: 'Wi-Fi', sous: 'Internet et appareils', fond: 'linear-gradient(135deg,#2fd2a0,#1f8f6c)', page: 'maison', carte: '<div class="dessin" style="font-size:56px;transform:none">📶</div>', rendu: function () {
+      var r = wf; if (!r) return '<div class="k">Wi-Fi</div><div class="vide">…</div>';
+      return '<div class="k">Wi-Fi</div><div class="gros" style="font-size:30px">' + (r.enLigne ? 'En ligne' : 'Coupé') + '</div>' +
         '<div class="sous">' + (r.enLigne && r.latence !== null ? r.latence + ' ms · ' : '') + (r.appareils || []).length + ' appareils</div>';
     } },
-    notifs: { nom: 'Notifs iPhone', ic: '🔔', page: 'appareils', rendu: function (taille) {
+    notifs: { nom: 'Notifications', sous: "Les dernières de l'iPhone", fond: 'linear-gradient(135deg,#ff9f43,#ee5a24)', page: 'appareils', carte: '<div class="dessin" style="font-size:56px;transform:none">🔔</div>', rendu: function (taille) {
       var d = wIphone(), l = (d && d.notifs) || [];
-      if (!l.length) return '<h4>Notifications</h4><div class="vide">Aucune notification</div>';
-      var n = taille === 'grand' ? 7 : taille === 'large' ? 2 : 1, h = '';
-      for (var i = 0; i < Math.min(n, l.length); i++)
-        h += '<div class="ligne"><small>' + esc(nomApp(l[i])) + '</small>' + esc(l[i].titre || l[i].texte || '') + '</div>';
-      return '<h4>Notifications · ' + l.length + '</h4><div class="wn">' + h + '</div>';
+      if (!l.length) return '<div class="k">Notifications</div><div class="vide">Aucune notification</div>';
+      var n = taille === 'grand' ? 6 : 2, h = '';
+      for (var i = 0; i < Math.min(n, l.length); i++) h += '<div>' + iconeApp(l[i]) + '<span>' + esc(l[i].titre || nomApp(l[i])) + (l[i].texte && taille !== 'petit' ? ' · ' + esc(l[i].texte) : '') + '</span></div>';
+      return '<div class="k">Notifications · ' + l.length + '</div><div class="wn">' + h + '</div>';
     } },
   };
 
-  var wListe = W_DEPART.slice(), wModif = false, wPret = false;
+  // --- Placement ---
+  function wDim(w) { return W_DIM[w.taille] || W_DIM.petit; }
+  function wGrilleOcc(liste, sauf) {
+    var occ = [];
+    for (var r = 0; r < W_LIGS; r++) { occ.push([]); for (var c = 0; c < W_COLS; c++) occ[r].push(-1); }
+    liste.forEach(function (w, i) {
+      if (sauf && sauf.indexOf(i) > -1) return;
+      var d = wDim(w);
+      for (var r = w.lig; r < w.lig + d[1]; r++) for (var c = w.col; c < w.col + d[0]; c++) if (occ[r] && c < W_COLS) occ[r][c] = i;
+    });
+    return occ;
+  }
+  function wLibre(occ, col, lig, d) {
+    if (col < 0 || lig < 0 || col + d[0] > W_COLS || lig + d[1] > W_LIGS) return false;
+    for (var r = lig; r < lig + d[1]; r++) for (var c = col; c < col + d[0]; c++) if (occ[r][c] !== -1) return false;
+    return true;
+  }
+  function wPremiere(occ, d) {
+    for (var r = 0; r < W_LIGS; r++) for (var c = 0; c < W_COLS; c++) if (wLibre(occ, c, r, d)) return { col: c, lig: r };
+    return null;
+  }
+  function wMarquer(occ, w, i) { var d = wDim(w); for (var r = w.lig; r < w.lig + d[1]; r++) for (var c = w.col; c < w.col + d[0]; c++) occ[r][c] = i; }
+  // Met le widget i à (col, lig) avec la taille voulue. Ceux qui étaient dessous vont à l'ancienne place, sinon dans un trou.
+  // Retourne la nouvelle liste, ou null s'il n'y a pas assez de place.
+  function wPlacer(liste, i, col, lig, taille) {
+    var l = liste.map(function (w) { return { type: w.type, taille: w.taille, col: w.col, lig: w.lig }; });
+    var w = l[i], ancien = { col: w.col, lig: w.lig };
+    w.taille = taille || w.taille;
+    var d = wDim(w);
+    w.col = Math.max(0, Math.min(col, W_COLS - d[0])); w.lig = Math.max(0, Math.min(lig, W_LIGS - d[1]));
+    var occ = wGrilleOcc(l, [i]), touches = [];
+    for (var r = w.lig; r < w.lig + d[1]; r++) for (var c = w.col; c < w.col + d[0]; c++) if (occ[r][c] > -1 && touches.indexOf(occ[r][c]) === -1) touches.push(occ[r][c]);
+    occ = wGrilleOcc(l, touches.concat([i]));
+    wMarquer(occ, w, i);
+    touches.sort(function (a, b) { var da = wDim(l[a]), db = wDim(l[b]); return db[0] * db[1] - da[0] * da[1]; });
+    for (var k = 0; k < touches.length; k++) {
+      var t = l[touches[k]], dt = wDim(t);
+      var p = wLibre(occ, ancien.col, ancien.lig, dt) ? ancien : wPremiere(occ, dt);
+      if (!p) return null;
+      t.col = p.col; t.lig = p.lig; wMarquer(occ, t, touches[k]);
+    }
+    return l;
+  }
+  // Remet en ordre une liste reçue (ancienne version sans cases, ou cases qui se chevauchent)
+  function wNormaliser(liste) {
+    var l = [], occ = wGrilleOcc([]);
+    liste.forEach(function (w) {
+      if (!W_TYPES[w.type] || l.some(function (x) { return x.type === w.type; })) return;
+      var x = { type: w.type, taille: W_DIM[w.taille] ? w.taille : 'petit', col: +w.col, lig: +w.lig }, d = wDim(x);
+      if (!(x.col >= 0 && x.lig >= 0 && wLibre(occ, x.col, x.lig, d))) {
+        var p = wPremiere(occ, d);
+        if (!p && x.taille !== 'petit') { x.taille = 'petit'; d = wDim(x); p = wPremiere(occ, d); }
+        if (!p) return;
+        x.col = p.col; x.lig = p.lig;
+      }
+      wMarquer(occ, x, l.length); l.push(x);
+    });
+    return l;
+  }
+
+  var wListe = wNormaliser(W_DEPART), wAvant = null, wModif = false, wCaseAjout = null;
   function wDessiner() {
     var g = $('wGrille'), h = '';
+    var occ = wGrilleOcc(wListe);
+    for (var r = 0; r < W_LIGS; r++) for (var c = 0; c < W_COLS; c++)
+      if (occ[r][c] === -1) h += '<div class="wvide" data-c="' + c + '" data-r="' + r + '" style="grid-column:' + (c + 1) + ';grid-row:' + (r + 1) + '">＋</div>';
     wListe.forEach(function (w, i) {
-      h += '<div class="w ' + w.taille + '" data-i="' + i + '"><a class="wx" data-x="' + i + '">✕</a><a class="wt" data-t="' + i + '">' + W_NOMS_T[w.taille] + ' ⤡</a>' +
+      var d = wDim(w), t = W_TYPES[w.type];
+      h += '<div class="w w-' + w.type + ' ' + w.taille + '" data-i="' + i + '" style="grid-column:' + (w.col + 1) + ' / span ' + d[0] + ';grid-row:' + (w.lig + 1) + ' / span ' + d[1] + '">' +
+        '<a class="wx" data-x="' + i + '">✕</a><div class="wt">' + ['petit', 'large', 'grand'].map(function (s) {
+          return '<a data-t="' + s + '" data-ti="' + i + '"' + (s === w.taille ? ' class="on"' : '') + '>' + W_NOMS_T[s] + '</a>'; }).join('') + '</div>' +
         '<div class="wc"></div></div>';
     });
+    h += '<div class="wcible" id="wCible"></div>';
     g.innerHTML = h;
-    wMaj();
-    var dispo = Object.keys(W_TYPES).filter(function (t) { return !wListe.some(function (w) { return w.type === t; }); });
-    $('wListe').innerHTML = dispo.length ? dispo.map(function (t) { return '<a data-a="' + t + '"><b>' + W_TYPES[t].ic + '</b>' + W_TYPES[t].nom + '</a>'; }).join('')
-      : '<div class="rien">Tous les widgets sont déjà sur l\'accueil.</div>';
+    wMaj(true);
   }
-  function wMaj() {
-    var cs = $('wGrille').children;
+  function wMaj(force) {
+    var cs = $('wGrille').querySelectorAll('.w');
     for (var i = 0; i < cs.length; i++) {
-      var w = wListe[+cs[i].getAttribute('data-i')], c = cs[i].lastChild, html;
-      try { html = W_TYPES[w.type].rendu(w.taille); } catch (e) { html = '<h4>' + W_TYPES[w.type].nom + '</h4>'; }
-      if (c.innerHTML !== html) c.innerHTML = html;
+      var w = wListe[+cs[i].getAttribute('data-i')], t = W_TYPES[w.type], c = cs[i].lastChild, html;
+      try { html = t.rendu(w.taille); } catch (e) { html = '<div class="k">' + t.nom + '</div>'; }
+      if (force || c.getAttribute('data-h') !== html) { c.setAttribute('data-h', html); c.innerHTML = html; }
+      if (t.classe) { var cl = 'w w-' + w.type + ' ' + w.taille + ' ' + t.classe(); if (cs[i].className.indexOf('tire') === -1 && cs[i].className !== cl) cs[i].className = cl; }
     }
   }
-  setInterval(function () { if ($('v-accueil').className.indexOf('on') > -1) wMaj(); }, 1000);
+  setInterval(function () { if ($('v-accueil').className.indexOf('on') > -1 && !wTire) wMaj(); }, 1000);
 
   function wSauver() { api('POST', '/api/accueil/action/sauver', { widgets: wListe }, function (r) { if (!r || !r.ok) toast('Disposition pas gardée', true); }); }
-  function wEntrer() { if (wModif) return; wModif = true; show('accueil'); document.body.classList.add('wmod'); wDessiner(); }
-  function wSortir() { wModif = false; document.body.classList.remove('wmod'); wDessiner(); wSauver(); toast('Accueil gardé ✔'); }
-  $('wTermine').onclick = wSortir;
+  function wEntrer() {
+    if (wModif) return;
+    wModif = true; wAvant = JSON.stringify(wListe);
+    show('accueil'); document.body.classList.add('wmod'); wDessiner();
+  }
+  function wSortir(garder) {
+    wModif = false; document.body.classList.remove('wmod');
+    if (!garder && wAvant) wListe = JSON.parse(wAvant);
+    wDessiner();
+    if (garder) { wSauver(); toast('Accueil gardé ✔'); }
+  }
+  $('wTermine').onclick = function () { wSortir(true); };
   $('wRegBtn').onclick = wEntrer;
-  $('wListe').onclick = function (e) {
-    var a = e.target.closest('[data-a]'); if (!a) return;
-    wListe.push({ type: a.getAttribute('data-a'), taille: 'petit' }); wDessiner();
+  $('wDefaut').onclick = function () { wListe = wNormaliser(W_DEPART); wDessiner(); wSauver(); toast('Accueil de départ remis ✔'); };
+  $('wAnnuler').onclick = function () { wSortir(false); };
+
+  // Fenêtre « Ajouter un widget » (en touchant ＋ dans une case vide)
+  function wOuvrirAjout(c, r) {
+    wCaseAjout = { col: c, lig: r };
+    var dispo = Object.keys(W_TYPES).filter(function (t) { return !wListe.some(function (w) { return w.type === t; }); });
+    $('wCartes').innerHTML = dispo.length ? dispo.map(function (t) {
+      var x = W_TYPES[t];
+      return '<div class="c" data-a="' + t + '" style="background:' + x.fond + (t === 'macmini' ? ';color:#1b2030' : '') + '">' + x.nom + '<small>' + x.sous + '</small>' +
+        (x.dessin ? '<div class="dessin">' + DESSIN[x.dessin] + '</div>' : x.carte || '') + '</div>';
+    }).join('') : '<div class="rien">Tous les widgets sont déjà sur l\'accueil.</div>';
+    $('wAjout').className = 'wajout show';
+  }
+  $('wAjout').onclick = function (e) {
+    var c = e.target.closest('[data-a]');
+    if (c && wCaseAjout) { wListe.push({ type: c.getAttribute('data-a'), taille: 'petit', col: wCaseAjout.col, lig: wCaseAjout.lig }); wDessiner(); }
+    if (c || e.target === this) this.className = 'wajout';
   };
 
-  // Toucher un widget : ouvre sa page. En mode modifier : ✕ enlève, la pastille change la taille, glisser déplace.
+  // Toucher : ouvre la page du widget. Appui long : mode modifier.
+  // En mode modifier : glisser vers n'importe quelle case, ✕ enlève, Petit / Large / Grand change la taille.
   var wAppui = null, wTire = null;
+  function wCase(e) {
+    var b = $('wGrille').getBoundingClientRect();
+    return { c: Math.floor((e.clientX - b.left) / (b.width / W_COLS)), r: Math.floor((e.clientY - b.top) / (b.height / W_LIGS)) };
+  }
   $('wGrille').addEventListener('pointerdown', function (e) {
-    var el = e.target.closest('.w'); if (!el) return;
+    var el = e.target.closest('.w');
+    if (!el) return;
     var i = +el.getAttribute('data-i');
     if (wModif) {
       if (e.target.closest('.wx') || e.target.closest('.wt')) return;
-      wTire = { el: el, i: i, x: e.clientX, y: e.clientY, cible: -1, bouge: false };
+      var cs = wCase(e), w = wListe[i];
+      wTire = { el: el, i: i, x: e.clientX, y: e.clientY, dc: cs.c - w.col, dr: cs.r - w.lig, bouge: false, but: null };
       try { el.setPointerCapture(e.pointerId); } catch (er) {}
       return;
     }
-    // Appui long (0,7 s) sur l'accueil : mode modifier
+    if (e.target.closest('[data-mc]')) return;
     wAppui = { x: e.clientX, y: e.clientY, i: i, long: false, t: setTimeout(function () {
       if (wAppui) { wAppui.long = true; if (navigator.vibrate) navigator.vibrate(30); wEntrer(); }
     }, 700) };
@@ -3134,15 +3387,13 @@
     if (!wTire.bouge && Math.abs(dx) + Math.abs(dy) < 8) return;
     wTire.bouge = true; wTire.el.classList.add('tire');
     wTire.el.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
-    wTire.el.style.pointerEvents = 'none';
-    var sous = document.elementFromPoint(e.clientX, e.clientY), c = sous && sous.closest && sous.closest('.w');
-    wTire.el.style.pointerEvents = '';
-    var ci = c && c !== wTire.el ? +c.getAttribute('data-i') : -1;
-    if (ci !== wTire.cible) {
-      var vieux = document.querySelector('.w.cible'); if (vieux) vieux.classList.remove('cible');
-      if (c && ci > -1) c.classList.add('cible');
-      wTire.cible = ci;
-    }
+    var w = wListe[wTire.i], d = wDim(w), cs = wCase(e);
+    var col = Math.max(0, Math.min(cs.c - wTire.dc, W_COLS - d[0])), lig = Math.max(0, Math.min(cs.r - wTire.dr, W_LIGS - d[1]));
+    var res = wPlacer(wListe, wTire.i, col, lig);
+    wTire.but = { col: col, lig: lig, ok: !!res };
+    var ci = $('wCible');
+    ci.style.display = 'block'; ci.className = 'wcible' + (res ? '' : ' non');
+    ci.style.gridColumn = (col + 1) + ' / span ' + d[0]; ci.style.gridRow = (lig + 1) + ' / span ' + d[1];
   });
   function wFin(e) {
     if (wAppui) {
@@ -3152,19 +3403,34 @@
     }
     if (!wTire) return;
     var d = wTire; wTire = null;
-    if (d.bouge && d.cible > -1) { var w = wListe.splice(d.i, 1)[0]; wListe.splice(d.cible, 0, w); }
+    if (d.bouge && d.but) {
+      var res = d.but.ok && wPlacer(wListe, d.i, d.but.col, d.but.lig);
+      if (res) wListe = res; else toast('Pas assez de place ici', true);
+    }
     wDessiner();
   }
   $('wGrille').addEventListener('pointerup', wFin);
   $('wGrille').addEventListener('pointercancel', wFin);
   $('wGrille').addEventListener('click', function (e) {
+    var mc = e.target.closest('[data-mc]');
+    if (mc && !wModif) {
+      api('POST', '/api/appareils/action/media', { id: mc.getAttribute('data-qui'), cmd: mc.getAttribute('data-mc') }, function (r) {
+        if (!r || !r.ok) toast((r && r.error) || 'Erreur', true);
+      });
+      return;
+    }
     if (!wModif) return;
-    var x = e.target.closest('.wx'), t = e.target.closest('.wt');
+    var v = e.target.closest('.wvide'), x = e.target.closest('.wx'), t = e.target.closest('[data-t]');
+    if (v) wOuvrirAjout(+v.getAttribute('data-c'), +v.getAttribute('data-r'));
     if (x) { wListe.splice(+x.getAttribute('data-x'), 1); wDessiner(); }
-    if (t) { var w = wListe[+t.getAttribute('data-t')]; w.taille = W_TAILLES[(W_TAILLES.indexOf(w.taille) + 1) % 3]; wDessiner(); }
+    if (t) {
+      var i = +t.getAttribute('data-ti'), w = wListe[i];
+      var res = wPlacer(wListe, i, w.col, w.lig, t.getAttribute('data-t'));
+      if (res) { wListe = res; wDessiner(); } else toast('Pas assez de place pour cette taille', true);
+    }
   });
   api('GET', '/api/accueil/status', null, function (r) {
-    if (r && r.widgets) wListe = r.widgets.filter(function (w) { return W_TYPES[w.type]; });
+    if (r && r.widgets && r.widgets.length) wListe = wNormaliser(r.widgets);
     wDessiner();
   });
   wDessiner();

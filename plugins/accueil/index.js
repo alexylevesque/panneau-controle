@@ -1,4 +1,4 @@
-// Accueil en widgets : garde la liste des widgets (dans l'ordre) et leur taille dans accueil.json.
+// Accueil en widgets : garde chaque widget, sa taille et sa case (col 0-3, lig 0-2) dans accueil.json.
 const fs = require('fs');
 const path = require('path');
 const FICHIER = path.join(__dirname, '..', '..', 'accueil.json');
@@ -18,7 +18,8 @@ module.exports = () => ({
         if (!Array.isArray(liste)) throw new Error('Liste invalide');
         const vus = {};
         widgets = liste.filter(w => w && TYPES.indexOf(w.type) > -1 && !vus[w.type] && (vus[w.type] = 1))
-          .map(w => ({ type: w.type, taille: TAILLES.indexOf(w.taille) > -1 ? w.taille : 'petit' }));
+          .map(w => ({ type: w.type, taille: TAILLES.indexOf(w.taille) > -1 ? w.taille : 'petit',
+            col: Math.max(0, Math.min(3, parseInt(w.col, 10) || 0)), lig: Math.max(0, Math.min(2, parseInt(w.lig, 10) || 0)) }));
         fs.writeFileSync(FICHIER, JSON.stringify({ widgets }));
         return 'OK';
       },
