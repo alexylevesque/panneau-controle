@@ -995,7 +995,7 @@
   .wajout .rien { color: #6b7390; padding: 20px 0; }
 
   /* ---- Tablette : voile de luminosité, écran noir de nuit, alerte de chaleur ---- */
-  #gradateur { position: fixed; inset: 0; z-index: 60; background: #000; opacity: 0; pointer-events: none; transition: opacity 4s; }
+  #gradateur { position: fixed; inset: 0; z-index: 60; background: #000; opacity: 0; pointer-events: none; display: none; }
   #noir { position: fixed; inset: 0; z-index: 70; background: #000; display: none; opacity: 0; transition: opacity 2s; }
   #noir.show { display: block; } #noir.vis { opacity: 1; }
   #noir .nh { position: absolute; left: 0; right: 0; top: 50%; margin-top: -40px; text-align: center; font-size: 64px; font-weight: 200;
@@ -1171,8 +1171,7 @@
   .co-et i { flex: 1; height: 5px; border-radius: 3px; background: rgba(255,255,255,.12); margin-right: 5px; }
   .co-et i:last-child { margin-right: 0; }
   .co-et i.on { background: #ffb86b; } .co-et.fini i.on { background: #5fd39a; }
-  .co-et i.ici { background: linear-gradient(90deg, #ffb86b 0%, #ffb86b 40%, rgba(255,255,255,.12) 40%); background-size: 250% 100%; animation: coVa 1.6s linear infinite; }
-  @keyframes coVa { 0% { background-position: 100% 0; } 100% { background-position: 0 0; } }
+  .co-et i.ici { background: linear-gradient(90deg, #ffb86b 0%, #ffb86b 40%, rgba(255,255,255,.12) 40%); }
   .co-quand { flex: none; text-align: right; margin-left: 10px; font-size: 13px; color: var(--muted); }
   .co-quand b { display: block; font-size: 17px; font-weight: 500; color: var(--txt); }
   .co-ajout { display: flex; align-items: center; justify-content: center; height: 74px; border-radius: 22px; border: 2px dashed var(--glass-b); color: var(--muted); font-size: 17px; }
@@ -1192,8 +1191,7 @@
   .co-etapes div.on { color: var(--txt); }
   .co-etapes div.on:before { background: #ffb86b; } .co-etapes div.on:after { background: #ffb86b; box-shadow: 0 0 0 3px rgba(255,184,107,.3); }
   .co-etapes.fini div.on:before, .co-etapes.fini div.on:after { background: #5fd39a; } .co-etapes.fini div.on:after { box-shadow: 0 0 0 3px rgba(95,211,154,.3); }
-  .co-etapes div.ici:after { animation: coIci 1.6s ease-in-out infinite; }
-  @keyframes coIci { 50% { box-shadow: 0 0 0 9px rgba(255,184,107,0); } }
+  .co-etapes div.ici:after { box-shadow: 0 0 0 6px rgba(255,184,107,.35); }   /* pas d'animation : le vieux WebView d'Android 6 laissait des bandes à l'écran */
   .co-gros { display: flex; align-items: baseline; margin-top: 16px; }
   .co-gros b { font-size: 30px; font-weight: 400; }
   .co-gros span { margin-left: auto; color: var(--muted); font-size: 15px; }
@@ -1698,8 +1696,9 @@
         <div class="rg-grp" id="fkGrp">
           <div class="rg-row"><div><span id="fkTxt">…</span><small id="fkSous"></small></div></div>
           <a class="rg-row rg-dep" id="fkVoixRow"><div>Voix<small>Dit tout haut : impression terminée, appel entrant, tablette chaude, débranchée. Muette la nuit.</small></div><span class="rg-sw" id="fkVoix"></span></a>
-          <a class="rg-row rg-dep" id="fkEssaiVoix">Essayer la voix<span class="chev" style="margin-left:auto">›</span></a>
-          <a class="rg-row rg-dep" id="fkMouvRow"><div>Se réveille quand tu t'approches<small>La caméra avant voit le mouvement et ferme l'écran de veille</small></div><span class="rg-sw" id="fkMouv"></span></a>
+          <a class="rg-row rg-dep" id="fkEssaiVoix"><div>Essayer la voix<small id="fkVoixDiag"></small></div><span class="chev" style="margin-left:auto">›</span></a>
+          <a class="rg-row rg-dep" id="fkMouvRow"><div>Se réveille quand tu t'approches<small>La caméra avant voit le mouvement et ferme l'écran de veille. Peut ralentir la tablette.</small></div><span class="rg-sw" id="fkMouv"></span></a>
+          <a class="rg-row rg-dep" id="fkMouvTest"><div>Tester le mouvement<small id="fkMouvDiag"></small></div><span class="chev" style="margin-left:auto">›</span></a>
           <a class="rg-row rg-dep" id="fkEteindreRow"><div>La nuit, éteindre vraiment l'écran<small>Au lieu de l'écran noir. Pour rallumer : le bouton du côté, ou bouger devant si la pièce est éclairée.</small></div><span class="rg-sw" id="fkEteindre"></span></a>
           <a class="rg-row rg-dep" id="fkAppliquer"><div>Remettre les bons réglages de Fully<small>Redémarre seul s'il plante, démarre avec la tablette, écran toujours allumé…</small></div><span class="chev" style="margin-left:auto">›</span></a>
           <a class="rg-row rg-dep" id="fkCache">Vider le cache et recharger<span class="chev" style="margin-left:auto">›</span></a>
@@ -2203,7 +2202,7 @@
   // Avec Fully Kiosk (version Plus, « Enable JavaScript Interface »), on règle la vraie luminosité de l'écran.
   // Sinon, un voile noir par-dessus la page assombrit l'image.
   var FULLY = (typeof fully !== 'undefined' && fully && typeof fully.setScreenBrightness === 'function') ? fully : null;
-  var TB = { auto: true, jour: 100, soir: 50, nuit: 15, noir: true, noirDe: 1, noirA: 6, alerte: 45, voix: true, mouvement: true, eteindre: false };
+  var TB = { auto: true, jour: 100, soir: 50, nuit: 15, noir: true, noirDe: 1, noirA: 6, alerte: 45, voix: true, mouvement: false, eteindre: false };
   var tbAlerteDit = '', tbEtat = null, tbLumMise = null, noirOn = false, noirEssai = false, noirEteint = false, chaudCache = 0;
   function tbPeriode() {
     var d = new Date(), h = d.getHours(), t = d.getTime();
@@ -2229,10 +2228,11 @@
     if (FULLY) {
       var v = sansReglage ? -1 : Math.max(noirOn ? 0 : 3, Math.round(p * 2.55));
       if (v !== tbLumMise) { try { FULLY.setScreenBrightness(v); } catch (e) {} tbLumMise = v; }
-      $('gradateur').style.opacity = 0;
+      $('gradateur').style.display = 'none';
     } else {
       // Le voile : 100 % = rien, 5 % = presque noir (on garde assez de lumière pour lire)
-      $('gradateur').style.opacity = sansReglage || noirOn ? 0 : String(Math.round((100 - p) * 0.0085 * 100) / 100);
+      var op = sansReglage || noirOn ? 0 : Math.round((100 - p) * 0.0085 * 100) / 100;
+      $('gradateur').style.opacity = String(op); $('gradateur').style.display = op ? 'block' : 'none';
     }
     var per = tbPeriode();
     $('lumMaint').textContent = !TB.auto ? 'Désactivé : la tablette garde sa luminosité' :
@@ -2354,19 +2354,65 @@
   tbReglagesUI(); tbCharger(); setInterval(tbCharger, 30 * 1000);
 
   // ---- Fully Kiosk Plus : voix, réveil par mouvement, réglages de Fully posés par le panneau ----
-  // Voix : seulement en dehors de la nuit (heures de l'écran noir)
+  // Voix : seulement en dehors de la nuit (heures de l'écran noir).
+  // Sur Android, la langue demandée peut manquer : on essaie fr_CA, puis fr_FR, puis la voix par défaut,
+  // et on garde celle qui a vraiment parlé (Fully nous le dit avec ses événements tts…).
+  var TTS_LANGUES = ['fr_CA', 'fr_FR', ''], ttsLangue = null, ttsInfo = '', ttsEtat = '', ttsEssai = null;
+  // Appel protégé vers Fully ou le stockage : une erreur est notée dans la console au lieu de tout arrêter
+  function sur(f, defaut) { try { return f(); } catch (e) { console.warn('[tablette]', e && e.message); return defaut; } }
+  ttsLangue = sur(function () { return localStorage.getItem('ttsLangue'); }, null);
+  function ttsDiag(t) { ttsEtat = t; var d = $('fkVoixDiag'); if (d) d.textContent = t; }
+  function ttsDire(texte, langue) {
+    if (langue) FULLY.textToSpeech(texte, langue); else FULLY.textToSpeech(texte);
+  }
+  window.tbTtsInfo = function (info) {
+    ttsInfo = String(info || '');
+    var fr = /fr[_-]?(CA|FR)?/i.test(ttsInfo);
+    ttsDiag(fr ? 'Voix prête' : 'Voix prête, mais aucune voix française trouvée');
+  };
+  window.tbTtsDebut = function () { if (ttsEssai) { clearTimeout(ttsEssai.t); ttsLangue = ttsEssai.langue; sur(function () { localStorage.setItem('ttsLangue', ttsLangue); }); ttsEssai = null; } ttsDiag('La voix parle (' + (ttsLangue || 'langue par défaut') + ')'); };
+  window.tbTtsErreur = function () { if (ttsEssai) ttsSuivante(); else ttsDiag("Erreur de la voix d'Android"); };
+  function ttsSuivante() {
+    if (!ttsEssai) return;
+    clearTimeout(ttsEssai.t);
+    var i = TTS_LANGUES.indexOf(ttsEssai.langue) + 1;
+    if (i >= TTS_LANGUES.length) { ttsEssai = null; ttsDiag("Aucune voix n'a parlé : installe la synthèse vocale de Google (voir le guide)"); return; }
+    ttsEssai.langue = TTS_LANGUES[i];
+    sur(function () { ttsDire(ttsEssai.texte, ttsEssai.langue); });
+    ttsEssai.t = setTimeout(ttsSuivante, 5000);
+  }
+  function parlerEssai(texte) {
+    // Le son des médias à zéro ? On le monte un peu pour l'essai.
+    sur(function () { if (FULLY.getAudioVolume(3) < 30) FULLY.setAudioVolume(70, 3); });
+    ttsDiag('Essai en cours…');
+    ttsEssai = { texte: texte, langue: TTS_LANGUES[0] };
+    sur(function () { ttsDire(texte, ttsEssai.langue); });
+    ttsEssai.t = setTimeout(ttsSuivante, 5000);
+  }
+  function parlerNavigateur(texte) {
+    if (!window.speechSynthesis) return;
+    var u = new SpeechSynthesisUtterance(texte); u.lang = 'fr-CA'; speechSynthesis.speak(u);
+  }
   function parler(texte, essai) {
     if (!essai && (!TB.voix || tbDansNuit())) return;
-    try {
-      if (FULLY && FULLY.textToSpeech) FULLY.textToSpeech(texte, 'fr_CA');
-      else if (window.speechSynthesis) { var u = new SpeechSynthesisUtterance(texte); u.lang = 'fr-CA'; speechSynthesis.speak(u); }
-    } catch (e) {}
+    if (!FULLY || !FULLY.textToSpeech) return parlerNavigateur(texte);
+    if (essai) return parlerEssai(texte);
+    sur(function () { ttsDire(texte, ttsLangue === null ? 'fr_CA' : ttsLangue); });
+  }
+  if (FULLY && FULLY.bind) {
+    sur(function () {
+      FULLY.bind('ttsInitSuccess', 'window.tbTtsInfo && tbTtsInfo(String.raw`$info`);');
+      FULLY.bind('ttsUtteranceStart', 'window.tbTtsDebut && tbTtsDebut();');
+      FULLY.bind('ttsUtteranceError', 'window.tbTtsErreur && tbTtsErreur();');
+      if (FULLY.initTts) FULLY.initTts();
+      setTimeout(function () { if (!ttsInfo && !ttsEtat) ttsDiag("Fully ne trouve pas de moteur de voix sur la tablette (voir le guide)"); }, 10000);
+    });
   }
   // Réglages de Fully que le panneau gère lui-même (clés des réglages de Fully)
   function fullyReglagesVoulus() {
     return { restartOnCrash: true, restartAfterUpdate: true, launchOnBoot: true, keepScreenOn: true, forceScreenUnlock: true,
       preventSleepWhileScreenOff: true, reloadOnScreenOn: false, showCamPreview: false, pauseMotionInBackground: true,
-      motionDetection: !!TB.mouvement, screenOnOnMotion: !!TB.mouvement, stopScreensaverOnMotion: true,
+      motionDetection: !!TB.mouvement, screenOnOnMotion: !!TB.mouvement, motionFps: '2', stopScreensaverOnMotion: true,
       timeToScreenOffV2: '0', timeToScreensaverV2: '0', screenBrightness: '' };
   }
   function fullyAppliquer(dire) {
@@ -2388,6 +2434,7 @@
   window.tbMouvement = function () {
     if (!TB.mouvement) return;
     mouvDernier = Date.now();
+    if (mouvTest) { mouvTest.n++; $('fkMouvDiag').textContent = 'Mouvement vu ✔ (' + mouvTest.n + ')'; }
     if (veilleOn) veilleCacher();
   };
   window.tbEcranAllume = function () { if (noirOn && noirEteint) { noirEteint = false; noirCacher(); } };
@@ -2397,23 +2444,40 @@
     setTimeout(tbCharger, 1500);
   };
   if (FULLY && FULLY.bind) {
-    try {
+    sur(function () {
       FULLY.bind('onMotion', 'window.tbMouvement && tbMouvement();');
       FULLY.bind('screenOn', 'window.tbEcranAllume && tbEcranAllume();');
       FULLY.bind('unplugged', 'window.tbPrise && tbPrise(false);');
       FULLY.bind('pluggedAC', 'window.tbPrise && tbPrise(true);');
       FULLY.bind('pluggedUSB', 'window.tbPrise && tbPrise(true);');
-    } catch (e) {}
+    });
   }
+  // Essai du mouvement : pendant 15 s, on compte ce que la caméra voit
+  var mouvTest = null;
+  function mouvTestFin() {
+    var n = mouvTest.n, enMarche = sur(function () { return FULLY.isMotionDetectionRunning(); }, false);
+    mouvTest = null;
+    $('fkMouvDiag').textContent = n ? '✔ Mouvement vu ' + n + ' fois' :
+      !enMarche ? "✖ La caméra ne tourne pas : donne la permission Caméra à Fully (voir le guide)" :
+      "✖ La caméra tourne mais n'a rien vu : essaie avec plus de lumière";
+  }
+  $('fkMouvTest').onclick = function () {
+    if (!FULLY) return toast("Fully Kiosk Plus n'est pas détecté", true);
+    if (!TB.mouvement) tbReglage('mouvement', true);
+    fullyAppliquer(false);
+    mouvTest = { n: 0 };
+    $('fkMouvDiag').textContent = 'Bouge la main devant la caméra avant… (15 s)';
+    setTimeout(mouvTestFin, 15000);
+  };
   function fullyInfo() {
     if (!FULLY) {
       $('fkTxt').textContent = 'Fully Kiosk Plus pas détecté';
       $('fkSous').textContent = 'Dans Fully : Settings > Advanced Web Settings > Enable JavaScript Interface';
       $('fkGrp').className = 'rg-grp eteint'; return;
     }
-    var ver = ''; try { ver = FULLY.getFullyVersion(); } catch (e) {}
+    var ver = sur(function () { return FULLY.getFullyVersion(); }, '');
     $('fkTxt').textContent = 'Fully Kiosk ' + ver + ' · relié au panneau ✔';
-    var mouv = false; try { mouv = FULLY.isMotionDetectionRunning(); } catch (e) {}
+    var mouv = sur(function () { return FULLY.isMotionDetectionRunning(); }, false);
     $('fkSous').textContent = TB.mouvement ? (mouv ? 'Caméra avant : surveille le mouvement' + (mouvDernier ? ' · vu il y a ' + Math.max(1, Math.round((Date.now() - mouvDernier) / 60000)) + ' min' : '') : 'Caméra avant : en attente (permission caméra ?)') : 'Réveil par mouvement désactivé';
     $('fkGrp').className = 'rg-grp';
   }

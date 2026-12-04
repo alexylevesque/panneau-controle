@@ -153,3 +153,22 @@ Tout se règle dans **Réglages > Écran** (luminosité selon l'heure, écran no
   vrai écran éteint la nuit, « Remettre les bons réglages de Fully », « Redémarrer Fully ».
   La première fois, Fully peut demander la permission d'utiliser la caméra : réponds **Autoriser**.
   Sans Fully Plus, le panneau assombrit l'image avec un voile noir : ça marche aussi, mais la lumière derrière reste allumée.
+
+### Si la voix ne parle pas
+
+1. Paramètres > **Langue et saisie** > **Synthèse vocale** (ou « Options de synthèse vocale »).
+2. **Moteur préféré** : choisis **Synthèse vocale Google** (ou Samsung). S'il n'y en a aucun, ouvre le Play Store,
+   installe **Speech Services by Google** (« Services de reconnaissance vocale de Google »), puis reviens ici.
+3. Touche l'engrenage ⚙ à côté du moteur > **Installer les données vocales** > **Français (Canada)** ou **Français (France)**.
+4. **Langue** : Français. Appuie sur **Écouter un exemple** : tu dois entendre une voix.
+5. Si tu avais désactivé une appli « Synthèse vocale » pendant le ménage (étape 3), réactive-la.
+6. Retourne au panneau > Réglages > Tablette > **Essayer la voix**. La ligne sous le bouton dit ce qui se passe.
+
+### Si le mouvement ne réveille pas l'écran
+
+Dans le panneau : Réglages > Tablette > **Tester le mouvement**. La ligne sous le bouton dit ce qui ne va pas.
+
+1. Paramètres Android > **Applications** > **Fully Kiosk Browser** > **Autorisations** > **Appareil photo** ✅.
+2. Dans Fully (glisse depuis le bord gauche > Settings) > **Motion Detection (PLUS)** > **Enable Visual Motion Detection** ✅.
+   S'il demande la caméra, réponds **Autoriser**.
+3. Redémarre Fully (Réglages > Tablette > Redémarrer Fully Kiosk), puis refais le test.
