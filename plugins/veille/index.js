@@ -4,13 +4,14 @@
 const https = require('https');
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 
 const ROOT = path.join(__dirname, '..', '..');
 const FICHIER = path.join(ROOT, 'veille.json');
 const DOSSIER = path.join(ROOT, 'public', 'veille');
 const MAX_PHOTOS = 300;
 
-let etat = { album: '', nom: '', photos: [], majLe: 0, erreur: '' };
+let etat = { album: '', nom: '', photos: [], majLe: 0, erreur: '', apres: 5, photo: 30 };
 try { etat = Object.assign(etat, JSON.parse(fs.readFileSync(FICHIER, 'utf8'))); } catch (e) {}
 function sauver() { try { fs.writeFileSync(FICHIER, JSON.stringify(etat)); } catch (e) {} }
 
@@ -39,8 +40,79 @@ function telecharger(url, dest) {
   });
 }
 
-// Le « jeton » de l'album est ce qui suit le # dans le lien : https://www.icloud.com/sharedalbum/#B0aBcD…
+// Deux sortes de liens d'album partagé :
+//  - ancien : https://www.icloud.com/sharedalbum/#B0aBcD…   (le « jeton » suit le #)
+//  - nouveau (iOS 18 et plus) : https://photos.icloud.com/shared/album/0aBcD…
+function nouveauJeton(lien) { const m = String(lien || '').match(/photos\.icloud\.com\/shared\/album\/([A-Za-z0-9_-]+)/); return m ? m[1] : ''; }
 function jeton(lien) { const m = String(lien || '').match(/#([A-Za-z0-9]+)/); return m ? m[1] : ''; }
+function lienValide(lien) { return !!(jeton(lien) || nouveauJeton(lien)); }
+
+// POST JSON vers une adresse complète (pour CloudKit, le service d'Apple derrière les nouveaux liens)
+function postUrl(url, corps) {
+  return new Promise((resolve, reject) => {
+    const u = new URL(url), data = JSON.stringify(corps);
+    const req = https.request({ host: u.hostname, port: u.port || 443, path: u.pathname + u.search, method: 'POST', timeout: 20000,
+      headers: { 'Content-Type': 'text/plain', 'Origin': 'https://www.icloud.com', 'Content-Length': Buffer.byteLength(data) } }, res => {
+      let d = ''; res.on('data', c => (d += c));
+      res.on('end', () => { let j = null; try { j = JSON.parse(d); } catch (e) {} resolve({ code: res.statusCode, json: j }); });
+    });
+    req.on('error', reject).on('timeout', function () { this.destroy(new Error('Apple ne répond pas')); });
+    req.end(data);
+  });
+}
+
+// Nouveaux liens : on demande à CloudKit l'accès public à l'album, puis la liste des photos (CPLAsset + CPLMaster).
+// Les liens de téléchargement expirent après ~20 min : on télécharge tout de suite.
+async function synchroniserNouveau(tok) {
+  const qs = 'remapEnums=true&getCurrentSyncToken=true&sharing_url_key=' + encodeURIComponent(tok);
+  const r = await postUrl('https://ckdatabasews.icloud.com/database/1/com.apple.photos.cloud/production/public/records/resolve?' + qs,
+    { shortGUIDs: [{ value: tok }] });
+  const res = r.json && r.json.results && r.json.results[0];
+  if (r.code === 404 || !res || res.serverErrorCode) throw new Error('Album introuvable : vérifie le lien');
+  const acces = res.anonymousPublicAccess || {};
+  if (res.requireAppleLogin || !acces.token || !acces.databasePartition) throw new Error("L'album n'est pas public : active « Site web public » dans l'album");
+  const part = String(acces.databasePartition).replace(/\/$/, '');
+  if (!/^https:\/\/[\w-]*ckdatabasews\.icloud\.com(:443)?$/.test(part)) throw new Error("Réponse inattendue d'Apple");
+  const nom = (res.share && res.share.fields && res.share.fields['cloudkit.title'] && res.share.fields['cloudkit.title'].value) || '';
+  const base = part + '/database/1/com.apple.photos.cloud/production/shared/changes/zone?' + qs + '&publicAccessAuthToken=' + encodeURIComponent(acces.token);
+  const cles = ['masterRef', 'assetDate', 'isHidden', 'originalOrientation',
+    'resJPEGMedRes', 'resJPEGMedWidth', 'resJPEGMedHeight', 'resJPEGFullRes', 'resJPEGFullWidth', 'resJPEGFullHeight', 'resJPEGThumbRes'];
+  let records = [], sync = null;
+  for (let page = 0; page < 50; page++) {
+    const zone = { zoneID: res.zoneID, resultsLimit: 200, desiredKeys: cles };
+    if (sync) zone.syncToken = sync;
+    const z = await postUrl(base, { zones: [zone] });
+    const zr = z.json && z.json.zones && z.json.zones[0];
+    if (!zr) throw new Error("Apple n'a pas donné la liste des photos");
+    records = records.concat(zr.records || []);
+    if (!zr.moreComing || !zr.syncToken || zr.syncToken === sync) break;
+    sync = zr.syncToken;
+  }
+  const assets = {};
+  records.forEach(x => {
+    if (x.recordType === 'CPLAsset' && !x.deleted && x.fields && x.fields.masterRef) assets[x.fields.masterRef.value.recordName] = x;
+  });
+  const val = (f, k) => f[k] && f[k].value;
+  let photos = records.filter(x => x.recordType === 'CPLMaster' && !x.deleted && x.fields).map(x => {
+    const a = assets[x.recordName]; if (!a || val(a.fields, 'isHidden')) return null;
+    const f = x.fields;
+    // La version « Med » (~2048 px) suffit pour l'écran ; sinon la grande, sinon la miniature
+    const r = val(f, 'resJPEGMedRes') || val(f, 'resJPEGFullRes') || val(f, 'resJPEGThumbRes');
+    if (!r || !r.downloadURL) return null;
+    return { sum: crypto.createHash('md5').update(String(x.recordName)).digest('hex'), url: String(r.downloadURL).replace('${f}', 'photo.jpg'),
+      date: val(a.fields, 'assetDate') || 0 };
+  }).filter(Boolean);
+  photos.sort((p, q) => q.date - p.date);
+  photos = photos.slice(0, MAX_PHOTOS);
+  fs.mkdirSync(DOSSIER, { recursive: true });
+  for (const ph of photos) {
+    const dest = path.join(DOSSIER, ph.sum + '.jpg');
+    if (fs.existsSync(dest)) continue;
+    if (!/^https:\/\/[\w.-]+\.(icloud-content|icloud|apple)\.com\//.test(ph.url)) continue;
+    try { await telecharger(ph.url, dest); } catch (e) {}
+  }
+  return { nom, sums: photos.map(p => p.sum) };
+}
 function serveur(tok) {
   const B62 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
   const n = s => s.split('').reduce((a, c) => a * 62 + B62.indexOf(c), 0);
@@ -50,6 +122,12 @@ function serveur(tok) {
 
 let enCours = null;
 async function synchroniser() {
+  const nouveau = nouveauJeton(etat.album);
+  if (nouveau) {
+    const r = await synchroniserNouveau(nouveau);
+    finir(r.nom, r.sums);
+    return;
+  }
   const tok = jeton(etat.album);
   if (!tok) throw new Error("Pas d'album choisi");
   let hote = serveur(tok);
@@ -84,11 +162,14 @@ async function synchroniser() {
       try { await telecharger('https://' + it.url_location + it.url_path, path.join(DOSSIER, c.sum + '.jpg')); } catch (e) {}
     }
   }
+  finir(nom, choix.map(c => c.sum));
+}
+function finir(nom, sums) {
   // On efface les photos retirées de l'album
-  const garder = {}; choix.forEach(c => { garder[c.sum + '.jpg'] = 1; });
+  const garder = {}; sums.forEach(x => { garder[x + '.jpg'] = 1; });
   try { fs.readdirSync(DOSSIER).forEach(f => { if (!garder[f]) fs.unlinkSync(path.join(DOSSIER, f)); }); } catch (e) {}
   etat.nom = nom;
-  etat.photos = choix.filter(c => fs.existsSync(path.join(DOSSIER, c.sum + '.jpg'))).map(c => '/veille/' + c.sum + '.jpg');
+  etat.photos = sums.filter(x => fs.existsSync(path.join(DOSSIER, x + '.jpg'))).map(x => '/veille/' + x + '.jpg');
   etat.majLe = Date.now(); etat.erreur = '';
   sauver();
 }
@@ -105,10 +186,20 @@ module.exports = () => ({
   name: 'Veille',
   icon: '🖼️',
   actions: {
+    // Délai avant la veille (minutes) et temps par photo (secondes)
+    reglages: {
+      label: 'Réglages de la veille',
+      run: async ({ apres, photo }) => {
+        if ([2, 5, 10].indexOf(+apres) > -1) etat.apres = +apres;
+        if ([10, 30, 60].indexOf(+photo) > -1) etat.photo = +photo;
+        sauver();
+        return 'OK';
+      },
+    },
     album: {
       label: "Choisir l'album",
       run: async ({ lien }) => {
-        if (!jeton(lien)) throw new Error("Ce n'est pas un lien d'album partagé iCloud (il doit contenir un #)");
+        if (!lienValide(lien)) throw new Error("Ce n'est pas un lien d'album partagé iCloud");
         etat.album = String(lien).trim(); etat.nom = ''; etat.photos = []; etat.erreur = '';
         sauver();
         await lancer();
@@ -118,7 +209,7 @@ module.exports = () => ({
     },
   },
   async status() {
-    return { album: !!etat.album, nom: etat.nom, photos: etat.photos, erreur: etat.erreur,
+    return { album: !!etat.album, nom: etat.nom, photos: etat.photos, erreur: etat.erreur, apres: etat.apres, photo: etat.photo,
       texte: !etat.album ? 'Aucun album' : etat.erreur ? etat.erreur : etat.photos.length + ' photos · ' + etat.nom };
   },
 });
