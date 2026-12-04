@@ -12,6 +12,7 @@ const SURV_FILE = path.join(__dirname, '..', '..', 'imprimante-ia.json');
 const CONSO_FILE = path.join(__dirname, '..', '..', 'imprimante-filament.json');
 const { analyser, expliquer } = require('./spaghetti');
 const { filamentPrevu } = require('./fichier');
+const PRIX_FILE = path.join(__dirname, '..', '..', 'imprimante-prix.json');
 const PO_FILE = path.join(__dirname, '..', '..', 'pushover.json');
 
 module.exports = () => {
@@ -212,13 +213,29 @@ module.exports = () => {
     return null;
   }
   function cleIA() { try { return !!JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'ia.json'), 'utf8')).cle; } catch (x) { return false; } }
-  function stats() {   // totaux de filament : ce mois-ci et depuis le début
-    const t = { mois: { n: 0, g: 0 }, tout: { n: 0, g: 0 } }, d = new Date(), debutMois = new Date(d.getFullYear(), d.getMonth(), 1).getTime();
+  // ---- Coût de chaque impression : filament ($/kg) + électricité ($/kWh). Prix réglables, gardés dans imprimante-prix.json ----
+  // La P1S tire environ 120 W en moyenne pendant une impression (plateau chaud + moteurs + ventilos).
+  const KWH_PAR_H = 0.12;
+  const prix = () => { let p = {}; try { p = JSON.parse(fs.readFileSync(PRIX_FILE, 'utf8')); } catch (e) {} return { kg: +p.kg > 0 ? +p.kg : 27, kwh: +p.kwh > 0 ? +p.kwh : 0.08 }; };
+  const cent = x => Math.round(x * 100) / 100;
+  function cout(h, p) {
+    const g = (h.bobines || []).reduce((a, x) => a + (x.g || 0), 0);
+    const kwh = h.debut && h.fin && h.fin > h.debut ? (h.fin - h.debut) / 3600e3 * KWH_PAR_H : 0;
+    return { g, kwh, filament: g / 1000 * p.kg, elec: kwh * p.kwh };
+  }
+  function avecCout(h, p) {
+    const c = cout(h, p);
+    return Object.assign({}, h, { cout: { total: cent(c.filament + c.elec), filament: cent(c.filament), elec: cent(c.elec) } });
+  }
+  function stats() {   // totaux de filament et de $ : ce mois-ci et depuis le début
+    const p = prix(), z = () => ({ n: 0, g: 0, kwh: 0, filament: 0, elec: 0 });
+    const t = { mois: z(), tout: z() }, d = new Date(), debutMois = new Date(d.getFullYear(), d.getMonth(), 1).getTime();
     fil.historique.forEach(h => {
-      const g = (h.bobines || []).reduce((a, x) => a + (x.g || 0), 0);
-      t.tout.n++; t.tout.g += g;
-      if (h.fin >= debutMois) { t.mois.n++; t.mois.g += g; }
+      const c = cout(h, p);
+      [t.tout].concat(h.fin >= debutMois ? [t.mois] : []).forEach(x => { x.n++; x.g += c.g; x.kwh += c.kwh; x.filament += c.filament; x.elec += c.elec; });
     });
+    [t.mois, t.tout].forEach(x => { x.filament = cent(x.filament); x.elec = cent(x.elec); x.total = cent(x.filament + x.elec); x.kwh = Math.round(x.kwh * 10) / 10; });
+    t.prix = p;
     return t;
   }
   function suivreFilament(avant, apres) {
@@ -487,6 +504,13 @@ module.exports = () => {
         const img = images[+heure]; if (!img) throw new Error('Photo plus disponible (gardée jusqu\'au redémarrage du panneau)');
         return { image: 'data:image/jpeg;base64,' + img.toString('base64') };
       } },
+      prix: { label: 'Prix du filament et de l\'électricité', run: async ({ kg, kwh }) => {
+        const p = prix();
+        if (kg !== undefined) { if (!(+kg > 0 && +kg < 500)) throw new Error('Prix du filament invalide'); p.kg = +kg; }
+        if (kwh !== undefined) { if (!(+kwh > 0 && +kwh < 5)) throw new Error('Prix de l\'électricité invalide'); p.kwh = +kwh; }
+        fs.writeFileSync(PRIX_FILE, JSON.stringify(p));
+        return p;
+      } },
       expliquer: { label: 'Pourquoi ça a raté ?', run: async ({ heure }) => {
         const x = surv.journal.filter(j => j.heure === +heure)[0];
         if (!x) throw new Error('Vérification introuvable');
@@ -518,7 +542,7 @@ module.exports = () => {
         erreurTexte: e.print_error ? code32(e.print_error) : '',
         caisson: e.chamber_temper, lumiere: lum ? lum.mode === 'on' : undefined, ams, erreurCode: e.print_error || 0,
         filament: filamentStatut(), assez: assezFilament(),
-        historique: fil.historique.slice(0, 30), statsFilament: stats(),
+        historique: fil.historique.slice(0, 30).map(function (h) { return avecCout(h, this); }, prix()), statsFilament: stats(),
         ia: { actif: !!surv.actif, cle: cleIA(),
           enCours: verifEnCours, erreur: survErreur, derniere: derniere && { heure: derniere.heure, etat: derniere.etat, raison: derniere.raison, confiance: derniere.confiance },
           pause: pauseIA && { heure: pauseIA.heure, raison: pauseIA.raison, fichier: pauseIA.fichier, explication: pauseIA.explication } },
