@@ -995,7 +995,7 @@
   .wajout .rien { color: #6b7390; padding: 20px 0; }
 
   /* ---- Tablette : voile de luminosité, écran noir de nuit, alerte de chaleur ---- */
-  #gradateur { position: fixed; inset: 0; z-index: 60; background: #000; opacity: 0; pointer-events: none; transition: opacity 4s; }
+  #gradateur { position: fixed; inset: 0; z-index: 60; background: #000; opacity: 0; pointer-events: none; display: none; }
   #noir { position: fixed; inset: 0; z-index: 70; background: #000; display: none; opacity: 0; transition: opacity 2s; }
   #noir.show { display: block; } #noir.vis { opacity: 1; }
   #noir .nh { position: absolute; left: 0; right: 0; top: 50%; margin-top: -40px; text-align: center; font-size: 64px; font-weight: 200;
@@ -1171,8 +1171,7 @@
   .co-et i { flex: 1; height: 5px; border-radius: 3px; background: rgba(255,255,255,.12); margin-right: 5px; }
   .co-et i:last-child { margin-right: 0; }
   .co-et i.on { background: #ffb86b; } .co-et.fini i.on { background: #5fd39a; }
-  .co-et i.ici { background: linear-gradient(90deg, #ffb86b 0%, #ffb86b 40%, rgba(255,255,255,.12) 40%); background-size: 250% 100%; animation: coVa 1.6s linear infinite; }
-  @keyframes coVa { 0% { background-position: 100% 0; } 100% { background-position: 0 0; } }
+  .co-et i.ici { background: linear-gradient(90deg, #ffb86b 0%, #ffb86b 40%, rgba(255,255,255,.12) 40%); }
   .co-quand { flex: none; text-align: right; margin-left: 10px; font-size: 13px; color: var(--muted); }
   .co-quand b { display: block; font-size: 17px; font-weight: 500; color: var(--txt); }
   .co-ajout { display: flex; align-items: center; justify-content: center; height: 74px; border-radius: 22px; border: 2px dashed var(--glass-b); color: var(--muted); font-size: 17px; }
@@ -1192,8 +1191,7 @@
   .co-etapes div.on { color: var(--txt); }
   .co-etapes div.on:before { background: #ffb86b; } .co-etapes div.on:after { background: #ffb86b; box-shadow: 0 0 0 3px rgba(255,184,107,.3); }
   .co-etapes.fini div.on:before, .co-etapes.fini div.on:after { background: #5fd39a; } .co-etapes.fini div.on:after { box-shadow: 0 0 0 3px rgba(95,211,154,.3); }
-  .co-etapes div.ici:after { animation: coIci 1.6s ease-in-out infinite; }
-  @keyframes coIci { 50% { box-shadow: 0 0 0 9px rgba(255,184,107,0); } }
+  .co-etapes div.ici:after { box-shadow: 0 0 0 6px rgba(255,184,107,.35); }   /* pas d'animation : le vieux WebView d'Android 6 laissait des bandes à l'écran */
   .co-gros { display: flex; align-items: baseline; margin-top: 16px; }
   .co-gros b { font-size: 30px; font-weight: 400; }
   .co-gros span { margin-left: auto; color: var(--muted); font-size: 15px; }
@@ -1699,7 +1697,7 @@
           <div class="rg-row"><div><span id="fkTxt">…</span><small id="fkSous"></small></div></div>
           <a class="rg-row rg-dep" id="fkVoixRow"><div>Voix<small>Dit tout haut : impression terminée, appel entrant, tablette chaude, débranchée. Muette la nuit.</small></div><span class="rg-sw" id="fkVoix"></span></a>
           <a class="rg-row rg-dep" id="fkEssaiVoix"><div>Essayer la voix<small id="fkVoixDiag"></small></div><span class="chev" style="margin-left:auto">›</span></a>
-          <a class="rg-row rg-dep" id="fkMouvRow"><div>Se réveille quand tu t'approches<small>La caméra avant voit le mouvement et ferme l'écran de veille</small></div><span class="rg-sw" id="fkMouv"></span></a>
+          <a class="rg-row rg-dep" id="fkMouvRow"><div>Se réveille quand tu t'approches<small>La caméra avant voit le mouvement et ferme l'écran de veille. Peut ralentir la tablette.</small></div><span class="rg-sw" id="fkMouv"></span></a>
           <a class="rg-row rg-dep" id="fkMouvTest"><div>Tester le mouvement<small id="fkMouvDiag"></small></div><span class="chev" style="margin-left:auto">›</span></a>
           <a class="rg-row rg-dep" id="fkEteindreRow"><div>La nuit, éteindre vraiment l'écran<small>Au lieu de l'écran noir. Pour rallumer : le bouton du côté, ou bouger devant si la pièce est éclairée.</small></div><span class="rg-sw" id="fkEteindre"></span></a>
           <a class="rg-row rg-dep" id="fkAppliquer"><div>Remettre les bons réglages de Fully<small>Redémarre seul s'il plante, démarre avec la tablette, écran toujours allumé…</small></div><span class="chev" style="margin-left:auto">›</span></a>
@@ -2204,7 +2202,7 @@
   // Avec Fully Kiosk (version Plus, « Enable JavaScript Interface »), on règle la vraie luminosité de l'écran.
   // Sinon, un voile noir par-dessus la page assombrit l'image.
   var FULLY = (typeof fully !== 'undefined' && fully && typeof fully.setScreenBrightness === 'function') ? fully : null;
-  var TB = { auto: true, jour: 100, soir: 50, nuit: 15, noir: true, noirDe: 1, noirA: 6, alerte: 45, voix: true, mouvement: true, eteindre: false };
+  var TB = { auto: true, jour: 100, soir: 50, nuit: 15, noir: true, noirDe: 1, noirA: 6, alerte: 45, voix: true, mouvement: false, eteindre: false };
   var tbAlerteDit = '', tbEtat = null, tbLumMise = null, noirOn = false, noirEssai = false, noirEteint = false, chaudCache = 0;
   function tbPeriode() {
     var d = new Date(), h = d.getHours(), t = d.getTime();
@@ -2230,10 +2228,11 @@
     if (FULLY) {
       var v = sansReglage ? -1 : Math.max(noirOn ? 0 : 3, Math.round(p * 2.55));
       if (v !== tbLumMise) { try { FULLY.setScreenBrightness(v); } catch (e) {} tbLumMise = v; }
-      $('gradateur').style.opacity = 0;
+      $('gradateur').style.display = 'none';
     } else {
       // Le voile : 100 % = rien, 5 % = presque noir (on garde assez de lumière pour lire)
-      $('gradateur').style.opacity = sansReglage || noirOn ? 0 : String(Math.round((100 - p) * 0.0085 * 100) / 100);
+      var op = sansReglage || noirOn ? 0 : Math.round((100 - p) * 0.0085 * 100) / 100;
+      $('gradateur').style.opacity = String(op); $('gradateur').style.display = op ? 'block' : 'none';
     }
     var per = tbPeriode();
     $('lumMaint').textContent = !TB.auto ? 'Désactivé : la tablette garde sa luminosité' :
