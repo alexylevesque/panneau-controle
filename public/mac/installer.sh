@@ -37,7 +37,7 @@ cat >> "$DOSSIER/agent.sh" <<'AGENT'
 NOM=$(scutil --get ComputerName 2>/dev/null || echo Mac)
 ID=$(cat "$HOME/.panneau/id" 2>/dev/null); [ -z "$ID" ] && ID=mac
 TYPE=$(cat "$HOME/.panneau/type" 2>/dev/null); [ -z "$TYPE" ] && TYPE=mac
-VERSION=19
+VERSION=20
 NCPU=$(sysctl -n hw.ncpu); MEM=$(sysctl -n hw.memsize); PS=$(pagesize)
 BOOT=$(sysctl -n kern.boottime | awk -F'[ ,]+' '{print $4}')
 SMC="$HOME/.panneau/smc"; CLES=""
@@ -114,7 +114,7 @@ while true; do
     (
       IFS=: read -r _ N HNOM HTEXTE <<< "$CMD"
       A=$(echo "$HNOM" | xxd -r -p); T=$(echo "$HTEXTE" | xxd -r -p)
-      SORTIE=$(avec_delai 40 osascript "$HOME/.panneau/envoyer.scpt" "$A" "$T" 2>&1); OK=$?
+      SORTIE=$(avec_delai 40 osascript "$HOME/.panneau/envoyer.applescript" "$A" "$T" 2>&1); OK=$?
       SORTIE=$(echo "$SORTIE" | tr -d '"\\\n\r' | head -c 180); [ -z "$SORTIE" ] && SORTIE="pas de réponse (permission à accepter sur le Mac ?)"
       if [ $OK -eq 0 ]; then D="{\"n\":\"$N\",\"ok\":true,\"cible\":\"$SORTIE\"}"
       else D="{\"n\":\"$N\",\"ok\":false,\"msg\":\"Messages a refusé : $SORTIE\"}"; fi
@@ -125,7 +125,7 @@ while true; do
   for CMD in $(echo "$R" | grep -o 'PHOTO:[0-9a-f]*'); do
     (
       H=${CMD#PHOTO:}; NOMC=$(echo "$H" | xxd -r -p); TMP="$HOME/.panneau/photo-$H"
-      JPG=""; PH=$(avec_delai 20 osascript "$HOME/.panneau/photo.scpt" "$NOMC" "$TMP.tiff" 2>/dev/null)
+      JPG=""; PH=$(avec_delai 20 osascript "$HOME/.panneau/photo.applescript" "$NOMC" "$TMP.tiff" 2>/dev/null)
       # Ni « ok » ni « rien » : macOS attend sûrement la permission d'accès aux Contacts, le panneau redemandera
       [ "$PH" != "ok" ] && [ "$PH" != "rien" ] && exit 0
       if [ "$PH" = "ok" ] && sips -s format jpeg -s formatOptions 80 -Z 400 "$TMP.tiff" --out "$TMP.jpg" >/dev/null 2>&1; then
@@ -199,8 +199,8 @@ on run argv
 	return "ok"
 end run
 SCPT
-osacompile -o "$DOSSIER/envoyer.scpt" "$DOSSIER/envoyer.applescript" 2>/dev/null
-osacompile -o "$DOSSIER/photo.scpt" "$DOSSIER/photo.applescript" 2>/dev/null
+# (lus tels quels par osascript : une version compilée pouvait manquer si la compilation échouait)
+rm -f "$DOSSIER/envoyer.scpt" "$DOSSIER/photo.scpt"
 
 # Ventilateurs + température : petit outil compilé sur place (il faut les outils de développement d'Apple)
 cat > "$DOSSIER/smc.c" <<'SMCSRC'
