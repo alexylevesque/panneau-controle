@@ -138,7 +138,6 @@ module.exports = (cfg) => {
         duree: v.duree || 0, bouton: cfgApp ? cfgApp.name : (derniere ? derniere.nom : ''),
         appNom: cfgApp ? cfgApp.name : pkg.split('.').pop(), appIcone: '',
       };
-      if (cfgApp) noterReprendre(pkg, cfgApp.name, r.joue);
       if (r.titre && !EnCours.PAS_AFFICHE.test(pkg)) {
         const musique = EnCours.MUSIQUE.test(pkg);
         const a = EnCours.affiche(musique ? r.titre + ' ' + r.sous.split(' · ')[0] : r.titre, musique);
@@ -215,55 +214,11 @@ module.exports = (cfg) => {
       const media = !!pid && new RegExp('Session Pid: ' + pid + '\\b').test(sessions || '');
       const n = s => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
       const cfgApp = (cfg.apps || []).filter(a => a.package === pkg || n(pkg).indexOf(n(a.name)) !== -1)[0];
-      if (cfgApp) noterReprendre(pkg, cfgApp.name, media);
       const nom = cfgApp ? cfgApp.name : pkg.replace(/\.main$/, '').split('.').filter(x => !/^(com|amazon|kepler|tv|app)$/.test(x))[0] || pkg;
       return { ecran: true, pkgVega: pkg, media, bouton: cfgApp ? cfgApp.name : '', appNom: nom.charAt(0).toUpperCase() + nom.slice(1) };
     })();
     try { dernier = await enLecture; dernierT = Date.now(); } finally { enLecture = null; }
     return dernier;
-  }
-
-  // ---- Reprendre : la dernière appli vidéo vue à l'écran (Netflix, YouTube…), rouverte d'un seul bouton ----
-  // Vega garde souvent l'appli en mémoire : la rouvrir la ramène là où elle était (la série en pause).
-  // Gardé dans reprendre.json : { pkg, nom, quand, media }
-  const REPR_FILE = path.join(__dirname, '..', '..', 'reprendre.json');
-  let reprendre = null, reprEcrit = 0;
-  try { reprendre = JSON.parse(fs.readFileSync(REPR_FILE, 'utf8')) || null; } catch (e) {}
-  function noterReprendre(pkg, nom, media) {
-    if (!/^[\w.-]+$/.test(pkg)) return;
-    // Une appli qui joue passe avant une appli seulement ouverte (sauf si c'est la même)
-    if (reprendre && reprendre.pkg !== pkg && !media && reprendre.media && Date.now() - reprendre.quand < 30 * 60 * 1000) return;
-    const change = !reprendre || reprendre.pkg !== pkg;
-    reprendre = { pkg, nom, quand: Date.now(), media: !!media || (!change && !!reprendre.media) };
-    if (change || Date.now() - reprEcrit > 60 * 1000) {
-      reprEcrit = Date.now();
-      try { fs.writeFileSync(REPR_FILE, JSON.stringify(reprendre)); } catch (e) {}
-    }
-  }
-  const attendre = ms => new Promise(r => setTimeout(r, ms));
-  async function lancerReprendre() {
-    const cible = reprendre;
-    if (!cible) throw new Error("Rien à reprendre pour l'instant : regarde quelque chose sur Netflix ou YouTube une première fois");
-    const cfgApp = (cfg.apps || []).filter(a => a.name === cible.nom)[0] || { name: cible.nom, package: cible.pkg };
-    const repli = async () => { await openApp(cfgApp); return { nom: cible.nom, memoire: false, quand: cible.quand }; };
-    if (cfg.vega === false || cfg.adb === true || !/^[\w.-]+$/.test(cible.pkg || '')) return repli();
-    if (!adbc) adbc = require('./adbnode')({ ip: cfg.ip, port: cfg.adbPort || 5555, cleFichier: path.join(__dirname, '..', '..', 'firetv-adbkey.pem') });
-    let liste = null;
-    try { liste = await adbc.shell('vlcm list'); }
-    catch (e) {
-      // Télé en veille ? On la réveille et on réessaie une fois
-      try { await wakeService(); await key('home')(); } catch (e2) {}
-      await attendre(4000);
-      try { liste = await adbc.shell('vlcm list'); } catch (e3) {}
-    }
-    if (liste === null) return repli();
-    // Déjà en mémoire ? (n'importe quelle ligne de vlcm list qui commence par le nom de l'appli)
-    const memoire = String(liste).split('\n').some(l => l.trim().split(/\s+/)[0] === cible.pkg);
-    const sortie = await adbc.shell("vmsgr send 'pkg://" + cible.pkg + "' 2>&1").catch(e => 'Error ' + e.message);
-    if (/error|fail|not found/i.test(sortie)) return repli();
-    derniere = { nom: cible.nom, quand: Date.now() };
-    dernier = null; dernierT = 0;
-    return { nom: cible.nom, memoire, quand: cible.quand };
   }
 
   // ---- Temps d'écran : chaque minute, on note l'appli à l'écran (lue par vda, ADB ou Pont Télé) ----
@@ -336,12 +291,7 @@ module.exports = (cfg) => {
   }
 
   const actions = {
-    encours: { label: 'En ce moment', run: async () => {
-      const r = Object.assign({}, await lireEnCours());
-      if (reprendre) r.reprendre = { nom: reprendre.nom, quand: reprendre.quand };
-      return r;
-    } },
-    reprendre: { label: 'Reprendre', run: () => lancerReprendre() },
+    encours: { label: 'En ce moment', run: () => lireEnCours() },
     capture: { label: "Voir l'écran", run: () => capture() },
     tempsEcran: { label: "Temps d'écran", run: async () => tempsEcran() },
     // Reçu de l'appli Pont Télé sur la Fire TV (Vega). On garde aussi le dernier envoi pour le diagnostic.
