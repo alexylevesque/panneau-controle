@@ -308,6 +308,7 @@ public class PontService extends Service {
         BluetoothGatt gatt;
         final ArrayDeque<Integer> aDemander = new ArrayDeque<>();
         final Map<Integer, Integer> categories = new HashMap<>();
+        final Map<Integer, Integer> essais = new HashMap<>();
         Integer enCours = null;
         final ByteArrayOutputStream tampon = new ByteArrayOutputStream();
         final ArrayDeque<byte[]> ecritures = new ArrayDeque<>();
@@ -510,7 +511,14 @@ public class PontService extends Service {
                 0, 1, (byte) 64, 0, 2, (byte) 64, 0, 3, (byte) 255, 0 };
             ecrire(cmd);
             final Integer attendu = enCours;
-            h.postDelayed(() -> { if (attendu.equals(enCours)) { enCours = null; demanderSuivant(); } }, 4000);
+            h.postDelayed(() -> {
+                if (!attendu.equals(enCours)) return;
+                enCours = null;
+                int n = essais.containsKey(attendu) ? essais.get(attendu) : 0;
+                if (n < 2 && categories.containsKey(attendu)) { essais.put(attendu, n + 1); aDemander.addFirst(attendu); log(nom() + " : notif sans réponse, je redemande"); }
+                else { essais.remove(attendu); log(nom() + " : notif perdue (pas de réponse de l'iPhone)"); }
+                demanderSuivant();
+            }, 4000);
         }
 
         // Data Source : [0, uid(4), puis pour chaque attribut : id(1) longueur(2) valeur]
@@ -519,6 +527,9 @@ public class PontService extends Service {
             tampon.write(v, 0, v.length);
             byte[] b = tampon.toByteArray();
             if (b.length < 5) return;
+            // Réponse d'une ancienne demande (arrivée trop tard) : on l'ignore
+            int uidRecu = (b[1] & 0xff) | ((b[2] & 0xff) << 8) | ((b[3] & 0xff) << 16) | ((b[4] & 0xff) << 24);
+            if (uidRecu != enCours) { tampon.reset(); return; }
             String[] vals = new String[4];
             int p = 5;
             for (int n = 0; n < 4; n++) {
@@ -542,7 +553,9 @@ public class PontService extends Service {
                 o.put("categorie", cat != null && cat == 1 ? "appel" : String.valueOf(cat));
                 o.put("heure", new SimpleDateFormat("HH:mm", Locale.CANADA_FRENCH).format(new Date()));
                 envoyer(o);
+                essais.remove(uid);
                 if (cat != null && cat == 1) log(qui + " : appel entrant de " + vals[1]);
+                else log(qui + " : notif " + (vals[0] == null ? "?" : vals[0].replaceAll("^com\\.apple\\.", "")) + " envoyée au panneau");
             } catch (Exception e) { log("Erreur : " + e.getMessage()); }
             demanderSuivant();
         }
@@ -600,6 +613,7 @@ public class PontService extends Service {
 
         void amsEnvoyer() {
             if (amsEcrit || amsCmds.isEmpty() || amsEtape < 4) return;
+            if (ecritureEnCours) { h.postDelayed(this::amsEnvoyer, 200); return; }
             BluetoothGattService s = ams();
             if (s == null) return;
             BluetoothGattCharacteristic c = s.getCharacteristic(AMS_COMMANDE);
@@ -639,13 +653,17 @@ public class PontService extends Service {
 
         void ecrireSuivant() {
             if (ecritureEnCours || ecritures.isEmpty() || gatt == null || etape < 2) return;
+            if (amsEcrit) { h.postDelayed(this::ecrireSuivant, 200); return; }
             BluetoothGattService s = gatt.getService(ANCS);
             if (s == null) return;
             BluetoothGattCharacteristic cp = s.getCharacteristic(CONTROL_POINT);
-            cp.setValue(ecritures.poll());
+            // peek puis poll seulement si l'écriture part : avant, une demande refusée (Bluetooth occupé,
+            // par ex. par la musique) était perdue, et la notification n'arrivait jamais au panneau
+            cp.setValue(ecritures.peek());
             cp.setWriteType(BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT);
             ecritureEnCours = gatt.writeCharacteristic(cp);
-            if (!ecritureEnCours) h.postDelayed(this::ecrireSuivant, 300);
+            if (ecritureEnCours) ecritures.poll();
+            else h.postDelayed(this::ecrireSuivant, 300);
         }
     }
 
