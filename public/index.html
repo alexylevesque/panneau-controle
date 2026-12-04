@@ -2357,7 +2357,7 @@
     var e = { chat: chat || ('nv:' + a), texte: texte, t: Date.now(), etat: 'attente' };
     MS.envois.push(e); MS.sigFil = ''; msFil();
     api('POST', '/api/appareils/action/ecrire', { chat: chat, a: a, nom: nom, texte: texte }, function (r) {
-      if (!r || !r.ok) { e.etat = 'erreur'; e.msg = (r && r.error) || 'Erreur'; MS.sigFil = ''; return msFil(); }
+      if (!r || !r.ok) { e.etat = 'erreur'; e.msg = (r && r.error) || 'Erreur'; MS.sigFil = ''; msFil(); return; }
       e.mac = r.result.mac;
       (function suivre() {
         api('POST', '/api/appareils/action/envoi', { n: r.result.n }, function (s) {
