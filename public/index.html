@@ -1717,7 +1717,7 @@
         <div class="rg-grp" id="fkGrp">
           <div class="rg-row"><div><span id="fkTxt">…</span><small id="fkSous"></small></div></div>
           <a class="rg-row rg-dep" id="fkVoixRow"><div>Voix<small>Dit tout haut : impression terminée, appel entrant, tablette chaude, débranchée. Muette la nuit.</small></div><span class="rg-sw" id="fkVoix"></span></a>
-          <a class="rg-row rg-dep" id="fkEssaiVoix">Essayer la voix<span class="chev" style="margin-left:auto">›</span></a>
+          <a class="rg-row rg-dep" id="fkEssaiVoix"><div>Essayer la voix<small id="fkVoixDiag"></small></div><span class="chev" style="margin-left:auto">›</span></a>
           <a class="rg-row rg-dep" id="fkMouvRow"><div>Se réveille quand tu t'approches<small>La caméra avant voit le mouvement et ferme l'écran de veille</small></div><span class="rg-sw" id="fkMouv"></span></a>
           <a class="rg-row rg-dep" id="fkEteindreRow"><div>La nuit, éteindre vraiment l'écran<small>Au lieu de l'écran noir. Pour rallumer : le bouton du côté, ou bouger devant si la pièce est éclairée.</small></div><span class="rg-sw" id="fkEteindre"></span></a>
           <a class="rg-row rg-dep" id="fkAppliquer"><div>Remettre les bons réglages de Fully<small>Redémarre seul s'il plante, démarre avec la tablette, écran toujours allumé…</small></div><span class="chev" style="margin-left:auto">›</span></a>
@@ -2373,12 +2373,55 @@
   tbReglagesUI(); tbCharger(); setInterval(tbCharger, 30 * 1000);
 
   // ---- Fully Kiosk Plus : voix, réveil par mouvement, réglages de Fully posés par le panneau ----
-  // Voix : seulement en dehors de la nuit (heures de l'écran noir)
+  // Voix : seulement en dehors de la nuit (heures de l'écran noir).
+  // Sur Android, la langue demandée peut manquer : on essaie fr_CA, puis fr_FR, puis la voix par défaut,
+  // et on garde celle qui a vraiment parlé (Fully nous le dit avec ses événements tts…).
+  var TTS_LANGUES = ['fr_CA', 'fr_FR', ''], ttsLangue = null, ttsInfo = '', ttsEtat = '', ttsEssai = null;
+  try { var tl = localStorage.getItem('ttsLangue'); if (tl !== null) ttsLangue = tl; } catch (e) {}
+  function ttsDiag(t) { ttsEtat = t; var d = $('fkVoixDiag'); if (d) d.textContent = t; }
+  function ttsDire(texte, langue) {
+    if (langue) FULLY.textToSpeech(texte, langue); else FULLY.textToSpeech(texte);
+  }
+  window.tbTtsInfo = function (info) {
+    ttsInfo = String(info || '');
+    var fr = /fr[_-]?(CA|FR)?/i.test(ttsInfo);
+    ttsDiag(fr ? 'Voix prête' : 'Voix prête, mais aucune voix française trouvée');
+  };
+  window.tbTtsDebut = function () { if (ttsEssai) { clearTimeout(ttsEssai.t); ttsLangue = ttsEssai.langue; try { localStorage.setItem('ttsLangue', ttsLangue); } catch (e) {} ttsEssai = null; } ttsDiag('La voix parle (' + (ttsLangue || 'langue par défaut') + ')'); };
+  window.tbTtsErreur = function () { if (ttsEssai) ttsSuivante(); else ttsDiag("Erreur de la voix d'Android"); };
+  function ttsSuivante() {
+    if (!ttsEssai) return;
+    clearTimeout(ttsEssai.t);
+    var i = TTS_LANGUES.indexOf(ttsEssai.langue) + 1;
+    if (i >= TTS_LANGUES.length) { ttsEssai = null; ttsDiag("Aucune voix n'a parlé : installe la synthèse vocale de Google (voir le guide)"); return; }
+    ttsEssai.langue = TTS_LANGUES[i];
+    try { ttsDire(ttsEssai.texte, ttsEssai.langue); } catch (e) {}
+    ttsEssai.t = setTimeout(ttsSuivante, 5000);
+  }
   function parler(texte, essai) {
     if (!essai && (!TB.voix || tbDansNuit())) return;
     try {
-      if (FULLY && FULLY.textToSpeech) FULLY.textToSpeech(texte, 'fr_CA');
-      else if (window.speechSynthesis) { var u = new SpeechSynthesisUtterance(texte); u.lang = 'fr-CA'; speechSynthesis.speak(u); }
+      if (FULLY && FULLY.textToSpeech) {
+        if (essai) {
+          // Le son des médias à zéro ? On le monte un peu pour l'essai.
+          try { if (FULLY.getAudioVolume(3) < 30) FULLY.setAudioVolume(70, 3); } catch (e) {}
+          ttsDiag('Essai en cours…');
+          ttsEssai = { texte: texte, langue: TTS_LANGUES[0] };
+          try { ttsDire(texte, ttsEssai.langue); } catch (e) {}
+          ttsEssai.t = setTimeout(ttsSuivante, 5000);
+          return;
+        }
+        ttsDire(texte, ttsLangue === null ? 'fr_CA' : ttsLangue);
+      } else if (window.speechSynthesis) { var u = new SpeechSynthesisUtterance(texte); u.lang = 'fr-CA'; speechSynthesis.speak(u); }
+    } catch (e) { if (essai) ttsDiag('Erreur : ' + e.message); }
+  }
+  if (FULLY && FULLY.bind) {
+    try {
+      FULLY.bind('ttsInitSuccess', 'window.tbTtsInfo && tbTtsInfo(String.raw`$info`);');
+      FULLY.bind('ttsUtteranceStart', 'window.tbTtsDebut && tbTtsDebut();');
+      FULLY.bind('ttsUtteranceError', 'window.tbTtsErreur && tbTtsErreur();');
+      if (FULLY.initTts) FULLY.initTts();
+      setTimeout(function () { if (!ttsInfo && !ttsEtat) ttsDiag("Fully ne trouve pas de moteur de voix sur la tablette (voir le guide)"); }, 10000);
     } catch (e) {}
   }
   // Réglages de Fully que le panneau gère lui-même (clés des réglages de Fully)
