@@ -4,6 +4,7 @@
 const fs = require('fs');
 const path = require('path');
 const https = require('https');
+const tls = require('tls');
 const zlib = require('zlib');
 
 const FILE = path.join(__dirname, '..', '..', 'essence.json');
@@ -33,16 +34,21 @@ function joli(t) {
 
 // Le vieux Node de la tablette ne connaît pas l'autorité du certificat de la Régie (SSL.com, 2022) : on l'ajoute
 // aux autorités habituelles. Le certificat du site reste vérifié normalement.
-let CA = null;
-try {
-  const extra = fs.readFileSync(path.join(__dirname, 'ca-ssl-com.pem'), 'utf8').match(/-----BEGIN CERTIFICATE-----[\s\S]+?-----END CERTIFICATE-----/g) || [];
-  CA = (require('tls').rootCertificates || []).concat(extra);
-} catch (e) { CA = null; }
+function autorites() {
+  try {
+    const extra = fs.readFileSync(path.join(__dirname, 'ca-ssl-com.pem'), 'utf8').match(/-----BEGIN CERTIFICATE-----[\s\S]+?-----END CERTIFICATE-----/g) || [];
+    return tls.rootCertificates.concat(extra);
+  } catch (e) {
+    console.error('[essence] certificats SSL.com illisibles : ' + e.message);   // on garde les autorités de Node
+    return null;
+  }
+}
+const CA = autorites();
 
 function telecharger(url) {
   return new Promise((resolve, reject) => {
     const opts = { timeout: 20000, headers: { 'User-Agent': 'Mozilla/5.0 (Linux; Android 6.0.1) Panneau', 'Accept-Encoding': 'gzip' } };
-    if (CA && CA.length) opts.ca = CA;
+    if (CA) opts.ca = CA;
     const req = https.get(url, opts, res => {
       if (res.statusCode !== 200) { res.resume(); return reject(new Error('Régie : code ' + res.statusCode)); }
       const morceaux = []; res.on('data', c => morceaux.push(c));
