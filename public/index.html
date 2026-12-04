@@ -1613,6 +1613,13 @@
         <div class="es-qr"><img id="esAllerQr" alt=""><div><b>Scanne avec ton iPhone</b>Ouvre la caméra et vise le code : Plans s'ouvre avec le chemin jusqu'à la station.</div></div>
       </div>
     </div>
+    <div class="sheet" id="coNomS">
+      <div class="sheet-box" style="width:560px">
+        <div class="sheet-top"><div class="sheet-meta"><b>Renommer le colis</b><small>Le nom qui s'affiche dans la liste et dans les notifs</small></div><button class="x" id="coNomX">✕</button></div>
+        <div class="po-f"><input id="coNouv" aria-label="Nouveau nom du colis" placeholder="C'est quoi? (ex. Subwoofer)" maxlength="40" autocomplete="off"></div>
+        <div class="cm-btns"><button class="go" id="coNomOk">Garder le nom</button></div>
+      </div>
+    </div>
     <div class="sheet" id="coAjoutS">
       <div class="sheet-box" style="width:620px">
         <div class="sheet-top"><div class="sheet-meta"><b>Ajouter un colis</b><small>Le numéro de suivi est dans le courriel de confirmation</small></div><button class="x" id="coAjoutX">✕</button></div>
@@ -4231,7 +4238,7 @@
 
   // ---- Commissions : Essence (prix de la Régie de l'énergie, toutes les stations du Québec) et Colis ----
   var ES = null, ESL = null, esVille = '', esTri = 'prix', esSel = null, esType = 'R', esCharge = 0, esOnglet = 'essence';
-  var CO = null, coSel = null, coTrChoix = '', coEnlever = null;
+  var CO = null, coSel = null, coTrChoix = '', coEnlever = null, coRenommer = null;
   var ES_TYPES = { R: 'Régulier', S: 'Super', D: 'Diesel' };
   var MARQUES = {
     'Shell': ['#ffd500', '#dd1d21', 'SH'], 'Esso': ['#e3051b', '#fff', 'ESSO'], 'Petro-Canada': ['#da291c', '#fff', 'PC'],
@@ -4492,7 +4499,7 @@
       h += '<div class="co-loin"><img src="' + src + '" alt=""><div><b>Scanne pour voir le suivi</b>Le panneau ne peut pas suivre ' + esc(c.transporteurNom) +
         ' tout seul. Vise le code avec la caméra de ton iPhone : la page de suivi s\'ouvre direct.</div></div><div style="flex:1"></div>';
     }
-    h += '<div class="co-bas">' + (c.direct ? '<a id="coPrev" class="' + (c.prevenir !== false ? 'on' : '') + '">🔔&nbsp; ' + (c.prevenir !== false ? 'Notifs sur l\'iPhone' : 'Pas de notif') + '</a><a id="coQr">📱&nbsp; Voir sur l\'iPhone</a>' : '') +
+    h += '<div class="co-bas">' + (c.direct ? '<a id="coPrev" class="' + (c.prevenir !== false ? 'on' : '') + '">🔔&nbsp; ' + (c.prevenir !== false ? 'Notifs sur l\'iPhone' : 'Pas de notif') + '</a><a id="coQr">📱&nbsp; Voir sur l\'iPhone</a>' : '') + '<a id="coRen">✏️&nbsp; Renommer</a>' +
       '<a class="rouge" id="coEnl">' + (coEnlever === c.id ? 'Touche encore pour enlever' : 'Enlever') + '</a></div>';
     cmMettre('coDetail', h);
     if ($('coPrev')) $('coPrev').onclick = function () { api('POST', '/api/colis/action/modifier', { id: c.id, prevenir: c.prevenir === false }, function () { coCharger(); }); };
@@ -4501,6 +4508,10 @@
       var q = qrcode(0, 'M'); q.addData(c.lien, 'Byte'); q.make(); $('esAllerQr').src = q.createDataURL(6, 0);
       $('esAllerS').querySelector('.es-qr div').innerHTML = '<b>Scanne avec ton iPhone</b>La page de suivi de ' + esc(c.transporteurNom) + ' s\'ouvre avec ton colis.';
       $('esAllerS').className = 'sheet show';
+    };
+    $('coRen').onclick = function () {
+      coRenommer = c.id; $('coNouv').value = c.nom; $('coNomS').className = 'sheet show';
+      setTimeout(function () { $('coNouv').focus(); $('coNouv').select(); }, 50);
     };
     $('coEnl').onclick = function () {
       if (coEnlever !== c.id) { coEnlever = c.id; coDetail(); setTimeout(function () { if (coEnlever === c.id) { coEnlever = null; coDetail(); } }, 4000); return; }
@@ -4525,6 +4536,18 @@
   };
   $('coTr').onclick = function (e) { var a = e.target.closest('[data-tr]'); if (a) { coTrChoix = a.getAttribute('data-tr'); coTrDessiner(); } };
   $('coAjoutX').onclick = function () { $('coAjoutS').className = 'sheet'; };
+  // Renommer un colis
+  function coRenommerOk() {
+    var nom = $('coNouv').value.trim();
+    if (!nom) return toast('Écris un nom', true);
+    api('POST', '/api/colis/action/modifier', { id: coRenommer, nom: nom }, function (r) {
+      if (!r || !r.ok) return toast((r && r.error) || 'Nom pas changé', true);
+      $('coNomS').className = 'sheet'; $('coNouv').blur(); toast('Colis renommé'); coCharger();
+    });
+  }
+  $('coNomOk').onclick = coRenommerOk;
+  $('coNouv').onkeydown = function (e) { if (e.keyCode === 13) coRenommerOk(); };
+  $('coNomX').onclick = function () { $('coNomS').className = 'sheet'; $('coNouv').blur(); };
   $('coAjoutOk').onclick = function () {
     var b = this; b.disabled = true; b.textContent = 'Recherche du colis…';
     api('POST', '/api/colis/action/ajouter', { num: $('coNum').value, nom: $('coNom').value, transporteur: coTrChoix }, function (r) {
