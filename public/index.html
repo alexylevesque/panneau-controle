@@ -405,7 +405,7 @@
   .ms-b.moi { align-self: flex-end; background: #0a84ff; color: #fff; border-bottom-right-radius: 6px; }
   .ms-b.moi.sms { background: #30b35a; }
   .ms-b.attente { opacity: .6; }
-  .ms-b.rate { background: rgba(255,107,107,.25); color: #ffd0d0; }
+  .ms-b.rate { background: #6b2a3a; color: #fff; }
   .ms-b.pj { font-style: italic; opacity: .85; }
   .ms-et { align-self: flex-end; color: var(--muted); font-size: 12px; margin: 3px 4px 0 0; }
   .ms-et.err { color: #ff8a8a; }
@@ -415,7 +415,7 @@
   .ms-rap button { flex: none; border: 1px solid var(--glass-b); background: var(--glass); color: var(--txt); border-radius: 999px; padding: 7px 14px; margin-right: 8px; font-size: 14px; font-family: inherit; }
   .ms-ecr { display: flex; align-items: center; padding: 10px 14px 12px; flex: none; }
   .ms-ecr input { flex: 1; min-width: 0; height: 46px; border-radius: 23px; border: 1px solid var(--glass-b); background: rgba(0,0,0,.22); color: var(--txt); padding: 0 18px; font-size: 16px; font-family: inherit; outline: none; -webkit-user-select: text; user-select: text; }
-  .ms-ecr button { width: 46px; height: 46px; margin-left: 10px; border-radius: 50%; border: 0; background: #0a84ff; color: #fff; font-size: 22px; font-weight: 700; flex: none; }
+  .ms-ecr button { width: 46px; height: 46px; margin-left: 10px; border-radius: 50%; border: 0; background: #0060df; color: #fff; font-size: 22px; font-weight: 700; flex: none; }
   .ms-ecr button:disabled { opacity: .35; }
   .ms-vide { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: var(--muted); padding: 20px 30px; font-size: 15px; line-height: 1.5; }
   .ms-vide .ic { font-size: 40px; margin-bottom: 8px; display: block; font-style: normal; }
@@ -423,7 +423,7 @@
   .ms-vide ol li { margin: 6px 0; }
   .ms-vide code { background: rgba(0,0,0,.3); padding: 2px 6px; border-radius: 6px; font-size: 14px; }
   .ms-vide button { margin-top: 16px; border: 0; border-radius: 14px; padding: 12px 20px; background: #0a84ff; color: #fff; font-size: 15px; font-weight: 600; font-family: inherit; }
-  .mac-tabs a i { font-style: normal; display: inline-block; min-width: 18px; height: 18px; line-height: 18px; padding: 0 5px; margin-left: 6px; border-radius: 9px; background: #0a84ff; color: #fff; font-size: 11px; text-align: center; letter-spacing: 0; box-sizing: border-box; }
+  .mac-tabs a i { font-style: normal; display: inline-block; min-width: 18px; height: 18px; line-height: 18px; padding: 0 5px; margin-left: 6px; border-radius: 9px; background: #0060df; color: #fff; font-size: 11px; text-align: center; letter-spacing: 0; box-sizing: border-box; }
   /* Nouveau message */
   .nv-a { display: flex; align-items: center; border-bottom: 1px solid var(--glass-b); padding: 4px 0 12px; }
   .nv-a span { color: var(--muted); margin-right: 10px; font-size: 16px; }
@@ -2219,13 +2219,13 @@
   // ---- Messages de l'iPhone : le Mac lit ses conversations (chat.db, même compte iMessage) et envoie à ta place ----
   var MS = { convos: [], v: '', raison: 'attente', mac: '', chat: null, envois: [], cherche: '', sigListe: '', sigFil: '', lus: {}, contacts: null };
   try { MS.lus = JSON.parse(localStorage.getItem('msLus') || '{}'); } catch (e) {}
-  var JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
+  var MS_JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
   function msQuand(t, long) {
     var d = new Date(t), a = new Date(), hier = new Date(a.getFullYear(), a.getMonth(), a.getDate() - 1);
     var hm = d.getHours() + ':' + two(d.getMinutes());
     if (d.toDateString() === a.toDateString()) return long ? '<b>Aujourd\'hui</b> ' + hm : hm;
     if (d.toDateString() === hier.toDateString()) return long ? '<b>Hier</b> ' + hm : 'Hier';
-    if (a - d < 6 * 864e5) return long ? '<b>' + JOURS[d.getDay()] + '</b> ' + hm : JOURS[d.getDay()];
+    if (a - d < 6 * 864e5) return long ? '<b>' + MS_JOURS[d.getDay()] + '</b> ' + hm : MS_JOURS[d.getDay()];
     return (long ? '<b>' : '') + d.getDate() + '/' + (d.getMonth() + 1) + (long ? '</b> ' + hm : '');
   }
   function msInitiales(nom) {
