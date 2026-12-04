@@ -294,8 +294,6 @@ module.exports = (cfg) => {
     fs.writeFileSync(PO_FILE, JSON.stringify(po));
   }
 
-  // Le réveil (page Santé) fait sonner l'iPhone avec la même sonnerie insistante
-  global.panneauSonner = sonner;
 
   // L'as-tu arrêtée sur l'iPhone ? On demande à Pushover (au plus aux 5 s)
   let verifie = 0;

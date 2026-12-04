@@ -7,6 +7,9 @@ Idées notées pour le panneau, à faire quand Alexy le demande.
 - ❌ Terminal : retiré (« enleve tout court le terminal »), le Mac refuse maintenant toute commande sauf la page Fichiers
 - ❌ Fichiers : retiré (« enelve aussi al section fichier … jen ai pas besoin »)
 
+## iPhone
+- ❌ Santé (pas, créatine, entraînement, sommeil et réveil) : retiré (« enleve la section santer ausis finalement jen veut pue »)
+
 ## Mac mini
 - [x] Le programme Mac marche sur plusieurs Mac : le Mac mini apparaît comme « macmini » (🖥️), avec stats et Faire sonner
 - [x] Bouton « Éteindre » (arrêt forcé autorisé une fois avec /etc/sudoers.d/panneau sur le Mac mini). Rallumer : bouton du Mac, ou plus tard une prise intelligente + « Démarrer après une panne de courant »
