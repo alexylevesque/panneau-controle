@@ -343,7 +343,11 @@ module.exports = (cfg) => {
     return b.slice(p, p + n).toString('utf8');
   }
   // Date d'Apple (depuis 2001, en nanosecondes sur les Mac récents) → millisecondes
-  const dateApple = d => { d = +d || 0; if (d > 1e14) d = d / 1e9; return Math.round((d + 978307200) * 1000); };
+  function dateApple(d) {
+    d = +d || 0;
+    if (d > 1e14) d = d / 1e9;
+    return Math.round((d + 978307200) * 1000);
+  }
   const PJ = m => /^image/.test(m) ? 'Photo' : /^video/.test(m) ? 'Vidéo' : /^audio/.test(m) ? 'Message vocal' : 'Pièce jointe';
   function batirConvos(p) {
     const parts = {};
