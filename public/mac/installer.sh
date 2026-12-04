@@ -37,7 +37,7 @@ cat >> "$DOSSIER/agent.sh" <<'AGENT'
 NOM=$(scutil --get ComputerName 2>/dev/null || echo Mac)
 ID=$(cat "$HOME/.panneau/id" 2>/dev/null); [ -z "$ID" ] && ID=mac
 TYPE=$(cat "$HOME/.panneau/type" 2>/dev/null); [ -z "$TYPE" ] && TYPE=mac
-VERSION=21
+VERSION=22
 NCPU=$(sysctl -n hw.ncpu); MEM=$(sysctl -n hw.memsize); PS=$(pagesize)
 BOOT=$(sysctl -n kern.boottime | awk -F'[ ,]+' '{print $4}')
 SMC="$HOME/.panneau/smc"; CLES=""
@@ -51,6 +51,12 @@ rm -rf "$HOME/.panneau/liens" "$HOME/.panneau/serveur.py" "$HOME/.panneau/cwd" "
 # Lance une commande et l'arrête si elle dépasse N secondes (ex. macOS qui attend une permission).
 # Le minuteur n'écrit nulle part : sinon « $(…) » attendait la fin du minuteur (40 s) même quand l'envoi était fini.
 avec_delai() { local N=$1; shift; "$@" & local P=$!; ( sleep "$N"; kill $P 2>/dev/null ) >/dev/null 2>&1 & local W=$!; wait $P; local R=$?; kill $W 2>/dev/null; return $R; }
+# Messages ouvert (caché) en permanence : sinon chaque envoi attend que l'appli démarre
+garder_messages() { pgrep -xq Messages || open -gja Messages 2>/dev/null; }
+garder_messages
+# Branché sur le secteur, le Mac ne s'endort plus tout seul (l'écran, lui, s'éteint encore) : sinon il ne voit pas
+# les messages à envoyer et les envoie seulement à son réveil. Sur batterie, rien ne change.
+pgrep -qf "caffeinate -s -w $$" || caffeinate -s -w $$ &
 SONNEUR=""
 arreter_son() { [ -n "$SONNEUR" ] && kill "$SONNEUR" 2>/dev/null; SONNEUR=""; }
 while true; do
@@ -111,15 +117,27 @@ while true; do
     arreter_son
   fi
   # Répondre à un message depuis le panneau : l'appli Messages du Mac l'envoie (même compte iMessage que l'iPhone)
+  echo "$R" | grep -q 'ENVOIE:' && garder_messages
   for CMD in $(echo "$R" | grep -o 'ENVOIE:[0-9a-z]*:[0-9a-f]*:[0-9a-f]*'); do
+    IFS=: read -r _ N HNOM HTEXTE <<< "$CMD"
+    # Le panneau redonne le message tant que l'envoi n'est pas fini : on ne l'envoie qu'une fois
+    grep -qx "$N" "$HOME/.panneau/pris" 2>/dev/null && continue
+    echo "$N" >> "$HOME/.panneau/pris"; tail -n 50 "$HOME/.panneau/pris" > "$HOME/.panneau/pris.tmp" && mv "$HOME/.panneau/pris.tmp" "$HOME/.panneau/pris"
     (
-      IFS=: read -r _ N HNOM HTEXTE <<< "$CMD"
       A=$(echo "$HNOM" | xxd -r -p); T=$(echo "$HTEXTE" | xxd -r -p)
-      SORTIE=$(avec_delai 40 osascript "$HOME/.panneau/envoyer.applescript" "$A" "$T" 2>&1); OK=$?
+      DEBUT=$(date +%s)
+      # caffeinate : le Mac ne s'endort pas au milieu d'un envoi
+      DEJA=$(awk -F'\t' -v n="$A" '$1==n{c=$2} END{print c}' "$HOME/.panneau/cibles" 2>/dev/null)
+      SORTIE=$(avec_delai 40 caffeinate -i osascript "$HOME/.panneau/envoyer.applescript" "$A" "$T" "$DEJA" 2>&1); OK=$?
+      # On retient le numéro trouvé pour ce nom (le prochain envoi ira direct)
+      [ $OK -eq 0 ] && [ -n "$SORTIE" ] && [ "$SORTIE" != "$DEJA" ] && printf '%s\t%s\n' "$A" "$SORTIE" >> "$HOME/.panneau/cibles"
+      DUREE=$(( $(date +%s) - DEBUT ))
       SORTIE=$(echo "$SORTIE" | tr -d '"\\\n\r' | head -c 180); [ -z "$SORTIE" ] && SORTIE="pas de réponse (permission à accepter sur le Mac ?)"
-      if [ $OK -eq 0 ]; then D="{\"n\":\"$N\",\"ok\":true,\"cible\":\"$SORTIE\"}"
-      else D="{\"n\":\"$N\",\"ok\":false,\"msg\":\"Messages a refusé : $SORTIE\"}"; fi
-      curl -s -m 5 -X POST -H 'Content-Type: application/json' -d "$D" "$PANNEAU/api/appareils/action/envoiFait" >/dev/null
+      if [ $OK -eq 0 ]; then D="{\"n\":\"$N\",\"ok\":true,\"secondes\":$DUREE,\"cible\":\"$SORTIE\"}"
+      else D="{\"n\":\"$N\",\"ok\":false,\"secondes\":$DUREE,\"msg\":\"Messages a refusé : $SORTIE\"}"; fi
+      echo "$(date '+%F %T') ok=$OK ${DUREE}s $SORTIE" >> "$HOME/.panneau/envois.log"
+      # Réessaie si le panneau n'a pas reçu la réponse (Wi-Fi qui coupe)
+      for i in 1 2 3; do curl -s -f -m 5 -X POST -H 'Content-Type: application/json' -d "$D" "$PANNEAU/api/appareils/action/envoiFait" >/dev/null && break; sleep 2; done
     ) &
   done
   # Photo d'un contact (pour l'écran d'appel) : tirée de l'appli Contacts, réduite, envoyée au panneau
@@ -146,6 +164,18 @@ cat > "$DOSSIER/envoyer.applescript" <<'SCPT'
 on run argv
 	set nom to item 1 of argv
 	set texte to item 2 of argv
+	-- 0) Le numéro déjà trouvé la dernière fois pour ce nom : direct, sans chercher (bien plus rapide)
+	if (count of argv) > 2 then
+		set dejaVu to item 3 of argv
+		if dejaVu is not "" and dejaVu is not nom then
+			tell application "Messages"
+				try
+					send texte to participant dejaVu of (1st account whose service type = iMessage)
+					return dejaVu
+				end try
+			end tell
+		end if
+	end if
 	-- 1) Une conversation de groupe qui porte ce nom
 	tell application "Messages"
 		try
