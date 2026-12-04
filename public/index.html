@@ -519,11 +519,6 @@
   .imp-amsi .barre { height: 6px; border-radius: 3px; background: rgba(255,255,255,0.10); overflow: hidden; margin-top: 8px; }
   .imp-amsi .barre i { display: block; height: 100%; border-radius: 3px; }
   .imp-err { flex: none; background: rgba(255,107,107,.14); border: 1px solid rgba(255,107,107,.45); color: #ffc9c9; border-radius: 16px; padding: 12px 16px; margin-bottom: 12px; font-size: 15px; }
-  .imp-hbtn { position: absolute; top: 8px; right: 0; display: flex; align-items: center; height: 42px; padding: 0 18px 0 10px; border-radius: 21px;
-               background: var(--glass); border: 1px solid var(--glass-b); color: var(--txt); font-size: 15px; cursor: pointer; }
-  .imp-hbtn:active { background: var(--glass-on); }
-  .imp-hbtn i { width: 28px; height: 28px; border-radius: 50%; margin-right: 9px; display: flex; align-items: center; justify-content: center; background: rgba(122,162,255,.22); }
-  .imp-hbtn i svg { width: 16px; height: 16px; fill: #c4d4ff; }
   #impFil { text-decoration: underline dotted rgba(255,255,255,.35); text-underline-offset: 5px; cursor: pointer; }
   .imp-cfg { margin: auto; width: 560px; padding: 26px; }
   /* Cercle de progression (SVG, bouts arrondis) */
@@ -536,32 +531,35 @@
   .imp-ring .centre b i { font-style: normal; font-size: 20px; color: var(--muted); margin-left: 2px; vertical-align: 16px; }
   .imp-ring .centre small { color: var(--muted); font-size: 12px; margin-top: 8px; letter-spacing: .3px; text-transform: uppercase; }
   .imp-ring .centre small em { font-style: normal; color: var(--txt); }
-  #v-imprimante .imp-main { padding: 14px 22px 16px; }
-  #v-imprimante .imp-nom { margin-top: 10px; }
-  #v-imprimante .imp-temps { margin-top: 14px; width: 100%; justify-content: space-around; }
+  #v-imprimante .imp-main { padding: 12px 22px 12px; }
+  #v-imprimante .imp-nom { margin-top: 8px; }
+  #v-imprimante .imp-temps { margin-top: 10px; width: 100%; justify-content: space-around; }
   #v-imprimante .imp-temps div { margin: 0; }
-  #v-imprimante .imp-btns button { height: 66px; }
+  #v-imprimante .imp-btns button { height: 58px; }
   #v-imprimante .imp-btns .ic { width: 40px; height: 40px; margin-bottom: 5px; }
   /* Carte Surveillance IA */
-  .imp-ia { display: flex; align-items: center; padding: 12px 14px; margin-top: 12px; cursor: pointer; }
+  .imp-duo { display: flex; margin-top: 12px; }
+  .imp-ia { flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 10px 12px; cursor: pointer; }
+  .imp-ia + .imp-ia { margin-left: 12px; }
   .imp-ia:active { background: var(--glass-on); }
-  .imp-ia .ia-ic { width: 42px; height: 42px; border-radius: 13px; flex: none; display: flex; align-items: center; justify-content: center; margin-right: 12px;
+  .imp-ia .ia-haut { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+  .imp-ia .ia-ic { width: 30px; height: 30px; border-radius: 11px; flex: none; display: flex; align-items: center; justify-content: center;
                    background: linear-gradient(135deg, rgba(160,130,255,.28), rgba(122,162,255,.18)); color: #c9b8ff; }
-  .imp-ia .ia-ic svg { width: 22px; height: 22px; fill: currentColor; }
-  .imp-ia .ia-txt { flex: 1; min-width: 0; }
-  .imp-ia .ia-txt b { display: flex; align-items: center; font-size: 16px; font-weight: 500; }
-  .imp-ia .ia-txt small { display: block; color: var(--muted); font-size: 13px; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .imp-ia .ia-ic.vert { background: linear-gradient(135deg, rgba(47,210,160,.28), rgba(47,210,160,.12)); color: #8ff0cc; }
+  .imp-ia .ia-ic svg { width: 18px; height: 18px; fill: currentColor; }
+  .imp-ia .ia-txt b { display: flex; align-items: center; font-size: 15px; font-weight: 500; white-space: nowrap; }
+  .imp-ia .ia-txt small { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .imp-ia .ia-pt { width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; flex: none; display: inline-block; background: var(--muted); }
   .imp-ia .ia-pt.ok { background: #5fd39a; box-shadow: 0 0 8px rgba(95,211,154,.6); }
   .imp-ia .ia-pt.bad { background: #ffb86b; box-shadow: 0 0 8px rgba(255,184,107,.6); }
   .imp-ia .ia-pt.rouge { background: #ff6b6b; box-shadow: 0 0 8px rgba(255,107,107,.6); }
-  .imp-ia .ia-chev { color: var(--muted); font-size: 22px; margin-left: 10px; flex: none; }
+  .imp-ia .ia-chev { color: var(--muted); font-size: 24px; line-height: 1; }
   /* Historique (IA + impressions) */
   .hist-box { width: 820px; max-height: 640px; display: flex; flex-direction: column; }
   .hist-tabs { display: flex; background: var(--glass); border: 1px solid var(--glass-b); border-radius: 14px; padding: 4px; margin: 16px 0 12px; }
   .hist-tabs a { flex: 1; text-align: center; padding: 10px 0; border-radius: 11px; font-size: 15px; color: var(--muted); cursor: pointer; }
   .hist-tabs a.on { background: rgba(122,162,255,0.20); color: var(--txt); font-weight: 500; }
-  .hist-liste { overflow-y: auto; flex: 1; min-height: 120px; margin: 0 -6px; padding: 0 6px; }
+  .hist-liste { overflow-y: scroll; -webkit-overflow-scrolling: touch; touch-action: pan-y; flex: 1 1 auto; min-height: 0; max-height: 430px; margin: 0 -6px; padding: 0 6px; }
   .hist-row { display: flex; align-items: center; padding: 12px 4px; border-bottom: 1px solid var(--glass-b); }
   .hist-row:last-child { border-bottom: 0; }
   .hist-h { width: 92px; flex: none; color: var(--muted); font-size: 13px; line-height: 1.35; }
@@ -1250,7 +1248,6 @@
   <!-- Imprimante 3D (Bambu Lab) -->
   <div class="view" id="v-imprimante">
     <a class="m-retour" id="impRetour">‹ <b>Maison</b> / Imprimante</a>
-    <a class="imp-hbtn" id="impHistBtn"><i><svg viewBox="0 0 24 24"><path d="M13 3a9 9 0 0 0-9 9H1l3.9 3.9L9 12H6a7 7 0 1 1 2.05 4.95l-1.42 1.42A9 9 0 1 0 13 3zm-1 5v5l4.25 2.52.77-1.28-3.52-2.09V8z"/></svg></i>Historique et filament</a>
     <div class="imp" id="impVue" style="display:none">
       <div class="imp-left">
         <div class="ph-card imp-main">
@@ -1266,7 +1263,10 @@
         </div>
         <div class="section">Vitesse</div>
         <div class="imp-vit" id="impVit"><a data-n="1">Silencieux</a><a data-n="2">Standard</a><a data-n="3">Sport</a><a data-n="4">Fou</a></div>
-        <div class="ph-card imp-ia" id="impIa"><span class="ia-ic"><svg viewBox="0 0 24 24"><path d="M12 5C6.5 5 2.7 9.2 1.5 11.4a1.2 1.2 0 0 0 0 1.2C2.7 14.8 6.5 19 12 19s9.3-4.2 10.5-6.4a1.2 1.2 0 0 0 0-1.2C21.3 9.2 17.5 5 12 5zm0 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm0-6a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg></span><div class="ia-txt"><b><span class="ia-pt" id="impIaPt"></span>Surveillance IA</b><small id="impIaTxt">…</small></div><span class="ia-sw" id="impIaSw"></span><span class="ia-chev">›</span></div>
+        <div class="imp-duo">
+          <div class="ph-card imp-ia" id="impIa"><div class="ia-haut"><span class="ia-ic"><svg viewBox="0 0 24 24"><path d="M12 5C6.5 5 2.7 9.2 1.5 11.4a1.2 1.2 0 0 0 0 1.2C2.7 14.8 6.5 19 12 19s9.3-4.2 10.5-6.4a1.2 1.2 0 0 0 0-1.2C21.3 9.2 17.5 5 12 5zm0 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm0-6a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg></span><span class="ia-sw" id="impIaSw"></span></div><div class="ia-txt"><b><span class="ia-pt" id="impIaPt"></span>Surveillance IA</b><small id="impIaTxt">…</small></div></div>
+          <div class="ph-card imp-ia" id="impHistCarte"><div class="ia-haut"><span class="ia-ic vert"><svg viewBox="0 0 24 24"><path d="M13 3a9 9 0 0 0-9 9H1l3.9 3.9L9 12H6a7 7 0 1 1 2.05 4.95l-1.42 1.42A9 9 0 1 0 13 3zm-1 5v5l4.25 2.52.77-1.28-3.52-2.09V8z"/></svg></span><span class="ia-chev">›</span></div><div class="ia-txt"><b>Historique et filament</b><small id="impHistTxt">Impressions, filament, IA</small></div></div>
+        </div>
         
       </div>
       <div class="imp-right">
@@ -2590,7 +2590,6 @@
     var cfg = !r || !r.configure || impCfgOuvert;
     $('impCfg').style.display = cfg ? '' : 'none';
     $('impVue').style.display = cfg ? 'none' : '';
-    $('impHistBtn').style.display = cfg ? 'none' : '';
     $('impCfgX').style.display = r && r.configure ? '' : 'none';
     if (cfg || !r) return;
     var enCours = r.etat === 'RUNNING' || r.etat === 'PAUSE' || r.etat === 'PREPARE';
@@ -2676,6 +2675,8 @@
     else { txt = en ? 'Regarde la caméra aux 3 min' : 'Prête pour la prochaine impression'; cl = en ? 'ok' : ''; }
     $('impIaPt').className = 'ia-pt ' + (ia.actif || !ia.cle ? cl : '');
     $('impIaTxt').textContent = txt;
+    var stf = r.statsFilament;
+    $('impHistTxt').textContent = stf && stf.mois.n ? Math.round(stf.mois.g) + ' g ce mois-ci' : 'Impressions, filament, IA';
 
     var p = ia.pause;
     $('impIaPause').style.display = r.connecte && p ? '' : 'none';
@@ -2755,7 +2756,7 @@
     api('POST', '/api/imprimante/action/journal', {}, function (x) { if (x && x.ok) { histIa = x.result || []; renderHist(); } });
   }
   $('impIa').onclick = function () { ouvrirHist('ia'); };
-  $('impHistBtn').onclick = function () { ouvrirHist('imp'); };
+  $('impHistCarte').onclick = function () { ouvrirHist('imp'); };
   $('impFil').parentNode.onclick = function () { ouvrirHist('imp'); };
   $('histX').onclick = function () { $('hist').className = 'sheet'; };
   $('histGrand').onclick = function () { $('histGrand').className = 'hist-grand'; };
