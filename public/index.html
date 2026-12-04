@@ -3226,7 +3226,7 @@
     notifs: { nom: 'Notifications', sous: "Les dernières de l'iPhone", fond: 'linear-gradient(135deg,#ff9f43,#ee5a24)', page: 'appareils', carte: '<div class="dessin" style="font-size:56px;transform:none">🔔</div>', rendu: function (taille) {
       var d = wAppareil('iphone'), l = (d && d.notifs) || [];
       if (!l.length) return '<div class="k">Notifications</div><div class="vide">Aucune notification</div>';
-      var n = taille === 'grand' ? 6 : taille === 'large' ? 2 : 2, h = '';
+      var n = taille === 'grand' ? 6 : 2, h = '';
       for (var i = 0; i < Math.min(n, l.length); i++) h += '<div>' + iconeApp(l[i]) + '<span>' + esc(l[i].titre || nomApp(l[i])) + (l[i].texte && taille !== 'petit' ? ' · ' + esc(l[i].texte) : '') + '</span></div>';
       return '<div class="k">Notifications · ' + l.length + '</div><div class="wn">' + h + '</div>';
     } },
