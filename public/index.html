@@ -1057,6 +1057,191 @@
            padding: 12px 20px; border-radius: 14px; font-size: 15px; opacity: 0; transition: opacity .2s; pointer-events: none; }
   #toast.show { opacity: 1; }
   #toast.err { background: rgba(200,40,40,0.9); }
+  /* ---- Commissions : Essence et Colis ---- */
+  #v-commissions { flex-direction: column; min-height: 0; padding-top: 18px; }
+  .cm-top { display: flex; align-items: center; margin-bottom: 16px; }
+  .cm-ong { display: flex; background: var(--glass); border: 1px solid var(--glass-b); border-radius: 999px; padding: 4px; }
+  .cm-ong a { padding: 10px 22px; border-radius: 999px; font-size: 16px; color: var(--muted); display: flex; align-items: center; }
+  .cm-ong a.on { background: var(--glass-on); color: var(--txt); font-weight: 500; }
+  .cm-ong a i { font-style: normal; font-size: 12px; font-weight: 700; background: #ff9f43; color: #1b1200; border-radius: 999px; min-width: 20px; height: 20px;
+                display: none; align-items: center; justify-content: center; margin-left: 8px; padding: 0 6px; }
+  .cm-ong a i.on { display: inline-flex; }
+  .cm-rech { position: relative; flex: 1; margin: 0 14px 0 18px; display: flex; align-items: center; height: 50px; border-radius: 999px;
+             background: var(--glass); border: 1px solid var(--glass-b); padding: 0 6px 0 18px; }
+  .cm-rech svg { width: 20px; height: 20px; fill: var(--muted); flex: none; }
+  .cm-rech input { flex: 1; min-width: 0; height: 100%; background: transparent; border: 0; outline: none; color: var(--txt); font: inherit; font-size: 16px; margin-left: 10px;
+                   -webkit-user-select: text; user-select: text; }
+  .cm-rech input::placeholder { color: var(--muted); }
+  .cm-ici { flex: none; height: 38px; border-radius: 999px; padding: 0 14px; display: flex; align-items: center; font-size: 14px; color: var(--txt); background: var(--glass-on); }
+  .cm-ici.loin { background: linear-gradient(135deg, #7aa2ff, #4f6fd6); color: #fff; }
+  .cm-sugg { position: absolute; left: 0; right: 0; top: 56px; z-index: 15; background: #1b2140; border: 1px solid var(--glass-b); border-radius: 20px;
+             box-shadow: 0 20px 50px rgba(0,0,0,.45); overflow: hidden; display: none; }
+  body.jour .cm-sugg { background: #3d6fd6; }
+  .cm-sugg.show { display: block; }
+  .cm-sugg a { display: flex; align-items: center; padding: 14px 20px; font-size: 16px; border-bottom: 1px solid var(--glass-b); }
+  .cm-sugg a:last-child { border-bottom: 0; }
+  .cm-sugg a:active { background: var(--glass-on); }
+  .cm-sugg a small { margin-left: auto; color: var(--muted); font-size: 13px; }
+  .cm-page { display: none; flex: 1; min-height: 0; }
+  .cm-page.on { display: flex; }
+  .es-type a { padding: 9px 16px; font-size: 15px; }
+  /* Colonne de gauche : le moins cher + tendance */
+  .es-g { width: 372px; flex: none; display: flex; flex-direction: column; min-height: 0; margin-right: 16px; }
+  .es-hero { position: relative; overflow: hidden; padding: 18px 22px 16px; border: 0; color: #fff;
+             background: linear-gradient(140deg, #2fd2a0 0%, #1f9f7a 55%, #157a64 100%); box-shadow: 0 14px 40px rgba(20,140,110,.25); }
+  .es-hero:before { content: ''; position: absolute; right: -60px; top: -70px; width: 220px; height: 220px; border-radius: 50%; background: rgba(255,255,255,.12); }
+  .es-hero .k { position: relative; font-size: 12px; letter-spacing: 1.2px; text-transform: uppercase; font-weight: 600; opacity: .9; }
+  .es-prix { position: relative; font-size: 64px; font-weight: 200; line-height: 1; margin-top: 8px; letter-spacing: -2px; font-variant-numeric: tabular-nums; }
+  .es-prix small { font-size: 20px; letter-spacing: 0; font-weight: 400; margin-left: 6px; opacity: .85; }
+  .es-sta { position: relative; display: flex; align-items: center; margin-top: 10px; }
+  .es-sta .es-n { flex: 1; min-width: 0; margin-left: 12px; }
+  .es-sta b { display: block; font-size: 17px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .es-sta small { display: block; font-size: 14px; opacity: .85; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .es-plein { position: relative; display: flex; margin-top: 12px; background: rgba(0,0,0,.16); border-radius: 16px; padding: 9px 14px; }
+  .es-plein div { flex: 1; font-size: 12px; opacity: .9; }
+  .es-plein div b { display: block; font-size: 20px; font-weight: 500; opacity: 1; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .es-aller { position: relative; margin-top: 10px; width: 100%; height: 42px; border-radius: 14px; border: 0; background: #fff; color: #157a64;
+              font: inherit; font-size: 16px; font-weight: 600; display: flex; align-items: center; justify-content: center; }
+  .es-aller:active { transform: scale(.98); }
+  .es-aller svg { width: 18px; height: 18px; fill: currentColor; margin-right: 8px; }
+  .es-tend { margin-top: 14px; flex: 1; min-height: 0; padding: 18px 22px; display: flex; flex-direction: column; }
+  .es-tend .te-k { display: flex; align-items: center; }
+  .es-var { margin-left: auto; font-size: 14px; letter-spacing: 0; text-transform: none; font-weight: 600; padding: 4px 10px; border-radius: 999px; }
+  .es-var.bas { background: rgba(95,211,154,.18); color: #5fd39a; } .es-var.haut { background: rgba(255,107,107,.18); color: #ff8a8a; } .es-var.pareil { background: var(--glass-on); color: var(--muted); }
+  body.jour .es-var.bas { color: #d9ffe9; background: rgba(20,150,90,.45); } body.jour .es-var.haut { color: #ffe1e1; background: rgba(200,40,40,.45); }
+  .es-spark { flex: 1; min-height: 60px; margin-top: 10px; position: relative; }
+  .es-spark svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; }
+  .es-spark .vide { color: var(--muted); font-size: 14px; line-height: 1.5; padding-top: 6px; }
+  .es-moy { display: flex; margin-top: 8px; }
+  .es-moy div { flex: 1; color: var(--muted); font-size: 13px; }
+  .es-moy b { display: block; color: var(--txt); font-size: 18px; font-weight: 500; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .es-alerte { margin-top: 10px; height: 40px; flex: none; border-radius: 14px; display: flex; align-items: center; padding: 0 14px; background: var(--glass); border: 1px solid var(--glass-b); font-size: 15px; }
+  .es-alerte span { flex: 1; } .es-alerte b { font-weight: 600; color: var(--accent); }
+  .es-alerte.on { background: rgba(255,184,107,.16); border-color: rgba(255,184,107,.4); } .es-alerte.on b { color: #ffcf8f; }
+  /* Liste des stations */
+  .es-liste { flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 0; padding: 18px 8px 8px 20px; }
+  .es-lt { display: flex; align-items: center; padding-right: 12px; margin-bottom: 8px; }
+  .es-lt .te-k { flex: 1; }
+  .es-lt .rg-seg a { padding: 6px 13px; font-size: 13px; }
+  .es-rows { position: relative; flex: 1; overflow-y: auto; min-height: 0; padding-right: 10px; -webkit-overflow-scrolling: touch; }
+  .es-row { display: flex; align-items: center; padding: 10px 10px; border-radius: 16px; margin-bottom: 2px; }
+  .es-row.top { background: rgba(95,211,154,.10); }
+  .es-row.on { background: var(--glass-on); }
+  .es-row:active { background: var(--glass-on); }
+  .es-rg { width: 26px; flex: none; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+  .es-logo { width: 42px; height: 42px; border-radius: 13px; flex: none; display: flex; align-items: center; justify-content: center;
+             font-size: 14px; font-weight: 800; letter-spacing: -.5px; color: #fff; box-shadow: inset 0 0 0 1px rgba(255,255,255,.15); }
+  .es-row .es-n { flex: 1; min-width: 0; margin: 0 12px; }
+  .es-row .es-n b { display: block; font-size: 16px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .es-row .es-n small { display: block; font-size: 13px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .es-row .es-p { text-align: right; flex: none; }
+  .es-row .es-p b { display: block; font-size: 22px; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .es-row .es-p b small { font-size: 12px; font-weight: 400; color: var(--muted); margin-left: 2px; }
+  .es-row .es-p i { display: block; height: 4px; border-radius: 2px; margin-top: 5px; margin-left: auto; }
+  .es-top { font-size: 11px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; color: #0b3d2c; background: #5fd39a; border-radius: 999px; padding: 2px 8px; margin-left: 8px; vertical-align: 2px; }
+  .es-msg { color: var(--muted); font-size: 15px; line-height: 1.6; padding: 30px 10px; text-align: center; }
+  /* Radar des prix */
+  .es-radar { width: 330px; flex: none; margin-left: 16px; padding: 18px 18px 16px; display: flex; flex-direction: column; min-height: 0; }
+  .es-radar .te-k { margin-left: 4px; }
+  .es-carte { flex: 1; min-height: 0; position: relative; margin-top: 8px; }
+  .es-carte svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+  .es-carte .pt { cursor: pointer; }
+  .es-leg { display: flex; align-items: center; font-size: 12px; color: var(--muted); margin-top: 8px; }
+  .es-leg i { flex: 1; height: 6px; border-radius: 3px; margin: 0 8px; background: linear-gradient(90deg, hsl(140,70%,58%), hsl(55,85%,60%), hsl(0,80%,64%)); }
+  .es-pulse { animation: esPulse 1.8s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+  @keyframes esPulse { 0% { transform: scale(1); opacity: .9; } 100% { transform: scale(3.2); opacity: 0; } }
+  .es-qr { display: flex; align-items: center; margin-top: 18px; }
+  .es-qr img { width: 210px; height: 210px; border-radius: 16px; background: #fff; padding: 12px; flex: none; image-rendering: pixelated; }
+  .es-qr div { margin-left: 24px; font-size: 16px; line-height: 1.6; color: #d6dbef; }
+  .es-qr div b { display: block; font-size: 22px; font-weight: 500; color: var(--txt); margin-bottom: 6px; }
+  .es-pas { display: flex; align-items: center; justify-content: center; margin: 22px 0 8px; }
+  .es-pas button { width: 64px; height: 64px; border-radius: 50%; border: 0; background: var(--glass-on); color: var(--txt); font-size: 30px; font-family: inherit; }
+  .es-pas button:active { transform: scale(.95); }
+  .es-pas div { width: 220px; text-align: center; font-size: 54px; font-weight: 200; font-variant-numeric: tabular-nums; }
+  .es-pas div small { font-size: 18px; color: var(--muted); margin-left: 4px; }
+  .cm-btns { display: flex; margin-top: 16px; }
+  .cm-btns button { flex: 1; height: 52px; border-radius: 16px; border: 0; font: inherit; font-size: 16px; font-weight: 600; margin-right: 10px; background: var(--glass-on); color: var(--txt); }
+  .cm-btns button:last-child { margin-right: 0; }
+  .cm-btns button.go { background: var(--accent); color: #0b1020; }
+  .cm-btns button.rouge { background: rgba(255,107,107,.18); color: #ff8a8a; }
+  .cm-btns button:active { transform: scale(.98); }
+  /* ---- Colis ---- */
+  .co-liste { width: 430px; flex: none; margin-right: 16px; overflow-y: auto; min-height: 0; padding-bottom: 6px; }
+  .co-c { position: relative; display: flex; padding: 18px 20px 16px 20px; margin-bottom: 12px; overflow: hidden; }
+  .co-c.on { background: var(--glass-on); border-color: rgba(255,255,255,.28); }
+  .co-c:active { transform: scale(.99); }
+  .co-boite { width: 54px; height: 54px; flex: none; border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 28px;
+              background: linear-gradient(135deg, #d9a066, #a86b3c); box-shadow: inset 0 -3px 0 rgba(0,0,0,.15); }
+  .co-boite.livre { background: linear-gradient(135deg, #2fd2a0, #1f9f7a); }
+  .co-boite.route { background: linear-gradient(135deg, #ffb86b, #f0803c); }
+  .co-c .co-n { flex: 1; min-width: 0; margin-left: 14px; }
+  .co-c .co-n b { display: block; font-size: 18px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .co-c .co-n small { display: block; font-size: 14px; color: var(--muted); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .co-et { display: flex; margin-top: 12px; }
+  .co-et i { flex: 1; height: 5px; border-radius: 3px; background: rgba(255,255,255,.12); margin-right: 5px; }
+  .co-et i:last-child { margin-right: 0; }
+  .co-et i.on { background: #ffb86b; } .co-et.fini i.on { background: #5fd39a; }
+  .co-et i.ici { background: linear-gradient(90deg, #ffb86b 0%, #ffb86b 40%, rgba(255,255,255,.12) 40%); background-size: 250% 100%; animation: coVa 1.6s linear infinite; }
+  @keyframes coVa { 0% { background-position: 100% 0; } 100% { background-position: 0 0; } }
+  .co-quand { flex: none; text-align: right; margin-left: 10px; font-size: 13px; color: var(--muted); }
+  .co-quand b { display: block; font-size: 17px; font-weight: 500; color: var(--txt); }
+  .co-ajout { display: flex; align-items: center; justify-content: center; height: 74px; border-radius: 22px; border: 2px dashed var(--glass-b); color: var(--muted); font-size: 17px; }
+  .co-ajout:active { background: var(--glass); }
+  .co-detail { flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 0; padding: 22px 26px; }
+  .co-dt { display: flex; align-items: flex-start; }
+  .co-dt .co-n { flex: 1; min-width: 0; margin-left: 16px; }
+  .co-dt .co-n b { display: block; font-size: 26px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .co-dt .co-n small { display: block; font-size: 14px; color: var(--muted); margin-top: 4px; }
+  .co-dt .x { margin-left: 8px; flex: none; }
+  .co-etapes { display: flex; margin: 24px 0 6px; }
+  .co-etapes div { flex: 1; position: relative; text-align: center; font-size: 13px; color: var(--muted); padding-top: 26px; }
+  .co-etapes div:before { content: ''; position: absolute; top: 7px; left: -50%; right: 50%; height: 4px; background: rgba(255,255,255,.12); }
+  .co-etapes div:first-child:before { display: none; }
+  .co-etapes div:after { content: ''; position: absolute; top: 0; left: 50%; margin-left: -9px; width: 18px; height: 18px; border-radius: 50%; background: #2a3158; box-shadow: 0 0 0 3px rgba(255,255,255,.12); }
+  body.jour .co-etapes div:after { background: #5b8fe8; }
+  .co-etapes div.on { color: var(--txt); }
+  .co-etapes div.on:before { background: #ffb86b; } .co-etapes div.on:after { background: #ffb86b; box-shadow: 0 0 0 3px rgba(255,184,107,.3); }
+  .co-etapes.fini div.on:before, .co-etapes.fini div.on:after { background: #5fd39a; } .co-etapes.fini div.on:after { box-shadow: 0 0 0 3px rgba(95,211,154,.3); }
+  .co-etapes div.ici:after { animation: coIci 1.6s ease-in-out infinite; }
+  @keyframes coIci { 50% { box-shadow: 0 0 0 9px rgba(255,184,107,0); } }
+  .co-gros { display: flex; align-items: baseline; margin-top: 16px; }
+  .co-gros b { font-size: 30px; font-weight: 400; }
+  .co-gros span { margin-left: auto; color: var(--muted); font-size: 15px; }
+  .co-evs { flex: 1; min-height: 0; overflow-y: auto; margin-top: 14px; padding-right: 6px; }
+  .co-ev { display: flex; position: relative; padding: 0 0 16px 26px; }
+  .co-ev:before { content: ''; position: absolute; left: 6px; top: 8px; bottom: -8px; width: 2px; background: rgba(255,255,255,.12); }
+  .co-ev:last-child:before { display: none; }
+  .co-ev:after { content: ''; position: absolute; left: 1px; top: 4px; width: 12px; height: 12px; border-radius: 50%; background: #3a4270; }
+  body.jour .co-ev:after { background: #5b8fe8; }
+  .co-ev:first-child:after { background: #ffb86b; box-shadow: 0 0 0 4px rgba(255,184,107,.25); }
+  .co-ev .co-q { width: 120px; flex: none; font-size: 13px; color: var(--muted); line-height: 1.4; }
+  .co-ev .co-t { flex: 1; font-size: 15px; line-height: 1.4; }
+  .co-ev .co-t small { display: block; color: var(--muted); font-size: 13px; }
+  .co-loin { display: flex; align-items: center; margin-top: 22px; }
+  .co-loin img { width: 190px; height: 190px; border-radius: 16px; background: #fff; padding: 10px; flex: none; image-rendering: pixelated; }
+  .co-loin div { margin-left: 24px; font-size: 16px; line-height: 1.6; color: var(--muted); }
+  .co-loin div b { display: block; color: var(--txt); font-size: 20px; font-weight: 500; margin-bottom: 6px; }
+  .co-bas { display: flex; align-items: center; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--glass-b); }
+  .co-bas a { font-size: 14px; color: var(--muted); padding: 8px 14px; border-radius: 999px; background: var(--glass); margin-right: 8px; }
+  .co-bas a.on { color: #ffcf8f; background: rgba(255,184,107,.16); }
+  .co-bas a.rouge { margin-left: auto; margin-right: 0; color: #ff8a8a; }
+  .co-vide { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--muted); text-align: center; font-size: 16px; line-height: 1.6; }
+  .co-vide .big { font-size: 80px; margin-bottom: 10px; }
+  .co-tr { display: flex; flex-wrap: wrap; margin-top: 12px; }
+  .co-tr a { padding: 9px 15px; border-radius: 999px; background: var(--glass); border: 1px solid var(--glass-b); font-size: 14px; margin: 0 8px 8px 0; }
+  .co-tr a.on { background: var(--accent); color: #0b1020; border-color: transparent; font-weight: 600; }
+  /* Widgets */
+  .w-essence { background: linear-gradient(140deg, #2fd2a0 0%, #1f9f7a 55%, #157a64 100%) !important; border: 0 !important; }
+  .w-essence .pompe { position: absolute; right: 14px; bottom: 10px; font-size: 46px; opacity: .9; }
+  .w-essence.grand .pompe { font-size: 70px; right: 22px; bottom: 18px; }
+  .w-essence .wl { position: relative; margin-top: 12px; font-size: 15px; }
+  .w-essence .wl div { display: flex; padding: 6px 0; border-top: 1px solid rgba(255,255,255,.2); }
+  .w-essence .wl div span { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-right: 10px; opacity: .9; }
+  .w-colis { background: linear-gradient(140deg, #d9a066 0%, #a86b3c 60%, #7a4a26 100%) !important; border: 0 !important; }
+  .w-colis .boite { position: absolute; right: 12px; bottom: 6px; font-size: 52px; }
+  .w-colis.grand .boite { font-size: 80px; right: 22px; bottom: 16px; }
+  .w-colis .wl { position: relative; margin-top: 10px; font-size: 14px; }
+  .w-colis .wl div { padding: 5px 0; border-top: 1px solid rgba(255,255,255,.22); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 60px; }
 </style>
 <script src="/lib/qrcode.js"></script>
 </head>
@@ -1401,6 +1586,65 @@
   </div>
 
   <!-- IA : chat avec Gemini (API gratuite), conversations gardées sur la tablette -->
+  <div class="view" id="v-commissions">
+    <div class="cm-top">
+      <div class="cm-ong" id="cmOng"><a class="on" data-o="essence">⛽&nbsp; Essence</a><a data-o="colis">📦&nbsp; Colis<i id="cmNb"></i></a></div>
+      <div class="cm-rech" id="esRech">
+        <svg viewBox="0 0 24 24"><path d="M10 2a8 8 0 0 1 6.32 12.9l5.39 5.4-1.41 1.4-5.4-5.39A8 8 0 1 1 10 2zm0 2a6 6 0 1 0 0 12 6 6 0 0 0 0-12z"/></svg>
+        <input id="esQ" placeholder="Chercher une ville ou un code postal…" autocomplete="off" autocorrect="off" spellcheck="false">
+        <a class="cm-ici" id="esIci">⌂&nbsp; Chez nous</a>
+        <div class="cm-sugg" id="esSugg"></div>
+      </div>
+      <div class="rg-seg es-type" id="esType"><a data-v="R">Régulier</a><a data-v="S">Super</a><a data-v="D">Diesel</a></div>
+    </div>
+    <div class="cm-page on" id="cmEssence">
+      <div class="es-g">
+        <div class="ph-card es-hero" id="esHero"><div class="k">Essence</div><div class="es-prix">…</div></div>
+        <div class="ph-card es-tend">
+          <div class="te-k">Le plus bas · 14 jours<span class="es-var" id="esVar"></span></div>
+          <div class="es-spark" id="esSpark"></div>
+          <div class="es-moy"><div>Moyenne ici<b id="esMoy">–</b></div><div>Au Québec<b id="esQc">–</b></div><div>Écart<b id="esEcart">–</b></div></div>
+          <a class="es-alerte" id="esAlerte"><span>🔔&nbsp; Alerte prix</span><b id="esAlerteT">Off</b></a>
+        </div>
+      </div>
+      <div class="ph-card es-liste">
+        <div class="es-lt"><div class="te-k" id="esLt">Stations</div><div class="rg-seg" id="esTri"><a class="on" data-v="prix">Prix</a><a data-v="km">Distance</a></div></div>
+        <div class="es-rows" id="esRows"><div class="es-msg">Chargement des prix…</div></div>
+      </div>
+      <div class="ph-card es-radar">
+        <div class="te-k">Radar des prix</div>
+        <div class="es-carte" id="esCarte"></div>
+        <div class="es-leg">Moins cher<i></i>Plus cher</div>
+      </div>
+    </div>
+    <div class="cm-page" id="cmColis">
+      <div class="co-liste" id="coListe"></div>
+      <div class="ph-card co-detail" id="coDetail"></div>
+    </div>
+    <div class="sheet" id="esAllerS">
+      <div class="sheet-box" style="width:640px">
+        <div class="sheet-top"><div class="sheet-meta"><b id="esAllerT">Y aller</b><small id="esAllerS2"></small></div><button class="x" id="esAllerX">✕</button></div>
+        <div class="es-qr"><img id="esAllerQr" alt=""><div><b>Scanne avec ton iPhone</b>Ouvre la caméra et vise le code : Plans s'ouvre avec le chemin jusqu'à la station.</div></div>
+      </div>
+    </div>
+    <div class="sheet" id="esAlerteS">
+      <div class="sheet-box" style="width:560px">
+        <div class="sheet-top"><div class="sheet-meta"><b>Alerte prix</b><small>Une notif sur ton iPhone quand le régulier passe sous ce prix près de chez vous (une fois par jour)</small></div><button class="x" id="esAlerteX">✕</button></div>
+        <div class="es-pas"><button id="esMoins">−</button><div id="esSeuil">140,0<small>¢/L</small></div><button id="esPlus">+</button></div>
+        <div class="ph-tip" id="esAlerteInfo" style="text-align:center;padding:4px 0 0"></div>
+        <div class="cm-btns"><button class="rouge" id="esAlerteOff">Désactiver</button><button class="go" id="esAlerteOn">Activer l'alerte</button></div>
+      </div>
+    </div>
+    <div class="sheet" id="coAjoutS">
+      <div class="sheet-box" style="width:620px">
+        <div class="sheet-top"><div class="sheet-meta"><b>Ajouter un colis</b><small>Le numéro de suivi est dans le courriel de confirmation</small></div><button class="x" id="coAjoutX">✕</button></div>
+        <div class="po-f"><input id="coNum" placeholder="Numéro de suivi" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false"><input id="coNom" placeholder="C'est quoi? (ex. Souliers, Filament)" maxlength="40"></div>
+        <div class="co-tr" id="coTr"></div>
+        <div class="cm-btns"><button class="go" id="coAjoutOk">Ajouter</button></div>
+      </div>
+    </div>
+  </div>
+
   <div class="view" id="v-ia">
     <div class="ph-card ia-cote">
       <div class="ia-entete"><div class="ia-lg" id="iaLgSrc"><svg viewBox="0 0 24 24"><path d="M12 2c.6 5.4 4.6 9.4 10 10-5.4.6-9.4 4.6-10 10-.6-5.4-4.6-9.4-10-10 5.4-.6 9.4-4.6 10-10z"/></svg></div>
@@ -1481,7 +1725,7 @@
   </div>
 
   <div class="nav" id="nav">
-    <a class="on" data-v="accueil">Accueil</a><a data-v="tele">Télé</a><a data-v="appareils">Appareils</a><a data-v="maison">Maison</a><a data-v="ia">IA</a><a data-v="reglages">Réglages</a>
+    <a class="on" data-v="accueil">Accueil</a><a data-v="tele">Télé</a><a data-v="appareils">Appareils</a><a data-v="maison">Maison</a><a data-v="commissions">Commissions</a><a data-v="ia">IA</a><a data-v="reglages">Réglages</a>
   </div>
 </div>
 <div id="devMenu" class="devmenu"></div>
@@ -1531,6 +1775,7 @@
   function show(v) {
     if (v === 'tele') setTimeout(npCharger, 0);
     if (v === 'tele' || v === 'ecran') setTimeout(teCharger, 0);
+    if (v === 'commissions') setTimeout(cmOuvert, 0);
     for (var i = 0; i < navLinks.length; i++) {
       var a = navLinks[i]; if (!a.getAttribute('data-v')) continue;
       a.className = a.getAttribute('data-v') === (SOUS[v] || v) ? 'on' : '';
@@ -3604,6 +3849,26 @@
       for (var i = 0; i < Math.min(n, l.length); i++) h += '<div>' + iconeApp(l[i]) + '<span>' + esc(l[i].titre || nomApp(l[i])) + (l[i].texte && taille !== 'petit' ? ' · ' + esc(l[i].texte) : '') + '</span></div>';
       return '<div class="k">Notifications · ' + l.length + '</div><div class="wn">' + h + '</div>';
     } },
+    essence: { nom: 'Essence', sous: 'Le moins cher près de chez vous', fond: 'linear-gradient(140deg,#2fd2a0,#157a64)', ouvrir: function () { show('commissions'); cmOnglet('essence'); },
+      carte: '<div class="dessin" style="font-size:56px;transform:none">⛽</div>', rendu: function (taille) {
+      var e = ES, m = e && e.meilleur, pompe = '<div class="pompe">⛽</div>';
+      if (!m) return '<div class="k">Essence</div><div class="vide">' + (e && e.erreur ? 'Prix indisponibles' : 'Chargement…') + '</div>' + pompe;
+      var v = e.variation, h = '<div class="k">Essence · ' + ES_TYPES[e.type] + '</div><div class="gros">' + esP(m.prix) + '<small style="font-size:16px;margin-left:4px">¢/L</small></div>' +
+        '<div class="sous ligne">' + esc(m.marque || joliNom(m.nom)) + ' · ' + String(m.km).replace('.', ',') + ' km</div>';
+      if (taille !== 'petit' && v !== null && v !== undefined) h += '<div class="sous">' + (v < 0 ? '↓ ' : v > 0 ? '↑ ' : '= ') + esP(Math.abs(v)) + ' ¢ depuis hier</div>';
+      if (taille === 'grand' && e.top && e.top.length > 1) h += '<div class="wl">' + e.top.map(function (s) { return '<div><span>' + esc(s.marque || joliNom(s.nom)) + ' · ' + esc(s.rue) + '</span><b>' + esP(s.prix) + '</b></div>'; }).join('') + '</div>';
+      return h + pompe;
+    } },
+    colis: { nom: 'Colis', sous: 'Tes colis en route', fond: 'linear-gradient(140deg,#d9a066,#7a4a26)', ouvrir: function () { show('commissions'); cmOnglet('colis'); },
+      carte: '<div class="dessin" style="font-size:56px;transform:none">📦</div>', rendu: function (taille) {
+      var l = coActifs(), boite = '<div class="boite">' + (l.some(function (c) { return c.etape && c.etape.n === 2; }) ? '🚚' : '📦') + '</div>';
+      if (!l.length) return '<div class="k">Colis</div><div class="gros" style="font-size:28px">Aucun</div><div class="sous">colis en route</div>' + boite;
+      var auj = l.filter(function (c) { return c.etape && c.etape.n === 2; }).length;
+      var h = '<div class="k">Colis</div><div class="gros">' + l.length + '</div><div class="sous ligne">' + (auj ? auj + ' en livraison aujourd\'hui' : 'en route') + '</div>';
+      if (taille !== 'petit') h += '<div class="wl">' + l.slice(0, taille === 'grand' ? 5 : 1).map(function (c) {
+        return '<div>' + esc(c.nom) + ' · ' + esc(c.etape ? c.etape.mot : c.transporteurNom) + (c.prevu && (!c.etape || c.etape.n < 2) ? ' · ' + esc(coJour(c.prevu)) : '') + '</div>'; }).join('') + '</div>';
+      return h + boite;
+    } },
   };
 
   // --- Placement ---
@@ -3805,6 +4070,349 @@
     wDessiner();
   });
   wDessiner();
+
+  // ---- Commissions : Essence (prix de la Régie de l'énergie, toutes les stations du Québec) et Colis ----
+  var ES = null, ESL = null, esVille = '', esTri = 'prix', esSel = null, esType = 'R', esCharge = 0, esOnglet = 'essence';
+  var CO = null, coSel = null, coTrChoix = '', coEnlever = null;
+  var ES_TYPES = { R: 'Régulier', S: 'Super', D: 'Diesel' };
+  var MARQUES = {
+    'Shell': ['#ffd500', '#dd1d21', 'SH'], 'Esso': ['#e3051b', '#fff', 'ESSO'], 'Petro-Canada': ['#da291c', '#fff', 'PC'],
+    'Ultramar': ['#0a4da2', '#fff', 'U'], 'Harnois': ['#c8102e', '#fff', 'H'], 'Couche-Tard': ['#ee3124', '#fff', 'CT'],
+    'Canadian Tire': ['#d71920', '#fff', 'CT'], 'Costco': ['#005daa', '#fff', 'CO'], 'Irving': ['#0033a0', '#fff', 'IR'],
+    'Sonic': ['#f58220', '#fff', 'S'], 'Crevier': ['#1e8a3e', '#fff', 'CR'], 'Mobil': ['#ed1c24', '#fff', 'M'], 'Eko': ['#7ab800', '#fff', 'EKO'],
+    'Pioneer': ['#00843d', '#fff', 'P'], 'Pétro-T': ['#1d4f91', '#fff', 'PT'], 'Sonerco': ['#ffb000', '#1b1200', 'SO']
+  };
+  function esP(p) { return p === null || p === undefined ? '–' : p.toFixed(1).replace('.', ','); }
+  function esArgent(d) { return d.toFixed(2).replace('.', ',') + ' $'; }
+  function esCoul(p, min, max) { var t = max > min ? (p - min) / (max - min) : 0; t = Math.max(0, Math.min(1, t)); return 'hsl(' + Math.round(140 - 140 * t) + ',72%,60%)'; }
+  function esLogo(st) {
+    var m = MARQUES[st.marque];
+    if (!m) {
+      var nom = st.marque || st.nom || '?', h = 0;
+      for (var i = 0; i < nom.length; i++) h = (h * 31 + nom.charCodeAt(i)) % 360;
+      var mots = nom.replace(/[^A-Za-zÀ-ÿ ]/g, ' ').split(/\s+/).filter(function (x) { return x.length > 1; });
+      m = ['hsl(' + h + ',45%,42%)', '#fff', ((mots[0] || '?').charAt(0) + (mots[1] ? mots[1].charAt(0) : '')).toUpperCase()];
+    }
+    return '<div class="es-logo" style="background:' + m[0] + ';color:' + m[1] + (m[2].length > 2 ? ';font-size:11px' : '') + '">' + m[2] + '</div>';
+  }
+  function joliNom(t) {
+    t = String(t || '');
+    return t.split(', ').map(function (x, i) {
+      if (i > 0 && x.length <= 3) return x;   // QC, ON
+      return x !== x.toUpperCase() ? x : x.toLowerCase().replace(/(^|[\s\-'])([a-zà-ÿ])/g, function (m, a, b) { return a + b.toUpperCase(); });
+    }).join(', ');
+  }
+
+  function esStatut() { api('GET', '/api/essence/status', null, function (r) { if (r && r.type) { ES = r; if (!ESL) esType = r.type; esTendance(); } }); }
+  function esCharger(ville) {
+    api('POST', '/api/essence/action/liste', { ville: ville || '', type: esType }, function (r) {
+      if (!r || !r.ok) { $('esRows').innerHTML = '<div class="es-msg">Prix indisponibles pour l\'instant.<br>' + esc((r && r.error) || '') + '</div>'; return; }
+      if (r.result && r.result.introuvable !== undefined) { toast('Aucune station trouvée pour « ' + ville + ' »', true); return; }
+      ESL = r.result; esVille = ville || ''; esSel = null; esCharge = Date.now();
+      esRendre();
+    });
+  }
+  function esStations() {
+    var l = (ESL && ESL.stations) || [];
+    l.forEach(function (s, i) { s.rang = i + 1; });
+    return esTri === 'km' ? l.slice().sort(function (a, b) { return a.km - b.km; }) : l;
+  }
+  function esChoisie() {
+    var l = (ESL && ESL.stations) || [];
+    for (var i = 0; i < l.length; i++) if (l[i].id === esSel) return l[i];
+    return l[0] || null;
+  }
+  function esRendre() {
+    var r = ESL; if (!r) return;
+    var seg = $('esType').getElementsByTagName('a');
+    for (var i = 0; i < seg.length; i++) seg[i].className = seg[i].getAttribute('data-v') === r.type ? 'on' : '';
+    var tri = $('esTri').getElementsByTagName('a');
+    for (var j = 0; j < tri.length; j++) tri[j].className = tri[j].getAttribute('data-v') === esTri ? 'on' : '';
+    $('esIci').className = 'cm-ici' + (r.lieu.maison ? '' : ' loin');
+    $('esIci').innerHTML = r.lieu.maison ? '⌂&nbsp; Chez nous' : '⌂&nbsp; Revenir chez nous';
+    if (document.activeElement !== $('esQ')) $('esQ').value = r.lieu.maison ? '' : r.lieu.nom;
+    $('esLt').textContent = r.total + ' stations · ' + r.rayon + ' km';
+    $('esMoy').textContent = esP(r.moy) + ' ¢';
+    $('esQc').textContent = esP(r.qc) + ' ¢';
+    $('esEcart').textContent = r.max !== null ? esP(r.max - r.min) + ' ¢' : '–';
+    var l = esStations();
+    if (!l.length) {
+      $('esRows').innerHTML = '<div class="es-msg">' + (r.erreur ? 'Prix indisponibles pour l\'instant.<br>' + esc(r.erreur) : 'Aucune station avec du ' + ES_TYPES[r.type].toLowerCase() + ' autour.') + '</div>';
+      $('esHero').innerHTML = '<div class="k">' + esc(r.lieu.nom) + '</div><div class="es-prix">–</div>';
+      $('esCarte').innerHTML = ''; return;
+    }
+    $('esRows').innerHTML = l.map(function (s) {
+      var p = s.prix[r.type];
+      return '<div class="es-row' + (s.id === esSel ? ' on' : '') + (s.rang === 1 ? ' top' : '') + '" data-id="' + s.id + '"><div class="es-rg">' + s.rang + '</div>' + esLogo(s) +
+        '<div class="es-n"><b>' + esc(s.marque || joliNom(s.nom)) + (s.rang === 1 && (s.marque || s.nom).length < 14 ? '<span class="es-top">Le moins cher</span>' : '') + '</b>' +
+        '<small>' + esc(s.rue) + ' · ' + esc(s.ville) + ' · ' + String(s.km).replace('.', ',') + ' km</small></div>' +
+        '<div class="es-p"><b>' + esP(p) + '<small>¢/L</small></b><i style="width:' + Math.round(14 + 36 * (r.max > r.min ? (p - r.min) / (r.max - r.min) : 0)) + 'px;background:' + esCoul(p, r.min, r.max) + '"></i></div></div>';
+    }).join('');
+    esHero(); esRadar();
+  }
+  function esHero() {
+    var r = ESL, s = esChoisie(); if (!r || !s) return;
+    var p = s.prix[r.type], plein = (ES && ES.plein) || r.plein || 50;
+    var choisie = esSel !== null && s.rang !== 1;
+    var diff = choisie ? (p - r.min) * plein / 100 : (r.moy - p) * plein / 100;
+    $('esHero').innerHTML = '<div class="k">' + (choisie ? 'Station choisie · ' : 'Le moins cher · ') + esc(r.lieu.maison ? r.lieu.nom : r.lieu.nom) + ' · ' + ES_TYPES[r.type] + '</div>' +
+      '<div class="es-prix">' + esP(p) + '<small>¢/L</small></div>' +
+      '<div class="es-sta">' + esLogo(s) + '<div class="es-n"><b>' + esc(s.marque || joliNom(s.nom)) + '</b><small>' + esc(s.rue) + ' · ' + String(s.km).replace('.', ',') + ' km</small></div></div>' +
+      '<div class="es-plein"><div>Plein de ' + plein + ' L<b>' + esArgent(p * plein / 100) + '</b></div><div>' + (choisie ? 'De plus que le moins cher' : 'Tu sauves vs la moyenne') +
+      '<b>' + (diff > 0.004 ? (choisie ? '+ ' : '') + esArgent(diff) : '0,00 $') + '</b></div></div>' +
+      '<button class="es-aller" id="esAller"><svg viewBox="0 0 24 24"><path d="M21.7 11.3l-9-9a1 1 0 0 0-1.4 0l-9 9a1 1 0 0 0 0 1.4l9 9a1 1 0 0 0 1.4 0l9-9a1 1 0 0 0 0-1.4zM14 14.5V12h-4v3H8v-4a1 1 0 0 1 1-1h5V7.5l3.5 3.5z"/></svg>Y aller</button>';
+    $('esAller').onclick = function () { esYAller(s); };
+  }
+  function esYAller(s) {
+    $('esAllerT').textContent = (s.marque || joliNom(s.nom)) + ' · ' + esP(s.prix[ESL.type]) + ' ¢/L';
+    $('esAllerS2').textContent = s.rue + ', ' + s.ville + ' · ' + String(s.km).replace('.', ',') + ' km';
+    if (window.qrcode) {
+      var q = qrcode(0, 'M'); q.addData('https://maps.apple.com/?daddr=' + s.lat + ',' + s.lon + '&dirflg=d', 'Byte'); q.make();
+      $('esAllerQr').src = q.createDataURL(6, 0);
+    }
+    $('esAllerS').querySelector('.es-qr div').innerHTML = '<b>Scanne avec ton iPhone</b>Ouvre la caméra et vise le code : Plans s\'ouvre avec le chemin jusqu\'à la station.';
+    $('esAllerS').className = 'sheet show';
+  }
+  $('esAllerX').onclick = function () { $('esAllerS').className = 'sheet'; };
+  $('esAllerS').onclick = function (e) { if (e.target === this) this.className = 'sheet'; };
+
+  // Radar : chez vous au centre, chaque station est un point coloré selon son prix
+  function esRadar() {
+    var r = ESL, box = $('esCarte'), w = box.clientWidth, h = box.clientHeight;
+    if (!r || !w || !h) return;
+    var cx = w / 2, cy = h / 2, R = Math.min(w, h) / 2 - 22;
+    var loin = 0.5; r.stations.forEach(function (s) { if (s.km > loin) loin = s.km; });
+    var nice = [1, 2, 3, 5, 8, 10, 15, 20, 25, 30, 40, 50], rmax = nice[nice.length - 1];
+    for (var n = 0; n < nice.length; n++) if (nice[n] >= loin) { rmax = nice[n]; break; }
+    // Échelle en racine carrée : les stations du coin s'étalent, celles plus loin restent sur le radar
+    var rp = function (km) { return R * Math.sqrt(Math.min(km, rmax) / rmax); };
+    var cos = Math.cos(r.lieu.lat * Math.PI / 180);
+    var o = '<defs><radialGradient id="esFond"><stop offset="0" stop-color="rgba(122,162,255,.18)"/><stop offset="1" stop-color="rgba(122,162,255,0)"/></radialGradient></defs>' +
+      '<circle cx="' + cx + '" cy="' + cy + '" r="' + R + '" fill="url(#esFond)"/>' +
+      '<line x1="' + (cx - R) + '" y1="' + cy + '" x2="' + (cx + R) + '" y2="' + cy + '" stroke="rgba(255,255,255,.08)"/><line x1="' + cx + '" y1="' + (cy - R) + '" x2="' + cx + '" y2="' + (cy + R) + '" stroke="rgba(255,255,255,.08)"/>';
+    [rmax / 9, rmax * 4 / 9, rmax].forEach(function (d, i) {
+      var rr = rp(d);
+      o += '<circle cx="' + cx + '" cy="' + cy + '" r="' + rr + '" fill="none" stroke="rgba(255,255,255,' + (i === 2 ? .22 : .12) + ')" stroke-dasharray="' + (i === 2 ? '0' : '3 5') + '"/>' +
+        '<text x="' + (cx + rr * 0.707 + 3) + '" y="' + (cy + rr * 0.707 + 12) + '" fill="rgba(255,255,255,.5)" font-size="11">' + String(Math.round(d * 10) / 10).replace('.', ',') + ' km</text>';
+    });
+    o += '<text x="' + cx + '" y="' + (cy - R - 7) + '" fill="rgba(255,255,255,.6)" font-size="11" font-weight="600" text-anchor="middle">N</text>';
+    var l = r.stations.slice().sort(function (a, b) { return b.prix[r.type] - a.prix[r.type]; });
+    var meilleur = r.stations[0], sel = null, pts = '';
+    l.forEach(function (s) {
+      var dx = (s.lon - r.lieu.lon) * cos * 111.32, dy = (s.lat - r.lieu.lat) * 110.57, d = Math.sqrt(dx * dx + dy * dy) || 0.0001;
+      var x = cx + dx / d * rp(d), y = cy - dy / d * rp(d);
+      var c = esCoul(s.prix[r.type], r.min, r.max);
+      if (s === meilleur) pts += '<circle class="es-pulse" cx="' + x + '" cy="' + y + '" r="7" fill="' + c + '"/>';
+      if (s.id === esSel) sel = [x, y];
+      pts += '<circle class="pt" data-id="' + s.id + '" cx="' + x + '" cy="' + y + '" r="' + (s === meilleur ? 8 : 6) + '" fill="' + c + '" stroke="rgba(10,14,30,.7)" stroke-width="1.5"/>';
+    });
+    o += '<circle cx="' + cx + '" cy="' + cy + '" r="5" fill="#fff"/><circle cx="' + cx + '" cy="' + cy + '" r="10" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="2"/>' + pts;
+    if (sel) o += '<circle cx="' + sel[0] + '" cy="' + sel[1] + '" r="12" fill="none" stroke="#fff" stroke-width="2.5"/>';
+    o += '<text x="' + cx + '" y="' + (cy + R + 17) + '" fill="#fff" font-size="12" font-weight="600" text-anchor="middle">● ' + esc(r.lieu.maison ? 'Chez vous' : r.lieu.nom) + ' au centre</text>';
+    box.innerHTML = '<svg viewBox="0 0 ' + w + ' ' + h + '">' + o + '</svg>';
+  }
+  function esChoisir(id) {
+    esSel = id; esRendre();
+    var row = $('esRows').querySelector('.es-row.on');
+    if (row) { var b = $('esRows'); if (row.offsetTop < b.scrollTop || row.offsetTop + row.offsetHeight > b.scrollTop + b.clientHeight) b.scrollTop = row.offsetTop - 60; }
+  }
+  $('esRows').onclick = function (e) { var r = e.target.closest('.es-row'); if (r) esChoisir(+r.getAttribute('data-id')); };
+  $('esCarte').onclick = function (e) { var p = e.target.closest('.pt'); if (p) esChoisir(+p.getAttribute('data-id')); };
+
+  // Tendance : le plus bas chez vous, jour par jour (gardé sur la tablette)
+  function esTendance() {
+    var e = ES; if (!e) return;
+    var v = e.variation, b = $('esVar');
+    if (v === null || v === undefined) { b.className = 'es-var'; b.textContent = ''; }
+    else { b.className = 'es-var ' + (v < 0 ? 'bas' : v > 0 ? 'haut' : 'pareil'); b.textContent = (v < 0 ? '↓ ' : v > 0 ? '↑ ' : '= ') + esP(Math.abs(v)) + ' ¢ vs hier'; }
+    var a = e.alerte || {};
+    $('esAlerte').className = 'es-alerte' + (a.actif ? ' on' : '');
+    $('esAlerteT').textContent = a.actif ? 'Sous ' + esP(a.prix) + ' ¢' : 'Off';
+    var h = (e.histo || []).filter(function (x) { return x.min; }), box = $('esSpark'), w = box.clientWidth, hh = box.clientHeight;
+    if (h.length < 2) { box.innerHTML = '<div class="vide">Le panneau note le prix le plus bas de ' + esc(e.ville) + ' chaque jour. Le graphique apparaît dès demain.</div>'; return; }
+    if (!w || !hh) return;
+    var mins = h.map(function (x) { return x.min; }), lo = Math.min.apply(null, mins), hi = Math.max.apply(null, mins);
+    if (hi - lo < 2) { lo -= 1; hi += 1; }
+    var pad = 10, top = 18, bas = 20;
+    var px = function (i) { return pad + i * (w - 2 * pad) / (h.length - 1); }, py = function (p) { return top + (hi - p) * (hh - top - bas) / (hi - lo); };
+    var ligne = h.map(function (x, i) { return (i ? 'L' : 'M') + px(i).toFixed(1) + ' ' + py(x.min).toFixed(1); }).join(' ');
+    var o = '<defs><linearGradient id="esAire" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="rgba(95,211,154,.35)"/><stop offset="1" stop-color="rgba(95,211,154,0)"/></linearGradient></defs>' +
+      '<path d="' + ligne + ' L' + px(h.length - 1).toFixed(1) + ' ' + (hh - bas) + ' L' + pad + ' ' + (hh - bas) + 'Z" fill="url(#esAire)"/>' +
+      '<path d="' + ligne + '" fill="none" stroke="#5fd39a" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>';
+    h.forEach(function (x, i) {
+      var jp = x.jour.split('-'), d = new Date(+jp[0], +jp[1] - 1, +jp[2], 12);
+      if (i === h.length - 1 || i === 0 || h.length <= 7) o += '<text x="' + px(i) + '" y="' + (hh - 4) + '" fill="rgba(255,255,255,.55)" font-size="11" text-anchor="middle">' + (i === h.length - 1 ? 'Auj.' : d.getDate() + '/' + (d.getMonth() + 1)) + '</text>';
+    });
+    var dl = h[h.length - 1];
+    o += '<circle cx="' + px(h.length - 1) + '" cy="' + py(dl.min) + '" r="5" fill="#5fd39a" stroke="#fff" stroke-width="2"/>' +
+      '<text x="' + (px(h.length - 1) - 8) + '" y="' + (py(dl.min) - 10) + '" fill="#fff" font-size="13" font-weight="600" text-anchor="end">' + esP(dl.min) + ' ¢</text>';
+    box.innerHTML = '<svg viewBox="0 0 ' + w + ' ' + hh + '">' + o + '</svg>';
+  }
+
+  // Recherche d'une ville (suggestions prises dans la liste des stations de la Régie)
+  var esTimer = null;
+  $('esQ').oninput = function () {
+    var q = this.value; clearTimeout(esTimer);
+    if (!q.trim()) { $('esSugg').className = 'cm-sugg'; return; }
+    esTimer = setTimeout(function () {
+      api('POST', '/api/essence/action/chercher', { q: q }, function (r) {
+        var l = (r && r.ok && r.result) || [];
+        $('esSugg').innerHTML = l.length ? l.map(function (v) { return '<a data-ville="' + esc(v.nom) + '">' + esc(v.nom) + '<small>' + esc(v.region) + ' · ' + v.n + ' station' + (v.n > 1 ? 's' : '') + '</small></a>'; }).join('')
+          : (/^[a-z]\d[a-z]/i.test(q.trim()) ? '<a data-ville="' + esc(q.trim()) + '">Code postal ' + esc(q.trim().toUpperCase().slice(0, 3)) + '</a>' : '<a>Aucune ville trouvée</a>');
+        $('esSugg').className = 'cm-sugg show';
+      });
+    }, 220);
+  };
+  $('esQ').onkeydown = function (e) { if (e.keyCode === 13) { $('esSugg').className = 'cm-sugg'; this.blur(); if (this.value.trim()) esCharger(this.value.trim()); } };
+  $('esSugg').onclick = function (e) { var a = e.target.closest('[data-ville]'); this.className = 'cm-sugg'; if (a) { $('esQ').blur(); esCharger(a.getAttribute('data-ville')); } };
+  $('esIci').onclick = function () { $('esQ').value = ''; $('esSugg').className = 'cm-sugg'; esCharger(''); };
+  document.addEventListener('click', function (e) { if (!e.target.closest('#esRech')) $('esSugg').className = 'cm-sugg'; });
+  $('esType').onclick = function (e) {
+    var a = e.target.closest('[data-v]'); if (!a) return;
+    esType = a.getAttribute('data-v');
+    api('POST', '/api/essence/action/reglages', { type: esType }, function () { esStatut(); });
+    esCharger(esVille);
+  };
+  $('esTri').onclick = function (e) { var a = e.target.closest('[data-v]'); if (a) { esTri = a.getAttribute('data-v'); esRendre(); } };
+
+  // Alerte prix (Pushover, comme « Faire sonner »)
+  var esSeuil = 140;
+  function esSeuilMaj() {
+    $('esSeuil').innerHTML = esP(esSeuil) + '<small>¢/L</small>';
+    var m = ES && ES.meilleur;
+    $('esAlerteInfo').textContent = m ? 'En ce moment, le plus bas à ' + ES.ville + ' : ' + esP(m.prix) + ' ¢/L' : '';
+  }
+  $('esAlerte').onclick = function () {
+    esSeuil = ES && ES.alerte && ES.alerte.prix ? ES.alerte.prix : 140;
+    if (!(ES && ES.alerte && ES.alerte.actif) && ES && ES.meilleur) esSeuil = Math.floor(ES.meilleur.prix) - 3;
+    esSeuilMaj(); $('esAlerteS').className = 'sheet show';
+  };
+  $('esMoins').onclick = function () { esSeuil = Math.round((esSeuil - 0.5) * 10) / 10; esSeuilMaj(); };
+  $('esPlus').onclick = function () { esSeuil = Math.round((esSeuil + 0.5) * 10) / 10; esSeuilMaj(); };
+  function esAlerteSauver(actif) {
+    api('POST', '/api/essence/action/reglages', { alerte: { actif: actif, prix: esSeuil } }, function (r) {
+      if (!r || !r.ok) return toast('Alerte pas gardée', true);
+      toast(actif ? 'Alerte activée sous ' + esP(esSeuil) + ' ¢ 🔔' : 'Alerte désactivée');
+      $('esAlerteS').className = 'sheet'; esStatut();
+    });
+  }
+  $('esAlerteOn').onclick = function () { esAlerteSauver(true); };
+  $('esAlerteOff').onclick = function () { esAlerteSauver(false); };
+  $('esAlerteX').onclick = function () { $('esAlerteS').className = 'sheet'; };
+
+  // ---- Colis ----
+  function coJour(d) {
+    if (!d) return '';
+    var p = String(d).slice(0, 10).split('-'), x = new Date(+p[0], +p[1] - 1, +p[2], 12), auj = new Date(); auj.setHours(12, 0, 0, 0);
+    var n = Math.round((x - auj) / 86400000);
+    if (n === 0) return 'Aujourd\'hui'; if (n === 1) return 'Demain'; if (n === -1) return 'Hier';
+    return majuscule(x.toLocaleDateString('fr-CA', { weekday: 'short', day: 'numeric', month: 'short' }));
+  }
+  function coNum(n) { return /^\d{16}$/.test(n) ? n.replace(/(\d{4})(?=\d)/g, '$1 ') : n; }
+  function coCharger() { api('GET', '/api/colis/status', null, function (r) { if (r && r.colis) { CO = r; coRendre(); } }); }
+  function coActifs() { return ((CO && CO.colis) || []).filter(function (c) { return !(c.etape && c.etape.n === 3); }); }
+  function coRendre() {
+    var l = (CO && CO.colis) || [], nb = coActifs().length;
+    $('cmNb').textContent = nb; $('cmNb').className = nb ? 'on' : '';
+    if (coSel && !l.some(function (c) { return c.id === coSel; })) coSel = null;
+    if (!coSel && l.length) coSel = l[0].id;
+    $('coListe').innerHTML = l.map(function (c) {
+      var n = c.etape ? c.etape.n : -1, bars = '';
+      for (var k = 0; k < 4; k++) bars += '<i class="' + (k <= n ? 'on' : k === n + 1 && n > -1 ? 'ici' : '') + '"></i>';
+      var quand = n === 3 ? '<b>' + (c.etape.comptoir ? 'À ramasser' : 'Livré') + '</b>' + coJour(c.livreLe) : c.prevu ? 'Prévu<b>' + coJour(c.prevu) + '</b>' : '';
+      return '<div class="ph-card co-c' + (c.id === coSel ? ' on' : '') + '" data-id="' + c.id + '"><div class="co-boite' + (n === 3 ? ' livre' : n === 2 ? ' route' : '') + '">' + (n === 3 ? '✅' : n === 2 ? '🚚' : '📦') + '</div>' +
+        '<div class="co-n"><b>' + esc(c.nom) + '</b><small>' + esc(c.transporteurNom) + ' · ' + esc(c.direct ? (c.erreur && !c.etape ? 'En attente' : c.etape ? c.etape.mot : 'Recherche…') : 'Suivi sur l\'iPhone') + '</small>' +
+        (c.direct ? '<div class="co-et' + (n === 3 ? ' fini' : '') + '">' + bars + '</div>' : '') + '</div>' + (quand ? '<div class="co-quand">' + quand + '</div>' : '') + '</div>';
+    }).join('') + '<div class="co-ajout" id="coAjout">＋&nbsp; Ajouter un colis</div>';
+    $('coAjout').onclick = coOuvrirAjout;
+    coDetail();
+  }
+  function coDetail() {
+    var l = (CO && CO.colis) || [], c = null;
+    for (var i = 0; i < l.length; i++) if (l[i].id === coSel) c = l[i];
+    if (!c) {
+      $('coDetail').innerHTML = '<div class="co-vide"><div class="big">📦</div><b style="color:var(--txt);font-size:20px;font-weight:500">Aucun colis en route</b>' +
+        'Ajoute un numéro de suivi. Postes Canada est suivi en direct,<br>et ton iPhone reçoit une notif quand il part en livraison et quand il est livré.</div>';
+      return;
+    }
+    var n = c.etape ? c.etape.n : -1;
+    var h = '<div class="co-dt"><div class="co-boite' + (n === 3 ? ' livre' : n === 2 ? ' route' : '') + '" style="width:64px;height:64px;font-size:34px">' + (n === 3 ? '✅' : n === 2 ? '🚚' : '📦') + '</div>' +
+      '<div class="co-n"><b>' + esc(c.nom) + '</b><small>' + esc(c.transporteurNom) + ' · ' + esc(coNum(c.num)) + (c.service ? ' · ' + esc(c.service) : '') + '</small></div></div>';
+    if (c.direct) {
+      var noms = ['Reçu', 'En route', 'En livraison', c.etape && c.etape.comptoir ? 'À ramasser' : 'Livré'];
+      h += '<div class="co-etapes' + (n === 3 ? ' fini' : '') + '">' + noms.map(function (x, k) { return '<div class="' + (k <= n ? 'on' : '') + (k === n && n < 3 ? ' ici' : '') + '">' + x + '</div>'; }).join('') + '</div>';
+      h += '<div class="co-gros"><b>' + esc(c.etape ? c.etape.mot : c.erreur ? 'En attente' : 'Recherche…') + '</b><span>' +
+        esc(n === 3 ? coJour(c.livreLe) : c.prevu ? 'Arrivée prévue : ' + coJour(c.prevu) : c.erreur || '') + '</span></div>';
+      h += '<div class="co-evs">' + ((c.events || []).map(function (e) {
+        return '<div class="co-ev"><div class="co-q">' + esc(coJour(e.date)) + '<br>' + esc(e.heure.replace(':', ' h ')) + '</div><div class="co-t">' + esc(e.texte) + (e.lieu ? '<small>' + esc(joliNom(e.lieu)) + '</small>' : '') + '</div></div>';
+      }).join('') || '<div class="es-msg" style="text-align:left;padding:10px 0">' + esc(c.erreur || 'Pas encore d\'étape.') + ' Le panneau revérifie aux 20 minutes.</div>') + '</div>';
+    } else {
+      var src = '';
+      if (window.qrcode) { var q = qrcode(0, 'M'); q.addData(c.lien, 'Byte'); q.make(); src = q.createDataURL(5, 0); }
+      h += '<div class="co-loin"><img src="' + src + '" alt=""><div><b>Scanne pour voir le suivi</b>Le panneau ne peut pas suivre ' + esc(c.transporteurNom) +
+        ' tout seul. Vise le code avec la caméra de ton iPhone : la page de suivi s\'ouvre direct.</div></div><div style="flex:1"></div>';
+    }
+    h += '<div class="co-bas">' + (c.direct ? '<a id="coPrev" class="' + (c.prevenir !== false ? 'on' : '') + '">🔔&nbsp; ' + (c.prevenir !== false ? 'Notifs sur l\'iPhone' : 'Pas de notif') + '</a><a id="coQr">📱&nbsp; Voir sur l\'iPhone</a>' : '') +
+      '<a class="rouge" id="coEnl">' + (coEnlever === c.id ? 'Touche encore pour enlever' : 'Enlever') + '</a></div>';
+    $('coDetail').innerHTML = h;
+    if ($('coPrev')) $('coPrev').onclick = function () { api('POST', '/api/colis/action/modifier', { id: c.id, prevenir: c.prevenir === false }, function () { coCharger(); }); };
+    if ($('coQr')) $('coQr').onclick = function () {
+      $('esAllerT').textContent = c.nom; $('esAllerS2').textContent = c.transporteurNom + ' · ' + coNum(c.num);
+      var q = qrcode(0, 'M'); q.addData(c.lien, 'Byte'); q.make(); $('esAllerQr').src = q.createDataURL(6, 0);
+      $('esAllerS').querySelector('.es-qr div').innerHTML = '<b>Scanne avec ton iPhone</b>La page de suivi de ' + esc(c.transporteurNom) + ' s\'ouvre avec ton colis.';
+      $('esAllerS').className = 'sheet show';
+    };
+    $('coEnl').onclick = function () {
+      if (coEnlever !== c.id) { coEnlever = c.id; coDetail(); setTimeout(function () { if (coEnlever === c.id) { coEnlever = null; coDetail(); } }, 4000); return; }
+      coEnlever = null;
+      api('POST', '/api/colis/action/enlever', { id: c.id }, function () { toast('Colis enlevé'); coSel = null; coCharger(); });
+    };
+  }
+  $('coListe').onclick = function (e) { var c = e.target.closest('.co-c'); if (c) { coSel = c.getAttribute('data-id'); coEnlever = null; coRendre(); } };
+
+  // Ajouter un colis : le transporteur est deviné d'après le numéro
+  function coTrDessiner() {
+    $('coTr').innerHTML = ((CO && CO.transporteurs) || []).map(function (t) { return '<a data-tr="' + t.id + '" class="' + (t.id === coTrChoix ? 'on' : '') + '">' + esc(t.nom) + '</a>'; }).join('');
+  }
+  function coOuvrirAjout() {
+    $('coNum').value = ''; $('coNom').value = ''; coTrChoix = ''; coTrDessiner();
+    $('coAjoutS').className = 'sheet show'; setTimeout(function () { $('coNum').focus(); }, 50);
+  }
+  var coTimer = null;
+  $('coNum').oninput = function () {
+    var v = this.value; clearTimeout(coTimer);
+    coTimer = setTimeout(function () { api('POST', '/api/colis/action/deviner', { num: v }, function (r) { if (r && r.ok) { coTrChoix = r.result; coTrDessiner(); } }); }, 250);
+  };
+  $('coTr').onclick = function (e) { var a = e.target.closest('[data-tr]'); if (a) { coTrChoix = a.getAttribute('data-tr'); coTrDessiner(); } };
+  $('coAjoutX').onclick = function () { $('coAjoutS').className = 'sheet'; };
+  $('coAjoutOk').onclick = function () {
+    var b = this; b.disabled = true; b.textContent = 'Recherche du colis…';
+    api('POST', '/api/colis/action/ajouter', { num: $('coNum').value, nom: $('coNom').value, transporteur: coTrChoix }, function (r) {
+      b.disabled = false; b.textContent = 'Ajouter';
+      if (!r || !r.ok) return toast((r && r.error) || 'Colis pas ajouté', true);
+      $('coAjoutS').className = 'sheet'; toast('Colis ajouté 📦');
+      coSel = r.result.id; coCharger();
+    });
+  };
+
+  // Onglets Essence / Colis
+  function cmOnglet(o) {
+    esOnglet = o;
+    var a = $('cmOng').getElementsByTagName('a');
+    for (var i = 0; i < a.length; i++) a[i].className = a[i].getAttribute('data-o') === o ? 'on' : '';
+    $('cmEssence').className = 'cm-page' + (o === 'essence' ? ' on' : '');
+    $('cmColis').className = 'cm-page' + (o === 'colis' ? ' on' : '');
+    $('esRech').style.visibility = $('esType').style.visibility = o === 'essence' ? 'visible' : 'hidden';
+    if (o === 'essence') { if (!ESL || Date.now() - esCharge > 5 * 60 * 1000) esCharger(esVille); else setTimeout(function () { esRadar(); esTendance(); }, 0); }
+    else coCharger();
+  }
+  $('cmOng').onclick = function (e) { var a = e.target.closest('[data-o]'); if (a) cmOnglet(a.getAttribute('data-o')); };
+  function cmOuvert() { cmOnglet(esOnglet); esStatut(); }
+  setInterval(function () {
+    if ($('v-commissions').className.indexOf('on') > -1 && esOnglet === 'essence' && Date.now() - esCharge > 5 * 60 * 1000) esCharger(esVille);
+  }, 30000);
+  esStatut(); setInterval(esStatut, 10 * 60 * 1000);
+  coCharger(); setInterval(coCharger, 60 * 1000);
 
   refreshTv(); refreshMeteo();
   setInterval(refreshTv, 30000); setInterval(refreshMeteo, 60000);

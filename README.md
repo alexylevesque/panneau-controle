@@ -299,6 +299,8 @@ plugins/wol          Wake-on-LAN pour réveiller le Mac et d'autres appareils
 plugins/mac          contrôle du Mac (seulement si le panneau roule sur un Mac)
 plugins/tv           autres télés (Roku, Sony), désactivé par défaut
 plugins/systeme      bouton « Mettre à jour » (depuis GitHub)
+plugins/essence      Commissions > Essence : prix de toutes les stations du Québec (Régie de l'énergie), Sorel-Tracy par défaut
+plugins/colis        Commissions > Colis : suivi des colis (Postes Canada en direct, code QR pour les autres)
 plugins/_modele      modèle à copier pour un nouveau plugin
 public/              l'interface (HTML/CSS/JS)
 ```
