@@ -569,6 +569,16 @@ module.exports = (cfg) => {
              nbChansons: Object.keys(cette).filter(k => cette[k][0] > 0).length };
   }
   // ---- Karaoké sur la télé : l'appli Pont Télé (Fire TV) demande ici la chanson et ses paroles ----
+  // Couleurs des pochettes, calculées par la tablette (copie 4x4 en PNG + couleur moyenne) pour le fond du karaoké
+  const couleurs = {};
+  function garderCouleurs(image, png, couleur) {
+    image = String(image || ''); png = String(png || ''); couleur = String(couleur || '');
+    if (!/^\/pochettes\/\w+\.jpg$/.test(image) || !/^data:image\/png;base64,[A-Za-z0-9+\/=]{20,2000}$/.test(png) || !/^#[0-9a-f]{6}$/i.test(couleur)) return 'ignoré';
+    couleurs[image] = { png, couleur };
+    const cles = Object.keys(couleurs);
+    if (cles.length > 60) delete couleurs[cles[0]];
+    return 'OK';
+  }
   async function karaoke(cleConnue) {
     const now = Date.now();
     const ids = Object.keys(liste).filter(id => { const a = liste[id]; return a.musique && a.musique.titre && a.bt && now - pontVu < 15000; })
@@ -580,6 +590,8 @@ module.exports = (cfg) => {
     const cle = (m.artiste || '') + '|' + m.titre + '|' + Math.round(m.duree || 0);
     const r = { joue: m.etat === 1, titre: m.titre, artiste: m.artiste || '', album: m.album || '', duree: m.duree || 0, ecoule, vitesse: m.vitesse || 1,
                 image: chercherPochette(m.artiste, m.titre), cle };
+    const c = couleurs[r.image];
+    if (c) { r.fond = c.png; r.couleur = c.couleur; }
     // Les paroles seulement quand la chanson change (l'appli les garde)
     if (cleConnue !== cle) {
       const p = await paroles(String(m.artiste || ''), String(m.titre), String(m.album || ''), +m.duree || 0);
@@ -937,6 +949,7 @@ module.exports = (cfg) => {
       } },
       // Paroles de la chanson qui joue
       top: { label: 'Top de la semaine', run: async () => top() },
+      couleurs: { label: 'Couleurs de pochette', run: async ({ image, png, couleur }) => garderCouleurs(image, png, couleur) },
       karaoke: { label: 'Karaoké (Pont Télé)', run: async ({ cle }) => karaoke(cle ? String(cle) : '') },
       paroles: { label: 'Paroles', run: async ({ artiste, titre, album, duree }) => paroles(String(artiste || ''), String(titre || ''), String(album || ''), +duree || 0) },
       lu: { label: 'Marquer lu', run: async ({ id, qui }) => {

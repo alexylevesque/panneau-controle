@@ -1,8 +1,10 @@
 # Voir ce qui joue sur la télé (Fire TV Stick 4K Select, Vega OS)
 
-> 🎤 **Nouveau (décembre 2026) : Pont Télé v12 est l'écran karaoké.** Sur le panneau, page **Musique** de l'iPhone, le bouton
+> 🎤 **Nouveau (décembre 2026) : Pont Télé (v12 et plus) est l'écran karaoké.** Sur le panneau, page **Musique** de l'iPhone, le bouton
 > **Karaoké sur la télé** ouvre Pont Télé sur la Fire TV : pochette en grand et paroles de la chanson de l'iPhone, la ligne chantée allumée.
-> Pour l'avoir, relance **une fois** la commande de l'étape 5 sur le Mac (elle installe la v12). Ensuite tout se fait du panneau.
+> Pour l'avoir, relance **une fois** la commande de l'étape 5 sur le Mac. Lance-la dans le **terminal de PyCharm** : l'appli Terminal n'a pas
+> la permission « Réseau local » (Réglages Système > Confidentialité et sécurité), et sans elle l'installation donne « No route to host ».
+> Si ça bloque encore : `source ~/vega/env; vega exec vda kill-server`, puis relance. Ensuite tout se fait du panneau.
 > Pour fermer : bouton Retour ou Accueil de la télécommande. Le panneau ouvre l'appli par le mode développeur (port 5555), comme « En ce moment ».
 > Si l'adresse de la tablette change, change `BASE` en haut de `vega/pont-tele/App.tsx` et relance l'étape 5.
 

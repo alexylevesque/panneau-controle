@@ -1,9 +1,9 @@
 // Pont Télé : petite appli pour la Fire TV (Vega OS).
-// Pont Télé v12 : c'est l'écran KARAOKÉ. Le bouton « Karaoké télé » du panneau l'ouvre : elle montre la pochette
+// Pont Télé v13 : c'est l'écran KARAOKÉ. Le bouton « Karaoké télé » du panneau l'ouvre : elle montre la pochette
 // et les paroles de la chanson qui joue sur l'iPhone, la ligne chantée allumée.
 // (L'ancienne lecture des médias de Vega est gardée plus bas, éteinte : Vega la refuse aux applis maison.)
 import React, {useEffect, useRef, useState} from 'react';
-import {View, Text, StyleSheet, Image} from 'react-native';
+import {View, Text, StyleSheet, Image, Animated, Easing, useWindowDimensions} from 'react-native';
 import * as KMC from '@amazon-devices/kepler-media-controls';
 
 // Adresse du panneau (la tablette). Change-la ici si l'adresse de la tablette change.
@@ -274,11 +274,22 @@ function useLectureMedias() {
 }
 
 // ---------------- Karaoké ----------------
-type Chanson = {joue: boolean; titre?: string; artiste?: string; album?: string; duree?: number; ecoule?: number; vitesse?: number; image?: string; cle?: string};
+// Même style que la page Paroles du panneau : toutes les lignes pareilles, la ligne chantée en blanc,
+// les autres en gris pâle, et la liste qui glisse doucement pour garder la ligne chantée au même endroit.
+// Le fond : une copie 4x4 de la pochette (faite par la tablette), étirée plein écran = dégradé de ses couleurs.
+type Chanson = {joue: boolean; titre?: string; artiste?: string; album?: string; duree?: number; ecoule?: number; vitesse?: number;
+  image?: string; cle?: string; fond?: string; couleur?: string};
+// Les lignes pâlissent en s'éloignant de la ligne chantée (pas de coupure nette en haut et en bas)
+function alpha(d: number): number {
+  if (d < 0) return [0, 0.3, 0.2, 0.08][Math.min(3, -d)] || 0;
+  return [1, 0.5, 0.4, 0.3, 0.18, 0][Math.min(5, d)] || 0;
+}
 function minSec(x: number): string { x = Math.max(0, Math.floor(x || 0)); return Math.floor(x / 60) + ':' + String(x % 60).padStart(2, '0'); }
 
 export const App = () => {
   useLectureMedias();
+  const {width, height} = useWindowDimensions();
+  const u = Math.min(width / 1920, height / 1080) || 1;   // tout est dessiné pour 1920x1080, puis mis à l'échelle
   const [ch, setCh] = useState<Chanson | null>(null);
   const [lignes, setLignes] = useState<[number, string][]>([]);
   const [texte, setTexte] = useState('');
@@ -286,8 +297,11 @@ export const App = () => {
   const [maintenant, setMaintenant] = useState(Date.now());
   const recu = useRef(0);
   const cle = useRef('');
+  const pos = useRef<number[]>([]);          // hauteur (y) de chaque ligne de paroles
+  const glisse = useRef(new Animated.Value(0)).current;
+  const dernierIdx = useRef(-2);
+  const [zoneH, setZoneH] = useState(0);
 
-  // Demande la chanson au panneau chaque seconde (les paroles seulement quand la chanson change)
   useEffect(() => {
     let occupe = false;
     const tour = async () => {
@@ -300,115 +314,121 @@ export const App = () => {
         recu.current = Date.now();
         if (r.paroles) {
           cle.current = r.cle || '';
+          pos.current = []; dernierIdx.current = -2; glisse.setValue(0);
           setLignes(Array.isArray(r.paroles.synchro) ? r.paroles.synchro : []);
-          setTexte(r.paroles.instrumental && !(r.paroles.synchro || []).length ? '🎻 Instrumental' : String(r.paroles.texte || ''));
+          setTexte(r.paroles.instrumental && !(r.paroles.synchro || []).length ? '🎻  Instrumental' : String(r.paroles.texte || ''));
         }
         if (!r.titre) cle.current = '';
         setCh(r.titre ? r : null);
         setEtat('');
       } catch (e: any) {
-        setEtat('Panneau injoignable (' + BASE + ')');
+        setEtat('Le panneau ne répond pas (' + BASE + ')');
       }
       occupe = false;
     };
     tour();
     const t = setInterval(tour, 1000);
-    const u = setInterval(() => setMaintenant(Date.now()), 200);
-    return () => { clearInterval(t); clearInterval(u); };
-  }, []);
+    const v = setInterval(() => setMaintenant(Date.now()), 250);
+    return () => { clearInterval(t); clearInterval(v); };
+  }, [glisse]);
 
+  let p = 0, idx = -1;
+  if (ch) {
+    p = (ch.ecoule || 0) + (ch.joue ? (maintenant - recu.current) / 1000 * (ch.vitesse || 1) : 0);
+    if (ch.duree) p = Math.min(p, ch.duree);
+    for (let i = 0; i < lignes.length; i++) { if (lignes[i][0] <= p + 0.3) idx = i; else break; }
+  }
+  // La ligne chantée reste un peu au-dessus du milieu, comme sur le panneau
+  useEffect(() => {
+    if (idx === dernierIdx.current || !zoneH) return;
+    dernierIdx.current = idx;
+    const y = pos.current[Math.max(0, idx)] || 0;
+    Animated.timing(glisse, {toValue: -Math.max(0, y - zoneH * 0.38), duration: 550, easing: Easing.out(Easing.cubic), useNativeDriver: true}).start();
+  }, [idx, zoneH, glisse]);
+
+  const fond = ch && ch.couleur ? ch.couleur : '#1b1f3a';
   if (!ch) {
     return (
-      <View style={k.fond}>
-        <View style={k.vide}>
-          <Text style={k.videIcone}>🎤</Text>
-          <Text style={k.videT}>Karaoké</Text>
-          <Text style={k.videS}>{etat || 'Mets une chanson sur ton iPhone : les paroles vont s\'afficher ici.'}</Text>
-          <Text style={k.videP}>Appuie sur Retour pour fermer</Text>
+      <View style={[k.fond, {backgroundColor: '#11152b'}]}>
+        <View style={k.centre}>
+          <View style={[k.rond, {width: 180 * u, height: 180 * u, borderRadius: 90 * u}]}><Text style={{fontSize: 84 * u}}>🎤</Text></View>
+          <Text style={[k.videT, {fontSize: 60 * u, marginTop: 36 * u}]}>Karaoké</Text>
+          <Text style={[k.videS, {fontSize: 30 * u, marginTop: 14 * u, maxWidth: 1100 * u}]}>{etat || 'Mets une chanson sur ton iPhone : les paroles vont s\'afficher ici.'}</Text>
+          <Text style={[k.videP, {fontSize: 22 * u, marginTop: 60 * u}]}>Retour pour fermer</Text>
         </View>
       </View>
     );
   }
-
-  let pos = (ch.ecoule || 0) + (ch.joue ? (maintenant - recu.current) / 1000 * (ch.vitesse || 1) : 0);
-  if (ch.duree) pos = Math.min(pos, ch.duree);
-  let idx = -1;
-  for (let i = 0; i < lignes.length; i++) { if (lignes[i][0] <= pos + 0.25) idx = i; else break; }
   const image = ch.image ? BASE + ch.image : '';
-  // 2 lignes avant, la ligne chantée, 4 après
-  const vues: {t: string; d: number}[] = [];
-  if (lignes.length) for (let d = -2; d <= 4; d++) { const l = lignes[idx + d]; vues.push({t: l ? (l[1] || '♪') : '', d}); }
-  // Paroles sans minutage : on montre la partie qui correspond à l'avancement de la chanson
-  let bout = '';
-  if (!lignes.length && texte) {
-    const tl = texte.split('\n').filter(x => x.trim());
-    const n = ch.duree ? Math.floor(tl.length * pos / ch.duree) : 0;
-    bout = tl.slice(Math.max(0, n - 1), n + 6).join('\n');
-  }
+  const pct = ch.duree ? Math.min(100, 100 * p / ch.duree) : 0;
+  const tl = !lignes.length && texte ? texte.split('\n').filter(x => x.trim()) : [];
+  const debut = tl.length && ch.duree ? Math.max(0, Math.floor(tl.length * p / ch.duree) - 1) : 0;
+  const P = 1100 * u;   // largeur de la colonne des paroles
 
   return (
-    <View style={k.fond}>
-      {image ? <Image source={{uri: image}} style={k.flou} blurRadius={40} resizeMode="cover" /> : null}
-      <View style={k.voile} />
-      <View style={k.rangee}>
-        <View style={k.gauche}>
-          <View style={k.pochette}>{image ? <Image source={{uri: image}} style={k.pochImg} /> : <Text style={k.pochVide}>🎵</Text>}</View>
-          <Text style={k.titre} numberOfLines={2}>{ch.titre}</Text>
-          <Text style={k.artiste} numberOfLines={1}>{ch.artiste}</Text>
-          <View style={k.barre}><View style={[k.barreIn, {width: ((ch.duree ? Math.min(100, 100 * pos / ch.duree) : 0) + '%') as any}]} /></View>
-          <View style={k.temps}><Text style={k.tempsT}>{minSec(pos)}</Text><Text style={k.tempsT}>{ch.duree ? '-' + minSec(ch.duree - pos) : ''}</Text></View>
-          {!ch.joue ? <Text style={k.pause}>⏸ En pause</Text> : null}
+    <View style={[k.fond, {backgroundColor: fond}]}>
+      {ch.fond ? <Image source={{uri: ch.fond}} style={k.plein} resizeMode="stretch" blurRadius={2} /> : null}
+      <View style={[k.plein, {backgroundColor: 'rgba(10,12,24,0.42)'}]} />
+      <View style={[k.rangee, {paddingLeft: 120 * u, paddingRight: 90 * u}]}>
+        <View style={{width: 560 * u}}>
+          <View style={[k.pochette, {width: 520 * u, height: 520 * u, borderRadius: 30 * u}]}>
+            {image ? <Image source={{uri: image}} style={{width: 520 * u, height: 520 * u}} /> : <Text style={{fontSize: 140 * u, opacity: 0.5}}>🎵</Text>}
+          </View>
+          <Text style={[k.titre, {fontSize: 46 * u, marginTop: 40 * u}]} numberOfLines={2}>{ch.titre}</Text>
+          <Text style={[k.artiste, {fontSize: 30 * u, marginTop: 8 * u}]} numberOfLines={1}>{ch.artiste}</Text>
+          <View style={[k.barre, {height: 8 * u, borderRadius: 4 * u, marginTop: 34 * u, width: 520 * u}]}>
+            <View style={{height: 8 * u, borderRadius: 4 * u, backgroundColor: '#fff', width: (pct + '%') as any}} />
+          </View>
+          <View style={[k.temps, {width: 520 * u, marginTop: 10 * u}]}>
+            <Text style={[k.tempsT, {fontSize: 22 * u}]}>{minSec(p)}</Text>
+            <Text style={[k.tempsT, {fontSize: 22 * u}]}>{!ch.joue ? '⏸  En pause' : ch.duree ? '-' + minSec(ch.duree - p) : ''}</Text>
+          </View>
         </View>
-        <View style={k.droite}>
-          {lignes.length ? vues.map((v, i) => (
-            <Text key={i} numberOfLines={2} style={[k.ligne, v.d === 0 ? k.ligneOn : v.d < 0 ? k.ligneAvant : v.d === 1 ? k.ligneProche : k.ligneLoin]}>{v.t}</Text>
-          )) : <Text style={k.libre}>{bout || 'Pas de paroles trouvées pour cette chanson'}</Text>}
+        <View style={[k.zone, {marginLeft: 110 * u, height: 860 * u}]} onLayout={e => setZoneH(e.nativeEvent.layout.height)}>
+          {lignes.length ? (
+            <Animated.View style={{transform: [{translateY: glisse}]}}>
+              {lignes.map((l, i) => (
+                <Text key={i} onLayout={e => { pos.current[i] = e.nativeEvent.layout.y + e.nativeEvent.layout.height / 2; }}
+                  style={[k.ligne, {fontSize: 64 * u, lineHeight: 80 * u, paddingVertical: 14 * u, width: P},
+                    i === idx ? k.on : {color: 'rgba(255,255,255,' + alpha(i - idx) + ')'}]}>
+                  {String(l[1] || '').trim() || '♪'}
+                </Text>
+              ))}
+            </Animated.View>
+          ) : (
+            <View style={{flex: 1, justifyContent: 'center'}}>
+              {tl.length ? tl.slice(debut, debut + 7).map((x, i) => (
+                <Text key={i} style={[k.ligne, {fontSize: 52 * u, lineHeight: 68 * u, paddingVertical: 10 * u, width: P}, i === 1 ? k.on : k.avenir]}>{x}</Text>
+              )) : <Text style={[k.ligne, k.on, {fontSize: 52 * u, width: P}]}>{texte || 'Pas de paroles trouvées pour cette chanson'}</Text>}
+            </View>
+          )}
         </View>
       </View>
-      <Text style={k.source}>🎤 Karaoké · Paroles : LRCLIB</Text>
+      <Text style={[k.source, {fontSize: 18 * u, right: 60 * u, bottom: 34 * u}]}>Paroles : LRCLIB</Text>
     </View>
   );
 };
 
 const k = StyleSheet.create({
-  fond: {flex: 1, backgroundColor: '#0b1020', overflow: 'hidden'},
-  flou: {position: 'absolute', left: -100, top: -100, right: -100, bottom: -100, opacity: 0.7},
-  voile: {position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, backgroundColor: 'rgba(8,10,22,0.55)'},
-  rangee: {flex: 1, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 110},
-  gauche: {width: 500},
-  pochette: {width: 460, height: 460, borderRadius: 28, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.08)', alignItems: 'center', justifyContent: 'center'},
-  pochImg: {width: 460, height: 460},
-  pochVide: {fontSize: 120, opacity: 0.5},
-  titre: {color: '#fff', fontSize: 44, fontWeight: '700', marginTop: 34},
-  artiste: {color: 'rgba(255,255,255,0.7)', fontSize: 30, marginTop: 6},
-  barre: {height: 8, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.2)', marginTop: 28, width: 460, overflow: 'hidden'},
-  barreIn: {height: 8, backgroundColor: '#fff'},
-  temps: {flexDirection: 'row', justifyContent: 'space-between', width: 460, marginTop: 8},
-  tempsT: {color: 'rgba(255,255,255,0.6)', fontSize: 22},
-  pause: {color: 'rgba(255,255,255,0.8)', fontSize: 26, marginTop: 16},
-  droite: {flex: 1, marginLeft: 100, justifyContent: 'center'},
-  ligne: {fontWeight: '700', marginVertical: 14},
-  ligneAvant: {color: 'rgba(255,255,255,0.28)', fontSize: 40},
-  ligneOn: {color: '#fff', fontSize: 64},
-  ligneProche: {color: 'rgba(255,255,255,0.55)', fontSize: 44},
-  ligneLoin: {color: 'rgba(255,255,255,0.35)', fontSize: 40},
-  libre: {color: 'rgba(255,255,255,0.85)', fontSize: 40, lineHeight: 62, fontWeight: '600'},
-  source: {position: 'absolute', right: 60, bottom: 36, color: 'rgba(255,255,255,0.45)', fontSize: 20},
-  vide: {flex: 1, alignItems: 'center', justifyContent: 'center'},
-  videIcone: {fontSize: 120},
-  videT: {color: '#fff', fontSize: 64, fontWeight: '700', marginTop: 20},
-  videS: {color: 'rgba(255,255,255,0.7)', fontSize: 32, marginTop: 16, textAlign: 'center', maxWidth: 1100},
-  videP: {color: 'rgba(255,255,255,0.4)', fontSize: 24, marginTop: 50},
-});
-
-const s = StyleSheet.create({
-  fond: {flex: 1, backgroundColor: '#0e1224', padding: 60},
-  titre: {color: '#fff', fontSize: 48, fontWeight: '700'},
-  aide: {color: '#9aa3c7', fontSize: 24, marginTop: 10, marginBottom: 30},
-  texte: {color: '#fff', fontSize: 30, lineHeight: 42},
-  envoi: {color: '#46e39a', fontSize: 24, marginTop: 24},
-  brut: {marginBottom: 20, maxHeight: 300},
-  brutT: {color: '#aab3d8', fontSize: 20},
+  fond: {flex: 1, overflow: 'hidden'},
+  plein: {position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, width: '100%', height: '100%'},
+  rangee: {flex: 1, flexDirection: 'row', alignItems: 'center'},
+  pochette: {overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.1)', alignItems: 'center', justifyContent: 'center'},
+  titre: {color: '#fff', fontWeight: '700'},
+  artiste: {color: 'rgba(255,255,255,0.72)'},
+  barre: {backgroundColor: 'rgba(255,255,255,0.22)', overflow: 'hidden'},
+  temps: {flexDirection: 'row', justifyContent: 'space-between'},
+  tempsT: {color: 'rgba(255,255,255,0.65)'},
+  zone: {flex: 1, overflow: 'hidden'},
+  ligne: {fontWeight: '700'},
+  on: {color: '#ffffff'},
+  avenir: {color: 'rgba(255,255,255,0.38)'},
+  source: {position: 'absolute', color: 'rgba(255,255,255,0.35)'},
+  centre: {flex: 1, alignItems: 'center', justifyContent: 'center'},
+  rond: {backgroundColor: 'rgba(255,255,255,0.08)', alignItems: 'center', justifyContent: 'center'},
+  videT: {color: '#fff', fontWeight: '700'},
+  videS: {color: 'rgba(255,255,255,0.7)', textAlign: 'center'},
+  videP: {color: 'rgba(255,255,255,0.35)'},
 });
 
 export default App;
