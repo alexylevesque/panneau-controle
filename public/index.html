@@ -56,6 +56,11 @@
   /* Vues */
   .view { flex: 1; display: none; min-height: 0; }
   .view.on { display: flex; }
+  /* Petite glissade quand on change de section avec le doigt */
+  @keyframes glD { from { transform: translateX(60px); opacity: .3; } to { transform: none; opacity: 1; } }
+  @keyframes glG { from { transform: translateX(-60px); opacity: .3; } to { transform: none; opacity: 1; } }
+  .view.on.gl-d { animation: glD .22s ease-out; }
+  .view.on.gl-g { animation: glG .22s ease-out; }
 
   /* ---- Accueil ---- */
   #v-accueil { align-items: center; justify-content: space-between; }
@@ -2037,6 +2042,62 @@
     };
   }
   show('accueil');
+
+  // ---- Glisser avec le doigt (gauche / droite) pour changer de section ----
+  // On ne glisse pas si le doigt part d'un truc qui bouge déjà de côté (barre de volume,
+  // liste qui défile, pages du Mac, widgets en modification, fenêtre par-dessus…)
+  function peutGlisser(el) {
+    if (document.body.classList.contains('wmod')) return false;
+    for (; el && el !== document.body; el = el.parentNode) {
+      if (el.nodeType !== 1) continue;
+      var tag = el.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return false;
+      if (el.id === 'nav' || el.hasAttribute('data-pasglisser')) return false;
+      if (/(^| )mus-niv( |$)/.test(el.className)) return false;
+      var cs = getComputedStyle(el);
+      if (cs.position === 'fixed' || cs.touchAction === 'none') return false;   // fenêtre par-dessus, ou barre qu'on tire
+      if ((cs.overflowX === 'auto' || cs.overflowX === 'scroll') && el.scrollWidth > el.clientWidth + 2) return false;
+    }
+    return true;
+  }
+  function sectionVoisine(sens) {
+    var vue = document.querySelector('.app > .view.on'), v = vue ? vue.id.slice(2) : 'accueil';
+    v = SOUS[v] || v;
+    var liste = [];
+    for (var i = 0; i < navLinks.length; i++) { var d = navLinks[i].getAttribute('data-v'); if (d) liste.push(d); }
+    var n = liste.indexOf(v) + sens;
+    return n >= 0 && n < liste.length ? liste[n] : null;
+  }
+  (function () {
+    var app = document.querySelector('.app'), d = null;
+    app.addEventListener('touchstart', function (e) {
+      d = null;
+      if (e.touches.length !== 1) return;
+      var t = e.touches[0];
+      if (!peutGlisser(e.target)) return;
+      d = { x: t.clientX, y: t.clientY, t: Date.now(), cote: false, fini: false };
+    }, { passive: true });
+    app.addEventListener('touchmove', function (e) {
+      if (!d || d.fini) return;
+      var t = e.touches[0], dx = t.clientX - d.x, dy = t.clientY - d.y;
+      if (!d.cote) {
+        if (Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(dx)) { d = null; return; }   // on défile de haut en bas : on laisse faire
+        if (Math.abs(dx) > 14) d.cote = true;
+      }
+    }, { passive: true });
+    app.addEventListener('touchend', function (e) {
+      if (!d || !d.cote) { d = null; return; }
+      var t = e.changedTouches[0], dx = t.clientX - d.x, dy = t.clientY - d.y, ms = Date.now() - d.t;
+      d = null;
+      if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.5 || ms > 900) return;
+      var v = sectionVoisine(dx < 0 ? 1 : -1);
+      if (!v) return;
+      show(v);
+      var vue = $('v-' + v);
+      if (vue) { vue.classList.remove('gl-g', 'gl-d'); void vue.offsetWidth; vue.classList.add(dx < 0 ? 'gl-d' : 'gl-g'); }
+    }, { passive: true });
+    app.addEventListener('touchcancel', function () { d = null; }, { passive: true });
+  })();
 
   // ---- Télécommande ----
   var appKeys = {}; // nom d'app -> clé d'action (app0, app1…)
