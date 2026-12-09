@@ -673,6 +673,35 @@
   .m-tuile small { color: var(--muted); font-size: 14px; margin-top: 4px; }
   .m-tuile.m-bientot { opacity: .45; }
   .m-tuile .m-live { position: absolute; top: 24px; right: 24px; }
+  /* ---- Maison > Prises ---- */
+  .pr-haut { display: flex; align-items: center; justify-content: space-between; }
+  .pr-lien { color: var(--accent); font-size: 15px; margin: 0 6px 12px 0; cursor: pointer; }
+  .pr-grille { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; display: flex; flex-wrap: wrap; align-content: flex-start; margin: 0 -8px; }
+  .pr-barre { width: calc(50% - 16px); margin: 0 8px 16px; padding: 18px 20px 10px; box-sizing: border-box; }
+  .pr-barre.horsligne { opacity: .55; }
+  .pr-bt { display: flex; align-items: center; margin-bottom: 8px; }
+  .pr-bt .n { flex: 1; min-width: 0; }
+  .pr-bt .n b { display: block; font-size: 19px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pr-bt .n small { color: var(--muted); font-size: 13px; }
+  .pr-tout { flex: none; height: 34px; padding: 0 14px; margin-left: 8px; border-radius: 999px; border: 1px solid var(--glass-b); background: var(--glass); color: var(--txt); font: inherit; font-size: 14px; }
+  .pr-tout:active { background: var(--glass-on); }
+  .pr-s { display: flex; align-items: center; padding: 10px 4px; border-top: 1px solid var(--glass-b); }
+  .pr-s .ic { width: 40px; height: 40px; border-radius: 12px; background: rgba(255,255,255,.07); display: flex; align-items: center; justify-content: center; margin-right: 12px; flex: none; color: var(--muted); }
+  .pr-s .ic svg { width: 22px; height: 22px; fill: currentColor; }
+  .pr-s.on .ic { background: rgba(95,211,154,.18); color: var(--ok); }
+  .pr-s .n { flex: 1; min-width: 0; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pr-s .n small { display: block; color: var(--muted); font-size: 13px; }
+  .pr-sw { flex: none; width: 66px; height: 38px; border-radius: 19px; background: rgba(255,255,255,.14); position: relative; margin-left: 10px; -webkit-transition: background .15s; transition: background .15s; }
+  .pr-sw i { position: absolute; top: 3px; left: 3px; width: 32px; height: 32px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.3); -webkit-transition: left .15s; transition: left .15s; }
+  .pr-s.on .pr-sw { background: var(--ok); }
+  .pr-s.on .pr-sw i { left: 31px; }
+  .pr-s.attend .pr-sw { opacity: .5; }
+  .pr-vide { width: 100%; margin: 0 8px; padding: 26px 28px; font-size: 16px; line-height: 1.5; color: var(--muted); }
+  .pr-vide b { color: var(--txt); font-weight: 500; }
+  .pr-vide .pw { display: block; width: 280px; flex: none; margin-top: 16px; height: 56px; }
+  .pr-qr { display: flex; align-items: center; }
+  .pr-qr .code { flex: none; width: 220px; height: 220px; border-radius: 16px; background: #fff; padding: 12px; box-sizing: border-box; margin-right: 20px; }
+  .pr-qr .code img { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
   /* ---- Temps d'écran télé ---- */
   .te-btn { margin-top: 18px; width: 340px; height: 58px; border-radius: 18px; background: var(--glass); border: 1px solid var(--glass-b);
             color: var(--txt); font: inherit; font-size: 15px; display: flex; align-items: center; padding: 0 18px; }
@@ -1583,7 +1612,7 @@
       <div class="ph-card m-tuile" id="mImp"><div class="m-ic"><svg viewBox="0 0 24 24"><path d="M3 2h18a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zm1 2v16h16V4zm2 2h12v2h-5v1.5h1.5L12 12l-2.5-2.5H11V8H6zm1 10h10v2H7z"/></svg></div><span class="m-live" id="mImpEtat"></span><b>Imprimante 3D</b><small id="mImpSous">…</small></div>
       <div class="ph-card m-tuile m-bientot"><div class="m-ic"><svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-4 12.74V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.26A7 7 0 0 0 12 2zM9 20h6v1a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1z"/></svg></div><b>Lumières</b><small>Bientôt</small></div>
       <div class="ph-card m-tuile m-bientot"><div class="m-ic"><svg viewBox="0 0 24 24"><path d="M14 14.8V5a2 2 0 1 0-4 0v9.8a4 4 0 1 0 4 0zM12 20a2 2 0 0 1-1-3.73V9h2v7.27A2 2 0 0 1 12 20z"/></svg></div><b>Température</b><small>Bientôt</small></div>
-      <div class="ph-card m-tuile m-bientot"><div class="m-ic"><svg viewBox="0 0 24 24"><path d="M16 7V3h-2v4h-4V3H8v4a2 2 0 0 0-2 2v4a6 6 0 0 0 5 5.91V22h2v-3.09A6 6 0 0 0 18 13V9a2 2 0 0 0-2-2z"/></svg></div><b>Prises</b><small>Bientôt</small></div>
+      <div class="ph-card m-tuile" id="mPrises"><div class="m-ic"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M16 7V3h-2v4h-4V3H8v4a2 2 0 0 0-2 2v4a6 6 0 0 0 5 5.91V22h2v-3.09A6 6 0 0 0 18 13V9a2 2 0 0 0-2-2z"/></svg></div><span class="m-live" id="mPrisesEtat"></span><b>Prises</b><small id="mPrisesSous">À connecter</small></div>
     </div>
     <div id="mWifiPage" style="display:none; flex: 1; min-height: 0; flex-direction: column">
       <a class="m-retour" id="mRetour">‹ <b>Maison</b> / Wi-Fi</a>
@@ -1610,6 +1639,10 @@
         </div>
       </div>
     </div>
+    <div id="mPrisesPage" style="display:none; flex: 1; min-height: 0; flex-direction: column">
+      <div class="pr-haut"><a class="m-retour" id="prRetour">‹ <b>Maison</b> / Prises</a><a class="pr-lien" id="prReglages">Réglages</a></div>
+      <div class="pr-grille" id="prGrille"></div>
+    </div>
     <div class="sheet" id="bxSheet">
       <div class="sheet-box">
         <div class="sheet-top"><div class="sheet-meta"><b id="bxSheetT">Redémarrer la box?</b><small id="bxSheetS">Box Internet Bell</small></div><button class="x" id="bxX">✕</button></div>
@@ -1630,6 +1663,23 @@
         <div class="sheet-top"><div class="sheet-meta"><b>Partager le Wi-Fi</b><small>Les invités scannent le code avec leur caméra</small></div><button class="x" id="wfCfgX">✕</button></div>
         <div class="po-f"><input id="wfSsid" placeholder="Nom du Wi-Fi (ex. BELL855)"><input id="wfMdp" placeholder="Mot de passe"></div>
         <button class="pw on po-ok" id="wfCfgOk">Enregistrer</button>
+      </div>
+    </div>
+    <div class="sheet" id="prCfg">
+      <div class="sheet-box">
+        <div class="sheet-top"><div class="sheet-meta"><b id="prCfgT">Connecter tes prises</b><small>Barres et prises Geeni, par l'appli Smart Life</small></div><button class="x" id="prCfgX">✕</button></div>
+        <div id="prEtape1">
+          <div class="bx-txt">Dans l'appli <b>Smart Life</b> sur ton iPhone : <b>Moi</b> › roue ⚙️ en haut › <b>Compte et sécurité</b> › <b>Code utilisateur</b>. Copie ce code ici.<small>Tes barres doivent déjà être ajoutées dans Smart Life (pas dans Geeni). La connexion reste seulement sur la tablette.</small></div>
+          <div class="po-f"><input id="prCode" aria-label="Code utilisateur Smart Life" placeholder="Code utilisateur (ex. AbC12d)" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></div>
+          <button class="pw on po-ok" id="prCodeOk">Continuer</button>
+        </div>
+        <div id="prEtape2" style="display:none">
+          <div class="pr-qr"><div class="code" id="prQr"></div><div class="bx-txt" id="prQrTxt">Dans Smart Life, touche le <b>+</b> en haut à droite de l'accueil, puis <b>Scanner</b>, et vise ce code. Confirme la connexion dans l'appli.<small>Le panneau attend… (le code est bon 3 minutes)</small></div></div>
+        </div>
+        <div id="prEtape3" style="display:none">
+          <div class="bx-txt" id="prConnecteTxt"></div>
+          <div class="bx-bas"><button class="pw off" id="prDeco">Déconnecter</button><button class="pw on" id="prReco">Reconnecter</button></div>
+        </div>
       </div>
     </div>
   </div>
@@ -1786,7 +1836,7 @@
         <div class="rg-grp">
           <div class="rg-row"><div>Contrôler le panneau depuis l'iPhone, même hors de la maison<small>Avec Tailscale (gratuit) : ouvrir le panneau dans Safari de n'importe où. Mis de côté le 8 déc. 2026.</small></div></div>
           <div class="rg-row"><div>Bouton pour changer le thème à la main<small>Forcer le jour ou le soir ici, dans Réglages > Écran. Mis de côté le 3 déc. 2026.</small></div></div>
-          <div class="rg-row"><div>Maison : lumières, température et prises<small>Une prise intelligente pourrait aussi rallumer le Mac mini.</small></div></div>
+          <div class="rg-row"><div>Maison : lumières et température<small>Les prises sont faites (Maison › Prises).</small></div></div>
           <div class="rg-row"><div>Maison : télécommande infrarouge Broadlink RM4 mini<small>Volume et basses de la barre de son JBL, autres télécommandes, température et humidité. En attente de l'achat.</small></div></div>
           <div class="rg-row"><div>Support mural pour la tablette<small>À imprimer sur la P1S, avec un passage pour le chargeur.</small></div></div>
         </div>
@@ -3791,11 +3841,13 @@
   var wf = null, wfOuvert = false;
   function msTxt(x) { return x === null || x === undefined ? '–' : x + ' ms'; }
   function wfCouleur(ms) { return ms === null ? '#ff6b6b' : ms < 40 ? '#5fd39a' : ms < 100 ? '#ffb86b' : '#ff6b6b'; }
+  var prOuvert = false;
   function maisonVue() {
-    $('mAccueil').style.display = wfOuvert ? 'none' : '';
+    $('mAccueil').style.display = wfOuvert || prOuvert ? 'none' : '';
     $('mWifiPage').style.display = wfOuvert ? 'flex' : 'none';
+    $('mPrisesPage').style.display = prOuvert ? 'flex' : 'none';
   }
-  $('mWifi').onclick = function () { wfOuvert = true; maisonVue(); renderWifi(); };
+  $('mWifi').onclick = function () { wfOuvert = true; prOuvert = false; maisonVue(); renderWifi(); };
   $('mRetour').onclick = function () { wfOuvert = false; maisonVue(); };
   var mBientots = document.querySelectorAll('.m-tuile.m-bientot');
   for (var mb = 0; mb < mBientots.length; mb++) mBientots[mb].onclick = function () { toast('Bientôt disponible'); };
@@ -3918,6 +3970,176 @@
   };
   refreshBox();
   setInterval(function () { if (wfOuvert || (bx && bx.redemarrage)) refreshBox(); }, 1000);
+
+  // ---- Maison > Prises (barres Geeni / Smart Life) ----
+  var pr = null, prAttente = {};
+  var PR_IC = '<svg viewBox="0 0 24 24"><path d="M16 7V3h-2v4h-4V3H8v4a2 2 0 0 0-2 2v4a6 6 0 0 0 5 5.91V22h2v-3.09A6 6 0 0 0 18 13V9a2 2 0 0 0-2-2z"/></svg>';
+  var PR_USB = '<svg viewBox="0 0 24 24"><path d="M15 7v4h1v2h-3V5h2l-3-4-3 4h2v8H8v-2.07A1.98 1.98 0 0 0 9 9.2 2 2 0 1 0 6 11v2.07c0 1.1.9 2 2 2h3v3.05a2.5 2.5 0 1 0 2 0V15h3c1.1 0 2-.9 2-2v-2h1V7z"/></svg>';
+  $('mPrises').onclick = function () {
+    prOuvert = true; wfOuvert = false; maisonVue(); renderPrises(); refreshPrises();
+    if (pr && !pr.configure) prFeuille();
+  };
+  $('prRetour').onclick = function () { prOuvert = false; maisonVue(); };
+  $('prReglages').onclick = function () { prFeuille(); };
+  function prMac(nom) { return /mac/i.test(nom || ''); }
+  function prPluriel(n, mot) { return n + ' ' + mot + (n > 1 ? 's' : ''); }
+  function prCompte(b) {
+    var c = { on: 0, tot: 0 };
+    b.forEach(function (x) { x.sorties.forEach(function (s) { c.tot++; if (s.on) c.on++; }); });
+    return c;
+  }
+  function prTuile(r, b) {
+    var ok = r.configure && !r.expiree && !r.erreur, c = prCompte(b), etat = '', sous;
+    if (r.configure) {
+      var txt = ok ? prPluriel(c.on, 'allumée') : 'À vérifier';
+      etat = '<span class="etat' + (ok ? ' ok' : '') + '"><span class="dot ' + (ok ? 'ok' : 'bad') + '"></span>' + txt + '</span>';
+    }
+    if (!r.configure) sous = 'À connecter';
+    else if (b.length) sous = prPluriel(b.length, 'barre') + ' · ' + c.tot + ' prises';
+    else sous = r.maj ? 'Aucune prise trouvée' : 'Chargement…';
+    $('mPrisesEtat').innerHTML = etat;
+    $('mPrisesSous').textContent = sous;
+  }
+  function prSortieHtml(x, i, s, j) {
+    var cls = 'pr-s' + (s.on ? ' on' : '') + (prAttente[x.id + '|' + s.code] ? ' attend' : '');
+    return '<div class="' + cls + '" data-b="' + i + '" data-s="' + j + '">' +
+           '<div class="ic">' + (/usb/.test(s.code) ? PR_USB : PR_IC) + '</div><div class="n">' + esc(s.nom) + '<small>' + (s.on ? 'Allumée' : 'Éteinte') + '</small></div>' +
+           '<div class="pr-sw"><i></i></div></div>';
+  }
+  function prBarreHtml(x, i) {
+    var allu = 0, sw = '', sous, tout = '';
+    x.sorties.forEach(function (s, j) {
+      if (s.on) { allu++; }
+      sw += prSortieHtml(x, i, s, j);
+    });
+    sous = x.enLigne ? allu + ' sur ' + x.sorties.length + ' allumée' + (allu > 1 ? 's' : '') : 'Hors ligne (débranchée ou Wi-Fi coupé)';
+    if (x.sorties.length > 1) tout = '<button class="pr-tout" data-b="' + i + '" data-on="' + (allu ? 0 : 1) + '">' + (allu ? 'Tout éteindre' : 'Tout allumer') + '</button>';
+    return '<div class="ph-card pr-barre' + (x.enLigne ? '' : ' horsligne') + '"><div class="pr-bt"><div class="n" data-b="' + i + '"><b>' + esc(x.nom) + '</b><small>' + sous + '</small></div>' + tout + '</div>' + sw + '</div>';
+  }
+  function prPageHtml(r, b) {
+    if (!r.configure) return '<div class="ph-card pr-vide"><b>Tes barres Geeni ne sont pas encore connectées.</b><br>Ajoute-les d\'abord dans l\'appli <b>Smart Life</b> sur ton iPhone, puis connecte Smart Life au panneau (2 minutes).<button class="pw on" id="prGo">Connecter</button></div>';
+    var h = '';
+    if (r.erreur) h += '<div class="ph-card pr-vide" style="margin-bottom:16px">⚠️ ' + esc(r.erreur) + (r.expiree ? '<button class="pw on" id="prGo">Reconnecter</button>' : '') + '</div>';
+    else if (!b.length) h += '<div class="ph-card pr-vide">' + (r.maj ? 'Aucune prise trouvée dans ton compte Smart Life. Ajoute tes barres dans l\'appli Smart Life, puis reviens ici.' : 'Chargement des prises…') + '</div>';
+    b.forEach(function (x, i) { h += prBarreHtml(x, i); });
+    return h;
+  }
+  function prSurNom(t) { return !!t && (t.className === 'n' || (!!t.parentNode && t.parentNode.className === 'n')); }
+  function prClicSortie(ev) {
+    var bb = pr.barres[+this.dataset.b], ss = bb.sorties[+this.dataset.s];
+    if (prSurNom(ev && ev.target)) return prRenommer(bb, ss);
+    prBasculer(bb, ss);
+  }
+  function prClicTout() {
+    var bb = pr.barres[+this.dataset.b], on = this.dataset.on === '1';
+    var mac = bb.sorties.some(function (s) { return s.on && prMac(s.nom); });
+    if (!on && mac && !confirm('Le Mac mini est branché sur cette barre. Couper le courant d\'un coup peut faire perdre du travail non enregistré. Éteins-le d\'abord (Appareils › Mac mini › Éteindre). Couper quand même?')) return;
+    api('POST', '/api/prises/action/tout', { id: bb.id, on: on }, function (res) {
+      if (!res || !res.ok) return toast((res && res.error) || 'Erreur', true);
+      bb.sorties.forEach(function (s) { s.on = on; });
+      renderPrises();
+    });
+  }
+  function prClicBarre() {
+    var bb = pr.barres[+this.dataset.b];
+    var nom = prompt('Nom de cette barre (vide = « ' + bb.nomOrigine + ' »)', bb.nom);
+    if (nom === null) return;
+    api('POST', '/api/prises/action/nommer', { id: bb.id, nom: nom }, function () { refreshPrises(); });
+  }
+  function prBrancher(sel, fn) {
+    var el = $('prGrille').querySelectorAll(sel);
+    for (var i = 0; i < el.length; i++) el[i].onclick = fn;
+  }
+  function renderPrises() {
+    var r = pr; if (!r) return;
+    var b = r.barres || [];
+    prTuile(r, b);
+    if (!prOuvert) return;
+    $('prGrille').innerHTML = prPageHtml(r, b);
+    if ($('prGo')) $('prGo').onclick = function () { prFeuille(true); };
+    prBrancher('.pr-s', prClicSortie);
+    prBrancher('.pr-tout', prClicTout);
+    prBrancher('.pr-bt .n', prClicBarre);
+  }
+  function prRenommer(bb, ss) {
+    var nom = prompt('Qu\'est-ce qui est branché ici? (ex. Mac mini, Lampe)', ss.nom);
+    if (nom === null) return;
+    api('POST', '/api/prises/action/nommer', { id: bb.id, code: ss.code, nom: nom }, function () { refreshPrises(); });
+  }
+  function prBasculer(bb, ss) {
+    var k = bb.id + '|' + ss.code;
+    if (prAttente[k]) return;
+    if (!bb.enLigne) return toast('Cette barre est hors ligne', true);
+    if (ss.on && prMac(ss.nom) && !confirm('Couper le courant du Mac mini d\'un coup peut faire perdre du travail non enregistré. Le mieux : l\'éteindre d\'abord (Appareils › Mac mini › Éteindre), puis couper la prise. Couper quand même?')) return;
+    var on = !ss.on;
+    prAttente[k] = 1; ss.on = on; renderPrises();
+    api('POST', '/api/prises/action/basculer', { id: bb.id, code: ss.code, on: on }, function (res) {
+      delete prAttente[k];
+      if (!res || !res.ok) { ss.on = !on; toast((res && res.error) || 'La prise ne répond pas', true); }
+      else if (on && prMac(ss.nom)) toast('Courant revenu : le Mac mini démarre (environ 1 minute)');
+      renderPrises();
+    });
+  }
+  // Connexion Smart Life (code utilisateur, puis code QR)
+  var prQrTimer = null;
+  function prEtape(n) {
+    $('prEtape1').style.display = n === 1 ? '' : 'none';
+    $('prEtape2').style.display = n === 2 ? '' : 'none';
+    $('prEtape3').style.display = n === 3 ? '' : 'none';
+  }
+  function prFeuille(nouvelle) {
+    if (pr && pr.configure && !nouvelle) {
+      $('prCfgT').textContent = 'Prises : Smart Life';
+      $('prConnecteTxt').innerHTML = (pr.expiree ? 'La connexion a expiré. Touche <b>Reconnecter</b>.' : 'Connecté à Smart Life' + (pr.compte ? ' (<b>' + esc(pr.compte) + '</b>)' : '') + '. ✓') +
+        '<small>Pour ajouter une barre : ajoute-la dans l\'appli Smart Life, elle apparaît ici toute seule en moins d\'une minute. Touche le nom d\'une prise pour la renommer.</small>';
+      prEtape(3);
+    } else {
+      $('prCfgT').textContent = 'Connecter tes prises';
+      $('prCode').value = (pr && pr.userCode) || '';
+      prEtape(1);
+    }
+    $('prCfg').className = 'sheet show';
+  }
+  function prFermer() {
+    $('prCfg').className = 'sheet';
+    if (prQrTimer) { clearInterval(prQrTimer); prQrTimer = null; api('POST', '/api/prises/action/annulerConnexion', {}, function () {}); }
+  }
+  $('prCfgX').onclick = prFermer;
+  $('prReco').onclick = function () { prFeuille(true); };
+  $('prDeco').onclick = function () {
+    if (!confirm('Déconnecter Smart Life du panneau? Les prises ne seront plus contrôlables d\'ici jusqu\'à ce que tu reconnectes.')) return;
+    api('POST', '/api/prises/action/deconnecter', {}, function (x) { toast((x && (x.result || x.error)) || 'OK'); prFermer(); refreshPrises(); });
+  };
+  $('prCodeOk').onclick = function () {
+    var code = $('prCode').value.replace(/\s+/g, '');
+    if (!code) return toast('Entre le code utilisateur de Smart Life', true);
+    toast('Demande du code QR…');
+    api('POST', '/api/prises/action/connexion', { userCode: code }, function (x) {
+      if (!x || !x.ok) return toast((x && x.error) || 'Erreur', true);
+      if (window.qrcode) { var q = qrcode(0, 'M'); q.addData(x.result.qr, 'Byte'); q.make(); $('prQr').innerHTML = '<img src="' + q.createDataURL(6, 0) + '" alt="">'; }
+      prEtape(2);
+      if (prQrTimer) clearInterval(prQrTimer);
+      prQrTimer = setInterval(function () {
+        api('GET', '/api/prises/status', null, function (r) {
+          if (!r || r.error) return;
+          pr = r; renderPrises();
+          var a = r.attente;
+          if (a && a.fini) {
+            clearInterval(prQrTimer); prQrTimer = null;
+            if (a.erreur) { toast(a.erreur, true); prEtape(1); }
+            else { $('prCfg').className = 'sheet'; toast('Prises connectées ✓'); }
+          }
+        });
+      }, 2000);
+    });
+  };
+  function refreshPrises() { api('GET', '/api/prises/status', null, function (r) { if (r && !r.error) { pr = r; renderPrises(); } }); }
+  refreshPrises();
+  var prTic = 0;
+  setInterval(function () {
+    var vu = $('v-maison').className.indexOf('on') > -1;
+    if (++prTic % (vu && prOuvert ? 4 : vu ? 10 : 60) === 0) refreshPrises();
+  }, 1000);
 
   function refreshWifi() { api('GET', '/api/wifi/status', null, function (r) { if (r && !r.error) { wf = r; renderWifi(); } }); }
   refreshWifi();
