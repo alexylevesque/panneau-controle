@@ -2396,8 +2396,10 @@
       if (vmImg) { var im = new Image(); im.onload = function () {
         try {
           var c = document.createElement('canvas'); c.width = c.height = 4;
-          c.getContext('2d').drawImage(im, 0, 0, 4, 4);
-          $('vmFond').style.background = 'url(' + c.toDataURL() + ') center / 100% 100% no-repeat';
+          var x = c.getContext('2d'); x.drawImage(im, 0, 0, 4, 4);
+          var png = c.toDataURL();
+          $('vmFond').style.background = 'url(' + png + ') center / 100% 100% no-repeat';
+          karCouleurs(vmImg, png, x);
         } catch (e) {}
       }; im.src = vmImg; }
     }
@@ -2901,6 +2903,16 @@
     tele: '<svg viewBox="0 0 24 24"><path d="M21 3H3a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5v2h8v-2h5a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm0 14H3V5h18v12z"/></svg>',
     top: '<svg viewBox="0 0 24 24"><path d="M5 20h3V10H5v10zm5.5 0h3V4h-3v16zM16 20h3v-7h-3v7z"/></svg>'
   };
+  // La télé ne sait pas flouter une image : la tablette lui envoie une copie 4x4 de la pochette et sa couleur moyenne (assombrie)
+  var karImgEnvoyee = '';
+  function karCouleurs(image, png, x) {
+    try {
+      var d = x.getImageData(0, 0, 4, 4).data, r = 0, g = 0, b = 0;
+      for (var i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; }
+      var h = function (v) { v = Math.round(v / 16 * 0.55); return (v < 16 ? '0' : '') + v.toString(16); };
+      api('POST', '/api/appareils/action/couleurs', { image: image, png: png, couleur: '#' + h(r) + h(g) + h(b) }, function () {});
+    } catch (e) {}
+  }
   // ---- Karaoké : ouvre Pont Télé sur la Fire TV, qui affiche la pochette et les paroles en grand ----
   var karOcc = false;
   function karaokeTele() {
@@ -3616,6 +3628,15 @@
       devices.forEach(function (x) { if (x.bluetooth && x.musique && x.musique.titre && (!vm || (x.musique.etat === 1 && vm.etat !== 1))) vm = x.musique; });
       var pauseDepuis = vm && vm.etat !== 1 ? (vmInfo && vmInfo.m.etat !== 1 && vmInfo.m.titre === vm.titre ? vmInfo.pauseDepuis : Date.now()) : 0;
       vmInfo = vm ? { m: vm, recu: Date.now(), pauseDepuis: pauseDepuis } : null;
+      if (vm && vm.image && vm.image !== karImgEnvoyee) {   // fond du karaoké sur la télé
+        var kimg = vm.image, ki = new Image();
+        karImgEnvoyee = kimg;
+        ki.onload = function () {
+          try { var c = document.createElement('canvas'); c.width = c.height = 4; var x = c.getContext('2d'); x.drawImage(ki, 0, 0, 4, 4); karCouleurs(kimg, c.toDataURL(), x); }
+          catch (e) {}
+        };
+        ki.src = kimg;
+      }
       // Un appel sur n'importe quel iPhone relié ouvre l'écran d'appel
       var c = null;
       for (var i = 0; i < devices.length; i++) if (devices[i].appel) { c = devices[i]; break; }
