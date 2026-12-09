@@ -300,6 +300,26 @@ module.exports = (cfg) => {
       try { fs.writeFileSync(path.join(__dirname, '..', '..', 'vega-dernier.json'), JSON.stringify(vega, null, 2)); } catch (e) {}
       return 'OK';
     } },
+    // Karaoké : ouvre l'appli Pont Télé sur la télé ; elle affiche la pochette et les paroles de la chanson de l'iPhone.
+    // Par vda (mode développeur, comme « En ce moment ») ; sinon par la télécommande Fire TV.
+    karaoke: { label: 'Karaoké sur la télé', run: async () => {
+      const comp = cfg.pontTele || 'com.alexy.pontetele.main';
+      if (!/^[\w.]+$/.test(comp)) throw new Error('Nom de Pont Télé invalide');
+      await wakeService();
+      let ok = false, err = '';
+      try {
+        if (!adbc) adbc = require('./adbnode')({ ip: cfg.ip, port: cfg.adbPort || 5555, cleFichier: path.join(__dirname, '..', '..', 'firetv-adbkey.pem') });
+        const out = String(await adbc.shell('vmsgr send pkg://' + comp + ' 2>&1 || vlcm launch-app pkg://' + comp + ' 2>&1'));
+        ok = !/error|fail|not found|unknown/i.test(out) || /success/i.test(out);
+        if (!ok) err = out.trim().split('\n').pop().slice(0, 120);
+      } catch (e) { err = e.message; }
+      if (!ok) {
+        try { await send('FireTV/app/' + encodeURIComponent(comp.replace(/\.main$/, ''))); ok = true; }
+        catch (e) { throw new Error('Pont Télé ne s\'ouvre pas (' + (err || e.message) + '). Le mode développeur de la télé est-il activé ?'); }
+      }
+      derniere = { nom: 'Karaoké', quand: Date.now() };
+      return { message: 'Karaoké ouvert sur la télé 🎤' };
+    } },
     vegaDiag: { label: 'Pont Télé (diagnostic)', run: async () => vega || { rien: 'Pas encore de nouvelles de Pont Télé' } },
     pair:  { label: 'Jumeler', icon: '🔗', run: async ({ pin }) => {
       if (!pin) {

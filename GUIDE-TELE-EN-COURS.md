@@ -1,5 +1,11 @@
 # Voir ce qui joue sur la télé (Fire TV Stick 4K Select, Vega OS)
 
+> 🎤 **Nouveau (décembre 2026) : Pont Télé v12 est l'écran karaoké.** Sur le panneau, page **Musique** de l'iPhone, le bouton
+> **Karaoké sur la télé** ouvre Pont Télé sur la Fire TV : pochette en grand et paroles de la chanson de l'iPhone, la ligne chantée allumée.
+> Pour l'avoir, relance **une fois** la commande de l'étape 5 sur le Mac (elle installe la v12). Ensuite tout se fait du panneau.
+> Pour fermer : bouton Retour ou Accueil de la télécommande. Le panneau ouvre l'appli par le mode développeur (port 5555), comme « En ce moment ».
+> Si l'adresse de la tablette change, change `BASE` en haut de `vega/pont-tele/App.tsx` et relance l'étape 5.
+
 > ⏸ **En pause (26 novembre 2026).** Pont Télé s'installe et roule (v11), mais Vega OS refuse de lui donner la liste des lecteurs : `Active Clusters query transaction 20 failed with status: 126`. C'est un bug connu de Vega. Pour l'instant, il semble réserver cette lecture aux applis signées par Amazon ([fil chez Amazon](https://community.amazondeveloper.com/t/vega-0-24-vvd-media-controls-client-discovery-fails-with-active-clusters-status-126/29205)). En attendant, le panneau lit **l'appli à l'écran** directement sur la télé : il se connecte au port 5555 (vda, le mode développeur) et lance `vlcm list`. Ça marche même si l'appli a été ouverte avec la télécommande. Il faut que le mode développeur reste activé et que la télé reste en mode TCP/IP (port 5555). Après une mise à jour de Vega, relance l'installeur (étape 5) pour réessayer.
 
 Sur le panneau, **Télé > En ce moment** montre ce qui joue sur la télé : l'appli, le titre, l'épisode, le temps, et l'affiche trouvée sur internet.

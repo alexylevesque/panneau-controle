@@ -491,6 +491,103 @@ module.exports = (cfg) => {
     }).sort((a, b) => b.vu - a.vu);
   }
 
+  // ---- Écoute : on note chaque chanson écoutée au moins 30 s (pour le top de la semaine) ----
+  // Gardé dans ecoute.json : { jours: { "2026-12-08": { "artiste|titre": [écoutes, secondes] } }, chansons: { "artiste|titre": { artiste, titre, album } } }
+  const ECOUTE_FILE = path.join(__dirname, '..', '..', 'ecoute.json');
+  let ecoute = { jours: {}, chansons: {} };
+  try { const e = JSON.parse(fs.readFileSync(ECOUTE_FILE, 'utf8')); if (e && e.jours) ecoute = { jours: e.jours, chansons: e.chansons || {} }; } catch (e) {}
+  const jourDe = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const enCoursEcoute = {};   // appareil → { cle, secondes, compte }
+  let ecouteModif = false;
+  function noterEcoute() {
+    const now = Date.now();
+    Object.keys(liste).forEach(id => {
+      const a = liste[id], m = a.musique;
+      const joue = m && m.titre && m.etat === 1 && a.bt && now - pontVu < 15000 && now - (m.vu || 0) < 15 * 60000;
+      if (!joue) return;
+      const cle = (m.artiste || '').trim() + '|' + String(m.titre).trim();
+      let c = enCoursEcoute[id];
+      if (!c || c.cle !== cle) c = enCoursEcoute[id] = { cle, secondes: 0, compte: false };
+      c.secondes += 10;
+      const jour = jourDe(new Date());
+      const j = ecoute.jours[jour] = ecoute.jours[jour] || {};
+      const v = j[cle] = j[cle] || [0, 0];
+      v[1] += 10;
+      if (!c.compte && c.secondes >= 30) { c.compte = true; v[0]++; }
+      ecoute.chansons[cle] = { artiste: m.artiste || '', titre: m.titre, album: m.album || '' };
+      ecouteModif = true;
+    });
+    if (!ecouteModif) return;
+    ecouteModif = false;
+    const garder = jourDe(new Date(now - 35 * 864e5));
+    Object.keys(ecoute.jours).forEach(j => { if (j < garder) delete ecoute.jours[j]; });
+    // On oublie les chansons qui ne sont plus dans aucun jour
+    const vues = {};
+    Object.keys(ecoute.jours).forEach(j => Object.keys(ecoute.jours[j]).forEach(k => { vues[k] = 1; }));
+    Object.keys(ecoute.chansons).forEach(k => { if (!vues[k]) delete ecoute.chansons[k]; });
+    try { fs.writeFileSync(ECOUTE_FILE, JSON.stringify(ecoute)); } catch (e) {}
+  }
+  setInterval(noterEcoute, 10000).unref();
+  // Additionne les jours [debut, debut + 7[ (debut = 0 : les 7 derniers jours, aujourd'hui compris)
+  function semaine(decalage) {
+    const tot = {};
+    for (let i = decalage; i < decalage + 7; i++) {
+      const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - i);
+      const j = ecoute.jours[jourDe(d)] || {};
+      Object.keys(j).forEach(k => { const t = tot[k] = tot[k] || [0, 0]; t[0] += j[k][0]; t[1] += j[k][1]; });
+    }
+    return tot;
+  }
+  const classer = tot => Object.keys(tot).filter(k => tot[k][0] > 0).sort((a, b) => (tot[b][0] - tot[a][0]) || (tot[b][1] - tot[a][1]));
+  function top() {
+    const cette = semaine(0), avant = semaine(7);
+    const rangAvant = {};
+    classer(avant).forEach((k, i) => { rangAvant[k] = i + 1; });
+    const chansons = classer(cette).slice(0, 10).map((k, i) => {
+      const c = ecoute.chansons[k] || { artiste: k.split('|')[0], titre: k.split('|').slice(1).join('|') };
+      return { rang: i + 1, artiste: c.artiste, titre: c.titre, album: c.album || '', ecoutes: cette[k][0], minutes: Math.round(cette[k][1] / 60),
+               avant: rangAvant[k] || 0, image: chercherPochette(c.artiste, c.titre) };
+    });
+    const art = {};
+    Object.keys(cette).forEach(k => {
+      const n = (ecoute.chansons[k] || {}).artiste || k.split('|')[0];
+      if (!n) return;
+      const x = art[n] = art[n] || { nom: n, ecoutes: 0, secondes: 0, cle: k };
+      x.ecoutes += cette[k][0]; x.secondes += cette[k][1];
+    });
+    const artistes = Object.values(art).filter(x => x.ecoutes).sort((a, b) => (b.ecoutes - a.ecoutes) || (b.secondes - a.secondes)).slice(0, 5)
+      .map(x => { const c = ecoute.chansons[x.cle] || {}; return { nom: x.nom, ecoutes: x.ecoutes, image: chercherPochette(c.artiste, c.titre) }; });
+    // Minutes par jour (pour la petite barre de la semaine)
+    const jours = [];
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - i);
+      const j = ecoute.jours[jourDe(d)] || {};
+      jours.push({ nom: d.toLocaleDateString('fr-CA', { weekday: 'short' }).replace('.', ''), minutes: Math.round(Object.values(j).reduce((s, v) => s + v[1], 0) / 60) });
+    }
+    const sec = o => Object.values(o).reduce((s, v) => s + v[1], 0);
+    return { chansons, artistes, jours, minutes: Math.round(sec(cette) / 60), minutesAvant: Math.round(sec(avant) / 60),
+             nbChansons: Object.keys(cette).filter(k => cette[k][0] > 0).length };
+  }
+  // ---- Karaoké sur la télé : l'appli Pont Télé (Fire TV) demande ici la chanson et ses paroles ----
+  async function karaoke(cleConnue) {
+    const now = Date.now();
+    const ids = Object.keys(liste).filter(id => { const a = liste[id]; return a.musique && a.musique.titre && a.bt && now - pontVu < 15000; })
+      .sort((x, y) => ((liste[y].musique.etat === 1) - (liste[x].musique.etat === 1)) || ((liste[y].musique.vu || 0) - (liste[x].musique.vu || 0)));
+    if (!ids.length) return { joue: false };
+    const m = liste[ids[0]].musique;
+    let ecoule = (m.ecoule || 0) + (m.etat === 1 && m.t ? (now - m.t) / 1000 * (m.vitesse || 1) : 0);
+    if (m.duree) ecoule = Math.min(ecoule, m.duree);
+    const cle = (m.artiste || '') + '|' + m.titre + '|' + Math.round(m.duree || 0);
+    const r = { joue: m.etat === 1, titre: m.titre, artiste: m.artiste || '', album: m.album || '', duree: m.duree || 0, ecoule, vitesse: m.vitesse || 1,
+                image: chercherPochette(m.artiste, m.titre), cle };
+    // Les paroles seulement quand la chanson change (l'appli les garde)
+    if (cleConnue !== cle) {
+      const p = await paroles(String(m.artiste || ''), String(m.titre), String(m.album || ''), +m.duree || 0);
+      r.paroles = p && p.trouve ? { synchro: p.synchro || [], texte: p.synchro && p.synchro.length ? '' : p.texte || '', instrumental: !!p.instrumental } : { synchro: [], texte: '' };
+    }
+    return r;
+  }
+
   return {
     name: 'Appareils',
     icon: '📱',
@@ -839,6 +936,8 @@ module.exports = (cfg) => {
         return 'OK';
       } },
       // Paroles de la chanson qui joue
+      top: { label: 'Top de la semaine', run: async () => top() },
+      karaoke: { label: 'Karaoké (Pont Télé)', run: async ({ cle }) => karaoke(cle ? String(cle) : '') },
       paroles: { label: 'Paroles', run: async ({ artiste, titre, album, duree }) => paroles(String(artiste || ''), String(titre || ''), String(album || ''), +duree || 0) },
       lu: { label: 'Marquer lu', run: async ({ id, qui }) => {
         const a = iphone(qui); a.notifs.forEach(n => { if (n.id === String(id)) n.nonLu = false; }); save(); return 'OK';
