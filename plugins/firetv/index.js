@@ -290,6 +290,23 @@ module.exports = (cfg) => {
     try { return await captureEnCours; } finally { captureEnCours = null; }
   }
 
+  // ---- Karaoké : Vega lance l'écran de veille après 5 min sans toucher la télécommande, et n'a pas d'API pour l'empêcher.
+  // Tant que Pont Télé est à l'écran (elle demande les paroles chaque seconde ET vda la voit au premier plan),
+  // on « touche » la télécommande (flèche Haut, sans effet dans le karaoké) aux 4 minutes.
+  let karaokeTouche = 0;
+  setInterval(async () => {
+    if (!global.panneauKaraokeVu || Date.now() - global.panneauKaraokeVu > 5000) return;
+    if (Date.now() - karaokeTouche < 4 * 60 * 1000) return;
+    try {
+      if (!adbc) adbc = require('./adbnode')({ ip: cfg.ip, port: cfg.adbPort || 5555, cleFichier: path.join(__dirname, '..', '..', 'firetv-adbkey.pem') });
+      const liste = String(await adbc.shell('vlcm list'));
+      const visible = liste.split('\n').map(l => l.trim().split(/\s+/)).filter(c => c.length > 4 && c[4] === 'VISIBLE').map(c => c[0]);
+      if (!visible.some(x => /pontetele/i.test(x))) return;
+      karaokeTouche = Date.now();
+      await key('dpad_up')();
+    } catch (e) { /* télé injoignable : on réessaie à la prochaine minute */ }
+  }, 60 * 1000).unref();
+
   const actions = {
     encours: { label: 'En ce moment', run: () => lireEnCours() },
     capture: { label: "Voir l'écran", run: () => capture() },

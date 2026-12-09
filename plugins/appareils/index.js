@@ -580,6 +580,7 @@ module.exports = (cfg) => {
     return 'OK';
   }
   async function karaoke(cleConnue) {
+    global.panneauKaraokeVu = Date.now();   // Pont Télé est ouverte : la Fire TV ne doit pas se mettre en veille (plugin firetv)
     const now = Date.now();
     const ids = Object.keys(liste).filter(id => { const a = liste[id]; return a.musique && a.musique.titre && a.bt && now - pontVu < 15000; })
       .sort((x, y) => ((liste[y].musique.etat === 1) - (liste[x].musique.etat === 1)) || ((liste[y].musique.vu || 0) - (liste[x].musique.vu || 0)));
