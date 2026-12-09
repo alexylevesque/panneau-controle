@@ -1128,6 +1128,64 @@
   #veille .vmeteo .t { font-size: 56px; font-weight: 200; }
   #veille .vmeteo .d { font-size: 18px; color: rgba(255,255,255,.85); }
   #veille .valbum { position: absolute; top: 30px; right: 40px; font-size: 14px; color: rgba(255,255,255,.75); }
+  /* Veille quand la musique joue : la pochette en grand */
+  #veille .vmus { position: absolute; inset: 0; display: none; }
+  #veille.musique .vmus { display: block; }
+  #veille.musique .vp, #veille.musique .vombre, #veille.musique .vdate, #veille.musique .vmeteo, #veille.musique .valbum { display: none; }
+  #veille.musique .vheure { left: auto; right: 54px; top: 40px; bottom: auto; font-size: 64px; letter-spacing: -1px; color: rgba(255,255,255,.9); }
+  #veille .vm-fond { position: absolute; left: -10%; top: -10%; width: 120%; height: 120%; background: center / cover no-repeat; filter: blur(50px) saturate(1.5); opacity: .8; transition: background-image 1s; }
+  #veille .vm-voile { position: absolute; inset: 0; background: linear-gradient(rgba(8,10,22,.25), rgba(8,10,22,.6)); }
+  #veille .vm-poch { position: absolute; left: 80px; top: 50%; width: 440px; height: 440px; margin-top: -220px; border-radius: 26px; background: rgba(255,255,255,.1) center / cover no-repeat;
+                     box-shadow: 0 30px 70px rgba(0,0,0,.5); display: flex; align-items: center; justify-content: center; font-size: 120px; }
+  #veille .vm-d { position: absolute; left: 570px; right: 60px; top: 50%; transform: translateY(-50%); }
+  #veille .vm-app { font-size: 14px; letter-spacing: .14em; text-transform: uppercase; color: rgba(255,255,255,.65); display: flex; align-items: center; }
+  #veille .vm-eq { display: inline-flex; align-items: flex-end; height: 14px; margin-right: 10px; }
+  #veille .vm-eq i { width: 3px; margin-right: 2px; background: #fff; border-radius: 2px; animation: vmEq 1s ease-in-out infinite; }
+  #veille .vm-eq i:nth-child(2) { animation-delay: -.4s; } #veille .vm-eq i:nth-child(3) { animation-delay: -.7s; }
+  #veille.pause .vm-eq i { animation: none; height: 4px; }
+  @keyframes vmEq { 0%, 100% { height: 4px; } 50% { height: 14px; } }
+  #veille .vm-t { font-size: 52px; font-weight: 600; line-height: 1.1; margin-top: 14px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  #veille .vm-a { font-size: 26px; color: rgba(255,255,255,.78); margin-top: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #veille .vm-barre { height: 6px; border-radius: 3px; background: rgba(255,255,255,.22); margin-top: 34px; overflow: hidden; }
+  #veille .vm-barre i { display: block; height: 100%; background: #fff; border-radius: 3px; }
+  #veille .vm-tps { display: flex; justify-content: space-between; font-size: 15px; color: rgba(255,255,255,.65); margin-top: 8px; font-variant-numeric: tabular-nums; }
+  #veille .vm-par { font-size: 24px; font-weight: 600; color: rgba(255,255,255,.9); margin-top: 26px; min-height: 30px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* ---- Top de la semaine (musique) ---- */
+  #v-top { flex-direction: column; min-height: 0; padding-top: 18px; }
+  .tp { display: flex; flex: 1; min-height: 0; padding-bottom: 6px; }
+  .tp-g { width: 360px; flex: none; margin-right: 22px; padding: 24px 26px; display: flex; flex-direction: column; min-height: 0; }
+  .tp-d { flex: 1; min-width: 0; padding: 24px 26px 14px; display: flex; flex-direction: column; min-height: 0; }
+  .tp-graph { display: flex; height: 84px; margin-top: 16px; align-items: flex-end; }
+  .tp-graph div { flex: 1; display: flex; flex-direction: column; align-items: center; height: 100%; justify-content: flex-end; }
+  .tp-graph i { display: block; width: 22px; border-radius: 6px 6px 3px 3px; background: var(--accent); min-height: 3px; opacity: .85; }
+  .tp-graph div:last-child i { opacity: 1; background: #fff; }
+  .tp-graph span { font-size: 12px; color: var(--muted); margin-top: 6px; text-transform: capitalize; }
+  .tp-art { margin-top: 4px; flex: 1; min-height: 0; overflow-y: auto; }
+  .tp-a { display: flex; align-items: center; margin-top: 10px; }
+  .tp-a .ph { width: 40px; height: 40px; border-radius: 50%; flex: none; background: rgba(255,255,255,.08) center / cover no-repeat; margin-right: 12px; }
+  .tp-a b { flex: 1; min-width: 0; font-weight: 500; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tp-a small { color: var(--muted); font-size: 14px; margin-left: 8px; flex: none; }
+  .tp-liste { flex: 1; min-height: 0; margin-top: 14px; display: grid; grid-template-columns: 1fr 1fr; grid-auto-flow: column; grid-template-rows: repeat(5, 1fr); column-gap: 26px; }
+  .tp-c { display: flex; align-items: center; min-width: 0; border-top: 1px solid rgba(255,255,255,.06); }
+  .tp-c:nth-child(1), .tp-c:nth-child(6) { border-top: 0; }
+  .tp-c .rg { width: 34px; flex: none; font-size: 22px; font-weight: 300; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .tp-c:nth-child(1) .rg { color: var(--warm); font-weight: 500; }
+  .tp-c .po { width: 62px; height: 62px; border-radius: 12px; flex: none; margin-right: 14px; background: rgba(255,255,255,.08) center / cover no-repeat; box-shadow: 0 6px 16px rgba(0,0,0,.25);
+              display: flex; align-items: center; justify-content: center; font-size: 24px; }
+  .tp-c .tx { flex: 1; min-width: 0; }
+  .tp-c .tx b { display: block; font-size: 17px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tp-c .tx small { display: block; color: var(--muted); font-size: 14px; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tp-c .nb { flex: none; text-align: right; margin-left: 10px; font-size: 13px; color: var(--muted); }
+  .tp-c .nb b { display: block; font-size: 18px; color: var(--txt); font-weight: 500; font-variant-numeric: tabular-nums; }
+  .tp-mv { display: inline-block; font-size: 11px; font-weight: 600; margin-top: 3px; }
+  .tp-mv.up { color: var(--ok); } .tp-mv.down { color: var(--bad); } .tp-mv.new { color: var(--accent); } .tp-mv.eq { color: var(--muted); }
+  .tp-vide { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--muted); text-align: center; font-size: 16px; line-height: 1.5; }
+  .tp-vide b { font-size: 44px; margin-bottom: 8px; }
+  .mus-plus { display: flex; justify-content: center; margin-top: 14px; }
+  .mus-plus a { display: inline-flex; align-items: center; font-size: 14px; color: var(--txt); background: rgba(255,255,255,0.12); border-radius: 999px; padding: 8px 16px; margin: 0 6px; }
+  .mus-plus a:active { background: rgba(255,255,255,0.22); }
+  .mus-plus svg { width: 18px; height: 18px; fill: currentColor; margin-right: 7px; }
+  .bientot .mus-plus { margin-top: 18px; }
   #toast { position: fixed; left: 50%; bottom: 80px; transform: translateX(-50%); background: rgba(0,0,0,0.75);
            padding: 12px 20px; border-radius: 14px; font-size: 15px; opacity: 0; transition: opacity .2s; pointer-events: none; }
   #toast.show { opacity: 1; }
@@ -1421,6 +1479,25 @@
         <div class="te-graph" id="teGraph"></div>
         <div class="te-leg" id="teLeg"></div>
         <div class="te-diag" id="teDiag"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top de la semaine (musique de l'iPhone) -->
+  <div class="view" id="v-top">
+    <a class="m-retour" id="tpRetour">‹ <b>Appareils</b> / Top de la semaine</a>
+    <div class="tp">
+      <div class="ph-card tp-g">
+        <div class="te-k">Écouté cette semaine</div>
+        <div class="te-tot" id="tpTot">0 min</div>
+        <div class="te-sous" id="tpSous"></div>
+        <div class="tp-graph" id="tpGraph"></div>
+        <div class="te-k" style="margin-top:22px">Tes artistes</div>
+        <div class="tp-art" id="tpArt"></div>
+      </div>
+      <div class="ph-card tp-d">
+        <div class="te-k">Tes chansons · 7 derniers jours</div>
+        <div class="tp-liste" id="tpListe"></div>
       </div>
     </div>
   </div>
@@ -1893,6 +1970,11 @@
 </div>
 <div id="devMenu" class="devmenu"></div>
 <div id="veille"><div class="vp" id="vp0"></div><div class="vp" id="vp1"></div><div class="vombre"></div>
+  <div class="vmus"><div class="vm-fond" id="vmFond"></div><div class="vm-voile"></div><div class="vm-poch" id="vmPoch"></div>
+    <div class="vm-d"><div class="vm-app"><span class="vm-eq"><i></i><i></i><i></i></span><span id="vmApp">En lecture</span></div>
+      <div class="vm-t" id="vmTitre"></div><div class="vm-a" id="vmArt"></div>
+      <div class="vm-barre"><i id="vmBarre"></i></div><div class="vm-tps"><span id="vmEc"></span><span id="vmDu"></span></div>
+      <div class="vm-par" id="vmPar"></div></div></div>
   <div class="valbum" id="vAlbum"></div><div class="vheure" id="vHeure"></div><div class="vdate" id="vDate"></div>
   <div class="vmeteo"><div class="t" id="vTemp"></div><div class="d" id="vDesc"></div></div></div>
 <div id="gradateur"></div>
@@ -1935,11 +2017,12 @@
 
   // ---- Navigation ----
   var navLinks = $('nav').getElementsByTagName('a');
-  var SOUS = { imprimante: 'maison', ecran: 'tele' };   // pages rangées dans un onglet (ex. Imprimante dans Maison)
+  var SOUS = { imprimante: 'maison', ecran: 'tele', top: 'appareils' };   // pages rangées dans un onglet (ex. Imprimante dans Maison)
   function show(v) {
     if (v === 'tele') setTimeout(npCharger, 0);
     if (v === 'tele' || v === 'ecran') setTimeout(teCharger, 0);
     if (v === 'commissions') setTimeout(cmOuvert, 0);
+    if (v === 'top') setTimeout(tpCharger, 0);
     for (var i = 0; i < navLinks.length; i++) {
       var a = navLinks[i]; if (!a.getAttribute('data-v')) continue;
       a.className = a.getAttribute('data-v') === (SOUS[v] || v) ? 'on' : '';
@@ -2290,6 +2373,37 @@
     im.src = url;
     veillePhotoT = Date.now();
   }
+  // Musique qui joue sur un iPhone relié (n'importe lequel, pas seulement celui affiché)
+  var vmInfo = null, vmImg = '';
+  function veilleMusique() {
+    if (!vmInfo) return false;
+    var m = vmInfo.m;
+    if (Date.now() - vmInfo.recu > 15000) return false;
+    var joue = m.etat === 1, pause = m.etat !== 1;
+    // En pause depuis plus de 2 min : on revient aux photos
+    if (pause && Date.now() - (vmInfo.pauseDepuis || Date.now()) > 120000) return false;
+    var v = $('veille');
+    v.classList.toggle('pause', pause);
+    $('vmTitre').textContent = m.titre;
+    $('vmArt').textContent = [m.artiste, m.album].filter(function (x) { return x; }).join(' · ');
+    $('vmApp').textContent = pause ? 'En pause' : 'En lecture' + (m.joueur ? ' · ' + m.joueur : '');
+    if ((m.image || '') !== vmImg) {
+      vmImg = m.image || '';
+      $('vmPoch').style.backgroundImage = $('vmFond').style.backgroundImage = vmImg ? 'url(' + vmImg + ')' : '';
+      $('vmPoch').textContent = vmImg ? '' : '🎵';
+    }
+    var ec = (m.ecoule || 0) + (joue ? (Date.now() - vmInfo.recu) / 1000 * (m.vitesse || 1) : 0);
+    if (m.duree) ec = Math.min(ec, m.duree);
+    $('vmBarre').style.width = (m.duree ? Math.min(100, 100 * ec / m.duree) : 0) + '%';
+    $('vmEc').textContent = minSec(ec); $('vmDu').textContent = m.duree ? '-' + minSec(m.duree - ec) : '';
+    // La ligne chantée, si les paroles de cette chanson sont déjà chargées (page Musique)
+    var ligne = '';
+    if (parData && parData.synchro && parData.synchro.length && musInfo && musInfo.m.titre === m.titre) {
+      for (var i = 0; i < parData.synchro.length; i++) { if (parData.synchro[i][0] <= ec + 0.25) ligne = parData.synchro[i][1]; else break; }
+    }
+    $('vmPar').textContent = ligne ? '♪ ' + ligne : '';
+    return true;
+  }
   function veilleTic() {
     if (!veilleOn) {
       if (Date.now() - veilleDernier >= VEILLE_APRES && $('call').className.indexOf('show') === -1 && !noirOn) veilleMontrer();
@@ -2301,7 +2415,9 @@
     $('vDate').textContent = dt.charAt(0).toUpperCase() + dt.slice(1);
     $('vTemp').textContent = ($('wIcon').textContent || '') + ' ' + ($('wTemp').textContent || '');
     $('vDesc').textContent = $('wDesc').textContent;
-    if (Date.now() - veillePhotoT >= VEILLE_PHOTO) veilleSuivante();
+    var mus = veilleMusique(), v = $('veille');
+    if (mus !== v.classList.contains('musique')) { v.classList.toggle('musique', mus); if (!mus) veillePhotoT = 0; }
+    if (!mus && Date.now() - veillePhotoT >= VEILLE_PHOTO) veilleSuivante();
     if ($('call').className.indexOf('show') !== -1) veilleCacher();   // un appel entre : on réveille
   }
   function veilleMontrer() {
@@ -2772,15 +2888,69 @@
     recule: '<svg viewBox="0 0 24 24"><path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/><text x="12" y="15.5" font-size="6.5" text-anchor="middle" font-weight="700">15</text></svg>',
     avance: '<svg viewBox="0 0 24 24"><path d="M12 5V1l5 5-5 5V7c-3.31 0-6 2.69-6 6s2.69 6 6 6 6-2.69 6-6h2c0 4.42-3.58 8-8 8s-8-3.58-8-8 3.58-8 8-8z"/><text x="12" y="15.5" font-size="6.5" text-anchor="middle" font-weight="700">15</text></svg>',
     volMoins: '<svg viewBox="0 0 24 24"><path d="M18.5 12A4.5 4.5 0 0 0 16 7.97v8.05A4.5 4.5 0 0 0 18.5 12zM5 9v6h4l5 5V4L9 9H5z"/></svg>',
-    volPlus: '<svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05A4.5 4.5 0 0 0 16.5 12zM14 3.23v2.06a7 7 0 0 1 0 13.42v2.06A9 9 0 0 0 14 3.23z"/></svg>'
+    volPlus: '<svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05A4.5 4.5 0 0 0 16.5 12zM14 3.23v2.06a7 7 0 0 1 0 13.42v2.06A9 9 0 0 0 14 3.23z"/></svg>',
+    tele: '<svg viewBox="0 0 24 24"><path d="M21 3H3a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5v2h8v-2h5a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm0 14H3V5h18v12z"/></svg>',
+    top: '<svg viewBox="0 0 24 24"><path d="M5 20h3V10H5v10zm5.5 0h3V4h-3v16zM16 20h3v-7h-3v7z"/></svg>'
   };
+  // ---- Karaoké : ouvre Pont Télé sur la Fire TV, qui affiche la pochette et les paroles en grand ----
+  var karOcc = false;
+  function karaokeTele() {
+    if (karOcc) return;
+    karOcc = true; toast('Ouverture du karaoké sur la télé…');
+    api('POST', '/api/firetv/action/karaoke', {}, function (r) {
+      karOcc = false;
+      if (r && r.ok) toast((r.result && r.result.message) || 'Karaoké ouvert sur la télé 🎤');
+      else toast((r && r.error) || 'La télé ne répond pas', true);
+    });
+  }
+  // ---- Top de la semaine : les chansons les plus écoutées sur l'iPhone (comptées par le panneau) ----
+  var tpOcc = false;
+  function tpMinutes(n) { return n >= 60 ? Math.floor(n / 60) + ' h ' + (n % 60 ? two(n % 60) : '') : n + ' min'; }
+  function tpCharger() {
+    if (tpOcc) return;
+    tpOcc = true;
+    api('POST', '/api/appareils/action/top', {}, function (r) {
+      tpOcc = false;
+      if (r && r.ok) tpRendre(r.result);
+    });
+  }
+  function tpRendre(d) {
+    $('tpTot').textContent = tpMinutes(d.minutes || 0);
+    var ecart = d.minutesAvant ? Math.round(100 * (d.minutes - d.minutesAvant) / d.minutesAvant) : 0;
+    $('tpSous').textContent = (d.nbChansons || 0) + ' chanson' + (d.nbChansons > 1 ? 's' : '') + ' différente' + (d.nbChansons > 1 ? 's' : '') +
+      (d.minutesAvant ? ' · ' + (ecart >= 0 ? '+' : '') + ecart + ' % vs semaine passée' : '');
+    var max = Math.max.apply(null, (d.jours || []).map(function (j) { return j.minutes; }).concat([1]));
+    $('tpGraph').innerHTML = (d.jours || []).map(function (j, i) {
+      return '<div><i style="height:' + Math.round(70 * j.minutes / max) + 'px"></i><span>' + (i === 6 ? 'Auj.' : esc(j.nom)) + '</span></div>';
+    }).join('');
+    $('tpArt').innerHTML = (d.artistes || []).length ? d.artistes.map(function (a) {
+      return '<div class="tp-a"><span class="ph"' + (a.image ? ' style="background-image:url(' + esc(a.image) + ')"' : '') + '></span><b>' + esc(a.nom) + '</b><small>' + a.ecoutes + ' écoute' + (a.ecoutes > 1 ? 's' : '') + '</small></div>';
+    }).join('') : '<div class="te-vide" style="margin-top:12px">Personne encore.</div>';
+    if (!(d.chansons || []).length) {
+      $('tpListe').className = 'tp-vide';
+      $('tpListe').innerHTML = '<b>🎧</b>Pas encore de chansons cette semaine.<br>Le panneau compte chaque chanson écoutée au moins 30 secondes sur ton iPhone.';
+      return;
+    }
+    $('tpListe').className = 'tp-liste';
+    $('tpListe').innerHTML = d.chansons.map(function (c) {
+      var mv = !c.avant ? '<span class="tp-mv new">NOUVEAU</span>' : c.avant > c.rang ? '<span class="tp-mv up">▲ ' + (c.avant - c.rang) + '</span>'
+        : c.avant < c.rang ? '<span class="tp-mv down">▼ ' + (c.rang - c.avant) + '</span>' : '<span class="tp-mv eq">=</span>';
+      return '<div class="tp-c"><span class="rg">' + c.rang + '</span><span class="po"' + (c.image ? ' style="background-image:url(' + esc(c.image) + ')">' : '>🎵') + '</span>' +
+        '<div class="tx"><b>' + esc(c.titre) + '</b><small>' + esc(c.artiste) + '</small></div>' +
+        '<div class="nb"><b>' + c.ecoutes + '</b>écoute' + (c.ecoutes > 1 ? 's' : '') + '<br>' + mv + '</div></div>';
+    }).join('');
+  }
+  $('tpRetour').onclick = function () { show('appareils'); };
+  setInterval(function () { if ($('v-top').classList.contains('on')) tpCharger(); }, 60000);
   var musDepuis = 0, musInfo = null, musVolAttente = 0;
   function musique(d) {
     var box = $('pg-musique'), m = d.musique;
     musInfo = m && d.bluetooth && m.titre ? { m: m, recu: Date.now(), qui: d.id } : null;
     if (!musInfo) {
       box.style.background = '';
-      box.innerHTML = '<div class="bientot"><b>🎵</b>' + (d.bluetooth ? 'Rien ne joue sur l\'iPhone en ce moment.' : 'La musique s\'affichera ici quand l\'iPhone sera connecté.') + '</div>';
+      box.innerHTML = '<div class="bientot"><b>🎵</b>' + (d.bluetooth ? 'Rien ne joue sur l\'iPhone en ce moment.' : 'La musique s\'affichera ici quand l\'iPhone sera connecté.') +
+        '<div class="mus-plus"><a data-top="1">' + MUS_SVG.top + 'Top de la semaine</a></div></div>';
+      box.querySelector('[data-top]').onclick = function () { show('top'); };
       return;
     }
     var joue = m.etat === 1 || (m.etat !== 0 && m.vitesse > 0);
@@ -2789,9 +2959,10 @@
         '<div class="mus-d"><div class="mus-app"><span id="musApp"></span><a class="par-btn" data-p="1" id="parBtn">Paroles</a></div><div class="mus-t" id="musTitre"></div><div class="mus-a" id="musArt"></div>' +
         '<div class="mus-barre"><div id="musBarre"></div></div><div class="mus-tps"><span id="musEc"></span><span id="musDu"></span></div>' +
         '<div class="mus-btns">' + bouton('precedent') + '<a class="mus-pp" data-c="basculer" id="musPP"></a>' + bouton('suivant') + '</div>' +
-        '<div class="mus-vol">' + bouton('volMoins') + '<div class="mus-niv" id="musNiv"><div class="mus-niv-b"><div id="musVol"><i></i></div></div></div>' + bouton('volPlus') + '</div><div class="mus-pct" id="musPct"></div></div></div>' +
+        '<div class="mus-vol">' + bouton('volMoins') + '<div class="mus-niv" id="musNiv"><div class="mus-niv-b"><div id="musVol"><i></i></div></div></div>' + bouton('volPlus') + '</div><div class="mus-pct" id="musPct"></div>' +
+        '<div class="mus-plus"><a data-kar="1">' + MUS_SVG.tele + 'Karaoké sur la télé</a><a data-top="1">' + MUS_SVG.top + 'Top de la semaine</a></div></div></div>' +
         '<div class="par"><div class="par-haut"><div class="par-img" id="parImg"></div><div class="par-d"><b id="parTitre"></b><small id="parArt"></small></div>' +
-        '<div class="par-btns">' + bouton('precedent') + '<a class="mus-pp" data-c="basculer" id="parPP"></a>' + bouton('suivant') + '<a class="par-btn" data-p="1">Pochette</a></div></div>' +
+        '<div class="par-btns">' + bouton('precedent') + '<a class="mus-pp" data-c="basculer" id="parPP"></a>' + bouton('suivant') + '<a class="par-btn" data-kar="1">Sur la télé</a><a class="par-btn" data-p="1">Pochette</a></div></div>' +
         '<div class="par-zone" id="parZone"><div class="par-l" id="parL"></div></div><div class="par-src">Paroles : LRCLIB</div></div>';
       var bs = box.querySelectorAll('[data-c]');
       for (var i = 0; i < bs.length; i++) bs[i].onclick = function () { commandeMusique(this.getAttribute('data-c')); };
@@ -2800,6 +2971,9 @@
         parOn = !parOn; try { localStorage.setItem('paroles', parOn ? '1' : ''); } catch (e) {}
         parAffiche(); parIdx = -2; parTic();
       };
+      var ks = box.querySelectorAll('[data-kar]');
+      for (var q = 0; q < ks.length; q++) ks[q].onclick = karaokeTele;
+      box.querySelector('[data-top]').onclick = function () { show('top'); };
       parCle = null; parAffiche();
       sliderVolume($('musNiv'));
     }
@@ -3428,6 +3602,11 @@
       if (!r) return;
       // Les appareils coupés depuis plus de 5 min sont cachés ; ils reviennent dès qu'ils se reconnectent
       devices = (r.appareils || []).filter(function (x) { return !x.cache; });
+      // Pour l'écran de veille : la musique d'un iPhone relié (celui qui joue d'abord)
+      var vm = null;
+      devices.forEach(function (x) { if (x.bluetooth && x.musique && x.musique.titre && (!vm || (x.musique.etat === 1 && vm.etat !== 1))) vm = x.musique; });
+      var pauseDepuis = vm && vm.etat !== 1 ? (vmInfo && vmInfo.m.etat !== 1 && vmInfo.m.titre === vm.titre ? vmInfo.pauseDepuis : Date.now()) : 0;
+      vmInfo = vm ? { m: vm, recu: Date.now(), pauseDepuis: pauseDepuis } : null;
       // Un appel sur n'importe quel iPhone relié ouvre l'écran d'appel
       var c = null;
       for (var i = 0; i < devices.length; i++) if (devices[i].appel) { c = devices[i]; break; }
