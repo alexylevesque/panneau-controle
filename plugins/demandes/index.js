@@ -15,7 +15,7 @@ const FICHIER = path.join(__dirname, '..', '..', 'demandes.json');
 module.exports = () => {
   let d = {};
   try { d = JSON.parse(fs.readFileSync(FICHIER, 'utf8')); } catch (e) {}
-  d.reglages = Object.assign({ actif: true, ajouter: true, passer: false, max: 2, avertir: true }, d.reglages || {});
+  d.reglages = Object.assign({ actif: true, ajouter: true, passer: false, max: 2, avertir: false }, d.reglages || {});
   d.file = d.file || [];
   if (!d.cle) d.cle = crypto.randomBytes(9).toString('hex');
   function save() { try { fs.writeFileSync(FICHIER, JSON.stringify(d)); } catch (e) {} }

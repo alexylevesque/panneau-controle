@@ -651,6 +651,48 @@
   .hist-pq b { display: inline; white-space: normal; font-size: 14px; }
   .hist-pq ul { margin: 4px 0 0 18px; padding: 0; color: var(--muted); }
   .hist-pqgo { margin-top: 8px; height: 32px; padding: 0 12px; border-radius: 10px; border: 0; font-size: 13px; font-family: inherit; background: rgba(122,162,255,.18); color: var(--txt); }
+  /* ---- Inventaire des bobines ---- */
+  .fil { cursor: pointer; }
+  .fil .bob em { position: absolute; right: -6px; top: -6px; min-width: 22px; height: 22px; border-radius: 11px; background: #ffb86b; color: #241400; font-style: normal; font-size: 13px; font-weight: 700; line-height: 22px; }
+  .fil .bob .niv { position: absolute; left: 0; right: 0; bottom: 0; border-radius: 0 0 32px 32px; background: rgba(0,0,0,.35); }
+  .fil small i { font-style: normal; opacity: .8; }
+  .bob-lien { display: flex; align-items: center; margin: 0 16px; padding: 11px 0; border-top: 1px solid var(--glass-b); font-size: 15px; cursor: pointer; }
+  .bob-lien b { font-weight: 500; margin-right: 8px; }
+  .bob-lien small { flex: 1; color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bob-lien small.alerte { color: #ffc98f; }
+  .bob-box { width: 820px; max-height: 660px; display: flex; flex-direction: column; }
+  .bob-liste { overflow-y: scroll; -webkit-overflow-scrolling: touch; touch-action: pan-y; flex: 1 1 auto; min-height: 0; max-height: 500px; margin: 12px -6px 0; padding: 0 6px; }
+  .bob-msg { border-radius: 14px; padding: 10px 14px; font-size: 14px; line-height: 1.4; margin-bottom: 8px; background: rgba(255,184,107,.14); color: #ffe0bd; }
+  .bob-msg b { color: #fff; font-weight: 600; }
+  .bob-msg.bleu { background: rgba(122,162,255,.14); color: #d4e0ff; cursor: pointer; }
+  .bob-sec { color: var(--muted); font-size: 13px; text-transform: uppercase; letter-spacing: .4px; margin: 14px 4px 2px; }
+  .bob-row { display: flex; align-items: center; padding: 11px 4px; border-bottom: 1px solid var(--glass-b); cursor: pointer; }
+  .bob-row:last-child { border-bottom: 0; }
+  .bob-pt { width: 38px; height: 38px; border-radius: 50%; flex: none; margin-right: 14px; border: 2px solid rgba(255,255,255,.22); }
+  .bob-c { flex: 1; min-width: 0; }
+  .bob-c b { display: block; font-size: 16px; font-weight: 500; }
+  .bob-c small { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; }
+  .bob-tag { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 7px; margin-right: 6px; background: rgba(122,162,255,.18); color: #b9ccff; }
+  .bob-tag.stock { background: rgba(255,255,255,.08); color: var(--muted); }
+  .bob-r { width: 190px; flex: none; text-align: right; }
+  .bob-r b { font-size: 18px; font-weight: 400; }
+  .bob-r small { color: var(--muted); font-size: 13px; margin-left: 6px; }
+  .bob-barre { height: 6px; border-radius: 3px; background: rgba(255,255,255,.10); overflow: hidden; margin-top: 6px; }
+  .bob-barre i { display: block; height: 100%; border-radius: 3px; }
+  .bob-f { overflow-y: scroll; -webkit-overflow-scrolling: touch; touch-action: pan-y; max-height: 430px; margin-top: 4px; }
+  .bob-lbl { color: var(--muted); font-size: 13px; margin: 14px 2px 7px; }
+  .bob-lbl b { color: var(--txt); font-weight: 500; }
+  .bob-ch { display: flex; flex-wrap: wrap; }
+  .bob-ch a { padding: 9px 15px; border-radius: 999px; font-size: 15px; background: var(--glass); border: 1px solid var(--glass-b); margin: 0 7px 7px 0; cursor: pointer; }
+  .bob-ch a.on { background: #fff; color: #2a5bd7; font-weight: 600; border-color: #fff; }
+  .bob-coul a { width: 38px; height: 38px; padding: 0; border-radius: 50%; border: 2px solid rgba(255,255,255,.25); }
+  .bob-coul a.on { border: 3px solid #fff; box-shadow: 0 0 0 3px rgba(122,162,255,.7); }
+  .bob-f input { height: 44px; border-radius: 12px; border: 1px solid var(--glass-b); background: rgba(0,0,0,.25); color: var(--txt); padding: 0 14px; font-size: 16px; font-family: inherit; outline: none; box-sizing: border-box; }
+  .bob-pese { display: flex; align-items: center; flex-wrap: wrap; font-size: 14px; color: var(--muted); }
+  .bob-pese input { width: 120px; margin: 0 10px 7px 0; }
+  .bob-pese .bob-ch { margin-left: 4px; }
+  .bob-calc { font-size: 15px; margin-top: 4px; }
+  .bob-calc b { font-weight: 600; }
 
   /* ---- Maison ---- */
   #v-maison { flex-direction: column; min-height: 0; padding-top: 18px; }
@@ -663,6 +705,35 @@
   .m-tuile small { color: var(--muted); font-size: 14px; margin-top: 4px; }
   .m-tuile.m-bientot { opacity: .45; }
   .m-tuile .m-live { position: absolute; top: 24px; right: 24px; }
+  /* ---- Maison > Prises ---- */
+  .pr-haut { display: flex; align-items: center; justify-content: space-between; }
+  .pr-lien { color: var(--accent); font-size: 15px; margin: 0 6px 12px 0; cursor: pointer; }
+  .pr-grille { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; display: flex; flex-wrap: wrap; align-content: flex-start; margin: 0 -8px; }
+  .pr-barre { width: calc(50% - 16px); margin: 0 8px 16px; padding: 18px 20px 10px; box-sizing: border-box; }
+  .pr-barre.horsligne { opacity: .55; }
+  .pr-bt { display: flex; align-items: center; margin-bottom: 8px; }
+  .pr-bt .n { flex: 1; min-width: 0; }
+  .pr-bt .n b { display: block; font-size: 19px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pr-bt .n small { color: var(--muted); font-size: 13px; }
+  .pr-tout { flex: none; height: 34px; padding: 0 14px; margin-left: 8px; border-radius: 999px; border: 1px solid var(--glass-b); background: var(--glass); color: var(--txt); font: inherit; font-size: 14px; }
+  .pr-tout:active { background: var(--glass-on); }
+  .pr-s { display: flex; align-items: center; padding: 10px 4px; border-top: 1px solid var(--glass-b); }
+  .pr-s .ic { width: 40px; height: 40px; border-radius: 12px; background: rgba(255,255,255,.07); display: flex; align-items: center; justify-content: center; margin-right: 12px; flex: none; color: var(--muted); }
+  .pr-s .ic svg { width: 22px; height: 22px; fill: currentColor; }
+  .pr-s.on .ic { background: rgba(95,211,154,.18); color: var(--ok); }
+  .pr-s .n { flex: 1; min-width: 0; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pr-s .n small { display: block; color: var(--muted); font-size: 13px; }
+  .pr-sw { flex: none; width: 66px; height: 38px; border-radius: 19px; background: rgba(255,255,255,.14); position: relative; margin-left: 10px; -webkit-transition: background .15s; transition: background .15s; }
+  .pr-sw i { position: absolute; top: 3px; left: 3px; width: 32px; height: 32px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.3); -webkit-transition: left .15s; transition: left .15s; }
+  .pr-s.on .pr-sw { background: var(--ok); }
+  .pr-s.on .pr-sw i { left: 31px; }
+  .pr-s.attend .pr-sw { opacity: .5; }
+  .pr-vide { width: 100%; margin: 0 8px; padding: 26px 28px; font-size: 16px; line-height: 1.5; color: var(--muted); }
+  .pr-vide b { color: var(--txt); font-weight: 500; }
+  .pr-vide .pw { display: block; width: 280px; flex: none; margin-top: 16px; height: 56px; }
+  .pr-qr { display: flex; align-items: center; }
+  .pr-qr .code { flex: none; width: 220px; height: 220px; border-radius: 16px; background: #fff; padding: 12px; box-sizing: border-box; margin-right: 20px; }
+  .pr-qr .code img { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
   /* ---- Temps d'écran télé ---- */
   .te-btn { margin-top: 18px; width: 340px; height: 58px; border-radius: 18px; background: var(--glass); border: 1px solid var(--glass-b);
             color: var(--txt); font: inherit; font-size: 15px; display: flex; align-items: center; padding: 0 18px; }
@@ -1089,6 +1160,18 @@
            padding: 12px 20px; border-radius: 14px; font-size: 15px; opacity: 0; transition: opacity .2s; pointer-events: none; }
   #toast.show { opacity: 1; }
   #toast.err { background: rgba(200,40,40,0.9); }
+  /* Commande vocale « Hé iPad » */
+  #vxBulle { position: fixed; left: 50%; top: 18px; transform: translate(-50%, -140%); z-index: 9000; display: flex; align-items: center; max-width: 80%;
+    padding: 12px 22px 12px 14px; border-radius: 999px; background: rgba(20,26,48,.94); border: 1px solid rgba(122,162,255,.35); color: #fff; font-size: 19px;
+    box-shadow: 0 10px 30px rgba(0,0,0,.45); transition: transform .25s; pointer-events: none; }
+  #vxBulle.show { transform: translate(-50%, 0); }
+  #vxBulle i { font-style: normal; width: 38px; height: 38px; line-height: 38px; text-align: center; border-radius: 50%; background: #0a84ff; margin-right: 12px; flex: none; font-size: 20px; }
+  #vxBulle.ecoute i { -webkit-animation: vxPouls 1s infinite; animation: vxPouls 1s infinite; }
+  #vxBulle.ok i { background: #34c759; } #vxBulle.non i { background: #ff453a; }
+  #vxBulle small { display: block; color: rgba(255,255,255,.6); font-size: 14px; }
+  @-webkit-keyframes vxPouls { 50% { -webkit-transform: scale(1.15); opacity: .7; } }
+  @keyframes vxPouls { 50% { transform: scale(1.15); opacity: .7; } }
+  .vx-essai { display: flex; } .vx-essai input { flex: 1; min-width: 0; height: 40px; border-radius: 12px; border: 1px solid rgba(255,255,255,.15); background: rgba(0,0,0,.25); color: var(--txt); font-size: 16px; padding: 0 12px; font-family: inherit; margin-right: 10px; }
   /* ---- Commissions : Essence et Colis ---- */
   #v-commissions { flex-direction: column; min-height: 0; padding-top: 18px; }
   .cm-top { display: flex; align-items: center; margin-bottom: 16px; }
@@ -1390,6 +1473,26 @@
       </div>
     </div>
 
+    <!-- Inventaire des bobines de filament -->
+    <div class="sheet" id="bob">
+      <div class="sheet-box bob-box">
+        <div class="sheet-top"><div class="sheet-meta"><b id="bobT">Mes bobines</b><small id="bobS"></small></div>
+          <button class="hist-go" id="bobAj">+ Ajouter</button><button class="x" id="bobX">✕</button></div>
+        <div class="bob-liste" id="bobListe"></div>
+        <div id="bobF" style="display:none"><div class="bob-f" id="bobFs">
+          <div class="bob-lbl">Type</div><div class="bob-ch" id="bobType"></div>
+          <div class="bob-lbl">Couleur</div><div class="bob-ch bob-coul" id="bobCoul"></div>
+          <div class="bob-lbl">Marque (facultatif)</div><input id="bobMarque" aria-label="Marque" placeholder="ex. eSun, Bambu Lab, Elegoo" maxlength="30" style="width:100%">
+          <div class="bob-lbl">Grosseur de la bobine (filament seulement)</div><div class="bob-ch" id="bobPoids"></div>
+          <div class="bob-lbl">Combien il reste ? <b id="bobResteT"></b></div><div class="bob-ch" id="bobPct"></div>
+          <div class="bob-lbl">Ou pèse-la (le plus précis)</div>
+          <div class="bob-pese"><input id="bobBal" type="number" inputmode="numeric" aria-label="Poids sur la balance" placeholder="Balance (g)"><span>moins la bobine vide :</span><div class="bob-ch" id="bobTare"></div></div>
+          <div class="bob-lbl">Où est-elle ?</div><div class="bob-ch" id="bobFente"></div></div>
+          <div class="cm-btns"><button id="bobFin" class="rouge">Bobine finie (l'enlever)</button><button class="go" id="bobOk">Enregistrer</button></div>
+        </div>
+      </div>
+    </div>
+
     <!-- Historique de l'imprimante -->
     <div class="sheet" id="hist">
       <div class="sheet-box hist-box">
@@ -1542,7 +1645,7 @@
         <div class="ph-card imp-cam" id="impCam"><img id="impImg" alt=""><span id="impCamTxt">Caméra</span></div>
         <div class="imp-bas">
           <div class="imp-col1"><div class="section">Températures</div><div class="ph-card imp-card"><div class="stats" id="impTemp"></div><div class="imp-fans imp-amsi" id="impFans"></div></div></div>
-          <div class="imp-col2"><div class="section">Filament</div><div class="ph-card imp-card"><div class="imp-assez" id="impAssez" style="display:none"></div><div class="ams" id="impAms"></div><div class="imp-fans imp-amsi" id="impHum"></div></div></div>
+          <div class="imp-col2"><div class="section">Filament</div><div class="ph-card imp-card"><div class="imp-assez" id="impAssez" style="display:none"></div><div class="ams" id="impAms"></div><a class="bob-lien" id="impBob">🧵&nbsp;<b>Mes bobines</b><small id="impBobTxt"></small><span class="chev">›</span></a><div class="imp-fans imp-amsi" id="impHum"></div></div></div>
         </div>
       </div>
     </div>
@@ -1564,7 +1667,7 @@
       <div class="ph-card m-tuile" id="mImp"><div class="m-ic"><svg viewBox="0 0 24 24"><path d="M3 2h18a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zm1 2v16h16V4zm2 2h12v2h-5v1.5h1.5L12 12l-2.5-2.5H11V8H6zm1 10h10v2H7z"/></svg></div><span class="m-live" id="mImpEtat"></span><b>Imprimante 3D</b><small id="mImpSous">…</small></div>
       <div class="ph-card m-tuile m-bientot"><div class="m-ic"><svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-4 12.74V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.26A7 7 0 0 0 12 2zM9 20h6v1a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1z"/></svg></div><b>Lumières</b><small>Bientôt</small></div>
       <div class="ph-card m-tuile m-bientot"><div class="m-ic"><svg viewBox="0 0 24 24"><path d="M14 14.8V5a2 2 0 1 0-4 0v9.8a4 4 0 1 0 4 0zM12 20a2 2 0 0 1-1-3.73V9h2v7.27A2 2 0 0 1 12 20z"/></svg></div><b>Température</b><small>Bientôt</small></div>
-      <div class="ph-card m-tuile m-bientot"><div class="m-ic"><svg viewBox="0 0 24 24"><path d="M16 7V3h-2v4h-4V3H8v4a2 2 0 0 0-2 2v4a6 6 0 0 0 5 5.91V22h2v-3.09A6 6 0 0 0 18 13V9a2 2 0 0 0-2-2z"/></svg></div><b>Prises</b><small>Bientôt</small></div>
+      <div class="ph-card m-tuile" id="mPrises"><div class="m-ic"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M16 7V3h-2v4h-4V3H8v4a2 2 0 0 0-2 2v4a6 6 0 0 0 5 5.91V22h2v-3.09A6 6 0 0 0 18 13V9a2 2 0 0 0-2-2z"/></svg></div><span class="m-live" id="mPrisesEtat"></span><b>Prises</b><small id="mPrisesSous">À connecter</small></div>
     </div>
     <div id="mWifiPage" style="display:none; flex: 1; min-height: 0; flex-direction: column">
       <a class="m-retour" id="mRetour">‹ <b>Maison</b> / Wi-Fi</a>
@@ -1591,6 +1694,10 @@
         </div>
       </div>
     </div>
+    <div id="mPrisesPage" style="display:none; flex: 1; min-height: 0; flex-direction: column">
+      <div class="pr-haut"><a class="m-retour" id="prRetour">‹ <b>Maison</b> / Prises</a><a class="pr-lien" id="prReglages">Réglages</a></div>
+      <div class="pr-grille" id="prGrille"></div>
+    </div>
     <div class="sheet" id="bxSheet">
       <div class="sheet-box">
         <div class="sheet-top"><div class="sheet-meta"><b id="bxSheetT">Redémarrer la box?</b><small id="bxSheetS">Box Internet Bell</small></div><button class="x" id="bxX">✕</button></div>
@@ -1611,6 +1718,23 @@
         <div class="sheet-top"><div class="sheet-meta"><b>Partager le Wi-Fi</b><small>Les invités scannent le code avec leur caméra</small></div><button class="x" id="wfCfgX">✕</button></div>
         <div class="po-f"><input id="wfSsid" placeholder="Nom du Wi-Fi (ex. BELL855)"><input id="wfMdp" placeholder="Mot de passe"></div>
         <button class="pw on po-ok" id="wfCfgOk">Enregistrer</button>
+      </div>
+    </div>
+    <div class="sheet" id="prCfg">
+      <div class="sheet-box">
+        <div class="sheet-top"><div class="sheet-meta"><b id="prCfgT">Connecter tes prises</b><small>Barres et prises Geeni, par l'appli Smart Life</small></div><button class="x" id="prCfgX">✕</button></div>
+        <div id="prEtape1">
+          <div class="bx-txt">Dans l'appli <b>Smart Life</b> sur ton iPhone : <b>Moi</b> › roue ⚙️ en haut › <b>Compte et sécurité</b> › <b>Code utilisateur</b>. Copie ce code ici.<small>Tes barres doivent déjà être ajoutées dans Smart Life (pas dans Geeni). La connexion reste seulement sur la tablette.</small></div>
+          <div class="po-f"><input id="prCode" aria-label="Code utilisateur Smart Life" placeholder="Code utilisateur (ex. AbC12d)" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></div>
+          <button class="pw on po-ok" id="prCodeOk">Continuer</button>
+        </div>
+        <div id="prEtape2" style="display:none">
+          <div class="pr-qr"><div class="code" id="prQr"></div><div class="bx-txt" id="prQrTxt">Dans Smart Life, touche le <b>+</b> en haut à droite de l'accueil, puis <b>Scanner</b>, et vise ce code. Confirme la connexion dans l'appli.<small>Le panneau attend… (le code est bon 3 minutes)</small></div></div>
+        </div>
+        <div id="prEtape3" style="display:none">
+          <div class="bx-txt" id="prConnecteTxt"></div>
+          <div class="bx-bas"><button class="pw off" id="prDeco">Déconnecter</button><button class="pw on" id="prReco">Reconnecter</button></div>
+        </div>
       </div>
     </div>
   </div>
@@ -1692,7 +1816,7 @@
 
   <!-- Réglages (pour l'instant : juste la mise à jour) -->
   <div class="view" id="v-reglages">
-    <div class="rg-side" id="rgSide"><a data-rg="ecran" class="on"><span class="rg-ic" style="background:#5856d6"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9c0-.5 0-1-.1-1.4A5.5 5.5 0 0 1 12.4 3.1C12.3 3 12.1 3 12 3z"/></svg></span>Écran</a><a data-rg="accueil"><span class="rg-ic" style="background:#ff9500"><svg viewBox="0 0 24 24"><path d="M3 3h8v8H3zm10 0h8v8h-8zM3 13h8v8H3zm10 0h8v8h-8z"/></svg></span>Accueil</a><a data-rg="imprimante"><span class="rg-ic" style="background:#34c759"><svg viewBox="0 0 24 24"><path d="M3 2h18a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zm1 2v16h16V4zm2 2h12v2h-5v1.5h1.5L12 12l-2.5-2.5H11V8H6zm1 10h10v2H7z"/></svg></span>Imprimante 3D</a><a data-rg="tablette"><span class="rg-ic" style="background:#30b0c7"><svg viewBox="0 0 24 24"><path d="M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm0 2v14h12V4zm6 15a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/></svg></span>Tablette</a><a data-rg="systeme"><span class="rg-ic" style="background:#8e8e93"><svg viewBox="0 0 24 24"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1L11 21h4l.4-2.9a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></span>Système</a></div>
+    <div class="rg-side" id="rgSide"><a data-rg="ecran" class="on"><span class="rg-ic" style="background:#5856d6"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9c0-.5 0-1-.1-1.4A5.5 5.5 0 0 1 12.4 3.1C12.3 3 12.1 3 12 3z"/></svg></span>Écran</a><a data-rg="accueil"><span class="rg-ic" style="background:#ff9500"><svg viewBox="0 0 24 24"><path d="M3 3h8v8H3zm10 0h8v8h-8zM3 13h8v8H3zm10 0h8v8h-8z"/></svg></span>Accueil</a><a data-rg="imprimante"><span class="rg-ic" style="background:#34c759"><svg viewBox="0 0 24 24"><path d="M3 2h18a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zm1 2v16h16V4zm2 2h12v2h-5v1.5h1.5L12 12l-2.5-2.5H11V8H6zm1 10h10v2H7z"/></svg></span>Imprimante 3D</a><a data-rg="tablette"><span class="rg-ic" style="background:#30b0c7"><svg viewBox="0 0 24 24"><path d="M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm0 2v14h12V4zm6 15a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/></svg></span>Tablette</a><a data-rg="systeme"><span class="rg-ic" style="background:#8e8e93"><svg viewBox="0 0 24 24"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1L11 21h4l.4-2.9a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></span>Système</a><a data-rg="plustard"><span class="rg-ic" style="background:#af52de"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 2a8 8 0 1 1 0 16 8 8 0 0 1 0-16zm-1 3v6l5 3 1-1.7-4-2.4V7z"/></svg></span>À faire plus tard</a></div>
     <div class="rg-main">
       <div class="rg-page on" id="rg-ecran"><h1>Écran</h1>
         <div class="rg-lbl">Écran de veille</div>
@@ -1732,6 +1856,10 @@
           <div class="rg-row"><div>Filament<small>Prix d'une bobine de 1 kg</small></div><div class="rg-seg" id="prixKg"><a data-v="20">20 $</a><a data-v="25">25 $</a><a data-v="27">27 $</a><a data-v="30">30 $</a><a data-v="35">35 $</a><a data-v="45">45 $</a></div></div>
           <div class="rg-row"><div>Électricité<small>Prix du kWh (Hydro-Québec : environ 8 ¢)</small></div><div class="rg-seg" id="prixKwh"><a data-v="0.07">7 ¢</a><a data-v="0.08">8 ¢</a><a data-v="0.1">10 ¢</a><a data-v="0.12">12 ¢</a></div></div>
         </div>
+        <div class="rg-lbl">Bobines de filament</div>
+        <div class="rg-grp">
+          <div class="rg-row"><div>Alerte pour racheter<small>Quand il reste moins que ça d'un filament (toutes bobines comptées)</small></div><div class="rg-seg" id="bobSeuil"><a data-v="100">100 g</a><a data-v="150">150 g</a><a data-v="200">200 g</a><a data-v="300">300 g</a></div></div>
+        </div>
       </div>
       <div class="rg-page" id="rg-tablette"><h1>Tablette</h1>
         <div class="rg-lbl">Pile et chaleur</div>
@@ -1753,10 +1881,31 @@
           <a class="rg-row rg-dep" id="fkCache">Vider le cache et recharger<span class="chev" style="margin-left:auto">›</span></a>
           <a class="rg-row rg-dep" id="fkRedemarrer">Redémarrer Fully Kiosk<span class="chev" style="margin-left:auto">›</span></a>
         </div>
+        <div class="rg-lbl">Commande vocale « Hé iPad »</div>
+        <div class="rg-grp">
+          <a class="rg-row" id="vxRow"><div>Écouter « Hé iPad »<small>Dis « Hé iPad, mets Netflix » sans toucher l'écran. Le micro est écouté par l'appli Pont iPhone.</small></div><span class="rg-sw" id="vxSw"></span></a>
+          <div class="rg-row"><div>État<small id="vxDiag">…</small></div></div>
+          <div class="rg-row"><div style="flex:1">Essayer sans parler<small>Écris une phrase comme si tu la disais</small>
+            <div class="vx-essai" style="margin-top:8px"><input id="vxEssaiT" placeholder="Hé iPad, mets Netflix"><button class="rg-btn" id="vxEssai">Essayer</button></div></div></div>
+          <div class="rg-row"><div>Ce que tu peux dire<small>Mets Netflix (YouTube, Prime, Disney) · Allume / éteins la télé · Pause · Joue · Monte / baisse le son · Coupe le son ·
+            Chanson suivante / précédente · Monte la musique · Quelle heure il est · Quel temps il fait · Où en est l'impression · Mets l'impression sur pause ·
+            Va dans Maison (Télé, Appareils, Commissions, Essence, Colis, IA, Réglages) · Éteins l'écran</small></div></div>
+        </div>
         <div class="rg-lbl">Alerte de chaleur</div>
         <div class="rg-grp">
           <div class="rg-row"><div>M'avertir à partir de<small>Pile chaude : l'écran baisse sa luminosité tout seul pour aider à refroidir</small></div><div class="rg-seg" id="tbAlerte"><a data-v="40">40 °C</a><a data-v="45">45 °C</a><a data-v="50">50 °C</a></div></div>
         </div>
+      </div>
+      <div class="rg-page" id="rg-plustard"><h1>À faire plus tard</h1>
+        <div class="rg-lbl">Idées mises de côté</div>
+        <div class="rg-grp">
+          <div class="rg-row"><div>Contrôler le panneau depuis l'iPhone, même hors de la maison<small>Avec Tailscale (gratuit) : ouvrir le panneau dans Safari de n'importe où. Mis de côté le 8 déc. 2026.</small></div></div>
+          <div class="rg-row"><div>Bouton pour changer le thème à la main<small>Forcer le jour ou le soir ici, dans Réglages > Écran. Mis de côté le 3 déc. 2026.</small></div></div>
+          <div class="rg-row"><div>Maison : lumières et température<small>Les prises sont faites (Maison › Prises).</small></div></div>
+          <div class="rg-row"><div>Maison : télécommande infrarouge Broadlink RM4 mini<small>Volume et basses de la barre de son JBL, autres télécommandes, température et humidité. En attente de l'achat.</small></div></div>
+          <div class="rg-row"><div>Support mural pour la tablette<small>À imprimer sur la P1S, avec un passage pour le chargeur.</small></div></div>
+        </div>
+        <div class="rg-row" style="color:var(--muted);font-size:14px;min-height:0">Demande à Claude quand tu veux en faire une.</div>
       </div>
       <div class="rg-page" id="rg-systeme"><h1>Système</h1>
         <div class="rg-grp"><div class="rg-row"><div>Version<small class="reg-ver" id="ver">…</small></div><button class="rg-btn" id="updBtn">Mettre à jour</button></div></div>
@@ -1776,6 +1925,7 @@
 <div id="noir"><div class="nh" id="noirH"></div></div>
 <div id="chaud"><div class="ci" id="chaudI">🔥</div><div><b id="chaudT"></b><small id="chaudS"></small></div><a class="cx" id="chaudX">✕</a></div>
 <div id="toast"></div>
+<div id="vxBulle"><i>🎙</i><div><span id="vxBT"></span><small id="vxBS"></small></div></div>
 
 <script>
   function $(id) { return document.getElementById(id); }
@@ -3472,8 +3622,9 @@
     var h = '';
     for (var i = 0; i < (r.ams || []).length; i++) {
       var f = r.ams[i], vide = !f.type;
-      h += '<div class="fil' + (f.actif ? ' actif' : '') + (vide ? ' vide' : '') + '"><div class="bob" style="background-color:' + (vide ? 'transparent' : esc(f.couleur || '#888')) + '"></div>' +
-           '<b>' + esc(vide ? 'Vide' : f.type) + '</b><small>' + esc(f.fente) + (f.reste !== undefined && !vide ? ' · ' + f.reste + '%' : '') + '</small></div>';
+      h += '<div class="fil' + (f.actif ? ' actif' : '') + (vide ? ' vide' : '') + '" data-fente="' + esc(f.fente) + '"><div class="bob" style="background-color:' + (vide ? 'transparent' : esc(f.couleur || '#888')) + '">' +
+           (f.reste !== undefined && !vide ? '<span class="niv" style="height:' + (100 - Math.max(0, Math.min(100, f.reste))) + '%"></span>' : '') + (f.inconnue ? '<em>?</em>' : '') + '</div>' +
+           '<b>' + esc(vide ? 'Vide' : f.type) + '</b><small>' + esc(f.fente) + (f.reste !== undefined && !vide ? ' · ' + (f.estime ? '<i>~</i>' : '') + f.reste + '%' : f.inconnue ? ' · reste ?' : '') + '</small></div>';
     }
     var hu = (r.humidite || [])[0], ht = '';
     function info(nom, texte, pc, col) {
@@ -3490,7 +3641,7 @@
     if (r.connecte && as) as.lignes.forEach(function (l) {
       var nom = esc((l.fente ? l.fente + ' · ' : '') + (l.type || 'filament'));
       var sec = l.secours && l.secours.length ? ' (+ secours ' + esc(l.secours.join(', ')) + ')' : '';
-      if (l.etat === 'inconnu') ah += '<div>Il faut encore <b>' + l.besoin + ' g</b> de ' + nom + '. Bobine sans puce : reste inconnu.</div>';
+      if (l.etat === 'inconnu') ah += '<div>Il faut encore <b>' + l.besoin + ' g</b> de ' + nom + '. Reste de la bobine inconnu : touche-la ci-dessous pour l\'entrer.</div>';
       else if (l.etat === 'non') ah += '<div>⚠️ <b>Pas assez de filament</b> sur ' + nom + ' : il manque environ <b>' + l.manque + ' g</b>. Prépare une autre bobine.</div>';
       else ah += '<div>' + (l.etat === 'ok' ? '✅ <b>Assez de filament</b>' : '🟠 <b>C\'est juste</b>') + ' sur ' + nom + ' : il faut ' + l.besoin + ' g, il reste ~' + l.dispo + ' g' + sec + '</div>';
     });
@@ -3498,6 +3649,7 @@
     $('impAssez').className = 'imp-assez ' + (as ? as.etat : '');
     $('impAssez').style.display = ah ? '' : 'none';
     $('impAms').innerHTML = h || '<div class="bt-vide">' + (r.connecte ? 'Aucun filament détecté.' : 'Le filament s\'affichera ici.') + '</div>';
+    renderBobLien(r);
     renderIa(r);
   }
   // Surveillance IA (spaghetti) : état, interrupteur, alerte quand l'IA a mis en pause
@@ -3677,6 +3829,136 @@
       impAction('prix', corps, 'Prix enregistré');
     };
   });
+  // ---- Inventaire des bobines : % restant de chaque bobine (même sans puce Bambu), stock, alerte pour racheter ----
+  var BOB_TYPES = ['PLA', 'PLA Matte', 'PLA Silk', 'PETG', 'ABS', 'ASA', 'TPU', 'PLA-CF', 'PETG-CF', 'PA'];
+  var BOB_COUL = ['#000000', '#ffffff', '#8e9089', '#a6a9aa', '#c12e1f', '#ff6a13', '#f4ee2a', '#00ae42', '#0a2989', '#56b7e6', '#5e43b7', '#f55a74', '#7d6556', '#f7e6de'];
+  var bobF = null, bobVue = 'liste', bobTare = 200;
+  function bobInv() { return (imp && imp.inventaire) || { liste: [], aRacheter: [], inconnues: [], seuil: 150 }; }
+  function bobPoids(g) { return g >= 1000 ? String(Math.round(g / 100) / 10).replace('.', ',') + ' kg' : Math.round(g) + ' g'; }
+  function bobNom(b) { return esc(b.type + (b.nomCouleur ? ' ' + b.nomCouleur.toLowerCase() : '')); }
+  function bobCol(p) { return p <= 15 ? '#ff6b6b' : p <= 30 ? '#ffb86b' : '#5fd39a'; }
+  function renderBobLien(r) {
+    var v = r.inventaire, t = $('impBobTxt');
+    $('impBob').style.display = r.configure ? '' : 'none';
+    if (!v) { t.textContent = ''; return; }
+    var n = v.liste.length, stock = v.liste.filter(function (b) { return !b.fente; }).length;
+    if (v.aRacheter.length) { t.className = 'alerte'; t.textContent = '🛒 À racheter : ' + v.aRacheter.map(function (x) { return x.type + ' ' + x.nomCouleur.toLowerCase(); }).join(', '); }
+    else if (v.inconnues.length) { t.className = 'alerte'; t.textContent = 'Touche une bobine « ? » pour entrer son reste'; }
+    else { t.className = ''; t.textContent = n ? n + ' bobine' + (n > 1 ? 's' : '') + (stock ? ' · ' + stock + ' en stock' : '') : 'Ajoute tes bobines pour suivre ce qui reste'; }
+    if ($('bob').className.indexOf('show') > -1 && bobVue === 'liste') renderBobListe();
+    rgSeg('bobSeuil', v.seuil);
+  }
+  function renderBobListe() {
+    var v = bobInv(), h = '';
+    $('bobT').textContent = 'Mes bobines'; $('bobAj').style.display = '';
+    $('bobS').textContent = 'Le reste baisse tout seul après chaque impression (bobines sans puce : d\'après le fichier d\'impression)';
+    v.aRacheter.forEach(function (x) { h += '<div class="bob-msg">🛒 <b>À racheter : ' + esc(x.type + ' ' + x.nomCouleur.toLowerCase()) + '</b> · il reste environ ' + x.total + ' g en tout</div>'; });
+    v.inconnues.forEach(function (x) { h += '<div class="bob-msg bleu" data-fente="' + esc(x.fente) + '">❓ <b>' + esc(x.fente + ' · ' + x.type) + '</b> : bobine pas dans ta liste. Touche ici pour dire combien il en reste.</div>'; });
+    function ligne(b) {
+      return '<div class="bob-row" data-id="' + esc(b.id) + '"><span class="bob-pt" style="background:' + esc(b.couleur) + '"></span><div class="bob-c"><b>' + bobNom(b) + '</b><small>' +
+        (b.fente ? '<span class="bob-tag">' + esc(b.fente) + '</span>' : '<span class="bob-tag stock">En stock</span>') + esc(b.marque || '') + (b.marque ? ' · ' : '') +
+        (b.rfid ? 'puce Bambu' : 'estimé') + ' · bobine de ' + bobPoids(b.poids) + '</small></div>' +
+        '<div class="bob-r"><b>' + b.reste + ' g</b><small>' + b.pct + ' %</small><div class="bob-barre"><i style="width:' + b.pct + '%;background:' + bobCol(b.pct) + '"></i></div></div></div>';
+    }
+    var ams = v.liste.filter(function (b) { return b.fente; }), st = v.liste.filter(function (b) { return !b.fente; });
+    if (ams.length) h += '<div class="bob-sec">Dans l\'imprimante</div>' + ams.map(ligne).join('');
+    if (st.length) h += '<div class="bob-sec">En stock</div>' + st.map(ligne).join('');
+    if (!v.liste.length) h += '<div class="hist-vide">Aucune bobine pour l\'instant.<br>Touche « + Ajouter », ou une bobine de l\'imprimante sur la page Imprimante.<br>Les bobines Bambu Lab (avec puce) s\'ajoutent toutes seules.</div>';
+    $('bobListe').innerHTML = h;
+    $('bobListe').style.display = ''; $('bobF').style.display = 'none';
+  }
+  function ouvrirBob(fente, id) {
+    var v = bobInv(), b = null, f = null, i;
+    for (i = 0; i < v.liste.length; i++) if ((id && v.liste[i].id === id) || (!id && fente && v.liste[i].fente === fente)) b = v.liste[i];
+    $('bob').className = 'sheet show';
+    if (!b && !fente && !id) { bobVue = 'liste'; renderBobListe(); return; }
+    for (i = 0; i < ((imp && imp.ams) || []).length; i++) if (imp.ams[i].fente === fente) f = imp.ams[i];
+    if (!b && f && !f.type) { bobVue = 'liste'; renderBobListe(); return toast('Cette fente est vide'); }
+    bobForm(b || { type: f ? f.type : 'PLA', couleur: f ? f.couleur : '', poids: 1000, reste: null, fente: fente || '', marque: '' }, !b);
+  }
+  function bobForm(b, nouveau) {
+    bobVue = 'form';
+    bobF = { id: nouveau ? '' : b.id, type: b.type, couleur: (b.couleur || '').toLowerCase(), poids: b.poids || 1000, reste: b.reste, fente: b.fente || '', rfid: b.rfid };
+    $('bobT').textContent = nouveau ? 'Nouvelle bobine' : bobNom(b).replace(/&amp;/g, '&');
+    $('bobS').textContent = nouveau ? 'Une fois entrée, le reste baisse tout seul à chaque impression' : (b.rfid ? 'Bobine Bambu : la puce de l\'AMS met le reste à jour toute seule' : 'Corrige le reste si tu l\'as pesée');
+    $('bobAj').style.display = 'none';
+    $('bobMarque').value = b.marque || ''; $('bobBal').value = '';
+    $('bobFin').style.display = nouveau ? 'none' : '';
+    $('bobListe').style.display = 'none'; $('bobF').style.display = ''; $('bobFs').scrollTop = 0;
+    renderBobForm();
+  }
+  function bobChips(id, liste, actif, txt) {
+    $(id).innerHTML = liste.map(function (x) { return '<a data-v="' + esc(x) + '"' + (String(x) === String(actif) ? ' class="on"' : '') + '>' + txt(x) + '</a>'; }).join('');
+  }
+  function renderBobForm() {
+    var f = bobF, types = BOB_TYPES.slice(), coul = BOB_COUL.slice();
+    if (f.type && types.indexOf(f.type) < 0) types.unshift(f.type);
+    if (f.couleur && coul.indexOf(f.couleur) < 0) coul.unshift(f.couleur);
+    bobChips('bobType', types, f.type, esc);
+    $('bobCoul').innerHTML = coul.map(function (c) { return '<a data-v="' + c + '" style="background:' + c + '"' + (c === f.couleur ? ' class="on"' : '') + '></a>'; }).join('');
+    bobChips('bobPoids', [250, 500, 750, 1000, 2000, 3000], f.poids, bobPoids);
+    var pcs = [100, 75, 50, 25, 10], pAct = null;
+    for (var i = 0; i < pcs.length; i++) if (f.reste === Math.round(f.poids * pcs[i] / 100)) pAct = pcs[i];
+    bobChips('bobPct', pcs, pAct, function (p) { return p === 100 ? 'Neuve' : p === 10 ? 'Presque vide' : p + ' %'; });
+    bobChips('bobTare', [150, 200, 250], bobTare, function (g) { return g + ' g'; });
+    var fentes = [''];
+    ((imp && imp.ams) || []).forEach(function (a) { if (a.fente !== 'Ext') fentes.push(a.fente); });
+    if (fentes.length === 1) fentes = fentes.concat(['A1', 'A2', 'A3', 'A4']);
+    fentes.push('Ext');
+    bobChips('bobFente', fentes, f.fente, function (x) { return x ? esc(x) : 'En stock'; });
+    $('bobResteT').textContent = f.reste === null || f.reste === undefined ? '' : '· ' + f.reste + ' g (' + Math.round(f.reste * 100 / f.poids) + ' %)';
+  }
+  function bobPesee() {
+    var g = parseFloat($('bobBal').value);
+    if (g > 0) { bobF.reste = Math.max(0, Math.round(g - bobTare)); renderBobForm(); }
+  }
+  $('impBob').onclick = function () { ouvrirBob(); };
+  $('impAms').onclick = function (e) { var a = e.target.closest('[data-fente]'); if (a) ouvrirBob(a.getAttribute('data-fente')); };
+  $('bobX').onclick = function () {
+    if (bobVue === 'form') { bobVue = 'liste'; renderBobListe(); } else $('bob').className = 'sheet';
+  };
+  $('bobAj').onclick = function () { bobForm({ type: 'PLA', couleur: '', poids: 1000, reste: 1000, fente: '', marque: '' }, true); };
+  $('bobListe').onclick = function (e) {
+    var r = e.target.closest('[data-id]'), m = e.target.closest('[data-fente]');
+    if (r) ouvrirBob(null, r.getAttribute('data-id')); else if (m) ouvrirBob(m.getAttribute('data-fente'));
+  };
+  $('bobF').onclick = function (e) {
+    var a = e.target.closest('[data-v]'); if (!a) return;
+    var v = a.getAttribute('data-v'), id = a.parentNode.id;
+    if (id === 'bobType') bobF.type = v;
+    else if (id === 'bobCoul') bobF.couleur = v;
+    else if (id === 'bobPoids') { var p = bobF.poids; bobF.poids = +v; if (bobF.reste !== null && bobF.reste !== undefined && bobF.reste === p) bobF.reste = +v; }
+    else if (id === 'bobPct') { bobF.reste = Math.round(bobF.poids * +v / 100); $('bobBal').value = ''; }
+    else if (id === 'bobTare') { bobTare = +v; bobPesee(); }
+    else if (id === 'bobFente') bobF.fente = v;
+    renderBobForm();
+  };
+  $('bobBal').oninput = bobPesee;
+  $('bobOk').onclick = function () {
+    var f = bobF;
+    if (f.reste === null || f.reste === undefined) return toast('Dis combien il reste (Neuve, 50 %… ou pèse-la)', true);
+    if (!f.couleur) return toast('Choisis la couleur', true);
+    api('POST', '/api/imprimante/action/bobine', { id: f.id, type: f.type, couleur: f.couleur, poids: f.poids, reste: f.reste, fente: f.fente, marque: $('bobMarque').value }, function (r) {
+      if (!r || !r.ok) return toast((r && r.error) || 'Erreur', true);
+      toast('Bobine enregistrée ✔');
+      bobVue = 'liste';
+      api('GET', '/api/imprimante/status', null, function (x) { if (x) { imp = x; renderImp(); } renderBobListe(); });
+    });
+  };
+  $('bobFin').onclick = function () {
+    if (!bobF.id || !confirm('Enlever cette bobine de ta liste ?')) return;
+    api('POST', '/api/imprimante/action/bobineSupprimer', { id: bobF.id }, function (r) {
+      if (!r || !r.ok) return toast((r && r.error) || 'Erreur', true);
+      toast('Bobine enlevée');
+      bobVue = 'liste';
+      api('GET', '/api/imprimante/status', null, function (x) { if (x) { imp = x; renderImp(); } renderBobListe(); });
+    });
+  };
+  $('bobSeuil').onclick = function (e) {
+    var a = e.target.closest('[data-v]'); if (!a) return;
+    rgSeg('bobSeuil', +a.getAttribute('data-v'));
+    impAction('bobineSeuil', { g: +a.getAttribute('data-v') }, 'Alerte à ' + a.getAttribute('data-v') + ' g');
+  };
   $('impCfgBtn').onclick = function () { impCfgOuvert = true; if (imp && imp.ip) $('impIp').value = imp.ip; renderImp(); show('imprimante'); };
   $('impCfgX').onclick = function () { impCfgOuvert = false; renderImp(); };
   $('impSave').onclick = function () {
@@ -3703,11 +3985,13 @@
   var wf = null, wfOuvert = false;
   function msTxt(x) { return x === null || x === undefined ? '–' : x + ' ms'; }
   function wfCouleur(ms) { return ms === null ? '#ff6b6b' : ms < 40 ? '#5fd39a' : ms < 100 ? '#ffb86b' : '#ff6b6b'; }
+  var prOuvert = false;
   function maisonVue() {
-    $('mAccueil').style.display = wfOuvert ? 'none' : '';
+    $('mAccueil').style.display = wfOuvert || prOuvert ? 'none' : '';
     $('mWifiPage').style.display = wfOuvert ? 'flex' : 'none';
+    $('mPrisesPage').style.display = prOuvert ? 'flex' : 'none';
   }
-  $('mWifi').onclick = function () { wfOuvert = true; maisonVue(); renderWifi(); };
+  $('mWifi').onclick = function () { wfOuvert = true; prOuvert = false; maisonVue(); renderWifi(); };
   $('mRetour').onclick = function () { wfOuvert = false; maisonVue(); };
   var mBientots = document.querySelectorAll('.m-tuile.m-bientot');
   for (var mb = 0; mb < mBientots.length; mb++) mBientots[mb].onclick = function () { toast('Bientôt disponible'); };
@@ -3830,6 +4114,176 @@
   };
   refreshBox();
   setInterval(function () { if (wfOuvert || (bx && bx.redemarrage)) refreshBox(); }, 1000);
+
+  // ---- Maison > Prises (barres Geeni / Smart Life) ----
+  var pr = null, prAttente = {};
+  var PR_IC = '<svg viewBox="0 0 24 24"><path d="M16 7V3h-2v4h-4V3H8v4a2 2 0 0 0-2 2v4a6 6 0 0 0 5 5.91V22h2v-3.09A6 6 0 0 0 18 13V9a2 2 0 0 0-2-2z"/></svg>';
+  var PR_USB = '<svg viewBox="0 0 24 24"><path d="M15 7v4h1v2h-3V5h2l-3-4-3 4h2v8H8v-2.07A1.98 1.98 0 0 0 9 9.2 2 2 0 1 0 6 11v2.07c0 1.1.9 2 2 2h3v3.05a2.5 2.5 0 1 0 2 0V15h3c1.1 0 2-.9 2-2v-2h1V7z"/></svg>';
+  $('mPrises').onclick = function () {
+    prOuvert = true; wfOuvert = false; maisonVue(); renderPrises(); refreshPrises();
+    if (pr && !pr.configure) prFeuille();
+  };
+  $('prRetour').onclick = function () { prOuvert = false; maisonVue(); };
+  $('prReglages').onclick = function () { prFeuille(); };
+  function prMac(nom) { return /mac/i.test(nom || ''); }
+  function prPluriel(n, mot) { return n + ' ' + mot + (n > 1 ? 's' : ''); }
+  function prCompte(b) {
+    var c = { on: 0, tot: 0 };
+    b.forEach(function (x) { x.sorties.forEach(function (s) { c.tot++; if (s.on) c.on++; }); });
+    return c;
+  }
+  function prTuile(r, b) {
+    var ok = r.configure && !r.expiree && !r.erreur, c = prCompte(b), etat = '', sous;
+    if (r.configure) {
+      var txt = ok ? prPluriel(c.on, 'allumée') : 'À vérifier';
+      etat = '<span class="etat' + (ok ? ' ok' : '') + '"><span class="dot ' + (ok ? 'ok' : 'bad') + '"></span>' + txt + '</span>';
+    }
+    if (!r.configure) sous = 'À connecter';
+    else if (b.length) sous = prPluriel(b.length, 'barre') + ' · ' + c.tot + ' prises';
+    else sous = r.maj ? 'Aucune prise trouvée' : 'Chargement…';
+    $('mPrisesEtat').innerHTML = etat;
+    $('mPrisesSous').textContent = sous;
+  }
+  function prSortieHtml(x, i, s, j) {
+    var cls = 'pr-s' + (s.on ? ' on' : '') + (prAttente[x.id + '|' + s.code] ? ' attend' : '');
+    return '<div class="' + cls + '" data-b="' + i + '" data-s="' + j + '">' +
+           '<div class="ic">' + (/usb/.test(s.code) ? PR_USB : PR_IC) + '</div><div class="n">' + esc(s.nom) + '<small>' + (s.on ? 'Allumée' : 'Éteinte') + '</small></div>' +
+           '<div class="pr-sw"><i></i></div></div>';
+  }
+  function prBarreHtml(x, i) {
+    var allu = 0, sw = '', sous, tout = '';
+    x.sorties.forEach(function (s, j) {
+      if (s.on) { allu++; }
+      sw += prSortieHtml(x, i, s, j);
+    });
+    sous = x.enLigne ? allu + ' sur ' + x.sorties.length + ' allumée' + (allu > 1 ? 's' : '') : 'Hors ligne (débranchée ou Wi-Fi coupé)';
+    if (x.sorties.length > 1) tout = '<button class="pr-tout" data-b="' + i + '" data-on="' + (allu ? 0 : 1) + '">' + (allu ? 'Tout éteindre' : 'Tout allumer') + '</button>';
+    return '<div class="ph-card pr-barre' + (x.enLigne ? '' : ' horsligne') + '"><div class="pr-bt"><div class="n" data-b="' + i + '"><b>' + esc(x.nom) + '</b><small>' + sous + '</small></div>' + tout + '</div>' + sw + '</div>';
+  }
+  function prPageHtml(r, b) {
+    if (!r.configure) return '<div class="ph-card pr-vide"><b>Tes barres Geeni ne sont pas encore connectées.</b><br>Ajoute-les d\'abord dans l\'appli <b>Smart Life</b> sur ton iPhone, puis connecte Smart Life au panneau (2 minutes).<button class="pw on" id="prGo">Connecter</button></div>';
+    var h = '';
+    if (r.erreur) h += '<div class="ph-card pr-vide" style="margin-bottom:16px">⚠️ ' + esc(r.erreur) + (r.expiree ? '<button class="pw on" id="prGo">Reconnecter</button>' : '') + '</div>';
+    else if (!b.length) h += '<div class="ph-card pr-vide">' + (r.maj ? 'Aucune prise trouvée dans ton compte Smart Life. Ajoute tes barres dans l\'appli Smart Life, puis reviens ici.' : 'Chargement des prises…') + '</div>';
+    b.forEach(function (x, i) { h += prBarreHtml(x, i); });
+    return h;
+  }
+  function prSurNom(t) { return !!t && (t.className === 'n' || (!!t.parentNode && t.parentNode.className === 'n')); }
+  function prClicSortie(ev) {
+    var bb = pr.barres[+this.dataset.b], ss = bb.sorties[+this.dataset.s];
+    if (prSurNom(ev && ev.target)) return prRenommer(bb, ss);
+    prBasculer(bb, ss);
+  }
+  function prClicTout() {
+    var bb = pr.barres[+this.dataset.b], on = this.dataset.on === '1';
+    var mac = bb.sorties.some(function (s) { return s.on && prMac(s.nom); });
+    if (!on && mac && !confirm('Le Mac mini est branché sur cette barre. Couper le courant d\'un coup peut faire perdre du travail non enregistré. Éteins-le d\'abord (Appareils › Mac mini › Éteindre). Couper quand même?')) return;
+    api('POST', '/api/prises/action/tout', { id: bb.id, on: on }, function (res) {
+      if (!res || !res.ok) return toast((res && res.error) || 'Erreur', true);
+      bb.sorties.forEach(function (s) { s.on = on; });
+      renderPrises();
+    });
+  }
+  function prClicBarre() {
+    var bb = pr.barres[+this.dataset.b];
+    var nom = prompt('Nom de cette barre (vide = « ' + bb.nomOrigine + ' »)', bb.nom);
+    if (nom === null) return;
+    api('POST', '/api/prises/action/nommer', { id: bb.id, nom: nom }, function () { refreshPrises(); });
+  }
+  function prBrancher(sel, fn) {
+    var el = $('prGrille').querySelectorAll(sel);
+    for (var i = 0; i < el.length; i++) el[i].onclick = fn;
+  }
+  function renderPrises() {
+    var r = pr; if (!r) return;
+    var b = r.barres || [];
+    prTuile(r, b);
+    if (!prOuvert) return;
+    $('prGrille').innerHTML = prPageHtml(r, b);
+    if ($('prGo')) $('prGo').onclick = function () { prFeuille(true); };
+    prBrancher('.pr-s', prClicSortie);
+    prBrancher('.pr-tout', prClicTout);
+    prBrancher('.pr-bt .n', prClicBarre);
+  }
+  function prRenommer(bb, ss) {
+    var nom = prompt('Qu\'est-ce qui est branché ici? (ex. Mac mini, Lampe)', ss.nom);
+    if (nom === null) return;
+    api('POST', '/api/prises/action/nommer', { id: bb.id, code: ss.code, nom: nom }, function () { refreshPrises(); });
+  }
+  function prBasculer(bb, ss) {
+    var k = bb.id + '|' + ss.code;
+    if (prAttente[k]) return;
+    if (!bb.enLigne) return toast('Cette barre est hors ligne', true);
+    if (ss.on && prMac(ss.nom) && !confirm('Couper le courant du Mac mini d\'un coup peut faire perdre du travail non enregistré. Le mieux : l\'éteindre d\'abord (Appareils › Mac mini › Éteindre), puis couper la prise. Couper quand même?')) return;
+    var on = !ss.on;
+    prAttente[k] = 1; ss.on = on; renderPrises();
+    api('POST', '/api/prises/action/basculer', { id: bb.id, code: ss.code, on: on }, function (res) {
+      delete prAttente[k];
+      if (!res || !res.ok) { ss.on = !on; toast((res && res.error) || 'La prise ne répond pas', true); }
+      else if (on && prMac(ss.nom)) toast('Courant revenu : le Mac mini démarre (environ 1 minute)');
+      renderPrises();
+    });
+  }
+  // Connexion Smart Life (code utilisateur, puis code QR)
+  var prQrTimer = null;
+  function prEtape(n) {
+    $('prEtape1').style.display = n === 1 ? '' : 'none';
+    $('prEtape2').style.display = n === 2 ? '' : 'none';
+    $('prEtape3').style.display = n === 3 ? '' : 'none';
+  }
+  function prFeuille(nouvelle) {
+    if (pr && pr.configure && !nouvelle) {
+      $('prCfgT').textContent = 'Prises : Smart Life';
+      $('prConnecteTxt').innerHTML = (pr.expiree ? 'La connexion a expiré. Touche <b>Reconnecter</b>.' : 'Connecté à Smart Life' + (pr.compte ? ' (<b>' + esc(pr.compte) + '</b>)' : '') + '. ✓') +
+        '<small>Pour ajouter une barre : ajoute-la dans l\'appli Smart Life, elle apparaît ici toute seule en moins d\'une minute. Touche le nom d\'une prise pour la renommer.</small>';
+      prEtape(3);
+    } else {
+      $('prCfgT').textContent = 'Connecter tes prises';
+      $('prCode').value = (pr && pr.userCode) || '';
+      prEtape(1);
+    }
+    $('prCfg').className = 'sheet show';
+  }
+  function prFermer() {
+    $('prCfg').className = 'sheet';
+    if (prQrTimer) { clearInterval(prQrTimer); prQrTimer = null; api('POST', '/api/prises/action/annulerConnexion', {}, function () {}); }
+  }
+  $('prCfgX').onclick = prFermer;
+  $('prReco').onclick = function () { prFeuille(true); };
+  $('prDeco').onclick = function () {
+    if (!confirm('Déconnecter Smart Life du panneau? Les prises ne seront plus contrôlables d\'ici jusqu\'à ce que tu reconnectes.')) return;
+    api('POST', '/api/prises/action/deconnecter', {}, function (x) { toast((x && (x.result || x.error)) || 'OK'); prFermer(); refreshPrises(); });
+  };
+  $('prCodeOk').onclick = function () {
+    var code = $('prCode').value.replace(/\s+/g, '');
+    if (!code) return toast('Entre le code utilisateur de Smart Life', true);
+    toast('Demande du code QR…');
+    api('POST', '/api/prises/action/connexion', { userCode: code }, function (x) {
+      if (!x || !x.ok) return toast((x && x.error) || 'Erreur', true);
+      if (window.qrcode) { var q = qrcode(0, 'M'); q.addData(x.result.qr, 'Byte'); q.make(); $('prQr').innerHTML = '<img src="' + q.createDataURL(6, 0) + '" alt="">'; }
+      prEtape(2);
+      if (prQrTimer) clearInterval(prQrTimer);
+      prQrTimer = setInterval(function () {
+        api('GET', '/api/prises/status', null, function (r) {
+          if (!r || r.error) return;
+          pr = r; renderPrises();
+          var a = r.attente;
+          if (a && a.fini) {
+            clearInterval(prQrTimer); prQrTimer = null;
+            if (a.erreur) { toast(a.erreur, true); prEtape(1); }
+            else { $('prCfg').className = 'sheet'; toast('Prises connectées ✓'); }
+          }
+        });
+      }, 2000);
+    });
+  };
+  function refreshPrises() { api('GET', '/api/prises/status', null, function (r) { if (r && !r.error) { pr = r; renderPrises(); } }); }
+  refreshPrises();
+  var prTic = 0;
+  setInterval(function () {
+    var vu = $('v-maison').className.indexOf('on') > -1;
+    if (++prTic % (vu && prOuvert ? 4 : vu ? 10 : 60) === 0) refreshPrises();
+  }, 1000);
 
   function refreshWifi() { api('GET', '/api/wifi/status', null, function (r) { if (r && !r.error) { wf = r; renderWifi(); } }); }
   refreshWifi();
@@ -4697,6 +5151,186 @@
   }, 30000);
   esStatut(); setInterval(esStatut, 10 * 60 * 1000);
   coCharger(); setInterval(coCharger, 60 * 1000);
+
+  // ---- Commande vocale « Hé iPad » ----
+  // Pont iPhone écoute le micro et envoie chaque phrase au serveur (plugin voix), avec les autres façons
+  // possibles de l'écrire. Ici on cherche « Hé iPad » et on fait la commande avec ce que le panneau sait déjà faire.
+  // « Hé iPad » seul : on attend la commande dans les 8 secondes qui suivent.
+  var VX = { actif: false, n: -1, eveilJusqua: 0, bulleT: null };
+  function vxNorm(s) {
+    s = String(s || '').toLowerCase()
+      .replace(/[àâäá]/g, 'a').replace(/[éèêë]/g, 'e').replace(/[îïí]/g, 'i').replace(/[ôöó]/g, 'o').replace(/[ùûüú]/g, 'u').replace(/ç/g, 'c');
+    return s.replace(/[^a-z0-9+]+/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+  // « iPad », « i pad », « aïe pad », « eye pad »… (Google écrit souvent « hey iPad » ou « et iPad »)
+  var VX_EVEIL = /(?:^| )(?:(?:he|hey|hei|hi|eh|e|et|ok|allo|salut|bonjour) )?(?:i|ai|aie|aille|eye|hai|y) ?pads?(?= |$)/;
+  var VX_POLI = /^(?:(?:s il (?:te|vous) plait|peux tu|tu peux|pourrais tu|est ce que tu peux|veux tu|svp|stp|euh|bon|ok|alors) )+/;
+  function vxBulle(cls, texte, sous, duree) {
+    var b = $('vxBulle'); b.className = 'show ' + cls;
+    b.getElementsByTagName('i')[0].textContent = cls === 'ok' ? '✓' : cls === 'non' ? '?' : '🎙';
+    $('vxBT').textContent = texte; $('vxBS').textContent = sous || '';
+    clearTimeout(VX.bulleT);
+    if (duree) VX.bulleT = setTimeout(function () { b.className = ''; }, duree);
+  }
+  // L'écran noir ou la veille : une commande vocale réveille le panneau
+  function vxReveiller() {
+    try { if (noirOn) noirCacher(); } catch (e) {}
+    try { if (veilleOn) veilleCacher(); } catch (e) {}
+    veilleDernier = Date.now();
+  }
+  function vxMusique(cmd, n, dit) {
+    if (!musInfo) return { non: "Aucune musique ne joue sur l'iPhone" };
+    api('POST', '/api/appareils/action/media', { id: musInfo.qui, cmd: cmd, n: n || 1 }, function (r) { if (!r || !r.ok) toast((r && r.error) || 'Erreur', true); });
+    return { dit: dit };
+  }
+  function vxTele(key, dit, fois) {
+    for (var i = 0; i < (fois || 1); i++) (function (i) { setTimeout(function () { press(key); }, i * 350); })(i);
+    return { dit: dit };
+  }
+  function vxDeuxChiffres(n) { return n < 10 ? '0' + n : '' + n; }
+  function vxDuree(min) { return min >= 60 ? Math.floor(min / 60) + ' heure' + (min >= 120 ? 's' : '') + (min % 60 ? ' ' + (min % 60) : '') : min + ' minute' + (min > 1 ? 's' : ''); }
+  var VX_APPS = [[/netflix/, 'Netflix'], [/you ?tube/, 'YouTube'], [/prime|amazon/, 'Prime Video'], [/disney/, 'Disney+']];
+  var VX_PAGES = [[/\b(?:accueil|menu principal)\b/, 'accueil', 'Accueil'], [/\bteles?\b|\btv\b|\btelevision\b|\btelecommande\b/, 'tele', 'Télé'],
+    [/\bappareils?\b|\bmusique\b/, 'appareils', 'Appareils'], [/\bimprimante\b/, 'imprimante', 'Imprimante'], [/\bmaison\b/, 'maison', 'Maison'],
+    [/\bessence\b|\bgaz\b/, 'essence', 'Essence'], [/\bcolis\b|\bpaquets?\b/, 'colis', 'Colis'], [/\bcommissions?\b/, 'commissions', 'Commissions'],
+    [/\b(?:ia|intelligence artificielle|claude|chat)\b/, 'ia', 'IA'], [/\b(?:reglages?|parametres?)\b/, 'reglages', 'Réglages']];
+  function vxPage(v) {
+    if (v === 'essence' || v === 'colis') { show('commissions'); cmOnglet(v); } else show(v);
+  }
+
+  // Une commande (déjà sans « Hé iPad ») → { dit } si faite, { non } si comprise mais impossible, null si pas comprise
+  function vxCommande(c) {
+    c = c.replace(VX_POLI, '');
+    var mus = /\b(?:musique|chansons?|tounes?|songs?|spotify|iphone)\b/.test(c), m, i;
+    var tele = /\b(?:teles?|tv|television|televiseur)\b/.test(c);
+    // Questions
+    if (/\bquelle heure\b|\bl heure\b|\bheure (?:est il|qu il est)\b/.test(c)) {
+      var d = new Date(); return { dit: 'Il est ' + d.getHours() + ' h ' + vxDeuxChiffres(d.getMinutes()) + '.' };
+    }
+    if (/\bquel jour\b|\bla date\b|\bon est quel\b/.test(c)) return { dit: "On est le " + new Date().toLocaleDateString('fr-CA', { weekday: 'long', day: 'numeric', month: 'long' }) + '.' };
+    // Imprimante
+    if (/\bimpr(?:ession|imante|ime)\b/.test(c)) {
+      if (/\b(?:pause|arrete|stop|stoppe|attends)\b/.test(c)) { impAction('pause', null, 'En pause ⏸️'); return { dit: "Je mets l'impression sur pause." }; }
+      if (/\b(?:reprends|reprend|continue|repart|relance|reprendre)\b/.test(c)) { impAction('reprendre', null, 'Reprise ▶️'); return { dit: "L'impression reprend." }; }
+      if (!imp || !imp.connecte) return { non: "L'imprimante est éteinte ou injoignable." };
+      if (imp.etat === 'RUNNING' || imp.etat === 'PAUSE') {
+        var reste = imp.restant > 0 ? ', il reste ' + vxDuree(imp.restant) : '';
+        return { dit: (imp.etat === 'PAUSE' ? "L'impression est sur pause à " : "L'impression est rendue à ") + (imp.pourcent || 0) + ' %' + reste + '.' };
+      }
+      return { dit: "L'imprimante n'imprime rien en ce moment." };
+    }
+    // Météo
+    if (/\b(?:meteo|quel temps|temperature|degres|fait il (?:froid|chaud|beau)|fait tu (?:froid|chaud|beau)|pleuvoir|pleut|neiger|neige)\b/.test(c)) {
+      api('GET', '/api/meteo/status', null, function (r) {
+        var x = r && r.meteo;
+        if (!x) return parler("Je n'ai pas la météo en ce moment.");
+        parler('Il fait ' + x.temp + ' degrés, ' + (x.description || '').toLowerCase() + '. Maximum ' + x.max + ', minimum ' + x.min + '.');
+      });
+      return { dit: '', sous: 'Météo' };
+    }
+    // Volume (avant « pause » et « éteins » : « coupe le son de la télé »)
+    if (/\b(?:muet|mute|silence|coupe le son|ferme le son|enleve le son)\b/.test(c)) return mus ? vxMusique('pause', 1, 'Musique en pause.') : vxTele('mute', 'Son coupé.');
+    var plus = /\b(?:monte|augmente|hausse|plus fort|remonte)\b/.test(c), moins = /\b(?:baisse|diminue|moins fort|descend|descends)\b/.test(c);
+    if (plus || moins) {
+      var beaucoup = /\b(?:beaucoup|full|vraiment|en masse)\b/.test(c);
+      return mus ? vxMusique(plus ? 'volPlus' : 'volMoins', beaucoup ? 4 : 2, plus ? 'Plus fort.' : 'Moins fort.')
+                 : vxTele(plus ? 'vup' : 'vdown', plus ? 'Plus fort.' : 'Moins fort.', beaucoup ? 6 : 3);
+    }
+    // Musique : suivante / précédente
+    if (/\b(?:suivante?|prochaine?|next|skip|saute|change de (?:chanson|toune))\b/.test(c)) return vxMusique('suivant', 1, 'Chanson suivante.');
+    if (/\b(?:precedente?|d avant|derniere chanson|previous|recommence la)\b/.test(c)) return vxMusique('precedent', 1, 'Chanson précédente.');
+    // Applis de la télé
+    for (i = 0; i < VX_APPS.length; i++) if (VX_APPS[i][0].test(c)) {
+      if (/\b(?:ferme|quitte|sors|arrete)\b/.test(c)) return vxTele('home', 'Retour au menu de la télé.');
+      var cle = appKeys[VX_APPS[i][1]];
+      if (!cle) return { non: VX_APPS[i][1] + " n'est pas configurée sur la télé." };
+      press(cle); setTimeout(npCharger, 1200);
+      return { dit: 'Ouverture de ' + VX_APPS[i][1] + '.' };
+    }
+    // Télé : allumer / éteindre (« éteins l'écran » = l'écran de la tablette)
+    if ((/\b(?:eteins|eteint|eteindre|ferme|fermer)\b/.test(c) && /\becran\b/.test(c) && !tele) || /^bonne nuit\b/.test(c)) {
+      setTimeout(function () { noirMontrer(true); }, 1500); return { dit: 'Bonne nuit.' };
+    }
+    if (tele && /\b(?:allume|allumer|ouvre|ouvrir|part|pars|reveille|demarre|mets)\b/.test(c) && !/\b(?:va|vas|aller|montre|affiche|page|onglet)\b/.test(c)) return vxTele('on', 'J\'allume la télé.');
+    if (tele && /\b(?:eteins|eteint|eteindre|ferme|fermer|ferme)\b/.test(c)) return vxTele('off', 'J\'éteins la télé.');
+    // Lecture / pause
+    if (/\b(?:pause|pose|arrete|stop|stoppe)\b/.test(c)) return (mus || (!tele && musInfo && musInfo.m.etat === 1 && !/\b(?:film|serie|episode)\b/.test(c) && !npJoue())) ? vxMusique('pause', 1, 'Pause.') : vxTele('play', 'Pause.');
+    if (/\b(?:joue|jouer|play|reprends|reprend|continue|lecture|repars|remets)\b/.test(c) || mus && /\bmets\b/.test(c)) return mus ? vxMusique('lecture', 1, 'Lecture.') : vxTele('play', 'Lecture.');
+    // Télécommande
+    if (/\b(?:avance|en avant)\b/.test(c)) return vxTele('ff', 'J\'avance.');
+    if (/\b(?:recule|en arriere)\b/.test(c)) return vxTele('rew', 'Je recule.');
+    if (/^(?:retour|reviens|back)\b/.test(c)) return vxTele('back', '');
+    // Pages du panneau
+    for (i = 0; i < VX_PAGES.length; i++) if (VX_PAGES[i][0].test(c)) { vxPage(VX_PAGES[i][1]); return { dit: '', sous: VX_PAGES[i][2] }; }
+    return null;
+  }
+  // La télé joue-t-elle quelque chose ? (pour savoir à qui va « pause »)
+  function npJoue() { return !!(npInfo && npInfo.r && npInfo.r.joue); }
+
+  // Une phrase entendue (plusieurs façons de l'écrire, la plus probable d'abord)
+  function vxPhrase(textes) {
+    var eveille = Date.now() < VX.eveilJusqua, trouve = null, i, t, m, cmd;
+    for (i = 0; i < textes.length; i++) {
+      t = vxNorm(textes[i]); m = t.match(VX_EVEIL);
+      if (m) cmd = t.slice(m.index + m[0].length).trim();
+      else if (eveille) cmd = t;
+      else continue;
+      if (!trouve) trouve = { cmd: cmd, brut: textes[i] };
+      if (!cmd) continue;
+      var r = vxCommande(cmd);
+      if (r) { trouve = { cmd: cmd, brut: textes[i], r: r }; break; }
+    }
+    if (!trouve) return;                         // pas pour nous
+    vxReveiller();
+    if (!trouve.cmd) {                           // « Hé iPad » tout seul : on écoute la suite
+      VX.eveilJusqua = Date.now() + 8000;
+      vxBulle('ecoute', "Je t'écoute…", 'Ex. : « mets Netflix »', 8000);
+      return;
+    }
+    if (/^(?:rien|laisse faire|laisse tomber|annule|oublie ca|non|merci|oui|correct)\b/.test(trouve.cmd)) { VX.eveilJusqua = 0; $('vxBulle').className = ''; return; }
+    VX.eveilJusqua = 0;
+    var r2 = trouve.r;
+    if (!r2) {
+      vxBulle('non', "Je n'ai pas compris", '« ' + trouve.brut + ' »', 4000);
+      parler("Je n'ai pas compris.");
+      return;
+    }
+    if (r2.non) { vxBulle('non', r2.non, '« ' + trouve.brut + ' »', 4000); parler(r2.non); return; }
+    vxBulle('ok', r2.dit || r2.sous || 'OK', '« ' + trouve.brut + ' »', 3500);
+    if (r2.dit) parler(r2.dit);
+  }
+
+  function vxDiag(r) {
+    var p = r.pont || {};
+    $('vxSw').className = 'rg-sw' + (r.actif ? ' on' : '');
+    $('vxDiag').textContent = !r.actif ? 'Fermée' : !p.enLigne
+      ? "Pont iPhone ne répond pas : mets-le à jour (version 3.3 ou plus) et ouvre-le une fois"
+      : (p.etat || 'Prête') + (p.version ? ' · Pont iPhone ' + p.version : '');
+  }
+  function vxCharger() {
+    api('GET', '/api/voix/status', null, function (r) {
+      if (!r || r.n === undefined) return;
+      VX.actif = r.actif; vxDiag(r);
+      if (VX.n < 0) { VX.n = r.n; return; }   // au chargement de la page : on ne refait pas les vieilles phrases
+      var l = r.phrases || [];
+      for (var i = 0; i < l.length; i++) {
+        if (l[i].n <= VX.n) continue;
+        VX.n = l[i].n;
+        if (Date.now() - l[i].quand < 15000) vxPhrase(l[i].textes || []);
+      }
+    });
+  }
+  var vxTours = 0;
+  setInterval(function () { if (VX.actif || ++vxTours % 15 === 0) vxCharger(); }, 1000);
+  vxCharger();
+  $('vxRow').onclick = function () {
+    api('POST', '/api/voix/action/reglages', { actif: !VX.actif }, function (r) { if (r && r.ok) { VX.actif = r.result.actif; vxCharger(); } });
+  };
+  $('vxEssai').onclick = function () {
+    var t = $('vxEssaiT').value.trim(); if (!t) return;
+    if (!vxNorm(t).match(VX_EVEIL)) t = 'Hé iPad ' + t;
+    api('POST', '/api/voix/action/essai', { texte: t }, function () { vxCharger(); });
+  };
 
   refreshTv(); refreshMeteo();
   setInterval(refreshTv, 30000); setInterval(refreshMeteo, 60000);

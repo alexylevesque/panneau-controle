@@ -92,6 +92,7 @@ public class PontService extends Service {
     private BluetoothLeAdvertiser annonceur;
     private SharedPreferences prefs;
     private volatile boolean actif = false;
+    private Ecoute ecoute;
 
     // Un « lien » par iPhone connu, par adresse Bluetooth
     private final Map<String, Lien> liens = new HashMap<>();
@@ -129,6 +130,7 @@ public class PontService extends Service {
             o.put("version", version);
             o.put("iphones", new JSONArray(apercu));
             o.put("journal", journal());
+            o.put("voix", Ecoute.etat);
             return o.toString();
         } catch (Exception e) { return "{}"; }
     }
@@ -178,6 +180,8 @@ public class PontService extends Service {
 
     private void initialiser() {
         prefs = getSharedPreferences("pont", MODE_PRIVATE);
+        ecoute = new Ecoute(this);   // commande vocale « Hé iPad » (marche même sans Bluetooth)
+        ecoute.demarrer();
         bm = (BluetoothManager) getSystemService(BLUETOOTH_SERVICE);
         ba = bm == null ? null : bm.getAdapter();
         if (ba == null) { etat = "Pas de Bluetooth sur cet appareil"; log(etat); return; }
@@ -803,6 +807,7 @@ public class PontService extends Service {
 
     @Override public void onDestroy() {
         actif = false;
+        if (ecoute != null) ecoute.arreter();
         try { unregisterReceiver(recepteur); } catch (Exception e) { }
         for (Lien l : liens.values()) l.fermer();
         if (serveur != null) serveur.close();

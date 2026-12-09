@@ -14,6 +14,8 @@ const { analyser, expliquer } = require('./spaghetti');
 const { filamentPrevu } = require('./fichier');
 const PRIX_FILE = path.join(__dirname, '..', '..', 'imprimante-prix.json');
 const PO_FILE = path.join(__dirname, '..', '..', 'pushover.json');
+const BOBINES_FILE = path.join(__dirname, '..', '..', 'imprimante-bobines.json');
+const inventaire = require('./bobines');
 
 module.exports = () => {
   let cfg = {};
@@ -55,6 +57,7 @@ module.exports = () => {
     const avant = etat.gcode_state;
     fusion(etat, p);
     suivreFilament(avant, etat.gcode_state);
+    if (etat.ams && etat.ams.ams) inv.synchroniser(fentes());
     alerte(avant, etat.gcode_state);
     alerteFilament();
   }
@@ -155,10 +158,33 @@ module.exports = () => {
     const b = {}, e = etat;
     ((e.ams && e.ams.ams) || []).forEach((u, n) => (u.tray || []).forEach(t => {
       b[String(n * 4 + +t.id)] = { fente: 'ABCD'.charAt(n) + (+t.id + 1), type: t.tray_type || '', couleur: couleur(t.tray_color),
-        reste: t.remain !== undefined && +t.remain >= 0 ? +t.remain : undefined, poids: +t.tray_weight || 0 };
+        reste: t.remain !== undefined && +t.remain >= 0 && puce(t) ? +t.remain : undefined, poids: +t.tray_weight || 0, puce: puce(t) };
     }));
     if (e.vt_tray) b['254'] = { fente: 'Ext', type: e.vt_tray.tray_type || '', couleur: couleur(e.vt_tray.tray_color), reste: undefined, poids: 0 };
     return b;
+  }
+  // ---- Inventaire des bobines (bobines.js) ----
+  // Une puce RFID Bambu a un identifiant ; les autres bobines ont des zéros : leur « remain » ne veut rien dire.
+  const puce = t => /[1-9a-f]/i.test(String(t.tray_uuid || '')) || /[1-9a-f]/i.test(String(t.tag_uid || ''));
+  function fentes() {
+    const l = [];
+    ((etat.ams && etat.ams.ams) || []).forEach((u, n) => (u.tray || []).forEach(t => {
+      const rfid = puce(t);
+      l.push({ fente: 'ABCD'.charAt(n) + (+t.id + 1), type: t.tray_type || '', couleur: couleur(t.tray_color), rfid,
+        uuid: rfid ? String(t.tray_uuid || t.tag_uid) : '', pct: rfid && t.remain !== undefined && +t.remain >= 0 ? +t.remain : undefined, poids: +t.tray_weight || 0 });
+    }));
+    return l;
+  }
+  const inv = inventaire(BOBINES_FILE, texte => pushover(texte));
+  function gEnCours() {   // grammes déjà utilisés par l'impression en cours, par fente (pas encore enlevés de l'inventaire)
+    const c = fil.enCours, r = {};
+    if (!c || ACTIFS.indexOf(etat.gcode_state) < 0) return r;
+    usage(c).forEach(u => { if (u.fente && u.g > 0) r[u.fente] = (r[u.fente] || 0) + u.g; });
+    return r;
+  }
+  function resteInventaire(fente, enCours) {   // { pct, g, poids } d'après l'inventaire, pour une bobine sans puce
+    const x = inv.resteFente(fente, enCours);
+    return x && { g: Math.round(x.g), poids: x.poids, pct: Math.max(0, Math.min(100, Math.round(x.g * 100 / x.poids))) };
   }
   const arrondi = x => (x < 10 ? Math.round(x * 10) / 10 : Math.round(x));
   // Part de l'impression faite : 1 à la fin, sinon le % de progression (une impression arrêtée n'a pas tout utilisé)
@@ -261,6 +287,7 @@ module.exports = () => {
       fil.historique.unshift({ fichier: c.fichier, debut: c.debutA, fin: Date.now(), etat: apres, bobines: usage(c), prevu: c.prevu ? c.prevu.total : undefined });
       fil.historique = fil.historique.slice(0, 300);
       fil.derniere = fil.historique[0]; delete fil.enCours; change = true;
+      inv.deduire(fil.derniere.bobines);
     }
     if (change) sauverFil();
   }
@@ -270,7 +297,12 @@ module.exports = () => {
   function assezFilament() {
     const c = fil.enCours;
     if (!c || !c.prevu || !(c.prevu.filaments || []).length || ACTIFS.indexOf(etat.gcode_state) < 0) return null;
-    const b = bobines(), part = fraction(c), pris = {}, prevus = c.prevu.filaments, utilises = c.utilises || {};
+    const b = bobines(), part = fraction(c), pris = {}, prevus = c.prevu.filaments, utilises = c.utilises || {}, ec = gEnCours();
+    for (const id in b) {   // bobine sans puce : on prend le reste de l'inventaire
+      if (b[id].reste !== undefined && b[id].puce) continue;
+      const x = resteInventaire(b[id].fente, ec);
+      if (x) { b[id].reste = x.g * 100 / x.poids; b[id].poids = x.poids; }
+    }
     const coul = x => String(x || '').toLowerCase();
     const lignes = prevus.map(f => {
       const besoin = Math.max(0, Math.round(f.g * (1 - part)));
@@ -518,14 +550,20 @@ module.exports = () => {
         if (!images[x.heure]) throw new Error('Photo plus disponible (gardée jusqu\'au redémarrage du panneau)');
         return pourquoi(x, images[x.heure]);
       } },
+      bobine: { label: 'Enregistrer une bobine', run: async x => inv.enregistrer(x || {}) },
+      bobineSupprimer: { label: 'Enlever une bobine', run: async ({ id }) => inv.supprimer(id) },
+      bobineSeuil: { label: 'Alerte pour racheter', run: async ({ g }) => inv.seuil(g) },
       oublierPause: { label: 'Fermer l\'alerte IA', run: async () => { pauseIA = null; return 'OK'; } },
     },
     async status() {
       if (!cfg.ip) return { configure: false };
       const e = etat, lum = (e.lights_report || []).filter(l => l.node === 'chamber_light')[0];
-      const ams = [];
+      const ams = [], ec = gEnCours();
       ((e.ams && e.ams.ams) || []).forEach((u, n) => (u.tray || []).forEach(t => {
-        ams.push({ fente: 'ABCD'.charAt(n) + (+t.id + 1), type: t.tray_type || '', couleur: couleur(t.tray_color), reste: t.remain >= 0 ? t.remain : undefined, actif: e.ams.tray_now === String(n * 4 + +t.id) });
+        const fente = 'ABCD'.charAt(n) + (+t.id + 1), x = t.tray_type ? resteInventaire(fente, ec) : null, rfid = puce(t);
+        const reste = rfid && +t.remain >= 0 ? +t.remain : x ? x.pct : undefined;
+        ams.push({ fente, type: t.tray_type || '', couleur: couleur(t.tray_color), reste, grammes: x ? x.g : undefined,
+          estime: !(rfid && +t.remain >= 0) && !!x, inconnue: !!t.tray_type && !x && !(rfid && +t.remain >= 0), actif: e.ams.tray_now === String(n * 4 + +t.id) });
       }));
       // La bobine externe (Ext) : l'imprimante garde un type par défaut même vide, alors on la montre seulement quand elle sert
       if (e.vt_tray && e.vt_tray.tray_type && e.ams && e.ams.tray_now === '254') ams.push({ fente: 'Ext', type: e.vt_tray.tray_type, couleur: couleur(e.vt_tray.tray_color), actif: e.ams && e.ams.tray_now === '254' });
@@ -541,7 +579,7 @@ module.exports = () => {
         hms: (e.hms || []).map(h => code32(h.attr) + '_' + code32(h.code)),
         erreurTexte: e.print_error ? code32(e.print_error) : '',
         caisson: e.chamber_temper, lumiere: lum ? lum.mode === 'on' : undefined, ams, erreurCode: e.print_error || 0,
-        filament: filamentStatut(), assez: assezFilament(),
+        filament: filamentStatut(), assez: assezFilament(), inventaire: inv.statut(fentes(), ec),
         historique: fil.historique.slice(0, 30).map(function (h) { return avecCout(h, this); }, prix()), statsFilament: stats(),
         ia: { actif: !!surv.actif, cle: cleIA(),
           enCours: verifEnCours, erreur: survErreur, derniere: derniere && { heure: derniere.heure, etat: derniere.etat, raison: derniere.raison, confiance: derniere.confiance },
