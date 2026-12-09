@@ -20,10 +20,12 @@ Idées notées pour le panneau, à faire quand Alexy le demande.
 - [x] Imprimante : « Assez de filament ? » pendant l'impression (grammes qui restent à imprimer d'après le .3mf contre le reste de la bobine, bobine de secours pareille comptée), alerte iPhone une fois si ça manque
 - [x] Imprimante : quand l'IA voit un raté, Gemini explique la cause probable et quoi changer (bannière de pause, historique, alerte iPhone ; bouton « Pourquoi ça a raté ? » sur les vieux ratés)
 - [x] Imprimante : coût de chaque impression en $ (filament + électricité ~120 W) et total du mois dans l'historique ; prix réglables dans Réglages > Imprimante 3D (imprimante-prix.json)
+- [x] Imprimante : inventaire des bobines (« Mes bobines ») : couleur, marque, grammes et % qui restent même sans puce Bambu (entré à l'œil ou pesé, puis baisse tout seul à chaque impression d'après le .3mf), bobines en stock, alerte iPhone pour racheter sous un seuil réglable (imprimante-bobines.json)
 - [ ] Imprimante : lancer une impression depuis la tablette (fichiers du Mac ou MakerWorld)
 - [x] Imprimante : % de bobine utilisé par impression (poids lu dans le .3mf sur la carte SD par FTPS ; sinon bobines Bambu RFID), stats du mois, historique des impressions et des vérifications de l'IA (imprimante-filament.json)
 - [x] Maison : page avec des tuiles. Wi-Fi fait (Internet en direct, appareils branchés, QR pour partager ; test de vitesse retiré à sa demande)
-- [ ] Maison : Lumières, Température, Prises (prise intelligente pour rallumer le Mac mini)
+- [x] Maison : Prises — barres Geeni via Smart Life (connexion par code QR, voir GUIDE-PRISES.md), allumer/éteindre chaque prise, noms, rappel avant de couper le Mac mini
+- [ ] Maison : Lumières, Température
 - [ ] Maison : télécommande infrarouge Broadlink RM4 mini (avec câble capteur HTS2) — basses/volume de la barre de son JBL Bar 2.1 Deep Bass, autres télécommandes, température + humidité. En attente de l'achat.
 - [x] Section IA : vrai chat avec Gemini (API gratuite) dans le panneau. Conversations créées automatiquement et gardées sur la tablette (ia-convos.json), clé dans ia.json. Le modèle « flash » le plus récent est choisi tout seul. (Avant : boutons qui ouvraient les sites dans Firefox, abandonné car les réponses sortaient du panneau.)
 
@@ -37,3 +39,7 @@ Idées notées pour le panneau, à faire quand Alexy le demande.
 - [x] Écran de veille après 5 min : photos d'un album partagé iCloud (Réglages > Choisir l'album photos), heure, météo. Toucher pour réveiller.
 - [x] Accueil en widgets : appui long ou Réglages > Modifier les widgets. 3 tailles, glisser pour déplacer.
 - [ ] Plus tard : bouton dans Réglages pour changer le thème à la main.
+
+## Mis de côté (visible dans Réglages > À faire plus tard)
+- [ ] Contrôler le panneau depuis l'iPhone, même hors de la maison (Tailscale, gratuit, panneau dans Safari). Mis de côté le 8 déc. 2026 : « pour l'instant je ne vois pas le but ».
+- [ ] Bouton pour forcer le thème jour ou soir dans Réglages. Mis de côté le 3 déc. 2026.

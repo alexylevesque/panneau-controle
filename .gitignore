@@ -23,6 +23,8 @@ contacts.json
 public/contacts/
 paroles/
 imprimante-filament.json
+imprimante-bobines.json
+imprimante-prix.json
 veille.json
 public/veille/
 accueil.json
@@ -32,3 +34,4 @@ colis.json
 tablette.json
 carnet.json
 voix.json
+prises.json
