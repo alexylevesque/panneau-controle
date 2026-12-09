@@ -24,7 +24,8 @@ Idées notées pour le panneau, à faire quand Alexy le demande.
 - [ ] Imprimante : lancer une impression depuis la tablette (fichiers du Mac ou MakerWorld)
 - [x] Imprimante : % de bobine utilisé par impression (poids lu dans le .3mf sur la carte SD par FTPS ; sinon bobines Bambu RFID), stats du mois, historique des impressions et des vérifications de l'IA (imprimante-filament.json)
 - [x] Maison : page avec des tuiles. Wi-Fi fait (Internet en direct, appareils branchés, QR pour partager ; test de vitesse retiré à sa demande)
-- [ ] Maison : Lumières, Température, Prises (prise intelligente pour rallumer le Mac mini)
+- [x] Maison : Prises — barres Geeni via Smart Life (connexion par code QR, voir GUIDE-PRISES.md), allumer/éteindre chaque prise, noms, rappel avant de couper le Mac mini
+- [ ] Maison : Lumières, Température
 - [ ] Maison : télécommande infrarouge Broadlink RM4 mini (avec câble capteur HTS2) — basses/volume de la barre de son JBL Bar 2.1 Deep Bass, autres télécommandes, température + humidité. En attente de l'achat.
 - [x] Section IA : vrai chat avec Gemini (API gratuite) dans le panneau. Conversations créées automatiquement et gardées sur la tablette (ia-convos.json), clé dans ia.json. Le modèle « flash » le plus récent est choisi tout seul. (Avant : boutons qui ouvraient les sites dans Firefox, abandonné car les réponses sortaient du panneau.)
 
