@@ -1128,6 +1128,18 @@
            padding: 12px 20px; border-radius: 14px; font-size: 15px; opacity: 0; transition: opacity .2s; pointer-events: none; }
   #toast.show { opacity: 1; }
   #toast.err { background: rgba(200,40,40,0.9); }
+  /* Commande vocale « Hé iPad » */
+  #vxBulle { position: fixed; left: 50%; top: 18px; transform: translate(-50%, -140%); z-index: 9000; display: flex; align-items: center; max-width: 80%;
+    padding: 12px 22px 12px 14px; border-radius: 999px; background: rgba(20,26,48,.94); border: 1px solid rgba(122,162,255,.35); color: #fff; font-size: 19px;
+    box-shadow: 0 10px 30px rgba(0,0,0,.45); transition: transform .25s; pointer-events: none; }
+  #vxBulle.show { transform: translate(-50%, 0); }
+  #vxBulle i { font-style: normal; width: 38px; height: 38px; line-height: 38px; text-align: center; border-radius: 50%; background: #0a84ff; margin-right: 12px; flex: none; font-size: 20px; }
+  #vxBulle.ecoute i { -webkit-animation: vxPouls 1s infinite; animation: vxPouls 1s infinite; }
+  #vxBulle.ok i { background: #34c759; } #vxBulle.non i { background: #ff453a; }
+  #vxBulle small { display: block; color: rgba(255,255,255,.6); font-size: 14px; }
+  @-webkit-keyframes vxPouls { 50% { -webkit-transform: scale(1.15); opacity: .7; } }
+  @keyframes vxPouls { 50% { transform: scale(1.15); opacity: .7; } }
+  .vx-essai { display: flex; } .vx-essai input { flex: 1; min-width: 0; height: 40px; border-radius: 12px; border: 1px solid rgba(255,255,255,.15); background: rgba(0,0,0,.25); color: var(--txt); font-size: 16px; padding: 0 12px; font-family: inherit; margin-right: 10px; }
   /* ---- Commissions : Essence et Colis ---- */
   #v-commissions { flex-direction: column; min-height: 0; padding-top: 18px; }
   .cm-top { display: flex; align-items: center; margin-bottom: 16px; }
@@ -1826,6 +1838,16 @@
           <a class="rg-row rg-dep" id="fkCache">Vider le cache et recharger<span class="chev" style="margin-left:auto">›</span></a>
           <a class="rg-row rg-dep" id="fkRedemarrer">Redémarrer Fully Kiosk<span class="chev" style="margin-left:auto">›</span></a>
         </div>
+        <div class="rg-lbl">Commande vocale « Hé iPad »</div>
+        <div class="rg-grp">
+          <a class="rg-row" id="vxRow"><div>Écouter « Hé iPad »<small>Dis « Hé iPad, mets Netflix » sans toucher l'écran. Le micro est écouté par l'appli Pont iPhone.</small></div><span class="rg-sw" id="vxSw"></span></a>
+          <div class="rg-row"><div>État<small id="vxDiag">…</small></div></div>
+          <div class="rg-row"><div style="flex:1">Essayer sans parler<small>Écris une phrase comme si tu la disais</small>
+            <div class="vx-essai" style="margin-top:8px"><input id="vxEssaiT" placeholder="Hé iPad, mets Netflix"><button class="rg-btn" id="vxEssai">Essayer</button></div></div></div>
+          <div class="rg-row"><div>Ce que tu peux dire<small>Mets Netflix (YouTube, Prime, Disney) · Allume / éteins la télé · Pause · Joue · Monte / baisse le son · Coupe le son ·
+            Chanson suivante / précédente · Monte la musique · Quelle heure il est · Quel temps il fait · Où en est l'impression · Mets l'impression sur pause ·
+            Va dans Maison (Télé, Appareils, Commissions, Essence, Colis, IA, Réglages) · Éteins l'écran</small></div></div>
+        </div>
         <div class="rg-lbl">Alerte de chaleur</div>
         <div class="rg-grp">
           <div class="rg-row"><div>M'avertir à partir de<small>Pile chaude : l'écran baisse sa luminosité tout seul pour aider à refroidir</small></div><div class="rg-seg" id="tbAlerte"><a data-v="40">40 °C</a><a data-v="45">45 °C</a><a data-v="50">50 °C</a></div></div>
@@ -1860,6 +1882,7 @@
 <div id="noir"><div class="nh" id="noirH"></div></div>
 <div id="chaud"><div class="ci" id="chaudI">🔥</div><div><b id="chaudT"></b><small id="chaudS"></small></div><a class="cx" id="chaudX">✕</a></div>
 <div id="toast"></div>
+<div id="vxBulle"><i>🎙</i><div><span id="vxBT"></span><small id="vxBS"></small></div></div>
 
 <script>
   function $(id) { return document.getElementById(id); }
@@ -5007,6 +5030,186 @@
   }, 30000);
   esStatut(); setInterval(esStatut, 10 * 60 * 1000);
   coCharger(); setInterval(coCharger, 60 * 1000);
+
+  // ---- Commande vocale « Hé iPad » ----
+  // Pont iPhone écoute le micro et envoie chaque phrase au serveur (plugin voix), avec les autres façons
+  // possibles de l'écrire. Ici on cherche « Hé iPad » et on fait la commande avec ce que le panneau sait déjà faire.
+  // « Hé iPad » seul : on attend la commande dans les 8 secondes qui suivent.
+  var VX = { actif: false, n: -1, eveilJusqua: 0, bulleT: null };
+  function vxNorm(s) {
+    s = String(s || '').toLowerCase()
+      .replace(/[àâäá]/g, 'a').replace(/[éèêë]/g, 'e').replace(/[îïí]/g, 'i').replace(/[ôöó]/g, 'o').replace(/[ùûüú]/g, 'u').replace(/ç/g, 'c');
+    return s.replace(/[^a-z0-9+]+/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+  // « iPad », « i pad », « aïe pad », « eye pad »… (Google écrit souvent « hey iPad » ou « et iPad »)
+  var VX_EVEIL = /(?:^| )(?:(?:he|hey|hei|hi|eh|e|et|ok|allo|salut|bonjour) )?(?:i|ai|aie|aille|eye|hai|y) ?pads?(?= |$)/;
+  var VX_POLI = /^(?:(?:s il (?:te|vous) plait|peux tu|tu peux|pourrais tu|est ce que tu peux|veux tu|svp|stp|euh|bon|ok|alors) )+/;
+  function vxBulle(cls, texte, sous, duree) {
+    var b = $('vxBulle'); b.className = 'show ' + cls;
+    b.getElementsByTagName('i')[0].textContent = cls === 'ok' ? '✓' : cls === 'non' ? '?' : '🎙';
+    $('vxBT').textContent = texte; $('vxBS').textContent = sous || '';
+    clearTimeout(VX.bulleT);
+    if (duree) VX.bulleT = setTimeout(function () { b.className = ''; }, duree);
+  }
+  // L'écran noir ou la veille : une commande vocale réveille le panneau
+  function vxReveiller() {
+    try { if (noirOn) noirCacher(); } catch (e) {}
+    try { if (veilleOn) veilleCacher(); } catch (e) {}
+    veilleDernier = Date.now();
+  }
+  function vxMusique(cmd, n, dit) {
+    if (!musInfo) return { non: "Aucune musique ne joue sur l'iPhone" };
+    api('POST', '/api/appareils/action/media', { id: musInfo.qui, cmd: cmd, n: n || 1 }, function (r) { if (!r || !r.ok) toast((r && r.error) || 'Erreur', true); });
+    return { dit: dit };
+  }
+  function vxTele(key, dit, fois) {
+    for (var i = 0; i < (fois || 1); i++) (function (i) { setTimeout(function () { press(key); }, i * 350); })(i);
+    return { dit: dit };
+  }
+  function vxDeuxChiffres(n) { return n < 10 ? '0' + n : '' + n; }
+  function vxDuree(min) { return min >= 60 ? Math.floor(min / 60) + ' heure' + (min >= 120 ? 's' : '') + (min % 60 ? ' ' + (min % 60) : '') : min + ' minute' + (min > 1 ? 's' : ''); }
+  var VX_APPS = [[/netflix/, 'Netflix'], [/you ?tube/, 'YouTube'], [/prime|amazon/, 'Prime Video'], [/disney/, 'Disney+']];
+  var VX_PAGES = [[/\b(?:accueil|menu principal)\b/, 'accueil', 'Accueil'], [/\bteles?\b|\btv\b|\btelevision\b|\btelecommande\b/, 'tele', 'Télé'],
+    [/\bappareils?\b|\bmusique\b/, 'appareils', 'Appareils'], [/\bimprimante\b/, 'imprimante', 'Imprimante'], [/\bmaison\b/, 'maison', 'Maison'],
+    [/\bessence\b|\bgaz\b/, 'essence', 'Essence'], [/\bcolis\b|\bpaquets?\b/, 'colis', 'Colis'], [/\bcommissions?\b/, 'commissions', 'Commissions'],
+    [/\b(?:ia|intelligence artificielle|claude|chat)\b/, 'ia', 'IA'], [/\b(?:reglages?|parametres?)\b/, 'reglages', 'Réglages']];
+  function vxPage(v) {
+    if (v === 'essence' || v === 'colis') { show('commissions'); cmOnglet(v); } else show(v);
+  }
+
+  // Une commande (déjà sans « Hé iPad ») → { dit } si faite, { non } si comprise mais impossible, null si pas comprise
+  function vxCommande(c) {
+    c = c.replace(VX_POLI, '');
+    var mus = /\b(?:musique|chansons?|tounes?|songs?|spotify|iphone)\b/.test(c), m, i;
+    var tele = /\b(?:teles?|tv|television|televiseur)\b/.test(c);
+    // Questions
+    if (/\bquelle heure\b|\bl heure\b|\bheure (?:est il|qu il est)\b/.test(c)) {
+      var d = new Date(); return { dit: 'Il est ' + d.getHours() + ' h ' + vxDeuxChiffres(d.getMinutes()) + '.' };
+    }
+    if (/\bquel jour\b|\bla date\b|\bon est quel\b/.test(c)) return { dit: "On est le " + new Date().toLocaleDateString('fr-CA', { weekday: 'long', day: 'numeric', month: 'long' }) + '.' };
+    // Imprimante
+    if (/\bimpr(?:ession|imante|ime)\b/.test(c)) {
+      if (/\b(?:pause|arrete|stop|stoppe|attends)\b/.test(c)) { impAction('pause', null, 'En pause ⏸️'); return { dit: "Je mets l'impression sur pause." }; }
+      if (/\b(?:reprends|reprend|continue|repart|relance|reprendre)\b/.test(c)) { impAction('reprendre', null, 'Reprise ▶️'); return { dit: "L'impression reprend." }; }
+      if (!imp || !imp.connecte) return { non: "L'imprimante est éteinte ou injoignable." };
+      if (imp.etat === 'RUNNING' || imp.etat === 'PAUSE') {
+        var reste = imp.restant > 0 ? ', il reste ' + vxDuree(imp.restant) : '';
+        return { dit: (imp.etat === 'PAUSE' ? "L'impression est sur pause à " : "L'impression est rendue à ") + (imp.pourcent || 0) + ' %' + reste + '.' };
+      }
+      return { dit: "L'imprimante n'imprime rien en ce moment." };
+    }
+    // Météo
+    if (/\b(?:meteo|quel temps|temperature|degres|fait il (?:froid|chaud|beau)|fait tu (?:froid|chaud|beau)|pleuvoir|pleut|neiger|neige)\b/.test(c)) {
+      api('GET', '/api/meteo/status', null, function (r) {
+        var x = r && r.meteo;
+        if (!x) return parler("Je n'ai pas la météo en ce moment.");
+        parler('Il fait ' + x.temp + ' degrés, ' + (x.description || '').toLowerCase() + '. Maximum ' + x.max + ', minimum ' + x.min + '.');
+      });
+      return { dit: '', sous: 'Météo' };
+    }
+    // Volume (avant « pause » et « éteins » : « coupe le son de la télé »)
+    if (/\b(?:muet|mute|silence|coupe le son|ferme le son|enleve le son)\b/.test(c)) return mus ? vxMusique('pause', 1, 'Musique en pause.') : vxTele('mute', 'Son coupé.');
+    var plus = /\b(?:monte|augmente|hausse|plus fort|remonte)\b/.test(c), moins = /\b(?:baisse|diminue|moins fort|descend|descends)\b/.test(c);
+    if (plus || moins) {
+      var beaucoup = /\b(?:beaucoup|full|vraiment|en masse)\b/.test(c);
+      return mus ? vxMusique(plus ? 'volPlus' : 'volMoins', beaucoup ? 4 : 2, plus ? 'Plus fort.' : 'Moins fort.')
+                 : vxTele(plus ? 'vup' : 'vdown', plus ? 'Plus fort.' : 'Moins fort.', beaucoup ? 6 : 3);
+    }
+    // Musique : suivante / précédente
+    if (/\b(?:suivante?|prochaine?|next|skip|saute|change de (?:chanson|toune))\b/.test(c)) return vxMusique('suivant', 1, 'Chanson suivante.');
+    if (/\b(?:precedente?|d avant|derniere chanson|previous|recommence la)\b/.test(c)) return vxMusique('precedent', 1, 'Chanson précédente.');
+    // Applis de la télé
+    for (i = 0; i < VX_APPS.length; i++) if (VX_APPS[i][0].test(c)) {
+      if (/\b(?:ferme|quitte|sors|arrete)\b/.test(c)) return vxTele('home', 'Retour au menu de la télé.');
+      var cle = appKeys[VX_APPS[i][1]];
+      if (!cle) return { non: VX_APPS[i][1] + " n'est pas configurée sur la télé." };
+      press(cle); setTimeout(npCharger, 1200);
+      return { dit: 'Ouverture de ' + VX_APPS[i][1] + '.' };
+    }
+    // Télé : allumer / éteindre (« éteins l'écran » = l'écran de la tablette)
+    if ((/\b(?:eteins|eteint|eteindre|ferme|fermer)\b/.test(c) && /\becran\b/.test(c) && !tele) || /^bonne nuit\b/.test(c)) {
+      setTimeout(function () { noirMontrer(true); }, 1500); return { dit: 'Bonne nuit.' };
+    }
+    if (tele && /\b(?:allume|allumer|ouvre|ouvrir|part|pars|reveille|demarre|mets)\b/.test(c) && !/\b(?:va|vas|aller|montre|affiche|page|onglet)\b/.test(c)) return vxTele('on', 'J\'allume la télé.');
+    if (tele && /\b(?:eteins|eteint|eteindre|ferme|fermer|ferme)\b/.test(c)) return vxTele('off', 'J\'éteins la télé.');
+    // Lecture / pause
+    if (/\b(?:pause|pose|arrete|stop|stoppe)\b/.test(c)) return (mus || (!tele && musInfo && musInfo.m.etat === 1 && !/\b(?:film|serie|episode)\b/.test(c) && !npJoue())) ? vxMusique('pause', 1, 'Pause.') : vxTele('play', 'Pause.');
+    if (/\b(?:joue|jouer|play|reprends|reprend|continue|lecture|repars|remets)\b/.test(c) || mus && /\bmets\b/.test(c)) return mus ? vxMusique('lecture', 1, 'Lecture.') : vxTele('play', 'Lecture.');
+    // Télécommande
+    if (/\b(?:avance|en avant)\b/.test(c)) return vxTele('ff', 'J\'avance.');
+    if (/\b(?:recule|en arriere)\b/.test(c)) return vxTele('rew', 'Je recule.');
+    if (/^(?:retour|reviens|back)\b/.test(c)) return vxTele('back', '');
+    // Pages du panneau
+    for (i = 0; i < VX_PAGES.length; i++) if (VX_PAGES[i][0].test(c)) { vxPage(VX_PAGES[i][1]); return { dit: '', sous: VX_PAGES[i][2] }; }
+    return null;
+  }
+  // La télé joue-t-elle quelque chose ? (pour savoir à qui va « pause »)
+  function npJoue() { return !!(npInfo && npInfo.r && npInfo.r.joue); }
+
+  // Une phrase entendue (plusieurs façons de l'écrire, la plus probable d'abord)
+  function vxPhrase(textes) {
+    var eveille = Date.now() < VX.eveilJusqua, trouve = null, i, t, m, cmd;
+    for (i = 0; i < textes.length; i++) {
+      t = vxNorm(textes[i]); m = t.match(VX_EVEIL);
+      if (m) cmd = t.slice(m.index + m[0].length).trim();
+      else if (eveille) cmd = t;
+      else continue;
+      if (!trouve) trouve = { cmd: cmd, brut: textes[i] };
+      if (!cmd) continue;
+      var r = vxCommande(cmd);
+      if (r) { trouve = { cmd: cmd, brut: textes[i], r: r }; break; }
+    }
+    if (!trouve) return;                         // pas pour nous
+    vxReveiller();
+    if (!trouve.cmd) {                           // « Hé iPad » tout seul : on écoute la suite
+      VX.eveilJusqua = Date.now() + 8000;
+      vxBulle('ecoute', "Je t'écoute…", 'Ex. : « mets Netflix »', 8000);
+      return;
+    }
+    if (/^(?:rien|laisse faire|laisse tomber|annule|oublie ca|non|merci|oui|correct)\b/.test(trouve.cmd)) { VX.eveilJusqua = 0; $('vxBulle').className = ''; return; }
+    VX.eveilJusqua = 0;
+    var r2 = trouve.r;
+    if (!r2) {
+      vxBulle('non', "Je n'ai pas compris", '« ' + trouve.brut + ' »', 4000);
+      parler("Je n'ai pas compris.");
+      return;
+    }
+    if (r2.non) { vxBulle('non', r2.non, '« ' + trouve.brut + ' »', 4000); parler(r2.non); return; }
+    vxBulle('ok', r2.dit || r2.sous || 'OK', '« ' + trouve.brut + ' »', 3500);
+    if (r2.dit) parler(r2.dit);
+  }
+
+  function vxDiag(r) {
+    var p = r.pont || {};
+    $('vxSw').className = 'rg-sw' + (r.actif ? ' on' : '');
+    $('vxDiag').textContent = !r.actif ? 'Fermée' : !p.enLigne
+      ? "Pont iPhone ne répond pas : mets-le à jour (version 3.3 ou plus) et ouvre-le une fois"
+      : (p.etat || 'Prête') + (p.version ? ' · Pont iPhone ' + p.version : '');
+  }
+  function vxCharger() {
+    api('GET', '/api/voix/status', null, function (r) {
+      if (!r || r.n === undefined) return;
+      VX.actif = r.actif; vxDiag(r);
+      if (VX.n < 0) { VX.n = r.n; return; }   // au chargement de la page : on ne refait pas les vieilles phrases
+      var l = r.phrases || [];
+      for (var i = 0; i < l.length; i++) {
+        if (l[i].n <= VX.n) continue;
+        VX.n = l[i].n;
+        if (Date.now() - l[i].quand < 15000) vxPhrase(l[i].textes || []);
+      }
+    });
+  }
+  var vxTours = 0;
+  setInterval(function () { if (VX.actif || ++vxTours % 15 === 0) vxCharger(); }, 1000);
+  vxCharger();
+  $('vxRow').onclick = function () {
+    api('POST', '/api/voix/action/reglages', { actif: !VX.actif }, function (r) { if (r && r.ok) { VX.actif = r.result.actif; vxCharger(); } });
+  };
+  $('vxEssai').onclick = function () {
+    var t = $('vxEssaiT').value.trim(); if (!t) return;
+    if (!vxNorm(t).match(VX_EVEIL)) t = 'Hé iPad ' + t;
+    api('POST', '/api/voix/action/essai', { texte: t }, function () { vxCharger(); });
+  };
 
   refreshTv(); refreshMeteo();
   setInterval(refreshTv, 30000); setInterval(refreshMeteo, 60000);
