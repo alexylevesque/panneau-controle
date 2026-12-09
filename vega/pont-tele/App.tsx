@@ -1,5 +1,5 @@
 // Pont Télé : petite appli pour la Fire TV (Vega OS).
-// Pont Télé v13 : c'est l'écran KARAOKÉ. Le bouton « Karaoké télé » du panneau l'ouvre : elle montre la pochette
+// Pont Télé v14 : c'est l'écran KARAOKÉ. Le bouton « Karaoké télé » du panneau l'ouvre : elle montre la pochette
 // et les paroles de la chanson qui joue sur l'iPhone, la ligne chantée allumée.
 // (L'ancienne lecture des médias de Vega est gardée plus bas, éteinte : Vega la refuse aux applis maison.)
 import React, {useEffect, useRef, useState} from 'react';
@@ -281,10 +281,49 @@ type Chanson = {joue: boolean; titre?: string; artiste?: string; album?: string;
   image?: string; cle?: string; fond?: string; couleur?: string};
 // Les lignes pâlissent en s'éloignant de la ligne chantée (pas de coupure nette en haut et en bas)
 function alpha(d: number): number {
-  if (d < 0) return [0, 0.3, 0.2, 0.08][Math.min(3, -d)] || 0;
+  if (d < 0) return [0, 0.3, 0.18, 0][Math.min(3, -d)] || 0;
   return [1, 0.5, 0.4, 0.3, 0.18, 0][Math.min(5, d)] || 0;
 }
 function minSec(x: number): string { x = Math.max(0, Math.floor(x || 0)); return Math.floor(x / 60) + ':' + String(x % 60).padStart(2, '0'); }
+
+// Position dans la chanson, gardée hors de l'état React (pas de redessin de tout l'écran)
+type Sync = {ecoule: number; recu: number; joue: boolean; vitesse: number; duree: number};
+function position(z: Sync): number {
+  let p = z.ecoule + (z.joue ? (Date.now() - z.recu) / 1000 * z.vitesse : 0);
+  return z.duree ? Math.min(p, z.duree) : p;
+}
+
+// Barre et temps : seuls à se redessiner, une fois par seconde
+const Progres = React.memo(({sync, u}: {sync: React.MutableRefObject<Sync>; u: number}) => {
+  const [, tic] = useState(0);
+  useEffect(() => { const t = setInterval(() => tic(x => x + 1), 1000); return () => clearInterval(t); }, []);
+  const z = sync.current, p = position(z);
+  const pct = z.duree ? Math.min(100, 100 * p / z.duree) : 0;
+  return (
+    <View>
+      <View style={[k.barre, {height: 8 * u, borderRadius: 4 * u, marginTop: 34 * u, width: 520 * u}]}>
+        <View style={{height: 8 * u, borderRadius: 4 * u, backgroundColor: '#fff', width: (pct + '%') as any}} />
+      </View>
+      <View style={[k.temps, {width: 520 * u, marginTop: 10 * u}]}>
+        <Text style={[k.tempsT, {fontSize: 22 * u}]}>{minSec(p)}</Text>
+        <Text style={[k.tempsT, {fontSize: 22 * u}]}>{!z.joue ? '⏸  En pause' : z.duree ? '-' + minSec(z.duree - p) : ''}</Text>
+      </View>
+    </View>
+  );
+});
+
+// Les paroles : redessinées seulement quand la ligne chantée change. Le glissement est fait par l'animation native.
+const Paroles = React.memo(({lignes, idx, u, largeur, pos}: {lignes: [number, string][]; idx: number; u: number; largeur: number; pos: React.MutableRefObject<number[]>}) => (
+  <>
+    {lignes.map((l, i) => (
+      <Text key={i} onLayout={e => { pos.current[i] = e.nativeEvent.layout.y + e.nativeEvent.layout.height / 2; }}
+        style={[k.ligne, {fontSize: 64 * u, lineHeight: 80 * u, paddingVertical: 14 * u, width: largeur},
+          i === idx ? k.on : {color: 'rgba(255,255,255,' + alpha(i - idx) + ')'}]}>
+        {String(l[1] || '').trim() || '♪'}
+      </Text>
+    ))}
+  </>
+));
 
 export const App = () => {
   useLectureMedias();
@@ -294,12 +333,15 @@ export const App = () => {
   const [lignes, setLignes] = useState<[number, string][]>([]);
   const [texte, setTexte] = useState('');
   const [etat, setEtat] = useState('Connexion au panneau…');
-  const [maintenant, setMaintenant] = useState(Date.now());
-  const recu = useRef(0);
+  const [idx, setIdx] = useState(-1);
+  const [debut, setDebut] = useState(0);
+  const sync = useRef<Sync>({ecoule: 0, recu: 0, joue: false, vitesse: 1, duree: 0});
   const cle = useRef('');
+  const vue = useRef('');                    // ce qui est affiché (pour ne redessiner que si ça change)
+  const lignesR = useRef<[number, string][]>([]);
+  const texteN = useRef(0);
   const pos = useRef<number[]>([]);          // hauteur (y) de chaque ligne de paroles
   const glisse = useRef(new Animated.Value(0)).current;
-  const dernierIdx = useRef(-2);
   const [zoneH, setZoneH] = useState(0);
 
   useEffect(() => {
@@ -311,42 +353,45 @@ export const App = () => {
         const res = await fetch(KARAOKE, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({cle: cle.current})});
         const j = await res.json();
         const r = (j && j.result) || {joue: false};
-        recu.current = Date.now();
+        sync.current = {ecoule: r.ecoule || 0, recu: Date.now(), joue: !!r.joue, vitesse: r.vitesse || 1, duree: r.duree || 0};
         if (r.paroles) {
           cle.current = r.cle || '';
-          pos.current = []; dernierIdx.current = -2; glisse.setValue(0);
-          setLignes(Array.isArray(r.paroles.synchro) ? r.paroles.synchro : []);
-          setTexte(r.paroles.instrumental && !(r.paroles.synchro || []).length ? '🎻  Instrumental' : String(r.paroles.texte || ''));
+          pos.current = []; glisse.setValue(0);
+          lignesR.current = Array.isArray(r.paroles.synchro) ? r.paroles.synchro : [];
+          const t = r.paroles.instrumental && !lignesR.current.length ? '🎻  Instrumental' : String(r.paroles.texte || '');
+          texteN.current = t.split('\n').filter(x => x.trim()).length;
+          setLignes(lignesR.current); setTexte(t); setIdx(-1); setDebut(0);
         }
         if (!r.titre) cle.current = '';
-        setCh(r.titre ? r : null);
+        const v = r.titre ? [r.titre, r.artiste, r.image, r.fond, r.couleur, r.joue].join('|') : '';
+        if (v !== vue.current) { vue.current = v; setCh(r.titre ? r : null); }
         setEtat('');
       } catch (e: any) {
         setEtat('Le panneau ne répond pas (' + BASE + ')');
       }
       occupe = false;
     };
+    // La ligne chantée : calculée 5 fois par seconde, l'écran change seulement quand elle change
+    const ligne = () => {
+      const p = position(sync.current), l = lignesR.current;
+      let n = -1;
+      for (let i = 0; i < l.length; i++) { if (l[i][0] <= p + 0.3) n = i; else break; }
+      setIdx(n);   // même valeur = React ne redessine pas
+      if (!l.length && texteN.current && sync.current.duree) setDebut(Math.max(0, Math.floor(texteN.current * p / sync.current.duree) - 1));
+    };
     tour();
     const t = setInterval(tour, 1000);
-    const v = setInterval(() => setMaintenant(Date.now()), 250);
+    const v = setInterval(ligne, 200);
     return () => { clearInterval(t); clearInterval(v); };
   }, [glisse]);
 
-  let p = 0, idx = -1;
-  if (ch) {
-    p = (ch.ecoule || 0) + (ch.joue ? (maintenant - recu.current) / 1000 * (ch.vitesse || 1) : 0);
-    if (ch.duree) p = Math.min(p, ch.duree);
-    for (let i = 0; i < lignes.length; i++) { if (lignes[i][0] <= p + 0.3) idx = i; else break; }
-  }
   // La ligne chantée reste un peu au-dessus du milieu, comme sur le panneau
   useEffect(() => {
-    if (idx === dernierIdx.current || !zoneH) return;
-    dernierIdx.current = idx;
+    if (!zoneH) return;
     const y = pos.current[Math.max(0, idx)] || 0;
-    Animated.timing(glisse, {toValue: -Math.max(0, y - zoneH * 0.38), duration: 550, easing: Easing.out(Easing.cubic), useNativeDriver: true}).start();
+    Animated.timing(glisse, {toValue: -Math.max(0, y - zoneH * 0.38), duration: 450, easing: Easing.out(Easing.cubic), useNativeDriver: true}).start();
   }, [idx, zoneH, glisse]);
 
-  const fond = ch && ch.couleur ? ch.couleur : '#1b1f3a';
   if (!ch) {
     return (
       <View style={[k.fond, {backgroundColor: '#11152b'}]}>
@@ -360,45 +405,31 @@ export const App = () => {
     );
   }
   const image = ch.image ? BASE + ch.image : '';
-  const pct = ch.duree ? Math.min(100, 100 * p / ch.duree) : 0;
   const tl = !lignes.length && texte ? texte.split('\n').filter(x => x.trim()) : [];
-  const debut = tl.length && ch.duree ? Math.max(0, Math.floor(tl.length * p / ch.duree) - 1) : 0;
   const P = 1100 * u;   // largeur de la colonne des paroles
 
   return (
-    <View style={[k.fond, {backgroundColor: fond}]}>
-      {ch.fond ? <Image source={{uri: ch.fond}} style={k.plein} resizeMode="stretch" blurRadius={2} /> : null}
+    <View style={[k.fond, {backgroundColor: ch.couleur || '#1b1f3a'}]}>
+      {ch.fond ? <Image source={{uri: ch.fond}} style={k.plein} resizeMode="stretch" fadeDuration={0} /> : null}
       <View style={[k.plein, {backgroundColor: 'rgba(10,12,24,0.42)'}]} />
       <View style={[k.rangee, {paddingLeft: 120 * u, paddingRight: 90 * u}]}>
         <View style={{width: 560 * u}}>
           <View style={[k.pochette, {width: 520 * u, height: 520 * u, borderRadius: 30 * u}]}>
-            {image ? <Image source={{uri: image}} style={{width: 520 * u, height: 520 * u}} /> : <Text style={{fontSize: 140 * u, opacity: 0.5}}>🎵</Text>}
+            {image ? <Image source={{uri: image}} style={{width: 520 * u, height: 520 * u}} fadeDuration={0} /> : <Text style={{fontSize: 140 * u, opacity: 0.5}}>🎵</Text>}
           </View>
           <Text style={[k.titre, {fontSize: 46 * u, marginTop: 40 * u}]} numberOfLines={2}>{ch.titre}</Text>
           <Text style={[k.artiste, {fontSize: 30 * u, marginTop: 8 * u}]} numberOfLines={1}>{ch.artiste}</Text>
-          <View style={[k.barre, {height: 8 * u, borderRadius: 4 * u, marginTop: 34 * u, width: 520 * u}]}>
-            <View style={{height: 8 * u, borderRadius: 4 * u, backgroundColor: '#fff', width: (pct + '%') as any}} />
-          </View>
-          <View style={[k.temps, {width: 520 * u, marginTop: 10 * u}]}>
-            <Text style={[k.tempsT, {fontSize: 22 * u}]}>{minSec(p)}</Text>
-            <Text style={[k.tempsT, {fontSize: 22 * u}]}>{!ch.joue ? '⏸  En pause' : ch.duree ? '-' + minSec(ch.duree - p) : ''}</Text>
-          </View>
+          <Progres sync={sync} u={u} />
         </View>
         <View style={[k.zone, {marginLeft: 110 * u, height: 860 * u}]} onLayout={e => setZoneH(e.nativeEvent.layout.height)}>
           {lignes.length ? (
-            <Animated.View style={{transform: [{translateY: glisse}]}}>
-              {lignes.map((l, i) => (
-                <Text key={i} onLayout={e => { pos.current[i] = e.nativeEvent.layout.y + e.nativeEvent.layout.height / 2; }}
-                  style={[k.ligne, {fontSize: 64 * u, lineHeight: 80 * u, paddingVertical: 14 * u, width: P},
-                    i === idx ? k.on : {color: 'rgba(255,255,255,' + alpha(i - idx) + ')'}]}>
-                  {String(l[1] || '').trim() || '♪'}
-                </Text>
-              ))}
+            <Animated.View style={{transform: [{translateY: glisse}]}} renderToHardwareTextureAndroid>
+              <Paroles lignes={lignes} idx={idx} u={u} largeur={P} pos={pos} />
             </Animated.View>
           ) : (
             <View style={{flex: 1, justifyContent: 'center'}}>
               {tl.length ? tl.slice(debut, debut + 7).map((x, i) => (
-                <Text key={i} style={[k.ligne, {fontSize: 52 * u, lineHeight: 68 * u, paddingVertical: 10 * u, width: P}, i === 1 ? k.on : k.avenir]}>{x}</Text>
+                <Text key={debut + i} style={[k.ligne, {fontSize: 52 * u, lineHeight: 68 * u, paddingVertical: 10 * u, width: P}, i === 1 ? k.on : k.avenir]}>{x}</Text>
               )) : <Text style={[k.ligne, k.on, {fontSize: 52 * u, width: P}]}>{texte || 'Pas de paroles trouvées pour cette chanson'}</Text>}
             </View>
           )}
