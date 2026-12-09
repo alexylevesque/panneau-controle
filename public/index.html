@@ -2916,14 +2916,15 @@
       (DM.file && DM.file.length ? '<div class="dms-l"><span>' + DM.file.length + ' chanson' + (DM.file.length > 1 ? 's' : '') + ' dans la liste</span><a class="par-btn" id="dmVider">Vider</a></div>' : '') +
       '<div class="dms-moi"><img src="' + (DM.lienProprio ? dmQr(DM.lienProprio, 3) : '') + '" alt=""><div><b>Sur ton cell, tout est permis</b><br>Scanne ce code-ci avec TON iPhone, puis Partager &gt; Sur l\'écran d\'accueil. Ne le montre pas aux invités.</div></div>';
     $('dmSR').innerHTML = h;
-    var ks = $('dmSR').querySelectorAll('[data-k]');
-    for (var i = 0; i < ks.length; i++) ks[i].onclick = function () { var k = this.getAttribute('data-k'), o = {}; o[k] = !DM.reglages[k]; dmReglage(o); };
-    var ms = $('dmSR').querySelectorAll('[data-m]');
-    for (var j = 0; j < ms.length; j++) ms[j].onclick = function () { var v = (DM.reglages.max || 0) + (+this.getAttribute('data-m')); if (v >= 0 && v <= 10) dmReglage({ max: v }); };
+    var ks = $('dmSR').querySelectorAll('[data-k]'), ms = $('dmSR').querySelectorAll('[data-m]'), i;
+    for (i = 0; i < ks.length; i++) ks[i].onclick = dmClicOuiNon;
+    for (i = 0; i < ms.length; i++) ms[i].onclick = dmClicMax;
     if ($('dmVider')) $('dmVider').onclick = function () {
       api('POST', '/api/demandes/action/gerer', { cle: DM.cle, quoi: 'vider' }, function () { dmCharger(); });
     };
   }
+  function dmClicOuiNon() { var k = this.getAttribute('data-k'), o = {}; o[k] = !DM.reglages[k]; dmReglage(o); }
+  function dmClicMax() { var v = (DM.reglages.max || 0) + Number(this.getAttribute('data-m')); if (v >= 0 && v <= 10) dmReglage({ max: v }); }
   $('dmSX').onclick = function () { $('dmS').className = 'sheet'; };
 
   // Fond de la page Musique : un dégradé avec les couleurs de la pochette (comme sur l'iPhone)

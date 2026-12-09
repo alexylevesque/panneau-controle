@@ -146,6 +146,16 @@
   function toast(m, err) { var t = $('toast'); t.textContent = m; t.className = 'show' + (err ? ' err' : ''); clearTimeout(tt); tt = setTimeout(function () { t.className = ''; }, 2800); }
   function rep(r) { if (!r || !r.ok) { toast((r && r.error) || 'Erreur', true); return false; } E = r.result; recu = Date.now(); rendu(); return true; }
 
+  // Boutons : un seul gestionnaire par sorte de bouton (pas de fonction créée dans une boucle)
+  function clics(box, sel, fn) { var l = box.querySelectorAll(sel); for (var i = 0; i < l.length; i++) l[i].onclick = fn; }
+  function clicCommande() {
+    var c = this.getAttribute('data-c');
+    api('commande', { cmd: c, n: c.indexOf('vol') === 0 ? 2 : 1 }, function (x) { if (rep(x) && c === 'suivant') toast('⏭ Chanson passée'); });
+  }
+  function clicGerer() { api('gerer', { quoi: this.getAttribute('data-g'), k: this.getAttribute('data-k') }, rep); }
+  function clicReglage() { var o = {}, c = this.getAttribute('data-r'); o[c] = !E.reglages[c]; api('reglages', o, rep); }
+  function clicMax() { var v = (E.reglages.max || 0) + Number(this.getAttribute('data-m')); if (v >= 0 && v <= 10) api('reglages', { max: v }, rep); }
+
   function charger() { api('etat', null, function (r) { if (r && r.ok) { E = r.result; recu = Date.now(); rendu(); } }); }
 
   function rendu() {
@@ -169,11 +179,7 @@
       if (!j) $('ctl').innerHTML = '';
       else if (chef) $('ctl').innerHTML = '<div class="btns"><a class="petit" data-c="volMoins">' + SVG.volMoins + '</a><a data-c="precedent">' + SVG.precedent + '</a><a class="pp" data-c="basculer">' + (j.etat === 1 ? SVG.pause : SVG.lecture) + '</a><a data-c="suivant">' + SVG.suivant + '</a><a class="petit" data-c="volPlus">' + SVG.volPlus + '</a></div>';
       else $('ctl').innerHTML = r.passer && r.actif ? '<button class="gros" data-c="suivant">' + SVG.suivant + 'Passer à la suivante</button>' : '<button class="gros off" id="bloque">' + SVG.suivant + 'Passer 🔒</button>';
-      var bs = $('ctl').querySelectorAll('[data-c]');
-      for (var i = 0; i < bs.length; i++) bs[i].onclick = function () {
-        var c = this.getAttribute('data-c');
-        api('commande', { cmd: c, n: c.indexOf('vol') === 0 ? 2 : 1 }, function (x) { if (rep(x) && c === 'suivant') toast('⏭ Chanson passée'); });
-      };
+      clics($('ctl'), '[data-c]', clicCommande);
       if ($('bloque')) $('bloque').onclick = function () { toast('Alexy a bloqué « Passer » pour les invités', true); };
     }
 
@@ -193,8 +199,7 @@
       h += '<div class="ch"><i' + (x.image ? ' style="background-image:url(' + esc(x.image) + ')">' : '>🎵') + '</i><div class="d"><b>' + esc(x.titre) + '</b><small>' + (n ? '' : '<span style="color:var(--accent)">Prochaine · </span>') + (x.proprio ? '⭐ ' : '📱 ') + (x.moi ? 'Toi' : esc(x.qui)) + ' · ' + esc(x.artiste) + '</small></div>' + boutons + '</div>';
     });
     $('file').innerHTML = h || '<div class="rien">Aucune demande pour l\'instant.</div>';
-    var gs = $('file').querySelectorAll('[data-g]');
-    for (var k = 0; k < gs.length; k++) gs[k].onclick = function () { api('gerer', { quoi: this.getAttribute('data-g'), k: this.getAttribute('data-k') }, rep); };
+    clics($('file'), '[data-g]', clicGerer);
 
     // Réglages (seulement Alexy)
     $('regBox').style.display = chef ? '' : 'none';
@@ -202,10 +207,8 @@
       var lg = function (cle, txt) { return '<div class="reg"><span>' + txt + '</span><a class="pill' + (r[cle] ? '' : ' off') + '" data-r="' + cle + '">' + (r[cle] ? 'Oui' : 'Non') + '</a></div>'; };
       $('reg').innerHTML = lg('actif', 'Demandes ouvertes') + lg('ajouter', 'Les amis peuvent ajouter') + lg('passer', 'Les amis peuvent passer') +
         '<div class="reg"><span>Chansons par ami</span><a class="pill" data-m="-1">−</a><span style="flex:none;margin:0 10px">' + (r.max || '∞') + '</span><a class="pill" data-m="1">+</a></div>';
-      var rs = $('reg').querySelectorAll('[data-r]');
-      for (var a = 0; a < rs.length; a++) rs[a].onclick = function () { var o = {}, c = this.getAttribute('data-r'); o[c] = !E.reglages[c]; api('reglages', o, rep); };
-      var ms = $('reg').querySelectorAll('[data-m]');
-      for (var b = 0; b < ms.length; b++) ms[b].onclick = function () { var v = (E.reglages.max || 0) + (+this.getAttribute('data-m')); if (v >= 0 && v <= 10) api('reglages', { max: v }, rep); };
+      clics($('reg'), '[data-r]', clicReglage);
+      clics($('reg'), '[data-m]', clicMax);
     }
     tic();
   }
@@ -237,13 +240,13 @@
       return '<div class="ch"><i' + (t.image ? ' style="background-image:url(' + esc(t.image) + ')">' : '>🎵') + '</i><div class="d"><b>' + esc(t.titre) + '</b><small>' + esc(t.artiste) + '</small></div>' +
         (deja ? '<span class="pill fait">✓ Ajoutée</span>' : '<a class="pill ok" data-n="' + n + '">＋ Après</a>') + '</div>';
     }).join('') : '<div class="rien">Rien trouvé.</div>';
-    var as = $('res').querySelectorAll('[data-n]');
-    for (var i = 0; i < as.length; i++) as[i].onclick = function () {
-      var t = derniers[+this.getAttribute('data-n')];
-      api('ajouter', { chanson: t }, function (r) {
-        if (rep(r)) { ajoutes[t.id] = 1; resultats(); toast('✓ « ' + t.titre + ' » est dans la liste'); }
-      });
-    };
+    clics($('res'), '[data-n]', clicAjouter);
+  }
+  function clicAjouter() {
+    var t = derniers[+this.getAttribute('data-n')];
+    api('ajouter', { chanson: t }, function (r) {
+      if (rep(r)) { ajoutes[t.id] = 1; resultats(); toast('✓ « ' + t.titre + ' » est dans la liste'); }
+    });
   }
   $('q').onkeydown = function (e) { if (e.keyCode === 13) this.blur(); };
 
