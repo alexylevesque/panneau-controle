@@ -1612,7 +1612,7 @@
       <div class="ph-card m-tuile" id="mImp"><div class="m-ic"><svg viewBox="0 0 24 24"><path d="M3 2h18a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zm1 2v16h16V4zm2 2h12v2h-5v1.5h1.5L12 12l-2.5-2.5H11V8H6zm1 10h10v2H7z"/></svg></div><span class="m-live" id="mImpEtat"></span><b>Imprimante 3D</b><small id="mImpSous">…</small></div>
       <div class="ph-card m-tuile m-bientot"><div class="m-ic"><svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-4 12.74V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.26A7 7 0 0 0 12 2zM9 20h6v1a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1z"/></svg></div><b>Lumières</b><small>Bientôt</small></div>
       <div class="ph-card m-tuile m-bientot"><div class="m-ic"><svg viewBox="0 0 24 24"><path d="M14 14.8V5a2 2 0 1 0-4 0v9.8a4 4 0 1 0 4 0zM12 20a2 2 0 0 1-1-3.73V9h2v7.27A2 2 0 0 1 12 20z"/></svg></div><b>Température</b><small>Bientôt</small></div>
-      <div class="ph-card m-tuile" id="mPrises"><div class="m-ic"><svg viewBox="0 0 24 24"><path d="M16 7V3h-2v4h-4V3H8v4a2 2 0 0 0-2 2v4a6 6 0 0 0 5 5.91V22h2v-3.09A6 6 0 0 0 18 13V9a2 2 0 0 0-2-2z"/></svg></div><span class="m-live" id="mPrisesEtat"></span><b>Prises</b><small id="mPrisesSous">À connecter</small></div>
+      <div class="ph-card m-tuile" id="mPrises"><div class="m-ic"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M16 7V3h-2v4h-4V3H8v4a2 2 0 0 0-2 2v4a6 6 0 0 0 5 5.91V22h2v-3.09A6 6 0 0 0 18 13V9a2 2 0 0 0-2-2z"/></svg></div><span class="m-live" id="mPrisesEtat"></span><b>Prises</b><small id="mPrisesSous">À connecter</small></div>
     </div>
     <div id="mWifiPage" style="display:none; flex: 1; min-height: 0; flex-direction: column">
       <a class="m-retour" id="mRetour">‹ <b>Maison</b> / Wi-Fi</a>
@@ -1670,7 +1670,7 @@
         <div class="sheet-top"><div class="sheet-meta"><b id="prCfgT">Connecter tes prises</b><small>Barres et prises Geeni, par l'appli Smart Life</small></div><button class="x" id="prCfgX">✕</button></div>
         <div id="prEtape1">
           <div class="bx-txt">Dans l'appli <b>Smart Life</b> sur ton iPhone : <b>Moi</b> › roue ⚙️ en haut › <b>Compte et sécurité</b> › <b>Code utilisateur</b>. Copie ce code ici.<small>Tes barres doivent déjà être ajoutées dans Smart Life (pas dans Geeni). La connexion reste seulement sur la tablette.</small></div>
-          <div class="po-f"><input id="prCode" placeholder="Code utilisateur (ex. AbC12d)" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></div>
+          <div class="po-f"><input id="prCode" aria-label="Code utilisateur Smart Life" placeholder="Code utilisateur (ex. AbC12d)" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></div>
           <button class="pw on po-ok" id="prCodeOk">Continuer</button>
         </div>
         <div id="prEtape2" style="display:none">
@@ -4008,7 +4008,10 @@
   }
   function prBarreHtml(x, i) {
     var allu = 0, sw = '', sous, tout = '';
-    x.sorties.forEach(function (s, j) { if (s.on) allu++; sw += prSortieHtml(x, i, s, j); });
+    x.sorties.forEach(function (s, j) {
+      if (s.on) { allu++; }
+      sw += prSortieHtml(x, i, s, j);
+    });
     sous = x.enLigne ? allu + ' sur ' + x.sorties.length + ' allumée' + (allu > 1 ? 's' : '') : 'Hors ligne (débranchée ou Wi-Fi coupé)';
     if (x.sorties.length > 1) tout = '<button class="pr-tout" data-b="' + i + '" data-on="' + (allu ? 0 : 1) + '">' + (allu ? 'Tout éteindre' : 'Tout allumer') + '</button>';
     return '<div class="ph-card pr-barre' + (x.enLigne ? '' : ' horsligne') + '"><div class="pr-bt"><div class="n" data-b="' + i + '"><b>' + esc(x.nom) + '</b><small>' + sous + '</small></div>' + tout + '</div>' + sw + '</div>';
