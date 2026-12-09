@@ -491,7 +491,7 @@ module.exports = (cfg) => {
     }).sort((a, b) => b.vu - a.vu);
   }
 
-  const plugin = {
+  return {
     name: 'Appareils',
     icon: '📱',
     actions: {
@@ -862,19 +862,4 @@ module.exports = (cfg) => {
                sonnerie: { configure: !!(po.user && po.token), active: !!po.receipt && Date.now() - (po.depuis || 0) < 600000, qui: po.qui || 'iphone' } };
     },
   };
-
-  // Pour la musique des invités (plugin demandes) : ce qui joue, les boutons, et un petit avis sur l'iPhone
-  global.panneauMusique = () => {
-    const l = vue().filter(o => !estMac(o) && o.bluetooth && o.musique && o.musique.titre)
-      .sort((a, b) => ((b.musique.vu || 0) - (a.musique.vu || 0)));
-    return l.length ? { qui: l[0].id, nom: l[0].nom, musique: l[0].musique } : null;
-  };
-  global.panneauMedia = (qui, cmd, n) => plugin.actions.media.run({ id: qui, cmd, n });
-  global.panneauAvertirPret = () => !!(po.user && po.token);
-  global.panneauAvertir = (qui, msg) => {
-    if (!po.user || !po.token) return Promise.reject(new Error('Pushover pas configuré'));
-    qui = String(qui || 'iphone').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 25) || 'iphone';
-    return pushover('/1/messages.json', Object.assign({ token: po.token, user: po.user, device: qui, priority: 0 }, msg));
-  };
-  return plugin;
 };
