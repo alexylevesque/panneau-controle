@@ -56,11 +56,6 @@
   /* Vues */
   .view { flex: 1; display: none; min-height: 0; }
   .view.on { display: flex; }
-  /* Petite glissade quand on change de section avec le doigt */
-  @keyframes glD { from { transform: translateX(60px); opacity: .3; } to { transform: none; opacity: 1; } }
-  @keyframes glG { from { transform: translateX(-60px); opacity: .3; } to { transform: none; opacity: 1; } }
-  .view.on.gl-d { animation: glD .22s ease-out; }
-  .view.on.gl-g { animation: glG .22s ease-out; }
 
   /* ---- Accueil ---- */
   #v-accueil { align-items: center; justify-content: space-between; }
@@ -2069,34 +2064,78 @@
     return n >= 0 && n < liste.length ? liste[n] : null;
   }
   (function () {
-    var app = document.querySelector('.app'), d = null;
+    // La page suit le doigt, et la section voisine arrive à côté en même temps.
+    // On ne bouge que des « transform » (c'est ce que la tablette fait le plus vite).
+    var app = document.querySelector('.app'), d = null, occupe = false;
+    function poser(el, x, anim) {
+      el.style.webkitTransition = el.style.transition = anim ? 'transform .24s cubic-bezier(.2,.8,.3,1)' : 'none';
+      el.style.webkitTransform = el.style.transform = 'translate3d(' + x + 'px,0,0)';
+    }
+    function nettoyer(el) {
+      ['transition', 'webkitTransition', 'transform', 'webkitTransform', 'position', 'left', 'top', 'width', 'height', 'display', 'zIndex', 'willChange']
+        .forEach(function (k) { el.style[k] = ''; });
+    }
+    function preparerVoisine(sens) {
+      var v = sectionVoisine(sens), el = v && $('v-' + v);
+      if (!el) return null;
+      var r = d.cur.getBoundingClientRect();
+      el.style.position = 'fixed'; el.style.left = r.left + 'px'; el.style.top = r.top + 'px';
+      el.style.width = r.width + 'px'; el.style.height = r.height + 'px';
+      el.style.display = 'flex'; el.style.zIndex = '2'; el.style.willChange = 'transform';
+      return { v: v, el: el };
+    }
     app.addEventListener('touchstart', function (e) {
       d = null;
-      if (e.touches.length !== 1) return;
-      var t = e.touches[0];
-      if (!peutGlisser(e.target)) return;
-      d = { x: t.clientX, y: t.clientY, t: Date.now(), cote: false, fini: false };
+      if (occupe || e.touches.length !== 1 || !peutGlisser(e.target)) return;
+      var t = e.touches[0], cur = document.querySelector('.app > .view.on');
+      if (!cur) return;
+      d = { x: t.clientX, y: t.clientY, t: Date.now(), cote: false, cur: cur, w: cur.offsetWidth + 40, vx: 0, lx: t.clientX, lt: Date.now(), dx: 0 };
     }, { passive: true });
     app.addEventListener('touchmove', function (e) {
-      if (!d || d.fini) return;
+      if (!d) return;
       var t = e.touches[0], dx = t.clientX - d.x, dy = t.clientY - d.y;
       if (!d.cote) {
-        if (Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(dx)) { d = null; return; }   // on défile de haut en bas : on laisse faire
-        if (Math.abs(dx) > 14) d.cote = true;
+        if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { d = null; return; }   // on défile de haut en bas : on laisse faire
+        if (Math.abs(dx) < 10) return;
+        d.cote = true; d.x = t.clientX; dx = 0;   // on part d'ici pour ne pas sauter
+        d.cur.style.willChange = 'transform';
+        d.g = preparerVoisine(-1); d.dr = preparerVoisine(1);
       }
-    }, { passive: true });
-    app.addEventListener('touchend', function (e) {
+      e.preventDefault();
+      var now = Date.now();
+      if (now > d.lt) { d.vx = d.vx * 0.5 + 0.5 * (t.clientX - d.lx) / (now - d.lt); d.lx = t.clientX; d.lt = now; }
+      if ((dx > 0 && !d.g) || (dx < 0 && !d.dr)) dx = dx / 3;   // rien de ce côté : ça résiste
+      d.dx = dx;
+      poser(d.cur, dx);
+      if (d.g) poser(d.g.el, dx - d.w);
+      if (d.dr) poser(d.dr.el, dx + d.w);
+    }, { passive: false });
+    function fin() {
       if (!d || !d.cote) { d = null; return; }
-      var t = e.changedTouches[0], dx = t.clientX - d.x, dy = t.clientY - d.y, ms = Date.now() - d.t;
+      var g = d, dx = g.dx, vite = Math.abs(g.vx) > 0.35 && (g.vx < 0) === (dx < 0);
       d = null;
-      if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.5 || ms > 900) return;
-      var v = sectionVoisine(dx < 0 ? 1 : -1);
-      if (!v) return;
-      show(v);
-      var vue = $('v-' + v);
-      if (vue) { vue.classList.remove('gl-g', 'gl-d'); void vue.offsetWidth; vue.classList.add(dx < 0 ? 'gl-d' : 'gl-g'); }
-    }, { passive: true });
-    app.addEventListener('touchcancel', function () { d = null; }, { passive: true });
+      var cible = dx < 0 ? g.dr : g.g;
+      var va = cible && (Math.abs(dx) > g.w * 0.22 || (vite && Math.abs(dx) > 30));
+      var sens = dx < 0 ? -1 : 1;
+      occupe = true;
+      if (va) {
+        poser(g.cur, sens * g.w, true);
+        poser(cible.el, 0, true);
+        var autre = cible === g.dr ? g.g : g.dr;
+        if (autre) nettoyer(autre.el);
+      } else {
+        poser(g.cur, 0, true);
+        if (g.g) poser(g.g.el, -g.w, true);
+        if (g.dr) poser(g.dr.el, g.w, true);
+      }
+      setTimeout(function () {
+        nettoyer(g.cur); if (g.g) nettoyer(g.g.el); if (g.dr) nettoyer(g.dr.el);
+        if (va) show(cible.v);
+        occupe = false;
+      }, 250);
+    }
+    app.addEventListener('touchend', fin);
+    app.addEventListener('touchcancel', fin);
   })();
 
   // ---- Télécommande ----
