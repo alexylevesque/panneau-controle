@@ -316,13 +316,45 @@
   .cb.no span { transform: rotate(135deg); }
   .cb.yes { background: #30c46b; }
   .call-hint { color: var(--muted); font-size: 14px; }
+  /* Musique des invités : QR + liste « À venir » sous la musique */
+  .dm { flex: none; display: flex; align-items: center; margin: 4px 14px 10px; padding: 10px 12px; border-radius: 18px; background: rgba(0,0,0,0.18); }
+  .dm-qr { flex: none; display: flex; align-items: center; padding-right: 14px; margin-right: 4px; border-right: 1px solid rgba(255,255,255,0.10); }
+  .dm-qr img { width: 74px; height: 74px; border-radius: 10px; background: #fff; padding: 5px; box-sizing: border-box; }
+  .dm-qr div { margin-left: 12px; width: 128px; }
+  .dm-qr b { display: block; font-weight: 600; font-size: 15px; }
+  .dm-qr small { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; line-height: 1.3; }
+  .dm-l { flex: 1; min-width: 0; display: flex; align-items: center; overflow: hidden; padding-left: 12px; }
+  .dm-vide { color: var(--muted); font-size: 14px; }
+  .dm-lbl { flex: none; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; margin-right: 12px; }
+  .dm-c { flex: 1; min-width: 0; max-width: 230px; display: flex; align-items: center; margin-right: 14px; }
+  .dm-c i { flex: none; width: 46px; height: 46px; border-radius: 9px; background: rgba(255,255,255,0.10) center / cover no-repeat; display: flex; align-items: center; justify-content: center; font-style: normal; }
+  .dm-c div { min-width: 0; margin-left: 10px; }
+  .dm-c b { display: block; font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dm-c small { display: block; color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dm-plus { flex: none; color: var(--muted); font-size: 13px; margin-right: 10px; }
+  .dm-reg { flex: none; width: 44px; height: 44px; border-radius: 50%; background: rgba(255,255,255,0.10); display: flex; align-items: center; justify-content: center; font-size: 20px; }
+  .dm-reg:active { background: rgba(255,255,255,0.22); }
+  #dmS .sheet-box { width: 760px; }
+  .dms { display: flex; margin-top: 16px; }
+  .dms-qr { flex: none; width: 210px; text-align: center; }
+  .dms-qr img { width: 190px; height: 190px; border-radius: 16px; background: #fff; padding: 10px; box-sizing: border-box; }
+  .dms-qr small { display: block; color: var(--muted); font-size: 13px; margin-top: 8px; line-height: 1.35; }
+  .dms-r { flex: 1; margin-left: 24px; }
+  .dms-l { display: flex; align-items: center; padding: 11px 0; border-bottom: 1px solid rgba(255,255,255,0.08); font-size: 16px; }
+  .dms-l span { flex: 1; }
+  .dms-l small { display: block; color: var(--muted); font-size: 13px; }
+  .dms-l .par-btn { margin: 0 0 0 8px; min-width: 44px; text-align: center; }
+  .dms-moi { display: flex; align-items: center; margin-top: 14px; }
+  .dms-moi img { width: 86px; height: 86px; border-radius: 10px; background: #fff; padding: 5px; box-sizing: border-box; }
+  .dms-moi div { margin-left: 14px; font-size: 14px; color: var(--muted); line-height: 1.4; }
+  .dms-moi b { color: var(--txt); font-weight: 500; font-size: 16px; }
   /* Paroles synchronisées (page Musique) */
   .mus-app span { flex: 1; min-width: 0; }
   .par-btn { flex: none; text-transform: none; letter-spacing: 0; font-size: 14px; color: var(--txt); background: rgba(255,255,255,0.12); border-radius: 999px; padding: 7px 14px; margin: -6px 0 -4px 10px; }
   .par-btn.off { opacity: .45; }
   .par-btn:active { background: rgba(255,255,255,0.22); }
   .par { display: none; flex: 1; flex-direction: column; min-height: 0; padding: 8px 14px 0; }
-  .page.paroles .mus { display: none; }
+  .page.paroles .mus, .page.paroles .dm { display: none; }
   .page.paroles .par { display: -webkit-box; display: -webkit-flex; display: flex; }
   .par-haut { display: flex; align-items: center; flex: none; }
   .par-img { flex: none; width: 64px; height: 64px; border-radius: 10px; overflow: hidden; background: rgba(255,255,255,0.08); display: flex; align-items: center; justify-content: center; }
@@ -1453,6 +1485,17 @@
         <div class="sheet-top"><div class="sheet-meta"><b>Écran de la télé</b><small id="capQuand"></small></div>
           <button class="cap-re" id="capRe">Actualiser</button><button class="x" id="capClose">✕</button></div>
         <div class="cap-img" id="capImg"></div>
+      </div>
+    </div>
+
+    <!-- Musique des invités : réglages -->
+    <div class="sheet" id="dmS">
+      <div class="sheet-box">
+        <div class="sheet-top"><div class="sheet-meta"><b>Musique des invités</b><small>Tes amis scannent le code avec la caméra de leur cell</small></div><button class="x" id="dmSX">✕</button></div>
+        <div class="dms">
+          <div class="dms-qr"><img id="dmSQr" alt=""><small>Sur le Wi-Fi de la maison</small></div>
+          <div class="dms-r" id="dmSR"></div>
+        </div>
       </div>
     </div>
 
@@ -2803,7 +2846,7 @@
     if (!musInfo) {
       box.style.background = '';
       box.innerHTML = '<div class="bientot"><b>🎵</b>' + (d.bluetooth ? 'Rien ne joue sur l\'iPhone en ce moment.' : 'La musique s\'affichera ici quand l\'iPhone sera connecté.') + '</div>';
-      return;
+      dmPlacer(); return;
     }
     var joue = m.etat === 1 || (m.etat !== 0 && m.vitesse > 0);
     if (!$('musTitre')) {
@@ -2824,6 +2867,7 @@
       };
       parCle = null; parAffiche();
       sliderVolume($('musNiv'));
+      dmPlacer();
     }
     function bouton(c) { return '<a data-c="' + c + '">' + MUS_SVG[c] + '</a>'; }
     $('musTitre').textContent = m.titre;
@@ -2844,6 +2888,84 @@
     }
     musTic();
   }
+  // ---- Musique des invités : QR sous la musique, liste « À venir », réglages ----
+  var DM = null, dmVus = null, dmQrK = '', dmSQrK = '';
+  function dmCharger() {
+    api('GET', '/api/demandes/status', null, function (r) {
+      if (!r || r.error || !r.reglages) return;
+      // Une demande d'un ami vient d'arriver : petit avis
+      var cles = {}; (r.file || []).forEach(function (x) { cles[x.cle] = 1; });
+      if (dmVus) (r.file || []).forEach(function (x) { if (!dmVus[x.cle] && !x.proprio) toast('🎵 ' + x.qui + ' a ajouté « ' + x.titre + ' »'); });
+      dmVus = cles; DM = r; dmRendu();
+      if ($('dmS').className.indexOf('show') >= 0) dmSRendu();
+    });
+  }
+  setInterval(function () { if (document.querySelector('#v-appareils.on')) dmCharger(); }, 3000);
+  dmCharger();
+  function dmQr(lien, taille) { var q = qrcode(0, 'M'); q.addData(lien, 'Byte'); q.make(); return q.createDataURL(taille, 0); }
+  function dmPlacer() {
+    if (!$('dm')) { var e = document.createElement('div'); e.className = 'dm'; e.id = 'dm'; $('pg-musique').appendChild(e); dmQrK = ''; }
+    dmRendu();
+  }
+  function dmRendu() {
+    var box = $('dm'); if (!box || !DM) return;
+    var r = DM.reglages, ouvert = r.actif && (r.ajouter || r.passer);
+    if (!$('dmL')) {
+      box.innerHTML = '<div class="dm-qr" id="dmQ"></div><div class="dm-l" id="dmL"></div><a class="dm-reg" id="dmReg">⚙︎</a>';
+      $('dmReg').onclick = function () { $('dmS').className = 'sheet show'; dmSRendu(); };
+      $('dmQ').onclick = $('dmReg').onclick;
+    }
+    var k = (ouvert ? DM.lienInvite : '-') + (r.ajouter ? 1 : 0);
+    if (dmQrK !== k) {
+      dmQrK = k;
+      $('dmQ').innerHTML = ouvert && DM.lienInvite
+        ? '<img src="' + dmQr(DM.lienInvite, 3) + '" alt=""><div><b>Mets ta musique</b><small>' + (r.ajouter ? 'Scanne pour choisir la prochaine chanson' : 'Scanne pour passer la chanson') + '</small></div>'
+        : '<div style="margin-left:0"><b>🔒 Demandes fermées</b><small>Touche ⚙︎ pour les ouvrir</small></div>';
+    }
+    var f = DM.file || [], h;
+    if (!f.length) h = '<span class="dm-vide">' + (ouvert && r.ajouter ? 'Aucune demande. La prochaine chanson d\'un ami apparaîtra ici.' : '') + '</span>';
+    else {
+      h = '<span class="dm-lbl">À venir</span>';
+      f.slice(0, 2).forEach(function (x) {
+        h += '<div class="dm-c"><i' + (x.image ? ' style="background-image:url(' + esc(x.image) + ')"' : '') + '>' + (x.image ? '' : '🎵') + '</i><div><b>' + esc(x.titre) + '</b><small>' + (x.proprio ? '⭐ ' : '📱 ') + esc(x.qui) + ' · ' + esc(x.artiste) + '</small></div></div>';
+      });
+      if (f.length > 2) h += '<span class="dm-plus">+' + (f.length - 2) + '</span>';
+    }
+    $('dmL').innerHTML = h;
+  }
+  function dmReglage(o) {
+    o.cle = DM.cle;
+    api('POST', '/api/demandes/action/reglages', o, function (x) {
+      if (!x || !x.ok) return toast((x && x.error) || 'Erreur', true);
+      DM.reglages = x.result.reglages; dmQrK = ''; dmRendu(); dmSRendu();
+    });
+  }
+  function dmSRendu() {
+    if (!DM) return;
+    var r = DM.reglages;
+    if (dmSQrK !== DM.lienInvite) { dmSQrK = DM.lienInvite; $('dmSQr').src = DM.lienInvite ? dmQr(DM.lienInvite, 5) : ''; }
+    function ligne(cle, txt, sous) {
+      return '<div class="dms-l"><span>' + txt + (sous ? '<small>' + sous + '</small>' : '') + '</span><a class="par-btn' + (r[cle] ? '' : ' off') + '" data-k="' + cle + '">' + (r[cle] ? 'Oui' : 'Non') + '</a></div>';
+    }
+    var h = ligne('actif', 'Demandes ouvertes') +
+      ligne('ajouter', 'Les amis peuvent ajouter une chanson') +
+      ligne('passer', 'Les amis peuvent passer à la suivante') +
+      '<div class="dms-l"><span>Chansons par ami<small>À la fois dans la liste</small></span><a class="par-btn" data-m="-1">−</a><a class="par-btn" style="background:none">' + (r.max ? r.max : 'Pas de limite') + '</a><a class="par-btn" data-m="1">+</a></div>' +
+      ligne('avertir', 'Avertir l\'iPhone à la fin de la chanson', DM.avertirPret ? 'Un avis ouvre la prochaine demande dans Deezer' : 'Configure d\'abord « Faire sonner » (Pushover)') +
+      (DM.file && DM.file.length ? '<div class="dms-l"><span>' + DM.file.length + ' chanson' + (DM.file.length > 1 ? 's' : '') + ' dans la liste</span><a class="par-btn" id="dmVider">Vider</a></div>' : '') +
+      '<div class="dms-moi"><img src="' + (DM.lienProprio ? dmQr(DM.lienProprio, 3) : '') + '" alt=""><div><b>Sur ton cell, tout est permis</b><br>Scanne ce code-ci avec TON iPhone, puis Partager &gt; Sur l\'écran d\'accueil. Ne le montre pas aux invités.</div></div>';
+    $('dmSR').innerHTML = h;
+    var ks = $('dmSR').querySelectorAll('[data-k]'), ms = $('dmSR').querySelectorAll('[data-m]'), i;
+    for (i = 0; i < ks.length; i++) ks[i].onclick = dmClicOuiNon;
+    for (i = 0; i < ms.length; i++) ms[i].onclick = dmClicMax;
+    if ($('dmVider')) $('dmVider').onclick = function () {
+      api('POST', '/api/demandes/action/gerer', { cle: DM.cle, quoi: 'vider' }, function () { dmCharger(); });
+    };
+  }
+  function dmClicOuiNon() { var k = this.getAttribute('data-k'), o = {}; o[k] = !DM.reglages[k]; dmReglage(o); }
+  function dmClicMax() { var v = (DM.reglages.max || 0) + Number(this.getAttribute('data-m')); if (v >= 0 && v <= 10) dmReglage({ max: v }); }
+  $('dmSX').onclick = function () { $('dmS').className = 'sheet'; };
+
   // Fond de la page Musique : un dégradé avec les couleurs de la pochette (comme sur l'iPhone)
   // (une toute petite copie de la pochette, étirée : le navigateur la lisse en un flou de couleurs, sans calcul lourd)
   function fondMusique(im) {
