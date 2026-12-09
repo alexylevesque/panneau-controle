@@ -1856,7 +1856,7 @@
         </div>
         <div class="rg-lbl">Commande vocale « Hé iPad »</div>
         <div class="rg-grp">
-          <a class="rg-row" id="vxRow"><div>Écouter « Hé iPad »<small>Dis « Hé iPad, mets Netflix » sans toucher l'écran. Le micro est écouté par l'appli Pont iPhone.</small></div><span class="rg-sw" id="vxSw"></span></a>
+          <a class="rg-row" id="vxRow"><div>Écouter « Hé iPad »<small>Dis « Hé iPad, mets Netflix » (ou « Hé tablette ») sans toucher l'écran. Le micro est écouté par l'appli Pont iPhone, sans Internet.</small></div><span class="rg-sw" id="vxSw"></span></a>
           <div class="rg-row"><div>État<small id="vxDiag">…</small></div></div>
           <div class="rg-row"><div style="flex:1">Essayer sans parler<small>Écris une phrase comme si tu la disais</small>
             <div class="vx-essai" style="margin-top:8px"><input id="vxEssaiT" placeholder="Hé iPad, mets Netflix"><button class="rg-btn" id="vxEssai">Essayer</button></div></div></div>
@@ -5060,7 +5060,8 @@
     return s.replace(/[^a-z0-9+]+/g, ' ').replace(/\s+/g, ' ').trim();
   }
   // « iPad », « i pad », « aïe pad », « eye pad »… (Google écrit souvent « hey iPad » ou « et iPad »)
-  var VX_EVEIL = /(?:^| )(?:(?:he|hey|hei|hi|eh|e|et|ok|allo|salut|bonjour) )?(?:i|ai|aie|aille|eye|hai|y) ?pads?(?= |$)/;
+  // « Hé tablette » marche aussi, au cas où « iPad » serait mal compris.
+  var VX_EVEIL = /(?:^| )(?:(?:(?:he|hey|hei|hi|eh|e|et|ok|allo|salut|bonjour) )?(?:(?:i|ai|aie|ail|aille|eye|hai|haie|y) ?(?:pad|pads|pade|padd|pat|patte)|ipad|ipads)|(?:he|hey|eh|ok|allo|salut|bonjour) tablette)(?= |$)/;
   var VX_POLI = /^(?:(?:s il (?:te|vous) plait|peux tu|tu peux|pourrais tu|est ce que tu peux|veux tu|svp|stp|euh|bon|ok|alors) )+/;
   function vxBulle(cls, texte, sous, duree) {
     var b = $('vxBulle'); b.className = 'show ' + cls;
@@ -5201,8 +5202,9 @@
     var p = r.pont || {};
     $('vxSw').className = 'rg-sw' + (r.actif ? ' on' : '');
     $('vxDiag').textContent = !r.actif ? 'Fermée' : !p.enLigne
-      ? "Pont iPhone ne répond pas : mets-le à jour (version 3.3 ou plus) et ouvre-le une fois"
-      : (p.etat || 'Prête') + (p.version ? ' · Pont iPhone ' + p.version : '');
+      ? "Pont iPhone ne répond pas : mets-le à jour (version 3.4 ou plus) et ouvre-le une fois"
+      : (p.etat || 'Prête') + (p.version ? ' · Pont iPhone ' + p.version : '') +
+        (r.phrases && r.phrases.length ? ' · Dernière phrase entendue : « ' + r.phrases[r.phrases.length - 1].textes[0] + ' »' : '');
   }
   function vxCharger() {
     api('GET', '/api/voix/status', null, function (r) {

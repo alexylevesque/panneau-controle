@@ -8,8 +8,9 @@ android {
         applicationId 'ca.panneau.pont'
         minSdk 21
         targetSdk 23          // tablette Android 6 : pas de permissions compliquées
-        versionCode 20
-        versionName "3.3"
+        versionCode 21
+        versionName "3.4"
+        ndk { abiFilters 'armeabi-v7a', 'arm64-v8a' }   // tablette ARM : on n'embarque pas les versions x86 de Vosk
     }
     signingConfigs {
         pont { storeFile file('../pont.keystore'); storePassword 'panneau'; keyAlias 'pont'; keyPassword 'panneau' }
@@ -20,4 +21,10 @@ android {
     }
     compileOptions { sourceCompatibility JavaVersion.VERSION_1_8; targetCompatibility JavaVersion.VERSION_1_8 }
     lint { abortOnError false; checkReleaseBuilds false }
+    androidResources { noCompress 'zip' }   // le modèle français de Vosk (assets/vosk-fr.zip)
+}
+dependencies {
+    // Reconnaissance vocale hors ligne pour « Hé iPad » (pas besoin de l'appli Google)
+    implementation 'net.java.dev.jna:jna:5.13.0@aar'
+    implementation 'com.alphacephei:vosk-android:0.3.47@aar'
 }
