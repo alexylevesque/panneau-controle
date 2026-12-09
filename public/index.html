@@ -619,6 +619,48 @@
   .hist-pq b { display: inline; white-space: normal; font-size: 14px; }
   .hist-pq ul { margin: 4px 0 0 18px; padding: 0; color: var(--muted); }
   .hist-pqgo { margin-top: 8px; height: 32px; padding: 0 12px; border-radius: 10px; border: 0; font-size: 13px; font-family: inherit; background: rgba(122,162,255,.18); color: var(--txt); }
+  /* ---- Inventaire des bobines ---- */
+  .fil { cursor: pointer; }
+  .fil .bob em { position: absolute; right: -6px; top: -6px; min-width: 22px; height: 22px; border-radius: 11px; background: #ffb86b; color: #241400; font-style: normal; font-size: 13px; font-weight: 700; line-height: 22px; }
+  .fil .bob .niv { position: absolute; left: 0; right: 0; bottom: 0; border-radius: 0 0 32px 32px; background: rgba(0,0,0,.35); }
+  .fil small i { font-style: normal; opacity: .8; }
+  .bob-lien { display: flex; align-items: center; margin: 0 16px; padding: 11px 0; border-top: 1px solid var(--glass-b); font-size: 15px; cursor: pointer; }
+  .bob-lien b { font-weight: 500; margin-right: 8px; }
+  .bob-lien small { flex: 1; color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bob-lien small.alerte { color: #ffc98f; }
+  .bob-box { width: 820px; max-height: 660px; display: flex; flex-direction: column; }
+  .bob-liste { overflow-y: scroll; -webkit-overflow-scrolling: touch; touch-action: pan-y; flex: 1 1 auto; min-height: 0; max-height: 500px; margin: 12px -6px 0; padding: 0 6px; }
+  .bob-msg { border-radius: 14px; padding: 10px 14px; font-size: 14px; line-height: 1.4; margin-bottom: 8px; background: rgba(255,184,107,.14); color: #ffe0bd; }
+  .bob-msg b { color: #fff; font-weight: 600; }
+  .bob-msg.bleu { background: rgba(122,162,255,.14); color: #d4e0ff; cursor: pointer; }
+  .bob-sec { color: var(--muted); font-size: 13px; text-transform: uppercase; letter-spacing: .4px; margin: 14px 4px 2px; }
+  .bob-row { display: flex; align-items: center; padding: 11px 4px; border-bottom: 1px solid var(--glass-b); cursor: pointer; }
+  .bob-row:last-child { border-bottom: 0; }
+  .bob-pt { width: 38px; height: 38px; border-radius: 50%; flex: none; margin-right: 14px; border: 2px solid rgba(255,255,255,.22); }
+  .bob-c { flex: 1; min-width: 0; }
+  .bob-c b { display: block; font-size: 16px; font-weight: 500; }
+  .bob-c small { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; }
+  .bob-tag { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 7px; margin-right: 6px; background: rgba(122,162,255,.18); color: #b9ccff; }
+  .bob-tag.stock { background: rgba(255,255,255,.08); color: var(--muted); }
+  .bob-r { width: 190px; flex: none; text-align: right; }
+  .bob-r b { font-size: 18px; font-weight: 400; }
+  .bob-r small { color: var(--muted); font-size: 13px; margin-left: 6px; }
+  .bob-barre { height: 6px; border-radius: 3px; background: rgba(255,255,255,.10); overflow: hidden; margin-top: 6px; }
+  .bob-barre i { display: block; height: 100%; border-radius: 3px; }
+  .bob-f { overflow-y: scroll; -webkit-overflow-scrolling: touch; touch-action: pan-y; max-height: 430px; margin-top: 4px; }
+  .bob-lbl { color: var(--muted); font-size: 13px; margin: 14px 2px 7px; }
+  .bob-lbl b { color: var(--txt); font-weight: 500; }
+  .bob-ch { display: flex; flex-wrap: wrap; }
+  .bob-ch a { padding: 9px 15px; border-radius: 999px; font-size: 15px; background: var(--glass); border: 1px solid var(--glass-b); margin: 0 7px 7px 0; cursor: pointer; }
+  .bob-ch a.on { background: #fff; color: #2a5bd7; font-weight: 600; border-color: #fff; }
+  .bob-coul a { width: 38px; height: 38px; padding: 0; border-radius: 50%; border: 2px solid rgba(255,255,255,.25); }
+  .bob-coul a.on { border: 3px solid #fff; box-shadow: 0 0 0 3px rgba(122,162,255,.7); }
+  .bob-f input { height: 44px; border-radius: 12px; border: 1px solid var(--glass-b); background: rgba(0,0,0,.25); color: var(--txt); padding: 0 14px; font-size: 16px; font-family: inherit; outline: none; box-sizing: border-box; }
+  .bob-pese { display: flex; align-items: center; flex-wrap: wrap; font-size: 14px; color: var(--muted); }
+  .bob-pese input { width: 120px; margin: 0 10px 7px 0; }
+  .bob-pese .bob-ch { margin-left: 4px; }
+  .bob-calc { font-size: 15px; margin-top: 4px; }
+  .bob-calc b { font-weight: 600; }
 
   /* ---- Maison ---- */
   #v-maison { flex-direction: column; min-height: 0; padding-top: 18px; }
@@ -1347,6 +1389,26 @@
       </div>
     </div>
 
+    <!-- Inventaire des bobines de filament -->
+    <div class="sheet" id="bob">
+      <div class="sheet-box bob-box">
+        <div class="sheet-top"><div class="sheet-meta"><b id="bobT">Mes bobines</b><small id="bobS"></small></div>
+          <button class="hist-go" id="bobAj">+ Ajouter</button><button class="x" id="bobX">✕</button></div>
+        <div class="bob-liste" id="bobListe"></div>
+        <div id="bobF" style="display:none"><div class="bob-f" id="bobFs">
+          <div class="bob-lbl">Type</div><div class="bob-ch" id="bobType"></div>
+          <div class="bob-lbl">Couleur</div><div class="bob-ch bob-coul" id="bobCoul"></div>
+          <div class="bob-lbl">Marque (facultatif)</div><input id="bobMarque" aria-label="Marque" placeholder="ex. eSun, Bambu Lab, Elegoo" maxlength="30" style="width:100%">
+          <div class="bob-lbl">Grosseur de la bobine (filament seulement)</div><div class="bob-ch" id="bobPoids"></div>
+          <div class="bob-lbl">Combien il reste ? <b id="bobResteT"></b></div><div class="bob-ch" id="bobPct"></div>
+          <div class="bob-lbl">Ou pèse-la (le plus précis)</div>
+          <div class="bob-pese"><input id="bobBal" type="number" inputmode="numeric" aria-label="Poids sur la balance" placeholder="Balance (g)"><span>moins la bobine vide :</span><div class="bob-ch" id="bobTare"></div></div>
+          <div class="bob-lbl">Où est-elle ?</div><div class="bob-ch" id="bobFente"></div></div>
+          <div class="cm-btns"><button id="bobFin" class="rouge">Bobine finie (l'enlever)</button><button class="go" id="bobOk">Enregistrer</button></div>
+        </div>
+      </div>
+    </div>
+
     <!-- Historique de l'imprimante -->
     <div class="sheet" id="hist">
       <div class="sheet-box hist-box">
@@ -1499,7 +1561,7 @@
         <div class="ph-card imp-cam" id="impCam"><img id="impImg" alt=""><span id="impCamTxt">Caméra</span></div>
         <div class="imp-bas">
           <div class="imp-col1"><div class="section">Températures</div><div class="ph-card imp-card"><div class="stats" id="impTemp"></div><div class="imp-fans imp-amsi" id="impFans"></div></div></div>
-          <div class="imp-col2"><div class="section">Filament</div><div class="ph-card imp-card"><div class="imp-assez" id="impAssez" style="display:none"></div><div class="ams" id="impAms"></div><div class="imp-fans imp-amsi" id="impHum"></div></div></div>
+          <div class="imp-col2"><div class="section">Filament</div><div class="ph-card imp-card"><div class="imp-assez" id="impAssez" style="display:none"></div><div class="ams" id="impAms"></div><a class="bob-lien" id="impBob">🧵&nbsp;<b>Mes bobines</b><small id="impBobTxt"></small><span class="chev">›</span></a><div class="imp-fans imp-amsi" id="impHum"></div></div></div>
         </div>
       </div>
     </div>
@@ -1688,6 +1750,10 @@
         <div class="rg-grp">
           <div class="rg-row"><div>Filament<small>Prix d'une bobine de 1 kg</small></div><div class="rg-seg" id="prixKg"><a data-v="20">20 $</a><a data-v="25">25 $</a><a data-v="27">27 $</a><a data-v="30">30 $</a><a data-v="35">35 $</a><a data-v="45">45 $</a></div></div>
           <div class="rg-row"><div>Électricité<small>Prix du kWh (Hydro-Québec : environ 8 ¢)</small></div><div class="rg-seg" id="prixKwh"><a data-v="0.07">7 ¢</a><a data-v="0.08">8 ¢</a><a data-v="0.1">10 ¢</a><a data-v="0.12">12 ¢</a></div></div>
+        </div>
+        <div class="rg-lbl">Bobines de filament</div>
+        <div class="rg-grp">
+          <div class="rg-row"><div>Alerte pour racheter<small>Quand il reste moins que ça d'un filament (toutes bobines comptées)</small></div><div class="rg-seg" id="bobSeuil"><a data-v="100">100 g</a><a data-v="150">150 g</a><a data-v="200">200 g</a><a data-v="300">300 g</a></div></div>
         </div>
       </div>
       <div class="rg-page" id="rg-tablette"><h1>Tablette</h1>
@@ -3362,8 +3428,9 @@
     var h = '';
     for (var i = 0; i < (r.ams || []).length; i++) {
       var f = r.ams[i], vide = !f.type;
-      h += '<div class="fil' + (f.actif ? ' actif' : '') + (vide ? ' vide' : '') + '"><div class="bob" style="background-color:' + (vide ? 'transparent' : esc(f.couleur || '#888')) + '"></div>' +
-           '<b>' + esc(vide ? 'Vide' : f.type) + '</b><small>' + esc(f.fente) + (f.reste !== undefined && !vide ? ' · ' + f.reste + '%' : '') + '</small></div>';
+      h += '<div class="fil' + (f.actif ? ' actif' : '') + (vide ? ' vide' : '') + '" data-fente="' + esc(f.fente) + '"><div class="bob" style="background-color:' + (vide ? 'transparent' : esc(f.couleur || '#888')) + '">' +
+           (f.reste !== undefined && !vide ? '<span class="niv" style="height:' + (100 - Math.max(0, Math.min(100, f.reste))) + '%"></span>' : '') + (f.inconnue ? '<em>?</em>' : '') + '</div>' +
+           '<b>' + esc(vide ? 'Vide' : f.type) + '</b><small>' + esc(f.fente) + (f.reste !== undefined && !vide ? ' · ' + (f.estime ? '<i>~</i>' : '') + f.reste + '%' : f.inconnue ? ' · reste ?' : '') + '</small></div>';
     }
     var hu = (r.humidite || [])[0], ht = '';
     function info(nom, texte, pc, col) {
@@ -3380,7 +3447,7 @@
     if (r.connecte && as) as.lignes.forEach(function (l) {
       var nom = esc((l.fente ? l.fente + ' · ' : '') + (l.type || 'filament'));
       var sec = l.secours && l.secours.length ? ' (+ secours ' + esc(l.secours.join(', ')) + ')' : '';
-      if (l.etat === 'inconnu') ah += '<div>Il faut encore <b>' + l.besoin + ' g</b> de ' + nom + '. Bobine sans puce : reste inconnu.</div>';
+      if (l.etat === 'inconnu') ah += '<div>Il faut encore <b>' + l.besoin + ' g</b> de ' + nom + '. Reste de la bobine inconnu : touche-la ci-dessous pour l\'entrer.</div>';
       else if (l.etat === 'non') ah += '<div>⚠️ <b>Pas assez de filament</b> sur ' + nom + ' : il manque environ <b>' + l.manque + ' g</b>. Prépare une autre bobine.</div>';
       else ah += '<div>' + (l.etat === 'ok' ? '✅ <b>Assez de filament</b>' : '🟠 <b>C\'est juste</b>') + ' sur ' + nom + ' : il faut ' + l.besoin + ' g, il reste ~' + l.dispo + ' g' + sec + '</div>';
     });
@@ -3388,6 +3455,7 @@
     $('impAssez').className = 'imp-assez ' + (as ? as.etat : '');
     $('impAssez').style.display = ah ? '' : 'none';
     $('impAms').innerHTML = h || '<div class="bt-vide">' + (r.connecte ? 'Aucun filament détecté.' : 'Le filament s\'affichera ici.') + '</div>';
+    renderBobLien(r);
     renderIa(r);
   }
   // Surveillance IA (spaghetti) : état, interrupteur, alerte quand l'IA a mis en pause
@@ -3567,6 +3635,136 @@
       impAction('prix', corps, 'Prix enregistré');
     };
   });
+  // ---- Inventaire des bobines : % restant de chaque bobine (même sans puce Bambu), stock, alerte pour racheter ----
+  var BOB_TYPES = ['PLA', 'PLA Matte', 'PLA Silk', 'PETG', 'ABS', 'ASA', 'TPU', 'PLA-CF', 'PETG-CF', 'PA'];
+  var BOB_COUL = ['#000000', '#ffffff', '#8e9089', '#a6a9aa', '#c12e1f', '#ff6a13', '#f4ee2a', '#00ae42', '#0a2989', '#56b7e6', '#5e43b7', '#f55a74', '#7d6556', '#f7e6de'];
+  var bobF = null, bobVue = 'liste', bobTare = 200;
+  function bobInv() { return (imp && imp.inventaire) || { liste: [], aRacheter: [], inconnues: [], seuil: 150 }; }
+  function bobPoids(g) { return g >= 1000 ? String(Math.round(g / 100) / 10).replace('.', ',') + ' kg' : Math.round(g) + ' g'; }
+  function bobNom(b) { return esc(b.type + (b.nomCouleur ? ' ' + b.nomCouleur.toLowerCase() : '')); }
+  function bobCol(p) { return p <= 15 ? '#ff6b6b' : p <= 30 ? '#ffb86b' : '#5fd39a'; }
+  function renderBobLien(r) {
+    var v = r.inventaire, t = $('impBobTxt');
+    $('impBob').style.display = r.configure ? '' : 'none';
+    if (!v) { t.textContent = ''; return; }
+    var n = v.liste.length, stock = v.liste.filter(function (b) { return !b.fente; }).length;
+    if (v.aRacheter.length) { t.className = 'alerte'; t.textContent = '🛒 À racheter : ' + v.aRacheter.map(function (x) { return x.type + ' ' + x.nomCouleur.toLowerCase(); }).join(', '); }
+    else if (v.inconnues.length) { t.className = 'alerte'; t.textContent = 'Touche une bobine « ? » pour entrer son reste'; }
+    else { t.className = ''; t.textContent = n ? n + ' bobine' + (n > 1 ? 's' : '') + (stock ? ' · ' + stock + ' en stock' : '') : 'Ajoute tes bobines pour suivre ce qui reste'; }
+    if ($('bob').className.indexOf('show') > -1 && bobVue === 'liste') renderBobListe();
+    rgSeg('bobSeuil', v.seuil);
+  }
+  function renderBobListe() {
+    var v = bobInv(), h = '';
+    $('bobT').textContent = 'Mes bobines'; $('bobAj').style.display = '';
+    $('bobS').textContent = 'Le reste baisse tout seul après chaque impression (bobines sans puce : d\'après le fichier d\'impression)';
+    v.aRacheter.forEach(function (x) { h += '<div class="bob-msg">🛒 <b>À racheter : ' + esc(x.type + ' ' + x.nomCouleur.toLowerCase()) + '</b> · il reste environ ' + x.total + ' g en tout</div>'; });
+    v.inconnues.forEach(function (x) { h += '<div class="bob-msg bleu" data-fente="' + esc(x.fente) + '">❓ <b>' + esc(x.fente + ' · ' + x.type) + '</b> : bobine pas dans ta liste. Touche ici pour dire combien il en reste.</div>'; });
+    function ligne(b) {
+      return '<div class="bob-row" data-id="' + esc(b.id) + '"><span class="bob-pt" style="background:' + esc(b.couleur) + '"></span><div class="bob-c"><b>' + bobNom(b) + '</b><small>' +
+        (b.fente ? '<span class="bob-tag">' + esc(b.fente) + '</span>' : '<span class="bob-tag stock">En stock</span>') + esc(b.marque || '') + (b.marque ? ' · ' : '') +
+        (b.rfid ? 'puce Bambu' : 'estimé') + ' · bobine de ' + bobPoids(b.poids) + '</small></div>' +
+        '<div class="bob-r"><b>' + b.reste + ' g</b><small>' + b.pct + ' %</small><div class="bob-barre"><i style="width:' + b.pct + '%;background:' + bobCol(b.pct) + '"></i></div></div></div>';
+    }
+    var ams = v.liste.filter(function (b) { return b.fente; }), st = v.liste.filter(function (b) { return !b.fente; });
+    if (ams.length) h += '<div class="bob-sec">Dans l\'imprimante</div>' + ams.map(ligne).join('');
+    if (st.length) h += '<div class="bob-sec">En stock</div>' + st.map(ligne).join('');
+    if (!v.liste.length) h += '<div class="hist-vide">Aucune bobine pour l\'instant.<br>Touche « + Ajouter », ou une bobine de l\'imprimante sur la page Imprimante.<br>Les bobines Bambu Lab (avec puce) s\'ajoutent toutes seules.</div>';
+    $('bobListe').innerHTML = h;
+    $('bobListe').style.display = ''; $('bobF').style.display = 'none';
+  }
+  function ouvrirBob(fente, id) {
+    var v = bobInv(), b = null, f = null, i;
+    for (i = 0; i < v.liste.length; i++) if ((id && v.liste[i].id === id) || (!id && fente && v.liste[i].fente === fente)) b = v.liste[i];
+    $('bob').className = 'sheet show';
+    if (!b && !fente && !id) { bobVue = 'liste'; renderBobListe(); return; }
+    for (i = 0; i < ((imp && imp.ams) || []).length; i++) if (imp.ams[i].fente === fente) f = imp.ams[i];
+    if (!b && f && !f.type) { bobVue = 'liste'; renderBobListe(); return toast('Cette fente est vide'); }
+    bobForm(b || { type: f ? f.type : 'PLA', couleur: f ? f.couleur : '', poids: 1000, reste: null, fente: fente || '', marque: '' }, !b);
+  }
+  function bobForm(b, nouveau) {
+    bobVue = 'form';
+    bobF = { id: nouveau ? '' : b.id, type: b.type, couleur: (b.couleur || '').toLowerCase(), poids: b.poids || 1000, reste: b.reste, fente: b.fente || '', rfid: b.rfid };
+    $('bobT').textContent = nouveau ? 'Nouvelle bobine' : bobNom(b).replace(/&amp;/g, '&');
+    $('bobS').textContent = nouveau ? 'Une fois entrée, le reste baisse tout seul à chaque impression' : (b.rfid ? 'Bobine Bambu : la puce de l\'AMS met le reste à jour toute seule' : 'Corrige le reste si tu l\'as pesée');
+    $('bobAj').style.display = 'none';
+    $('bobMarque').value = b.marque || ''; $('bobBal').value = '';
+    $('bobFin').style.display = nouveau ? 'none' : '';
+    $('bobListe').style.display = 'none'; $('bobF').style.display = ''; $('bobFs').scrollTop = 0;
+    renderBobForm();
+  }
+  function bobChips(id, liste, actif, txt) {
+    $(id).innerHTML = liste.map(function (x) { return '<a data-v="' + esc(x) + '"' + (String(x) === String(actif) ? ' class="on"' : '') + '>' + txt(x) + '</a>'; }).join('');
+  }
+  function renderBobForm() {
+    var f = bobF, types = BOB_TYPES.slice(), coul = BOB_COUL.slice();
+    if (f.type && types.indexOf(f.type) < 0) types.unshift(f.type);
+    if (f.couleur && coul.indexOf(f.couleur) < 0) coul.unshift(f.couleur);
+    bobChips('bobType', types, f.type, esc);
+    $('bobCoul').innerHTML = coul.map(function (c) { return '<a data-v="' + c + '" style="background:' + c + '"' + (c === f.couleur ? ' class="on"' : '') + '></a>'; }).join('');
+    bobChips('bobPoids', [250, 500, 750, 1000, 2000, 3000], f.poids, bobPoids);
+    var pcs = [100, 75, 50, 25, 10], pAct = null;
+    for (var i = 0; i < pcs.length; i++) if (f.reste === Math.round(f.poids * pcs[i] / 100)) pAct = pcs[i];
+    bobChips('bobPct', pcs, pAct, function (p) { return p === 100 ? 'Neuve' : p === 10 ? 'Presque vide' : p + ' %'; });
+    bobChips('bobTare', [150, 200, 250], bobTare, function (g) { return g + ' g'; });
+    var fentes = [''];
+    ((imp && imp.ams) || []).forEach(function (a) { if (a.fente !== 'Ext') fentes.push(a.fente); });
+    if (fentes.length === 1) fentes = fentes.concat(['A1', 'A2', 'A3', 'A4']);
+    fentes.push('Ext');
+    bobChips('bobFente', fentes, f.fente, function (x) { return x ? esc(x) : 'En stock'; });
+    $('bobResteT').textContent = f.reste === null || f.reste === undefined ? '' : '· ' + f.reste + ' g (' + Math.round(f.reste * 100 / f.poids) + ' %)';
+  }
+  function bobPesee() {
+    var g = parseFloat($('bobBal').value);
+    if (g > 0) { bobF.reste = Math.max(0, Math.round(g - bobTare)); renderBobForm(); }
+  }
+  $('impBob').onclick = function () { ouvrirBob(); };
+  $('impAms').onclick = function (e) { var a = e.target.closest('[data-fente]'); if (a) ouvrirBob(a.getAttribute('data-fente')); };
+  $('bobX').onclick = function () {
+    if (bobVue === 'form') { bobVue = 'liste'; renderBobListe(); } else $('bob').className = 'sheet';
+  };
+  $('bobAj').onclick = function () { bobForm({ type: 'PLA', couleur: '', poids: 1000, reste: 1000, fente: '', marque: '' }, true); };
+  $('bobListe').onclick = function (e) {
+    var r = e.target.closest('[data-id]'), m = e.target.closest('[data-fente]');
+    if (r) ouvrirBob(null, r.getAttribute('data-id')); else if (m) ouvrirBob(m.getAttribute('data-fente'));
+  };
+  $('bobF').onclick = function (e) {
+    var a = e.target.closest('[data-v]'); if (!a) return;
+    var v = a.getAttribute('data-v'), id = a.parentNode.id;
+    if (id === 'bobType') bobF.type = v;
+    else if (id === 'bobCoul') bobF.couleur = v;
+    else if (id === 'bobPoids') { var p = bobF.poids; bobF.poids = +v; if (bobF.reste !== null && bobF.reste !== undefined && bobF.reste === p) bobF.reste = +v; }
+    else if (id === 'bobPct') { bobF.reste = Math.round(bobF.poids * +v / 100); $('bobBal').value = ''; }
+    else if (id === 'bobTare') { bobTare = +v; bobPesee(); }
+    else if (id === 'bobFente') bobF.fente = v;
+    renderBobForm();
+  };
+  $('bobBal').oninput = bobPesee;
+  $('bobOk').onclick = function () {
+    var f = bobF;
+    if (f.reste === null || f.reste === undefined) return toast('Dis combien il reste (Neuve, 50 %… ou pèse-la)', true);
+    if (!f.couleur) return toast('Choisis la couleur', true);
+    api('POST', '/api/imprimante/action/bobine', { id: f.id, type: f.type, couleur: f.couleur, poids: f.poids, reste: f.reste, fente: f.fente, marque: $('bobMarque').value }, function (r) {
+      if (!r || !r.ok) return toast((r && r.error) || 'Erreur', true);
+      toast('Bobine enregistrée ✔');
+      bobVue = 'liste';
+      api('GET', '/api/imprimante/status', null, function (x) { if (x) { imp = x; renderImp(); } renderBobListe(); });
+    });
+  };
+  $('bobFin').onclick = function () {
+    if (!bobF.id || !confirm('Enlever cette bobine de ta liste ?')) return;
+    api('POST', '/api/imprimante/action/bobineSupprimer', { id: bobF.id }, function (r) {
+      if (!r || !r.ok) return toast((r && r.error) || 'Erreur', true);
+      toast('Bobine enlevée');
+      bobVue = 'liste';
+      api('GET', '/api/imprimante/status', null, function (x) { if (x) { imp = x; renderImp(); } renderBobListe(); });
+    });
+  };
+  $('bobSeuil').onclick = function (e) {
+    var a = e.target.closest('[data-v]'); if (!a) return;
+    rgSeg('bobSeuil', +a.getAttribute('data-v'));
+    impAction('bobineSeuil', { g: +a.getAttribute('data-v') }, 'Alerte à ' + a.getAttribute('data-v') + ' g');
+  };
   $('impCfgBtn').onclick = function () { impCfgOuvert = true; if (imp && imp.ip) $('impIp').value = imp.ip; renderImp(); show('imprimante'); };
   $('impCfgX').onclick = function () { impCfgOuvert = false; renderImp(); };
   $('impSave').onclick = function () {
