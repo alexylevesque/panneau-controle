@@ -3982,62 +3982,81 @@
   $('prRetour').onclick = function () { prOuvert = false; maisonVue(); };
   $('prReglages').onclick = function () { prFeuille(); };
   function prMac(nom) { return /mac/i.test(nom || ''); }
+  function prPluriel(n, mot) { return n + ' ' + mot + (n > 1 ? 's' : ''); }
+  function prCompte(b) {
+    var c = { on: 0, tot: 0 };
+    b.forEach(function (x) { x.sorties.forEach(function (s) { c.tot++; if (s.on) c.on++; }); });
+    return c;
+  }
+  function prTuile(r, b) {
+    var ok = r.configure && !r.expiree && !r.erreur, c = prCompte(b), etat = '', sous;
+    if (r.configure) {
+      var txt = ok ? prPluriel(c.on, 'allumée') : 'À vérifier';
+      etat = '<span class="etat' + (ok ? ' ok' : '') + '"><span class="dot ' + (ok ? 'ok' : 'bad') + '"></span>' + txt + '</span>';
+    }
+    if (!r.configure) sous = 'À connecter';
+    else if (b.length) sous = prPluriel(b.length, 'barre') + ' · ' + c.tot + ' prises';
+    else sous = r.maj ? 'Aucune prise trouvée' : 'Chargement…';
+    $('mPrisesEtat').innerHTML = etat;
+    $('mPrisesSous').textContent = sous;
+  }
+  function prSortieHtml(x, i, s, j) {
+    var cls = 'pr-s' + (s.on ? ' on' : '') + (prAttente[x.id + '|' + s.code] ? ' attend' : '');
+    return '<div class="' + cls + '" data-b="' + i + '" data-s="' + j + '">' +
+           '<div class="ic">' + (/usb/.test(s.code) ? PR_USB : PR_IC) + '</div><div class="n">' + esc(s.nom) + '<small>' + (s.on ? 'Allumée' : 'Éteinte') + '</small></div>' +
+           '<div class="pr-sw"><i></i></div></div>';
+  }
+  function prBarreHtml(x, i) {
+    var allu = 0, sw = '', sous, tout = '';
+    x.sorties.forEach(function (s, j) { if (s.on) allu++; sw += prSortieHtml(x, i, s, j); });
+    sous = x.enLigne ? allu + ' sur ' + x.sorties.length + ' allumée' + (allu > 1 ? 's' : '') : 'Hors ligne (débranchée ou Wi-Fi coupé)';
+    if (x.sorties.length > 1) tout = '<button class="pr-tout" data-b="' + i + '" data-on="' + (allu ? 0 : 1) + '">' + (allu ? 'Tout éteindre' : 'Tout allumer') + '</button>';
+    return '<div class="ph-card pr-barre' + (x.enLigne ? '' : ' horsligne') + '"><div class="pr-bt"><div class="n" data-b="' + i + '"><b>' + esc(x.nom) + '</b><small>' + sous + '</small></div>' + tout + '</div>' + sw + '</div>';
+  }
+  function prPageHtml(r, b) {
+    if (!r.configure) return '<div class="ph-card pr-vide"><b>Tes barres Geeni ne sont pas encore connectées.</b><br>Ajoute-les d\'abord dans l\'appli <b>Smart Life</b> sur ton iPhone, puis connecte Smart Life au panneau (2 minutes).<button class="pw on" id="prGo">Connecter</button></div>';
+    var h = '';
+    if (r.erreur) h += '<div class="ph-card pr-vide" style="margin-bottom:16px">⚠️ ' + esc(r.erreur) + (r.expiree ? '<button class="pw on" id="prGo">Reconnecter</button>' : '') + '</div>';
+    else if (!b.length) h += '<div class="ph-card pr-vide">' + (r.maj ? 'Aucune prise trouvée dans ton compte Smart Life. Ajoute tes barres dans l\'appli Smart Life, puis reviens ici.' : 'Chargement des prises…') + '</div>';
+    b.forEach(function (x, i) { h += prBarreHtml(x, i); });
+    return h;
+  }
+  function prSurNom(t) { return !!t && (t.className === 'n' || (!!t.parentNode && t.parentNode.className === 'n')); }
+  function prClicSortie(ev) {
+    var bb = pr.barres[+this.dataset.b], ss = bb.sorties[+this.dataset.s];
+    if (prSurNom(ev && ev.target)) return prRenommer(bb, ss);
+    prBasculer(bb, ss);
+  }
+  function prClicTout() {
+    var bb = pr.barres[+this.dataset.b], on = this.dataset.on === '1';
+    var mac = bb.sorties.some(function (s) { return s.on && prMac(s.nom); });
+    if (!on && mac && !confirm('Le Mac mini est branché sur cette barre. Couper le courant d\'un coup peut faire perdre du travail non enregistré. Éteins-le d\'abord (Appareils › Mac mini › Éteindre). Couper quand même?')) return;
+    api('POST', '/api/prises/action/tout', { id: bb.id, on: on }, function (res) {
+      if (!res || !res.ok) return toast((res && res.error) || 'Erreur', true);
+      bb.sorties.forEach(function (s) { s.on = on; });
+      renderPrises();
+    });
+  }
+  function prClicBarre() {
+    var bb = pr.barres[+this.dataset.b];
+    var nom = prompt('Nom de cette barre (vide = « ' + bb.nomOrigine + ' »)', bb.nom);
+    if (nom === null) return;
+    api('POST', '/api/prises/action/nommer', { id: bb.id, nom: nom }, function () { refreshPrises(); });
+  }
+  function prBrancher(sel, fn) {
+    var el = $('prGrille').querySelectorAll(sel);
+    for (var i = 0; i < el.length; i++) el[i].onclick = fn;
+  }
   function renderPrises() {
     var r = pr; if (!r) return;
-    var b = r.barres || [], i, j, nOn = 0, nTot = 0;
-    for (i = 0; i < b.length; i++) for (j = 0; j < b[i].sorties.length; j++) { nTot++; if (b[i].sorties[j].on) nOn++; }
-    var ok = r.configure && !r.expiree && !r.erreur;
-    $('mPrisesEtat').innerHTML = r.configure ? '<span class="etat' + (ok ? ' ok' : '') + '"><span class="dot ' + (ok ? 'ok' : 'bad') + '"></span>' + (ok ? nOn + ' allumée' + (nOn > 1 ? 's' : '') : 'À vérifier') + '</span>' : '';
-    $('mPrisesSous').textContent = !r.configure ? 'À connecter' : b.length ? b.length + ' barre' + (b.length > 1 ? 's' : '') + ' · ' + nTot + ' prises' : (r.maj ? 'Aucune prise trouvée' : 'Chargement…');
+    var b = r.barres || [];
+    prTuile(r, b);
     if (!prOuvert) return;
-    var h = '';
-    if (!r.configure) {
-      h = '<div class="ph-card pr-vide"><b>Tes barres Geeni ne sont pas encore connectées.</b><br>Ajoute-les d\'abord dans l\'appli <b>Smart Life</b> sur ton iPhone, puis connecte Smart Life au panneau (2 minutes).<button class="pw on" id="prGo">Connecter</button></div>';
-    } else {
-      if (r.erreur) h += '<div class="ph-card pr-vide" style="margin-bottom:16px">⚠️ ' + esc(r.erreur) + (r.expiree ? '<button class="pw on" id="prGo">Reconnecter</button>' : '') + '</div>';
-      if (!b.length && !r.erreur) h += '<div class="ph-card pr-vide">' + (r.maj ? 'Aucune prise trouvée dans ton compte Smart Life. Ajoute tes barres dans l\'appli Smart Life, puis reviens ici.' : 'Chargement des prises…') + '</div>';
-      for (i = 0; i < b.length; i++) {
-        var x = b[i], allu = 0, sw = '';
-        for (j = 0; j < x.sorties.length; j++) {
-          var s = x.sorties[j], k = x.id + '|' + s.code, usb = /usb/.test(s.code);
-          if (s.on) allu++;
-          sw += '<div class="pr-s' + (s.on ? ' on' : '') + (prAttente[k] ? ' attend' : '') + '" data-b="' + i + '" data-s="' + j + '">' +
-                '<div class="ic">' + (usb ? PR_USB : PR_IC) + '</div><div class="n">' + esc(s.nom) + '<small>' + (s.on ? 'Allumée' : 'Éteinte') + '</small></div>' +
-                '<div class="pr-sw"><i></i></div></div>';
-        }
-        h += '<div class="ph-card pr-barre' + (x.enLigne ? '' : ' horsligne') + '"><div class="pr-bt"><div class="n" data-b="' + i + '"><b>' + esc(x.nom) + '</b><small>' +
-             (x.enLigne ? allu + ' sur ' + x.sorties.length + ' allumée' + (allu > 1 ? 's' : '') : 'Hors ligne (débranchée ou Wi-Fi coupé)') + '</small></div>' +
-             (x.sorties.length > 1 ? '<button class="pr-tout" data-b="' + i + '" data-on="' + (allu ? 0 : 1) + '">' + (allu ? 'Tout éteindre' : 'Tout allumer') + '</button>' : '') + '</div>' + sw + '</div>';
-      }
-    }
-    $('prGrille').innerHTML = h;
+    $('prGrille').innerHTML = prPageHtml(r, b);
     if ($('prGo')) $('prGo').onclick = function () { prFeuille(true); };
-    var el = $('prGrille').getElementsByClassName('pr-s');
-    for (i = 0; i < el.length; i++) {
-      el[i].onclick = function (ev) {
-        var bb = pr.barres[+this.getAttribute('data-b')], ss = bb.sorties[+this.getAttribute('data-s')];
-        var t = ev && ev.target; if (t && (t.className === 'n' || (t.parentNode && t.parentNode.className === 'n'))) return prRenommer(bb, ss);
-        prBasculer(bb, ss);
-      };
-    }
-    el = $('prGrille').getElementsByClassName('pr-tout');
-    for (i = 0; i < el.length; i++) el[i].onclick = function () {
-      var bb = pr.barres[+this.getAttribute('data-b')], on = this.getAttribute('data-on') === '1';
-      var mac = false; for (var q = 0; q < bb.sorties.length; q++) if (prMac(bb.sorties[q].nom) && bb.sorties[q].on) mac = true;
-      if (!on && mac && !confirm('Le Mac mini est branché sur cette barre. Couper le courant d\'un coup peut faire perdre du travail non enregistré. Éteins-le d\'abord (Appareils › Mac mini › Éteindre). Couper quand même?')) return;
-      api('POST', '/api/prises/action/tout', { id: bb.id, on: on }, function (res) {
-        if (!res || !res.ok) return toast((res && res.error) || 'Erreur', true);
-        for (var q = 0; q < bb.sorties.length; q++) bb.sorties[q].on = on;
-        renderPrises();
-      });
-    };
-    el = $('prGrille').querySelectorAll('.pr-bt .n');
-    for (i = 0; i < el.length; i++) el[i].onclick = function () {
-      var bb = pr.barres[+this.getAttribute('data-b')];
-      var nom = prompt('Nom de cette barre (vide = « ' + bb.nomOrigine + ' »)', bb.nom);
-      if (nom === null) return;
-      api('POST', '/api/prises/action/nommer', { id: bb.id, nom: nom }, function () { refreshPrises(); });
-    };
+    prBrancher('.pr-s', prClicSortie);
+    prBrancher('.pr-tout', prClicTout);
+    prBrancher('.pr-bt .n', prClicBarre);
   }
   function prRenommer(bb, ss) {
     var nom = prompt('Qu\'est-ce qui est branché ici? (ex. Mac mini, Lampe)', ss.nom);

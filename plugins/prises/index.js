@@ -53,7 +53,11 @@ module.exports = () => {
       }
       for (const m of data.maisons) liste = liste.concat(await c.appareils(m));
       const vus = {};
-      barres = liste.filter(d => { if (vus[d.id]) return false; vus[d.id] = 1; return true; }).map(d => {
+      barres = liste.filter(d => {
+        const nouveau = !vus[d.id];
+        vus[d.id] = 1;
+        return nouveau;
+      }).map(d => {
         const st = {};
         (d.status || []).forEach(s => { if (s && s.code !== undefined) st[s.code] = s.value; });
         const codes = Object.keys(st).filter(k => estSortie(k, st[k])).sort((a, b) => ordre(a) - ordre(b));
@@ -105,8 +109,8 @@ module.exports = () => {
   }
 
   function trouve(id, code) {
-    const b = barres.filter(x => x.id === id)[0];
-    const s = b && b.sorties.filter(x => x.code === code)[0];
+    const b = barres.find(x => x.id === id);
+    const s = b && b.sorties.find(x => x.code === code);
     return { b, s };
   }
 
@@ -137,7 +141,7 @@ module.exports = () => {
             throw new Error((r && r.msg) ? 'Smart Life refuse : ' + r.msg + ' (vérifie le code utilisateur)' : 'Smart Life refuse ce code utilisateur');
           }
           attente = { jeton: r.result.qrcode, qr: tuya.texteQr(r.result.qrcode), userCode, debut: Date.now(), fini: false };
-          suivreQr(attente);
+          suivreQr(attente).catch(() => {});
           return { qr: attente.qr };
         },
       },
@@ -170,7 +174,7 @@ module.exports = () => {
         label: 'Toute la barre',
         run: async ({ id, on }) => {
           const c = client(); if (!c) throw new Error('Connecte d\'abord Smart Life');
-          const b = barres.filter(x => x.id === id)[0];
+          const b = barres.find(x => x.id === id);
           if (!b) throw new Error('Barre introuvable');
           const cmds = b.sorties.filter(s => s.code !== 'switch').map(s => ({ code: s.code, value: !!on }));
           await c.commander(id, cmds);

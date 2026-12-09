@@ -46,6 +46,11 @@ function resultatQr(jeton, userCode) {
 function texteQr(jeton) { return 'tuyaSmart--qrLogin?token=' + jeton; }
 
 // ---- Chiffrement et signature (copie fidèle du SDK) ----
+function sansBarreFinale(u) {
+  let s = String(u || '');
+  while (s.endsWith('/')) s = s.slice(0, -1);
+  return s;
+}
 function uuid4() {
   const b = crypto.randomBytes(16);
   b[6] = (b[6] & 0x0f) | 0x40; b[8] = (b[8] & 0x3f) | 0x80;
@@ -69,7 +74,7 @@ function chiffrer(texte, secret, nonceFixe) {
 }
 function dechiffrer(b64, secret) {
   const d = Buffer.from(b64, 'base64');
-  const n = d.slice(0, 12), tag = d.slice(d.length - 16), ct = d.slice(12, d.length - 16);
+  const n = d.slice(0, 12), tag = d.slice(-16), ct = d.slice(12, -16);
   const c = crypto.createDecipheriv('aes-128-gcm', Buffer.from(secret, 'utf8'), n);
   c.setAuthTag(tag);
   return Buffer.concat([c.update(ct), c.final()]).toString('utf8');
@@ -90,9 +95,10 @@ function client(jeton, surNouveauJeton) {
   async function appel(methode, chemin, params, corps, sansRenouveler) {
     if (!sansRenouveler) await renouvelerSiBesoin();
     const rid = uuid4();
+    // MD5 imposé par le protocole Tuya (dérivation de clé du SDK officiel), pas un choix de notre part
     const hashKey = crypto.createHash('md5').update(rid + jeton.refresh_token, 'utf8').digest('hex');
     const secret = secretDe(rid, hashKey);
-    let queryEnc = '', bodyEnc = '', url = jeton.endpoint.replace(/\/+$/, '') + chemin;
+    let queryEnc = '', bodyEnc = '', url = sansBarreFinale(jeton.endpoint) + chemin;
     if (params && Object.keys(params).length) {
       queryEnc = chiffrer(JSON.stringify(params), secret);
       url += '?encdata=' + encodeURIComponent(queryEnc);
