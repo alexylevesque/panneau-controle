@@ -37,3 +37,7 @@ Idées notées pour le panneau, à faire quand Alexy le demande.
 - [x] Écran de veille après 5 min : photos d'un album partagé iCloud (Réglages > Choisir l'album photos), heure, météo. Toucher pour réveiller.
 - [x] Accueil en widgets : appui long ou Réglages > Modifier les widgets. 3 tailles, glisser pour déplacer.
 - [ ] Plus tard : bouton dans Réglages pour changer le thème à la main.
+
+## Mis de côté (visible dans Réglages > À faire plus tard)
+- [ ] Contrôler le panneau depuis l'iPhone, même hors de la maison (Tailscale, gratuit, panneau dans Safari). Mis de côté le 8 déc. 2026 : « pour l'instant je ne vois pas le but ».
+- [ ] Bouton pour forcer le thème jour ou soir dans Réglages. Mis de côté le 3 déc. 2026.
