@@ -185,11 +185,15 @@ module.exports = () => {
       },
       nommer: {
         label: 'Renommer',
-        run: async ({ id, code, nom }) => {
-          nom = String(nom || '').trim().slice(0, 40);
-          const k = code || '_';
+        // { id, code, nom } pour un seul nom, ou { id, noms: { _: 'Barre', switch_1: 'Mac mini' } } pour tout d'un coup
+        run: async ({ id, code, nom, noms }) => {
+          if (!id) throw new Error('Barre introuvable');
+          const liste = noms && typeof noms === 'object' ? noms : { [code || '_']: nom };
           data.noms[id] = data.noms[id] || {};
-          if (nom) data.noms[id][k] = nom; else delete data.noms[id][k];
+          Object.keys(liste).forEach(k => {
+            const n = String(liste[k] || '').trim().slice(0, 40);
+            if (n) data.noms[id][k] = n; else delete data.noms[id][k];
+          });
           save();
           return 'OK';
         },
