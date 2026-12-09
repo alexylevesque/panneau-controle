@@ -4696,13 +4696,13 @@
       return { dit: 'Ouverture de ' + VX_APPS[i][1] + '.' };
     }
     // Télé : allumer / éteindre (« éteins l'écran » = l'écran de la tablette)
-    if (/\b(?:eteins|eteint|eteindre|ferme|fermer)\b/.test(c) && /\becran\b/.test(c) && !tele || /^bonne nuit\b/.test(c)) {
+    if ((/\b(?:eteins|eteint|eteindre|ferme|fermer)\b/.test(c) && /\becran\b/.test(c) && !tele) || /^bonne nuit\b/.test(c)) {
       setTimeout(function () { noirMontrer(true); }, 1500); return { dit: 'Bonne nuit.' };
     }
     if (tele && /\b(?:allume|allumer|ouvre|ouvrir|part|pars|reveille|demarre|mets)\b/.test(c) && !/\b(?:va|vas|aller|montre|affiche|page|onglet)\b/.test(c)) return vxTele('on', 'J\'allume la télé.');
     if (tele && /\b(?:eteins|eteint|eteindre|ferme|fermer|ferme)\b/.test(c)) return vxTele('off', 'J\'éteins la télé.');
     // Lecture / pause
-    if (/\b(?:pause|pose|arrete|stop|stoppe)\b/.test(c)) return mus || (!tele && musInfo && musInfo.m.etat === 1 && !/\bfilm|serie|episode\b/.test(c) && !npJoue()) ? vxMusique('pause', 1, 'Pause.') : vxTele('play', 'Pause.');
+    if (/\b(?:pause|pose|arrete|stop|stoppe)\b/.test(c)) return (mus || (!tele && musInfo && musInfo.m.etat === 1 && !/\b(?:film|serie|episode)\b/.test(c) && !npJoue())) ? vxMusique('pause', 1, 'Pause.') : vxTele('play', 'Pause.');
     if (/\b(?:joue|jouer|play|reprends|reprend|continue|lecture|repars|remets)\b/.test(c) || mus && /\bmets\b/.test(c)) return mus ? vxMusique('lecture', 1, 'Lecture.') : vxTele('play', 'Lecture.');
     // Télécommande
     if (/\b(?:avance|en avant)\b/.test(c)) return vxTele('ff', 'J\'avance.');
