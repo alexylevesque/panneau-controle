@@ -9,7 +9,6 @@ const cfgPath = fs.existsSync(path.join(ROOT, 'config.json'))
   : path.join(ROOT, 'config.example.json');
 const config = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
 const PORT = process.env.PORT || config.port || 8080;
-global.panneauPort = PORT;
 
 // ---- Chargement des plugins (un dossier = un plugin) ----
 const plugins = {};
@@ -65,10 +64,7 @@ http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
 
   if (url.pathname.startsWith('/api/')) {
-    // Quelques actions sont permises sans jeton (ex. la page Musique des invités : le plugin vérifie lui-même qui a le droit)
-    const pub = url.pathname.match(/^\/api\/([\w-]+)\/action\/([\w-]+)$/);
-    const publique = pub && plugins[pub[1]] && (plugins[pub[1]].publiques || []).indexOf(pub[2]) >= 0;
-    if (!publique && config.token && req.headers['x-token'] !== config.token && url.searchParams.get('token') !== config.token) {
+    if (config.token && req.headers['x-token'] !== config.token && url.searchParams.get('token') !== config.token) {
       return send(res, 401, { error: 'Jeton invalide' });
     }
     if (url.pathname === '/api/plugins') return send(res, 200, describe());
@@ -93,8 +89,7 @@ http.createServer(async (req, res) => {
   }
 
   // Fichiers statiques
-  const page = url.pathname === '/' ? 'index.html' : url.pathname === '/musique' ? 'musique.html' : url.pathname;
-  let file = path.normalize(path.join(ROOT, 'public', page));
+  let file = path.normalize(path.join(ROOT, 'public', url.pathname === '/' ? 'index.html' : url.pathname));
   if (!file.startsWith(path.join(ROOT, 'public'))) return send(res, 403, {});
   fs.readFile(file, (err, data) => {
     if (err) { res.writeHead(404); return res.end('Introuvable'); }
