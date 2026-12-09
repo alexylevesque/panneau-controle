@@ -37,3 +37,4 @@ Idées notées pour le panneau, à faire quand Alexy le demande.
 - [x] Écran de veille après 5 min : photos d'un album partagé iCloud (Réglages > Choisir l'album photos), heure, météo. Toucher pour réveiller.
 - [x] Accueil en widgets : appui long ou Réglages > Modifier les widgets. 3 tailles, glisser pour déplacer.
 - [ ] Plus tard : bouton dans Réglages pour changer le thème à la main.
+- [x] Musique des invités : QR sur la page Musique. Les amis cherchent une chanson (Deezer) et l'ajoutent à « À venir », ou passent à la suivante si c'est permis (⚙︎). Ton propre lien (2e QR dans ⚙︎) a tout permis. Vers la fin de la chanson, l'iPhone reçoit un avis Pushover qui ouvre la prochaine dans Deezer; elle sort de la liste dès qu'elle joue.
