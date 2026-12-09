@@ -84,6 +84,7 @@
   <div class="lbl">En train de jouer</div>
   <div id="joue"><div class="rien">…</div></div>
   <div id="ctl"></div>
+  <div id="proch"></div>
 </div>
 
 <div class="carte" id="ajout">
@@ -181,6 +182,14 @@
       else $('ctl').innerHTML = r.passer && r.actif ? '<button class="gros" data-c="suivant">' + SVG.suivant + 'Passer à la suivante</button>' : '<button class="gros off" id="bloque">' + SVG.suivant + 'Passer 🔒</button>';
       clics($('ctl'), '[data-c]', clicCommande);
       if ($('bloque')) $('bloque').onclick = function () { toast('Alexy a bloqué « Passer » pour les invités', true); };
+    }
+
+    // Alexy : gros bouton pour lancer la prochaine demande dans Deezer (le Bluetooth ne peut pas choisir une chanson)
+    var p0 = chef && E.file && E.file[0];
+    var pk = p0 ? p0.cle : '';
+    if ($('proch').getAttribute('data-k') !== pk) {
+      $('proch').setAttribute('data-k', pk);
+      $('proch').innerHTML = p0 ? '<a class="gros" style="background:var(--accent);color:#0b1020" href="https://www.deezer.com/track/' + p0.id + '">▶ Mettre « ' + esc(p0.titre) + ' »</a><div class="note">Demandée par ' + esc(p0.qui) + '. Deezer s\'ouvre sur la chanson : touche Lecture.</div>' : '';
     }
 
     // Ajouter
