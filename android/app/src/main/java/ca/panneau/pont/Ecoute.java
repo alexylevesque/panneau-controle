@@ -1,63 +1,66 @@
 package ca.panneau.pont;
 
 import android.content.Context;
-import android.content.Intent;
 import android.content.pm.PackageManager;
-import android.media.AudioManager;
 import android.os.Build;
-import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-import android.speech.RecognitionListener;
-import android.speech.RecognizerIntent;
-import android.speech.SpeechRecognizer;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
+import org.vosk.Model;
+import org.vosk.Recognizer;
+import org.vosk.android.RecognitionListener;
+import org.vosk.android.SpeechService;
 
 import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
-import java.util.ArrayList;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
 
 /**
- * Commande vocale « Hé iPad » : écoute le micro sans arrêt avec la reconnaissance vocale d'Android (français)
- * et envoie chaque phrase entendue au panneau (/api/voix/action/entendu). C'est la page du panneau
- * qui cherche « Hé iPad » et fait la commande : on peut donc l'améliorer sans réinstaller l'appli.
+ * Commande vocale « Hé iPad » : écoute le micro sans arrêt avec Vosk (reconnaissance vocale en français,
+ * tout dans l'appli, sans Google ni Internet) et envoie chaque phrase entendue au panneau
+ * (/api/voix/action/entendu). C'est la page du panneau qui cherche « Hé iPad » et fait la commande :
+ * on peut donc l'améliorer sans réinstaller l'appli.
  * Le panneau répond { actif } : quand la commande vocale est fermée dans les Réglages, on n'écoute plus.
+ * Le modèle français (assets/vosk-fr.zip, ajouté par GitHub à la compilation) est décompressé une fois.
  */
 class Ecoute implements RecognitionListener {
     static final String URL_VOIX = "http://127.0.0.1:8080/api/voix/action/entendu";
+    static final String MODELE_ZIP = "vosk-fr.zip";
+    static final int VERSION_MODELE = 1;   // à monter si on change de modèle
     static volatile String etat = "";
 
     private final Context ctx;
     private final Handler h = new Handler(Looper.getMainLooper());
-    private final AudioManager am;
-    private SpeechRecognizer sr;
     private volatile boolean voulu = false;     // le panneau veut qu'on écoute
-    private boolean enCours = false;            // une écoute est lancée
-    private boolean sonCoupe = false;
-    private int erreursDeSuite = 0;
-    private boolean fini = false;
+    private volatile boolean fini = false;
+    private volatile boolean preparation = false;
+    private volatile Model modele;
+    private SpeechService service;
+    private Recognizer reco;
+    private boolean enCours = false;
+    private int erreurs = 0;
     private final String version;
 
     Ecoute(Context c) {
         ctx = c.getApplicationContext();
-        am = (AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
         String v = "?";
         try { v = ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0).versionName; } catch (Exception e) { }
         version = v;
     }
 
-    void demarrer() {
-        new Thread(this::boucleNouvelles, "voix").start();
-    }
+    void demarrer() { new Thread(this::boucleNouvelles, "voix").start(); }
 
     void arreter() {
         fini = true; voulu = false;
-        h.post(() -> { arreterEcoute(); remettreSon(); });
+        h.post(this::arreterEcoute);
     }
 
     private void dire(String e) {
@@ -88,12 +91,13 @@ class Ecoute implements RecognitionListener {
             ByteArrayOutputStream out = new ByteArrayOutputStream();
             byte[] buf = new byte[4096]; int n;
             while ((n = is.read(buf)) > 0) out.write(buf, 0, n);
+            if (textes != null) return;
             JSONObject r = new JSONObject(out.toString("UTF-8")).optJSONObject("result");
             boolean actif = r != null && r.optBoolean("actif", false);
             if (actif != voulu) {
                 voulu = actif;
-                h.post(() -> { if (voulu) commencer(); else { arreterEcoute(); remettreSon(); dire("Fermée dans le panneau"); } });
-            } else if (actif && !enCours) h.post(this::commencer);   // au cas où l'écoute se serait arrêtée
+                h.post(() -> { if (voulu) commencer(); else { arreterEcoute(); dire("Fermée dans le panneau"); } });
+            } else if (actif) h.post(this::commencer);   // au cas où l'écoute se serait arrêtée
         } catch (Exception e) {
             // panneau pas encore lancé : on réessaie plus tard
         } finally { if (c != null) c.disconnect(); }
@@ -105,102 +109,104 @@ class Ecoute implements RecognitionListener {
             dire("Le micro n'est pas permis : ouvre Pont iPhone et accepte");
             return;
         }
-        if (!SpeechRecognizer.isRecognitionAvailable(ctx)) {
-            dire("Pas de reconnaissance vocale : installe l'appli Google (voir le guide)");
-            return;
+        if (modele == null) { preparer(); return; }
+        try {
+            reco = new Recognizer(modele, 16000.0f);
+            reco.setMaxAlternatives(3);
+            service = new SpeechService(reco, 16000.0f);
+            service.startListening(this);
+            enCours = true;
+            dire("J'écoute « Hé iPad »");
+        } catch (Exception e) {
+            dire("Le micro est occupé ou refuse de s'ouvrir (" + e.getMessage() + ")");
+            arreterEcoute();
         }
-        if (sr == null) {
-            sr = SpeechRecognizer.createSpeechRecognizer(ctx);
-            sr.setRecognitionListener(this);
+    }
+
+    // Une seule fois : décompresse le modèle français puis le charge (quelques secondes)
+    private void preparer() {
+        if (preparation) return;
+        preparation = true;
+        new Thread(() -> {
+            try {
+                File dossier = new File(ctx.getFilesDir(), "vosk-fr");
+                File pret = new File(dossier, ".pret" + VERSION_MODELE);
+                if (!pret.exists()) {
+                    dire("Installation de la voix française (une seule fois, environ 1 minute)…");
+                    supprimer(dossier);
+                    decompresser(dossier);
+                    pret.createNewFile();
+                }
+                dire("Chargement de la voix française…");
+                modele = new Model(trouverModele(dossier).getAbsolutePath());
+                h.post(this::commencer);
+            } catch (Throwable e) {
+                dire("Voix française impossible à installer : " + e.getMessage());
+            } finally { preparation = false; }
+        }, "voix-modele").start();
+    }
+
+    private void decompresser(File dossier) throws Exception {
+        dossier.mkdirs();
+        byte[] buf = new byte[65536];
+        try (ZipInputStream z = new ZipInputStream(ctx.getAssets().open(MODELE_ZIP))) {
+            ZipEntry e;
+            while ((e = z.getNextEntry()) != null) {
+                File f = new File(dossier, e.getName());
+                if (!f.getCanonicalPath().startsWith(dossier.getCanonicalPath())) continue;
+                if (e.isDirectory()) { f.mkdirs(); continue; }
+                f.getParentFile().mkdirs();
+                try (FileOutputStream out = new FileOutputStream(f)) {
+                    int n; while ((n = z.read(buf)) > 0) out.write(buf, 0, n);
+                }
+            }
         }
-        Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
-        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
-        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "fr-CA");
-        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "fr-CA");
-        i.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5);
-        i.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false);
-        i.putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, ctx.getPackageName());
-        // Si le français hors connexion est installé, Google l'utilise (plus rapide, rien n'est envoyé sur Internet)
-        i.putExtra("android.speech.extra.PREFER_OFFLINE", true);
-        couperSon();
-        enCours = true;
-        try { sr.startListening(i); }
-        catch (Exception e) { enCours = false; recommencer(2000, true); }
+    }
+
+    // Le zip contient un dossier (vosk-model-small-fr-…) : on prend celui qui a le sous-dossier « am »
+    private File trouverModele(File dossier) throws Exception {
+        if (new File(dossier, "am").isDirectory()) return dossier;
+        File[] l = dossier.listFiles();
+        if (l != null) for (File f : l) if (new File(f, "am").isDirectory()) return f;
+        throw new Exception("modèle introuvable");
+    }
+
+    private static void supprimer(File f) {
+        File[] l = f.listFiles();
+        if (l != null) for (File x : l) supprimer(x);
+        f.delete();
     }
 
     private void arreterEcoute() {
         enCours = false;
-        h.removeCallbacksAndMessages(null);
-        if (sr != null) { try { sr.cancel(); sr.destroy(); } catch (Exception e) { } sr = null; }
+        if (service != null) { try { service.stop(); service.shutdown(); } catch (Exception e) { } service = null; }
+        if (reco != null) { try { reco.close(); } catch (Exception e) { } reco = null; }
     }
 
-    private void recommencer(long delai, boolean neuf) {
-        enCours = false;
-        if (neuf && sr != null) { try { sr.destroy(); } catch (Exception e) { } sr = null; }
-        h.postDelayed(this::commencer, delai);
-    }
-
-    // Le « bip » de Google à chaque début et fin d'écoute : on coupe les sons du système pendant qu'on écoute.
-    // La musique (la voix du panneau) n'est coupée qu'un instant au démarrage, et seulement si rien ne joue.
-    private void couperSon() {
-        if (am == null) return;
+    // ---------- Ce que Vosk nous dit ----------
+    private void recu(String json) {
         try {
-            if (!sonCoupe) { muet(AudioManager.STREAM_SYSTEM, true); muet(AudioManager.STREAM_NOTIFICATION, true); sonCoupe = true; }
-            if (!am.isMusicActive()) {
-                muet(AudioManager.STREAM_MUSIC, true);
-                h.postDelayed(() -> muet(AudioManager.STREAM_MUSIC, false), 700);
+            JSONObject o = new JSONObject(json);
+            JSONArray a = new JSONArray();
+            JSONArray alt = o.optJSONArray("alternatives");
+            if (alt != null) for (int i = 0; i < alt.length(); i++) {
+                String t = alt.getJSONObject(i).optString("text", "").trim();
+                if (!t.isEmpty()) a.put(t);
+            } else {
+                String t = o.optString("text", "").trim();
+                if (!t.isEmpty()) a.put(t);
             }
+            if (a.length() > 0) new Thread(() -> envoyer(a)).start();
         } catch (Exception e) { }
     }
 
-    private void remettreSon() {
-        if (am == null || !sonCoupe) return;
-        try { muet(AudioManager.STREAM_SYSTEM, false); muet(AudioManager.STREAM_NOTIFICATION, false); muet(AudioManager.STREAM_MUSIC, false); } catch (Exception e) { }
-        sonCoupe = false;
-    }
-
-    @SuppressWarnings("deprecation")
-    private void muet(int flux, boolean oui) {
-        if (Build.VERSION.SDK_INT >= 23) am.adjustStreamVolume(flux, oui ? AudioManager.ADJUST_MUTE : AudioManager.ADJUST_UNMUTE, 0);
-        else am.setStreamMute(flux, oui);
-    }
-
-    // ---------- Ce que la reconnaissance vocale nous dit ----------
-    @Override public void onReadyForSpeech(Bundle b) { erreursDeSuite = 0; dire("J'écoute « Hé iPad »"); }
-    @Override public void onBeginningOfSpeech() { }
-    @Override public void onRmsChanged(float db) { }
-    @Override public void onBufferReceived(byte[] b) { }
-    @Override public void onEndOfSpeech() { }
-    @Override public void onPartialResults(Bundle b) { }
-    @Override public void onEvent(int type, Bundle b) { }
-
-    @Override public void onResults(Bundle b) {
-        ArrayList<String> l = b == null ? null : b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
-        if (l != null && !l.isEmpty()) {
-            final JSONArray a = new JSONArray();
-            for (String s : l) a.put(s);
-            new Thread(() -> envoyer(a)).start();
-        }
-        recommencer(150, false);
-    }
-
-    @Override public void onError(int code) {
-        switch (code) {
-            case SpeechRecognizer.ERROR_NO_MATCH:
-            case SpeechRecognizer.ERROR_SPEECH_TIMEOUT:
-                recommencer(150, false); return;              // rien entendu : on recommence tout de suite
-            case SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS:
-                enCours = false; dire("Le micro n'est pas permis : ouvre Pont iPhone et accepte"); return;
-            case SpeechRecognizer.ERROR_NETWORK:
-            case SpeechRecognizer.ERROR_NETWORK_TIMEOUT:
-            case SpeechRecognizer.ERROR_SERVER:
-                dire("Pas d'Internet pour la reconnaissance vocale (installe le français hors connexion)");
-                recommencer(Math.min(30000, 3000L * ++erreursDeSuite), true); return;
-            case SpeechRecognizer.ERROR_AUDIO:
-                dire("Le micro est occupé par une autre appli");
-                recommencer(Math.min(30000, 3000L * ++erreursDeSuite), true); return;
-            default:   // ERROR_RECOGNIZER_BUSY, ERROR_CLIENT… : on refait un nouvel outil
-                recommencer(Math.min(30000, 500L * ++erreursDeSuite), true);
-        }
+    @Override public void onPartialResult(String json) { }
+    @Override public void onResult(String json) { erreurs = 0; recu(json); }
+    @Override public void onFinalResult(String json) { recu(json); }
+    @Override public void onTimeout() { }
+    @Override public void onError(Exception e) {
+        dire("Erreur du micro : " + e.getMessage());
+        arreterEcoute();
+        h.postDelayed(this::commencer, Math.min(60000, 5000L * ++erreurs));
     }
 }

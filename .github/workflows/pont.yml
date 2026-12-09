@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]   # seulement main publie la release (les branches des autres fils l'écrasaient)
     paths: ['android/**', '.github/workflows/pont.yml']
+  pull_request:        # compile seulement (pour vérifier), ne publie rien
+    paths: ['android/**', '.github/workflows/pont.yml']
   workflow_dispatch:
 permissions:
   contents: write
@@ -16,10 +18,18 @@ jobs:
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.5' }
+      - name: Voix française (Vosk) pour « Hé iPad »
+        run: |
+          curl -fsSL --retry 3 -o vosk-fr.zip https://alphacephei.com/vosk/models/vosk-model-small-fr-0.22.zip
+          ls -la vosk-fr.zip
+          mkdir -p android/app/src/main/assets && cp vosk-fr.zip android/app/src/main/assets/vosk-fr.zip
+          # Pour régler la détection : quels mots ressemblant à « iPad » le modèle connaît
+          unzip -o -q vosk-fr.zip -d vosk && find vosk -name words.txt -exec sh -c 'grep -E "^(i|ipad|pad|aïe|ail|aille|hey|hé|eh|et|tablette) " "$1" | head -30' _ {} \;
       - name: Construire
         working-directory: android
         run: gradle --no-daemon assembleRelease
       - name: Publier
+        if: github.event_name != 'pull_request'
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           cp android/app/build/outputs/apk/release/app-release.apk pont-iphone.apk

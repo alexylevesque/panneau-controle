@@ -181,17 +181,15 @@ Dis **« Hé iPad »** suivi de la commande, sans toucher l'écran. Par exemple 
 « Hé iPad, monte le son », « Hé iPad, chanson suivante », « Hé iPad, quel temps il fait ».
 Tu peux aussi dire « Hé iPad » tout seul, attendre la bulle « Je t'écoute… », puis la commande.
 
-C'est l'appli **Pont iPhone** (version 3.3 ou plus) qui écoute le micro de la tablette.
+C'est l'appli **Pont iPhone** (version 3.4 ou plus) qui écoute le micro de la tablette. Tout se passe dans la tablette :
+pas besoin de l'appli Google ni d'Internet. Si « Hé iPad » est mal compris, dis plutôt **« Hé tablette »**.
 
-1. Réglages > **Mettre à jour** (le panneau), puis mets à jour **Pont iPhone** quand le panneau le propose.
+1. Réglages > **Mettre à jour** (le panneau), puis mets à jour **Pont iPhone** (ou télécharge-la avec Chrome :
+   `github.com/alexylevesque/panneau-controle/releases/download/pont/pont-iphone.apk`).
 2. Ouvre **Pont iPhone** une fois et réponds **Autoriser** quand il demande le micro.
-3. Panneau > Réglages > Tablette > **Commande vocale « Hé iPad »** : la ligne **État** doit dire « J'écoute « Hé iPad » ».
+3. La première fois, Pont iPhone installe la voix française (environ 1 minute).
+4. Panneau > Réglages > Tablette > **Commande vocale « Hé iPad »** : la ligne **État** doit dire « J'écoute « Hé iPad » ».
+   Elle montre aussi la dernière phrase entendue : pratique pour voir comment la tablette t'a compris.
    La liste de tout ce que tu peux dire est juste en dessous, et tu peux essayer une phrase en l'écrivant.
 
-### Si ça ne marche pas
-
-- État « Pas de reconnaissance vocale » : Play Store > installe ou mets à jour **Google** (l'appli) et réactive-la si tu l'avais désactivée pendant le ménage.
-- État « Pas d'Internet pour la reconnaissance vocale » : installe le français hors connexion. Paramètres > **Langue et saisie** >
-  **Saisie vocale Google** > **Reconnaissance vocale hors connexion** > **Toutes** > **Français**. Ça marche aussi sans Internet, et c'est plus rapide.
-- Un petit « bip » à répétition : Paramètres > **Sons et vibrations** > mets la tablette en **Muet** (voir l'étape 6).
-- Pour arrêter d'écouter : Réglages > Tablette > décoche **Écouter « Hé iPad »**. Le micro se ferme tout de suite.
+Pour arrêter d'écouter : Réglages > Tablette > décoche **Écouter « Hé iPad »**. Le micro se ferme tout de suite.
