@@ -12,7 +12,7 @@ if [ "$(id -u)" = "0" ]; then echo "❌ Lance ce script avec ton utilisateur nor
 
 echo "▶ 1/5 Logiciels (ton mot de passe peut être demandé)"
 sudo apt-get update -qq
-sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq git curl nodejs imagemagick lm-sensors < /dev/null
+sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq git curl nodejs imagemagick ffmpeg lm-sensors < /dev/null
 # Node 18 ou plus est requis
 NV=$(node -p 'process.versions.node.split(".")[0]' 2>/dev/null || echo 0)
 if [ "$NV" -lt 18 ]; then
