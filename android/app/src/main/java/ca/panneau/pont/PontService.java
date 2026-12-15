@@ -58,7 +58,7 @@ import java.util.UUID;
 /**
  * Pont Bluetooth entre les iPhone et le panneau (autant d'iPhone que tu veux).
  * La tablette agit comme une montre : elle lit les notifications de l'iPhone (ANCS d'Apple)
- * et les envoie au panneau (http://127.0.0.1:8080). Elle peut aussi accepter / refuser un appel.
+ * et les envoie au panneau (adresse choisie dans l'appli, voir Adresse.java). Elle peut aussi accepter / refuser un appel.
  */
 public class PontService extends Service {
     // Service ANCS d'Apple
@@ -77,7 +77,6 @@ public class PontService extends Service {
     static final UUID MON_SERVICE = UUID.fromString("5a1e0001-7a3b-4c2d-9e10-70616e6e6561");
     static final UUID MA_CARAC = UUID.fromString("5a1e0002-7a3b-4c2d-9e10-70616e6e6561");
 
-    static final String PANNEAU = "http://127.0.0.1:8080/api/appareils/action/";
 
     static volatile String etat = "Démarrage…";
     static volatile PontService instance;
@@ -180,6 +179,7 @@ public class PontService extends Service {
 
     private void initialiser() {
         prefs = getSharedPreferences("pont", MODE_PRIVATE);
+        Adresse.base(this);   // charge l'adresse du panneau choisie dans l'appli
         ecoute = new Ecoute(this);   // commande vocale « Hé iPad » (marche même sans Bluetooth)
         ecoute.demarrer();
         bm = (BluetoothManager) getSystemService(BLUETOOTH_SERVICE);
@@ -724,7 +724,7 @@ public class PontService extends Service {
     private static String poster(String action, String json) {
         HttpURLConnection c = null;
         try {
-            c = (HttpURLConnection) new URL(PANNEAU + action).openConnection();
+            c = (HttpURLConnection) new URL(Adresse.base(null) + "/api/appareils/action/" + action).openConnection();
             c.setConnectTimeout(3000); c.setReadTimeout(5000);
             c.setRequestMethod("POST"); c.setDoOutput(true);
             c.setRequestProperty("Content-Type", "application/json; charset=utf-8");
@@ -747,7 +747,7 @@ public class PontService extends Service {
     private void lireNoms() {
         HttpURLConnection c = null;
         try {
-            c = (HttpURLConnection) new URL("http://127.0.0.1:8080/api/appareils/status").openConnection();
+            c = (HttpURLConnection) new URL(Adresse.base(this) + "/api/appareils/status").openConnection();
             c.setConnectTimeout(3000); c.setReadTimeout(5000);
             InputStream is = c.getInputStream();
             ByteArrayOutputStream out = new ByteArrayOutputStream();

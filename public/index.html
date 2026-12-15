@@ -226,6 +226,46 @@
   .bt-bat .low { color: var(--bad); }
   .bt { flex: none; }
   .bt-vide { color: var(--muted); padding: 16px 8px; font-size: 14px; }
+  /* Photos */
+  .pt-carte { flex: 1; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+  .pt-verrou { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; color: var(--muted); font-size: 18px; }
+  .pt-cad { font-size: 64px; }
+  .pt-verrou input { width: 280px; font-size: 20px; text-align: center; background: rgba(255,255,255,.08); border: 0; border-radius: 12px; color: var(--txt); padding: 12px; outline: none; }
+  .pt-verrou button { border: 0; border-radius: 12px; background: #5b7cff; color: #fff; font-size: 17px; padding: 11px 28px; }
+  .pt-vue { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+  .pt-haut { display: flex; align-items: center; gap: 8px; padding: 14px 16px 8px; }
+  .pt-chemin { flex: 1; font-size: 22px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pt-chemin a { cursor: pointer; color: var(--muted); }
+  .pt-chemin a:last-child { color: var(--txt); }
+  .pt-b { background: rgba(255,255,255,.10); border-radius: 10px; padding: 8px 12px; font-size: 14px; cursor: pointer; white-space: nowrap; }
+  .pt-grille { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 6px 12px 16px; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 6px; }
+  .pt-grille .pt-c { width: calc(20% - 5px); aspect-ratio: 1; border-radius: 10px; background: rgba(255,255,255,.06) center/cover no-repeat; position: relative; cursor: pointer; }
+  .pt-grille .pt-c.dos { display: flex; flex-direction: column; justify-content: flex-end; background-color: rgba(122,162,255,.16); }
+  .pt-grille .pt-c.dos b { background: linear-gradient(transparent, rgba(0,0,0,.75)); padding: 18px 10px 8px; border-radius: 0 0 10px 10px; font-size: 14px; font-weight: 600; }
+  .pt-grille .pt-c.dos b small { display: block; font-weight: 400; color: rgba(255,255,255,.7); }
+  .pt-grille .pt-c.vid::after { content: '▶'; position: absolute; left: 8px; bottom: 6px; font-size: 18px; text-shadow: 0 1px 4px #000; }
+  .pt-grille .pt-vide { width: 100%; color: var(--muted); padding: 30px 8px; text-align: center; }
+  .pt-plein { position: fixed; inset: 0; background: #000; z-index: 900; display: none; align-items: center; justify-content: center; }
+  .pt-plein.on { display: flex; }
+  .pt-plein img, .pt-plein video { max-width: 100%; max-height: 100%; }
+  .pt-plein a { position: absolute; color: #fff; cursor: pointer; text-shadow: 0 1px 6px #000; }
+  .pt-x { top: 14px; right: 20px; font-size: 30px; }
+  .pt-fl { top: 50%; margin-top: -40px; font-size: 64px; padding: 0 18px; }
+  .pt-fl.g { left: 0; } .pt-fl.d { right: 0; }
+  .pt-nom { position: absolute; bottom: 12px; left: 0; right: 0; text-align: center; color: rgba(255,255,255,.7); font-size: 13px; }
+  /* Serveur (Z200) : terminal */
+  .term { display: flex; flex-direction: column; height: 100%; padding: 10px; box-sizing: border-box; gap: 8px; }
+  .term pre { flex: 1; margin: 0; overflow: auto; background: #07080a; border-radius: 12px; padding: 12px; font: 13px/1.45 Menlo, 'DejaVu Sans Mono', monospace; color: #d7dde8; white-space: pre-wrap; word-break: break-all; -webkit-overflow-scrolling: touch; }
+  .term pre .tc { color: #7aa2ff; }
+  .term pre .te { color: #ff8b8b; }
+  .term form { display: flex; gap: 8px; margin: 0; }
+  .term input { flex: 1; min-width: 0; background: rgba(255,255,255,.08); border: 0; border-radius: 10px; color: var(--txt); padding: 12px; font: 15px Menlo, 'DejaVu Sans Mono', monospace; outline: none; }
+  .term button { border: 0; border-radius: 10px; background: #5b7cff; color: #fff; font-size: 15px; padding: 0 16px; }
+  .term .raccs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .term .raccs a { background: rgba(255,255,255,.08); border-radius: 8px; padding: 6px 10px; font: 12px Menlo, monospace; cursor: pointer; }
+  .term-code { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; gap: 12px; color: var(--muted); text-align: center; }
+  .term-code input { width: 180px; text-align: center; letter-spacing: .4em; font-size: 24px; background: rgba(255,255,255,.08); border: 0; border-radius: 12px; color: var(--txt); padding: 12px; outline: none; }
+  .term-code button { border: 0; border-radius: 10px; background: #5b7cff; color: #fff; font-size: 16px; padding: 10px 22px; }
   .ph-head { display: flex; justify-content: space-between; align-items: baseline; }
   .bt-vide a { color: var(--txt); text-decoration: underline; cursor: pointer; }
   .etat { white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; box-sizing: border-box; display: inline-flex; align-items: center; padding: 4px 12px 4px 10px; border-radius: 999px; background: rgba(255,255,255,0.07); font-size: 14px; }
@@ -1863,6 +1903,34 @@
     </div>
   </div>
 
+  <!-- Photos : un dossier du serveur (Z200), protégé par un mot de passe -->
+  <div class="view" id="v-photos">
+    <div class="ph-card pt-carte">
+      <div class="pt-verrou" id="ptVerrou">
+        <div class="pt-cad">🔒</div>
+        <div id="ptVerrouT">Photos</div>
+        <input id="ptMdp" type="password" autocomplete="off" placeholder="Mot de passe">
+        <input id="ptMdp2" type="password" autocomplete="off" placeholder="Répète le mot de passe" style="display:none">
+        <button id="ptOuvrir">Ouvrir</button>
+      </div>
+      <div class="pt-vue" id="ptVue" style="display:none">
+        <div class="pt-haut">
+          <div class="pt-chemin" id="ptChemin"></div>
+          <a class="pt-b" id="ptEnvoyer">⬆︎ Ajouter des photos</a>
+          <a class="pt-b" id="ptDossierB">＋ Dossier</a>
+          <a class="pt-b" id="ptFermer">🔒</a>
+          <input type="file" id="ptFichiers" accept="image/*,video/*" multiple style="display:none">
+        </div>
+        <div class="pt-grille" id="ptGrille"></div>
+      </div>
+    </div>
+  </div>
+  <div class="pt-plein" id="ptPlein">
+    <img id="ptImg" alt=""><video id="ptVid" controls playsinline style="display:none"></video>
+    <a class="pt-x" id="ptX">✕</a><a class="pt-fl g" id="ptPrec">‹</a><a class="pt-fl d" id="ptSuiv">›</a>
+    <div class="pt-nom" id="ptNom"></div>
+  </div>
+
   <!-- Réglages (pour l'instant : juste la mise à jour) -->
   <div class="view" id="v-reglages">
     <div class="rg-side" id="rgSide"><a data-rg="ecran" class="on"><span class="rg-ic" style="background:#5856d6"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9c0-.5 0-1-.1-1.4A5.5 5.5 0 0 1 12.4 3.1C12.3 3 12.1 3 12 3z"/></svg></span>Écran</a><a data-rg="accueil"><span class="rg-ic" style="background:#ff9500"><svg viewBox="0 0 24 24"><path d="M3 3h8v8H3zm10 0h8v8h-8zM3 13h8v8H3zm10 0h8v8h-8z"/></svg></span>Accueil</a><a data-rg="imprimante"><span class="rg-ic" style="background:#34c759"><svg viewBox="0 0 24 24"><path d="M3 2h18a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zm1 2v16h16V4zm2 2h12v2h-5v1.5h1.5L12 12l-2.5-2.5H11V8H6zm1 10h10v2H7z"/></svg></span>Imprimante 3D</a><a data-rg="tablette"><span class="rg-ic" style="background:#30b0c7"><svg viewBox="0 0 24 24"><path d="M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm0 2v14h12V4zm6 15a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/></svg></span>Tablette</a><a data-rg="systeme"><span class="rg-ic" style="background:#8e8e93"><svg viewBox="0 0 24 24"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1L11 21h4l.4-2.9a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></span>Système</a><a data-rg="plustard"><span class="rg-ic" style="background:#af52de"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 2a8 8 0 1 1 0 16 8 8 0 0 1 0-16zm-1 3v6l5 3 1-1.7-4-2.4V7z"/></svg></span>À faire plus tard</a></div>
@@ -1964,7 +2032,7 @@
   </div>
 
   <div class="nav" id="nav">
-    <a class="on" data-v="accueil">Accueil</a><a data-v="tele">Télé</a><a data-v="appareils">Appareils</a><a data-v="maison">Maison</a><a data-v="commissions">Commissions</a><a data-v="ia">IA</a><a data-v="reglages">Réglages</a>
+    <a class="on" data-v="accueil">Accueil</a><a data-v="tele">Télé</a><a data-v="appareils">Appareils</a><a data-v="maison">Maison</a><a data-v="commissions">Commissions</a><a data-v="ia">IA</a><a id="navPhotos" style="display:none">Photos</a><a data-v="reglages">Réglages</a>
   </div>
 </div>
 <div id="devMenu" class="devmenu"></div>
@@ -2808,6 +2876,29 @@
       setTimeout(function () { if (!ttsInfo && !ttsEtat) ttsDiag("Fully ne trouve pas de moteur de voix sur la tablette (voir le guide)"); }, 10000);
     });
   }
+  // ---- Panneau sur un serveur (la Z200) ----
+  var surTablette = /^(127\.0\.0\.1|localhost)$/.test(location.hostname);
+  // Après le déménagement (migrer.js), Fully se rebranche tout seul sur le serveur
+  if (FULLY && surTablette) {
+    var demVerif = function () {
+      api('GET', '/api/systeme/status', null, function (r) {
+        if (!r || !r.demenage) return;
+        try { if (FULLY.setStartUrl) FULLY.setStartUrl(r.demenage); else FULLY.setStringSetting('startURL', r.demenage); } catch (e) {}
+        location.replace(r.demenage);
+      });
+    };
+    demVerif(); setInterval(demVerif, 30000);
+  }
+  // Le serveur ne peut pas lire la pile de la tablette : la page la lui envoie (avec Fully Kiosk)
+  if (FULLY && !surTablette && FULLY.getBatteryLevel) {
+    var envoiPile = function () {
+      try {
+        var niv = Math.round(+FULLY.getBatteryLevel()), br = String(FULLY.isPlugged ? FULLY.isPlugged() : '') === 'true';
+        if (isFinite(niv)) api('POST', '/api/tablette/action/mesure', { mesure: { pile: niv, branchee: br, charge: br && niv < 100, plein: br && niv >= 100, tempPile: null } });
+      } catch (e) {}
+    };
+    envoiPile(); setInterval(envoiPile, 30000);
+  }
   // Réglages de Fully que le panneau gère lui-même (clés des réglages de Fully)
   function fullyReglagesVoulus() {
     return { restartOnCrash: true, restartAfterUpdate: true, launchOnBoot: true, keepScreenOn: true, forceScreenUnlock: true,
@@ -2910,7 +3001,7 @@
   // ---- Appareils ----
   var devices = [], devSel = '';
   try { devSel = localStorage.getItem('appareil') || ''; } catch (e) {}
-  var TYPE_ICON = { iphone: '📱', ipad: '📱', mac: '💻', macmini: '🖥️', android: '📱' };
+  var TYPE_ICON = { iphone: '📱', ipad: '📱', mac: '💻', macmini: '🖥️', android: '📱', serveur: '🗄️' };
   // Applis connues : vraie icône locale (public/icones). Les autres : icône de l'App Store envoyée par le serveur.
   var APPS = { messages: 'Messages', telephone: 'Téléphone', mail: 'Mail', facetime: 'FaceTime', messenger: 'Messenger',
                instagram: 'Instagram', snapchat: 'Snapchat', whatsapp: 'WhatsApp', tiktok: 'TikTok', discord: 'Discord',
@@ -2927,7 +3018,9 @@
   function esc(t) { return String(t === undefined ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function current() {
     for (var i = 0; i < devices.length; i++) if (devices[i].id === devSel) return devices[i];
-    for (var j = 0; j < devices.length; j++) if (devices[j].connecte) return devices[j];
+    // Le serveur est toujours en ligne : on le montre seulement si on le choisit (ou s'il n'y a rien d'autre)
+    for (var j = 0; j < devices.length; j++) if (devices[j].connecte && devices[j].type !== 'serveur') return devices[j];
+    for (var k = 0; k < devices.length; k++) if (devices[k].type !== 'serveur') return devices[k];
     return devices[0] || null;
   }
   function ago(min) { return min < 1 ? "à l'instant" : min < 60 ? 'il y a ' + min + ' min' : min < 1440 ? 'il y a ' + Math.round(min / 60) + ' h' : 'il y a ' + Math.round(min / 1440) + ' j'; }
@@ -2959,6 +3052,185 @@
       alimMac(d);
     };
   }
+  // ---- Serveur (la Z200) : stats en direct et terminal protégé par un code ----
+  var PAGES_SERVEUR = [
+    { id: 'sstats', nom: 'Stats' },
+    { id: 'sreseau', nom: 'Réseau et disques' },
+    { id: 'sterm', nom: 'Terminal' }
+  ];
+  function pagesServeur(d) {
+    batirPages(PAGES_SERVEUR);
+    $('pg-sstats').innerHTML = statsMac(d);
+    $('pg-sreseau').innerHTML = reseauServeur(d);
+    if (!$('termBox') && !TERM.batit) termBatir();
+  }
+  function debit(ko) { return ko === undefined ? '–' : ko >= 1024 ? (ko / 1024).toFixed(1) + '<i>Mo/s</i>' : ko + '<i>Ko/s</i>'; }
+  function reseauServeur(d) {
+    var t = d.stats || {}, r = t.reseau || {};
+    var h = '<div class="stats">' +
+      '<div class="st"><small>Connexion</small><b>' + (r.enLigne ? 'En ligne' : 'Coupée') + (r.lien ? '<i>' + (r.lien >= 1000 ? r.lien / 1000 + ' Gb/s' : r.lien + ' Mb/s') + '</i>' : '') + '</b></div>' +
+      '<div class="st"><small>Adresse</small><b style="font-size:24px">' + esc(r.ip || '–') + '<i>' + esc(r.carte || '') + '</i></b></div>' +
+      '<div class="st"><small>Reçoit</small><b>' + debit(r.recuKo) + '</b></div>' +
+      '<div class="st"><small>Envoie</small><b>' + debit(r.envoyeKo) + '</b></div>';
+    (t.disques || []).forEach(function (x) {
+      var c = x.pct >= 90 ? '#ff6b6b' : x.pct >= 75 ? '#ffb86b' : '#5fd39a';
+      h += '<div class="st"><small>Disque ' + esc(x.point) + '</small><b>' + x.pct + '%<i>' + x.libreGo + ' Go libres sur ' + x.totalGo + '</i></b>' +
+           '<div class="barre"><div style="width:' + Math.min(100, x.pct) + '%;background:' + c + '"></div></div></div>';
+    });
+    h += '<div class="st"><small>Système</small><b style="font-size:20px">' + esc(d.systeme || 'Linux') + '<i>' + (t.coeursCpu || '?') + ' cœurs · charge ' + (t.charge === undefined ? '–' : t.charge) + '</i></b></div>';
+    return h + '</div>';
+  }
+  var TERM = { code: '', occupe: false, hist: [], hi: 0 };
+  function termBatir() {
+    TERM.batit = true;
+    api('GET', '/api/serveur/status', null, function (r) {
+      TERM.batit = false;
+      if (!$('pg-sterm')) return;
+      var choisi = r && r.codeChoisi;
+      if (!TERM.code) {
+        $('pg-sterm').innerHTML = '<div class="term-code" id="termBox"><div>' + (choisi ? 'Entre le code du terminal' : 'Choisis un code de 4 à 8 chiffres pour protéger le terminal') + '</div>' +
+          '<input id="termCode" type="password" inputmode="numeric" maxlength="8" autocomplete="off"><button id="termOk">' + (choisi ? 'Ouvrir' : 'Choisir ce code') + '</button></div>';
+        $('termOk').onclick = function () {
+          var c = $('termCode').value;
+          var fin = function () { TERM.code = c; $('pg-sterm').innerHTML = ''; termBatir(); };
+          if (choisi) api('POST', '/api/serveur/action/terminal', { code: c, cmd: '' }, function (x) { if (x && x.ok) fin(); else toast((x && x.error) || 'Erreur', true); });
+          else api('POST', '/api/serveur/action/code', { nouveau: c }, function (x) { if (x && x.ok) { toast('Code enregistré'); fin(); } else toast((x && x.error) || 'Erreur', true); });
+        };
+        return;
+      }
+      $('pg-sterm').innerHTML = '<div class="term" id="termBox"><pre id="termOut"><span class="tc">' + esc((r && r.dossier) || '~') + '</span>\n</pre>' +
+        '<div class="raccs">' + ['sensors', 'df -h', 'free -h', 'uptime', 'top -bn1 | head -20', 'ip -br a', 'journalctl -u panneau -n 30 --no-pager', 'clear'].map(function (x) { return '<a>' + esc(x) + '</a>'; }).join('') + '</div>' +
+        '<form id="termF"><input id="termIn" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="commande"><button>Envoyer</button></form></div>';
+      var raccs = $('termBox').getElementsByTagName('a');
+      for (var i = 0; i < raccs.length; i++) raccs[i].onclick = function () { termLancer(this.textContent); };
+      $('termF').onsubmit = function (e) { e.preventDefault(); var v = $('termIn').value; $('termIn').value = ''; termLancer(v); };
+      $('termIn').onkeydown = function (e) {
+        if (e.keyCode === 38 && TERM.hi > 0) { TERM.hi--; this.value = TERM.hist[TERM.hi] || ''; e.preventDefault(); }
+        if (e.keyCode === 40 && TERM.hi < TERM.hist.length) { TERM.hi++; this.value = TERM.hist[TERM.hi] || ''; e.preventDefault(); }
+      };
+    });
+  }
+  function termLancer(cmd) {
+    var out = $('termOut');
+    if (!out || TERM.occupe || !cmd.trim()) return;
+    if (cmd.trim() === 'clear') { out.innerHTML = ''; return; }
+    TERM.hist.push(cmd); TERM.hi = TERM.hist.length; TERM.occupe = true;
+    out.innerHTML += '<span class="tc">$ ' + esc(cmd) + '</span>\n';
+    out.scrollTop = out.scrollHeight;
+    api('POST', '/api/serveur/action/terminal', { code: TERM.code, cmd: cmd }, function (r) {
+      TERM.occupe = false;
+      if (!r || !r.ok) {
+        out.innerHTML += '<span class="te">' + esc((r && r.error) || 'Erreur') + '</span>\n';
+        if (r && /code/i.test(r.error || '')) { TERM.code = ''; $('pg-sterm').innerHTML = ''; termBatir(); }
+        return;
+      }
+      var x = r.result || {};
+      out.innerHTML += (x.code ? '<span class="te">' + esc(x.sortie) + '</span>' : esc(x.sortie)) + '<span class="tc">' + esc(x.dossier) + '</span>\n';
+      out.scrollTop = out.scrollHeight;
+    });
+  }
+  // ---- Photos (dossier du serveur, avec mot de passe) ----
+  var PT = { jeton: '', dossier: '', liste: [], i: 0, mdpChoisi: true };
+  try { PT.jeton = sessionStorage.getItem('ptJeton') || ''; } catch (e) {}
+  function ptUrl(quoi, c) { return '/f/photos/' + quoi + '?c=' + encodeURIComponent(c) + '&j=' + PT.jeton + (TOKEN ? '&token=' + encodeURIComponent(TOKEN) : ''); }
+  function ptJeton(j) { PT.jeton = j || ''; try { sessionStorage.setItem('ptJeton', PT.jeton); } catch (e) {} }
+  function ptVerrouiller() {
+    ptJeton('');
+    $('ptVerrou').style.display = ''; $('ptVue').style.display = 'none';
+    api('GET', '/api/photos/status', null, function (r) {
+      PT.mdpChoisi = !!(r && r.mdpChoisi);
+      $('ptVerrouT').textContent = PT.mdpChoisi ? 'Photos' : 'Choisis un mot de passe pour protéger tes photos';
+      $('ptMdp2').style.display = PT.mdpChoisi ? 'none' : '';
+      $('ptOuvrir').textContent = PT.mdpChoisi ? 'Ouvrir' : 'Choisir ce mot de passe';
+    });
+  }
+  $('ptOuvrir').onclick = function () {
+    var m = $('ptMdp').value;
+    if (!PT.mdpChoisi && m !== $('ptMdp2').value) return toast('Les deux mots de passe ne sont pas pareils', true);
+    api('POST', '/api/photos/action/' + (PT.mdpChoisi ? 'ouvrir' : 'motdepasse'), PT.mdpChoisi ? { mdp: m } : { nouveau: m }, function (r) {
+      if (!r || !r.ok) return toast((r && r.error) || 'Erreur', true);
+      $('ptMdp').value = $('ptMdp2').value = '';
+      ptJeton(r.result.jeton); ptCharger('');
+    });
+  };
+  $('ptMdp').onkeydown = function (e) { if (e.keyCode === 13 && PT.mdpChoisi) $('ptOuvrir').onclick(); };
+  $('ptFermer').onclick = function () { api('POST', '/api/photos/action/fermer', { jeton: PT.jeton }); ptVerrouiller(); };
+  function ptCharger(dossier) {
+    api('POST', '/api/photos/action/liste', { jeton: PT.jeton, dossier: dossier }, function (r) {
+      if (!r || !r.ok) { if (r && /passe/.test(r.error || '')) ptVerrouiller(); else toast((r && r.error) || 'Erreur', true); return; }
+      var x = r.result; PT.dossier = x.dossier; PT.liste = x.photos;
+      $('ptVerrou').style.display = 'none'; $('ptVue').style.display = '';
+      var parts = x.dossier ? x.dossier.split('/') : [], ch = '<a data-d="">Photos</a>';
+      for (var i = 0; i < parts.length; i++) ch += ' › <a data-d="' + esc(parts.slice(0, i + 1).join('/')) + '">' + esc(parts[i]) + '</a>';
+      $('ptChemin').innerHTML = ch;
+      var as = $('ptChemin').getElementsByTagName('a');
+      for (var k = 0; k < as.length; k++) as[k].onclick = function () { ptCharger(this.getAttribute('data-d')); };
+      var h = '';
+      x.dossiers.forEach(function (d) {
+        h += '<div class="pt-c dos" data-d="' + esc(d.chemin) + '"' + (d.couverture ? ' style="background-image:url(\'' + ptUrl('vignette', d.couverture) + '\')"' : '') + '><b>📁 ' + esc(d.nom) + '<small>' + d.n + ' photo' + (d.n > 1 ? 's' : '') + '</small></b></div>';
+      });
+      x.photos.forEach(function (p, n) {
+        h += '<div class="pt-c' + (p.video ? ' vid' : '') + '" data-n="' + n + '"' + (p.video ? '' : ' style="background-image:url(\'' + ptUrl('vignette', p.chemin) + '\')"') + '></div>';
+      });
+      $('ptGrille').innerHTML = h || '<div class="pt-vide">Aucune photo ici pour l\'instant. Touche « Ajouter des photos », ou copie-les dans le dossier Photos de la Z200.</div>';
+      $('ptGrille').scrollTop = 0;
+      var cs = $('ptGrille').getElementsByClassName('pt-c');
+      for (var q = 0; q < cs.length; q++) cs[q].onclick = function () {
+        if (this.hasAttribute('data-d')) ptCharger(this.getAttribute('data-d')); else ptVoir(+this.getAttribute('data-n'));
+      };
+    });
+  }
+  function ptVoir(n) {
+    if (n < 0 || n >= PT.liste.length) return;
+    PT.i = n; var p = PT.liste[n];
+    $('ptPlein').className = 'pt-plein on';
+    $('ptVid').pause();
+    $('ptImg').style.display = p.video ? 'none' : ''; $('ptVid').style.display = p.video ? '' : 'none';
+    if (p.video) $('ptVid').src = ptUrl('original', p.chemin); else $('ptImg').src = ptUrl('grande', p.chemin);
+    $('ptNom').textContent = p.nom + ' · ' + (n + 1) + ' / ' + PT.liste.length;
+    $('ptPrec').style.visibility = n > 0 ? '' : 'hidden'; $('ptSuiv').style.visibility = n < PT.liste.length - 1 ? '' : 'hidden';
+  }
+  $('ptX').onclick = function () { $('ptVid').pause(); $('ptVid').removeAttribute('src'); $('ptPlein').className = 'pt-plein'; };
+  $('ptPrec').onclick = function () { ptVoir(PT.i - 1); };
+  $('ptSuiv').onclick = function () { ptVoir(PT.i + 1); };
+  (function () {   // glisser dans la photo en grand
+    var x0 = null;
+    $('ptPlein').addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; }, { passive: true });
+    $('ptPlein').addEventListener('touchend', function (e) {
+      if (x0 === null) return; var dx = e.changedTouches[0].clientX - x0; x0 = null;
+      if (Math.abs(dx) > 60 && $('ptVid').style.display === 'none') ptVoir(PT.i + (dx < 0 ? 1 : -1));
+    });
+  })();
+  $('ptDossierB').onclick = function () {
+    var nom = prompt('Nom du nouveau dossier');
+    if (!nom) return;
+    api('POST', '/api/photos/action/nouveauDossier', { jeton: PT.jeton, dossier: PT.dossier, nom: nom }, function (r) {
+      if (!r || !r.ok) return toast((r && r.error) || 'Erreur', true);
+      ptCharger(PT.dossier ? PT.dossier + '/' + nom : nom);
+    });
+  };
+  $('ptEnvoyer').onclick = function () { $('ptFichiers').click(); };
+  $('ptFichiers').onchange = function () {
+    var fs = [].slice.call(this.files || []), fait = 0, erreurs = 0;
+    this.value = '';
+    if (!fs.length) return;
+    function un() {
+      if (!fs.length) { toast(fait + ' envoyée' + (fait > 1 ? 's' : '') + (erreurs ? ', ' + erreurs + ' refusée(s)' : '') + ' ✔', !!erreurs); return ptCharger(PT.dossier); }
+      var f = fs.shift(), x = new XMLHttpRequest();
+      toast('Envoi ' + (fait + erreurs + 1) + '…');
+      x.open('POST', '/f/photos/envoyer?d=' + encodeURIComponent(PT.dossier) + '&nom=' + encodeURIComponent(f.name) + '&j=' + PT.jeton + (TOKEN ? '&token=' + encodeURIComponent(TOKEN) : ''));
+      x.onload = function () { if (x.status === 200) fait++; else erreurs++; un(); };
+      x.onerror = function () { erreurs++; un(); };
+      x.send(f);
+    }
+    un();
+  };
+  // La section Photos n'apparaît que si le panneau roule sur un serveur qui l'offre (la Z200)
+  api('GET', '/api/photos/status', null, function (r) {
+    if (!r || r.error) return;
+    $('navPhotos').setAttribute('data-v', 'photos'); $('navPhotos').style.display = '';
+    if (PT.jeton) ptCharger(''); else ptVerrouiller();
+  });
   var PAGES_IPHONE = [
     { id: 'notifs', nom: 'Notifications' },
     { id: 'messages', nom: 'Messages' },
@@ -3523,22 +3795,25 @@
 
     var pct = d.batterie, deg = Math.round((pct || 0) * 3.6);
     $('devTitle').textContent = d.nom;
-    $('devPct').textContent = pct === undefined ? (d.type === 'macmini' ? '🔌' : '–') : pct + '%';
+    $('devPct').textContent = pct === undefined ? (d.type === 'macmini' || d.type === 'serveur' ? '🔌' : '–') : pct + '%';
     // En charge : rayures qui tournent dans la partie remplie de la roue
     $('devRing').className = 'dev-ring' + (d.enCharge ? ' chg' : '');
     var masque = 'conic-gradient(#000 ' + deg + 'deg, transparent ' + deg + 'deg)';
     $('ringChg').style.webkitMaskImage = masque; $('ringChg').style.maskImage = masque;
     $('devRing').style.background = 'conic-gradient(' + batColor(pct) + ' ' + deg + 'deg, rgba(255,255,255,0.10) ' + deg + 'deg)';
     $('devSub').innerHTML = d.aucun ? '<span class="etat"><span class="dot"></span>Pas encore connecté</span>'
+      : d.type === 'serveur' ? '<span class="etat ok"><span class="dot ok"></span>En ligne' + (d.stats && d.stats.reseau && d.stats.reseau.ip ? ' · ' + esc(d.stats.reseau.ip) : '') + '</span>'
       : d.bluetooth ? '<span class="etat ok"><span class="dot ok"></span>Connecté</span>'
       : '<span class="etat"><span class="dot"></span>Pile mise à jour ' + ago(d.ilYa) + '</span>';
 
     var h;
-    var mac = d.type === 'mac' || d.type === 'macmini';
+    var serveur = d.type === 'serveur';
+    var mac = d.type === 'mac' || d.type === 'macmini' || serveur;
     $('phTitre').style.display = mac ? 'none' : '';
     $('macTabs').style.display = mac ? '' : 'none';
-    alimMac(mac ? d : null);
-    if (mac) pagesMac(d);
+    alimMac(mac && !serveur ? d : null);
+    if (serveur) pagesServeur(d);
+    else if (mac) pagesMac(d);
     else if (!d.aucun) {
     $('phTitre').style.display = 'none';
     $('macTabs').style.display = '';
@@ -4783,6 +5058,14 @@
       if (!t || !d.bluetooth) return '<div class="k">' + esc(d.nom || 'Mac mini') + '</div><div class="gros" style="font-size:26px">Éteint</div>' + des;
       return '<div class="k">' + esc(d.nom || 'Mac mini') + '</div><div class="gros" style="font-size:30px">' + (t.cpu === undefined ? '–' : t.cpu + ' %') + '</div>' +
         '<div class="sous">Processeur · Mémoire ' + (t.ram === undefined ? '–' : t.ram + ' %') + (t.temp !== undefined ? ' · ' + Math.round(t.temp) + ' °C' : '') + '</div>' + des;
+    } },
+    serveur: { nom: 'Serveur', sous: 'Processeur, chaleur, réseau', fond: 'linear-gradient(135deg,#3a4250,#161a22)', carte: '<div class="dessin" style="font-size:56px;transform:none">🗄️</div>',
+      ouvrir: function () { devSel = 'serveur'; try { localStorage.setItem('appareil', devSel); } catch (e) {} renderDevices(); show('appareils'); }, rendu: function () {
+      var d = wAppareil('serveur');
+      if (!d || !d.stats) return '<div class="k">Serveur</div><div class="vide">Le panneau ne roule pas sur un serveur</div>';
+      var t = d.stats;
+      return '<div class="k">' + esc(d.nom) + '</div><div class="gros" style="font-size:30px">' + (t.cpu === undefined ? '–' : t.cpu + ' %') + '</div>' +
+        '<div class="sous">Processeur · Mémoire ' + (t.ram === undefined ? '–' : t.ram + ' %') + (t.temp !== undefined ? ' · ' + t.temp + ' °C' : '') + '</div>';
     } },
     wifi: { nom: 'Wi-Fi', sous: 'Internet et appareils', fond: 'linear-gradient(135deg,#2fd2a0,#1f8f6c)', page: 'maison', carte: '<div class="dessin" style="font-size:56px;transform:none">📶</div>', rendu: function () {
       var r = wf; if (!r) return '<div class="k">Wi-Fi</div><div class="vide">…</div>';

@@ -88,6 +88,14 @@ http.createServer(async (req, res) => {
     return send(res, 404, { error: 'Route inconnue' });
   }
 
+  // Fichiers servis par un plugin (ex. /f/photos/vignette?…) : le plugin vérifie lui-même son mot de passe
+  const fm = url.pathname.match(/^\/f\/([\w-]+)\//);
+  if (fm && plugins[fm[1]] && typeof plugins[fm[1]].fichier === 'function') {
+    if (config.token && url.searchParams.get('token') !== config.token && req.headers['x-token'] !== config.token) return send(res, 401, { error: 'Jeton invalide' });
+    try { return await plugins[fm[1]].fichier(req, res, url); }
+    catch (e) { if (!res.headersSent) return send(res, 500, { error: e.message }); return; }
+  }
+
   // Fichiers statiques
   let file = path.normalize(path.join(ROOT, 'public', url.pathname === '/' ? 'index.html' : url.pathname));
   if (!file.startsWith(path.join(ROOT, 'public'))) return send(res, 403, {});

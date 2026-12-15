@@ -1,5 +1,5 @@
 // Pont Télé : petite appli pour la Fire TV (Vega OS).
-// Pont Télé v14 : c'est l'écran KARAOKÉ. Le bouton « Karaoké télé » du panneau l'ouvre : elle montre la pochette
+// Pont Télé v15 : parle à la Z200 (192.168.2.99) au lieu de la tablette. v14 : c'est l'écran KARAOKÉ. Le bouton « Karaoké télé » du panneau l'ouvre : elle montre la pochette
 // et les paroles de la chanson qui joue sur l'iPhone, la ligne chantée allumée.
 // (L'ancienne lecture des médias de Vega est gardée plus bas, éteinte : Vega la refuse aux applis maison.)
 import React, {useEffect, useRef, useState} from 'react';
@@ -7,7 +7,7 @@ import {View, Text, StyleSheet, Image, Animated, Easing, useWindowDimensions} fr
 import * as KMC from '@amazon-devices/kepler-media-controls';
 
 // Adresse du panneau (la tablette). Change-la ici si l'adresse de la tablette change.
-const BASE = 'http://192.168.2.91:8080';
+const BASE = 'http://192.168.2.99:8080';   // le panneau roule sur la Z200
 const PANNEAU = BASE + '/api/firetv/action/vega';
 const KARAOKE = BASE + '/api/appareils/action/karaoke';
 const DELAI = 2000;

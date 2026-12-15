@@ -488,8 +488,10 @@ module.exports = (cfg) => {
       }
       if (o.airpods) o.airpods = Object.assign({}, o.airpods, { actifs: now - o.airpods.vu < 2 * 60 * 1000 });
       return o;
-    }).sort((a, b) => b.vu - a.vu);
+    }).sort((a, b) => b.vu - a.vu).concat(serveurIci());
   }
+  // L'ordi qui fait rouler le panneau (ex. la Z200) apparaît à la fin de la liste, avec ses stats en direct
+  function serveurIci() { try { const a = require('../serveur/stats').appareil(); return a ? [a] : []; } catch (e) { return []; } }
 
   // ---- Écoute : on note chaque chanson écoutée au moins 30 s (pour le top de la semaine) ----
   // Gardé dans ecoute.json : { jours: { "2026-12-08": { "artiste|titre": [écoutes, secondes] } }, chansons: { "artiste|titre": { artiste, titre, album } } }
