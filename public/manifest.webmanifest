@@ -1,1 +1,2 @@
-{ "name": "Panneau de contrôle", "short_name": "Panneau", "start_url": "/", "display": "fullscreen", "orientation": "landscape", "background_color": "#0f1115", "theme_color": "#0f1115" }
+{ "name": "Panneau de contrôle", "short_name": "Panneau", "start_url": "/", "display": "standalone", "orientation": "any", "background_color": "#0b1020", "theme_color": "#0b1020",
+  "icons": [ { "src": "/icones/panneau-192.png", "sizes": "192x192", "type": "image/png" }, { "src": "/icones/panneau-512.png", "sizes": "512x512", "type": "image/png" } ] }
