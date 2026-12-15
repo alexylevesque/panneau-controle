@@ -2,7 +2,15 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Panneau">
+<meta name="theme-color" content="#0b1020">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icones/panneau-180.png">
+<link rel="icon" type="image/png" href="/icones/panneau-192.png">
 <title>Panneau</title>
 <style>
   :root {
@@ -1413,6 +1421,162 @@
   .w-colis.grand .boite { font-size: 80px; right: 22px; bottom: 16px; }
   .w-colis .wl { position: relative; margin-top: 10px; font-size: 14px; }
   .w-colis .wl div { padding: 5px 0; border-top: 1px solid rgba(255,255,255,.22); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 60px; }
+
+  /* =====================================================================
+     Panneau adaptatif : tablette (le design de base), iPad debout, téléphone, ordi.
+     ===================================================================== */
+  @supports (height: 100dvh) { .app { height: 100dvh; } }
+  .nav { scrollbar-width: none; } .nav::-webkit-scrollbar { display: none; }
+
+  /* ---- Ordi : souris, survol, grands écrans ---- */
+  @media (hover: hover) and (pointer: fine) {
+    a, button, .w, .rb, .app-t, .m-tuile, .pill, .pt-b, [data-v], [data-k] { cursor: pointer; }
+    .nav a:hover { color: var(--txt); background: rgba(255,255,255,.06); }
+    .nav a.on:hover { background: rgba(122,162,255,0.22); }
+    .rb:hover, .pw:hover, .app-t:hover, .pill.devbtn:hover, .m-tuile:hover, .pt-b:hover { filter: brightness(1.12); }
+    .dpad button:hover { background: rgba(255,255,255,.08); }
+    .w { transition: transform .15s; } .w:hover { transform: translateY(-2px); }
+    input, textarea { -webkit-user-select: text; user-select: text; }
+    ::-webkit-scrollbar { width: 8px; height: 8px; } ::-webkit-scrollbar-thumb { background: rgba(255,255,255,.18); border-radius: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+  }
+  @media (min-width: 1300px) {
+    #v-tele { justify-content: center; }
+    .remote-left { margin-right: 110px; }
+    .remote-right { width: 600px; }
+  }
+  @media (min-width: 1500px) {
+    .app { max-width: 1640px; margin: 0 auto; padding-left: 56px; padding-right: 56px; }
+    .wbarre { right: calc((100vw - 1640px) / 2 + 56px); }
+  }
+
+  /* ---- iPad debout et petits écrans d'ordi (701 à 1100 px) ---- */
+  @media (max-width: 1100px) and (min-width: 701px) and (min-height: 521px) {
+    .app { padding: calc(20px + env(safe-area-inset-top)) 24px calc(14px + env(safe-area-inset-bottom)); }
+    .view.on { overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; }
+    .nav { justify-content: flex-start; overflow-x: auto; }
+    .nav a { flex: none; padding: 10px 16px; margin: 0 3px; }
+    #devName { max-width: 120px; }
+    /* Télé */
+    #v-tele { justify-content: center; }
+    .dpad { zoom: .9; }
+    .cm-top { flex-wrap: wrap; gap: 10px; }
+    .cm-rech { flex: 1 1 100%; margin: 0; order: 3; }
+    .cm-ong a { white-space: nowrap; }
+    .remote-right { width: auto; flex: 1; min-width: 0; margin-left: 24px; }
+    /* Colonnes de gauche plus étroites */
+    .ph-left, .imp-left { width: 300px; margin-right: 18px; }
+    .te-jour, .tp-g { width: 300px; margin-right: 16px; }
+    .wf-g, .co-liste { width: 320px; margin-right: 14px; }
+    .ia-cote { width: 240px; margin-right: 14px; }
+    .rg-side { width: 220px; margin-right: 16px; }
+    .es-g { width: 280px; margin-right: 12px; }
+    #cmEssence.on { flex-wrap: wrap; overflow-y: auto; }
+    .es-liste { min-height: 420px; }
+    .es-radar { width: 100%; margin: 14px 0 0; min-height: 340px; }
+    .mus-img { width: 180px; height: 180px; }
+    /* Fenêtres */
+    .sheet-box, .hist-box, .bob-box, .cap-box, #how .sheet-box { max-width: calc(100vw - 40px) !important; }
+    .wajout .cards { grid-template-columns: repeat(3, 1fr); }
+  }
+
+  /* ---- Téléphone (iPhone debout, ou couché avec peu de hauteur) ---- */
+  @media (max-width: 700px), (max-height: 520px) {
+    body { overflow: hidden; }
+    .app { padding: calc(10px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(76px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left)); }
+
+    /* Haut : juste l'essentiel */
+    .top { flex: none; }
+    .top .mid, #wifi { display: none; }
+    .pill { font-size: 13px; padding: 7px 12px; }
+    #tvTxt { max-width: 150px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #devName { max-width: 110px; }
+    .devbtn { margin-right: 0; }
+    .devmenu { top: calc(56px + env(safe-area-inset-top)); right: 10px; left: 10px; width: auto; }
+
+    /* Barre d'onglets en bas, comme une app */
+    .nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; margin: 0; justify-content: flex-start; overflow-x: auto;
+           padding: 6px calc(8px + env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) calc(8px + env(safe-area-inset-left));
+           background: rgba(11,16,32,.84); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); border-top: 1px solid var(--glass-b); }
+    body.jour .nav { background: rgba(61,111,214,.86); }
+    .nav a { flex: 1 0 auto; min-width: 64px; display: flex; flex-direction: column; align-items: center; font-size: 11px; padding: 5px 8px 4px; margin: 0 1px; border-radius: 14px; }
+    .nav a::before { content: attr(data-i); font-size: 22px; line-height: 28px; }
+
+    /* Chaque section défile de haut en bas, et ce qui était côte à côte s'empile */
+    .view.on { flex-direction: column !important; align-items: stretch !important; justify-content: flex-start !important;
+               overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; padding-top: 12px !important; padding-bottom: 8px; }
+    .view.on > * { flex-shrink: 0; }
+    .ph, .imp, .te, .tp, .wf, .cm-page.on, .mus { flex-direction: column; }
+    .ph, .imp, .te, .tp, .wf, .cm-page.on { flex: none; }
+    .ph-left, .imp-left, .te-jour, .tp-g, .wf-g, .es-g, .es-radar, .co-liste, .ia-cote, .rg-side, .remote-right, .ms-g {
+      width: auto !important; max-width: none !important; margin: 0 0 14px 0 !important; flex: none !important; }
+    .ph-right, .imp-right { flex: none; min-height: 72vh; }
+    .te-sem, .tp-d, .es-liste, .co-detail { flex: none; min-height: 60vh; }
+    .ia-cote { max-height: 34vh; }
+    .ia-chat { flex: none; height: 70vh; }
+    .rg-main { flex: none; overflow: visible; }
+    .rg-side { flex-direction: row !important; overflow-x: auto; scrollbar-width: none; margin: 0 -12px 12px !important; padding: 0 12px; }
+    .rg-side::-webkit-scrollbar { display: none; }
+    .rg-side a { flex: none; margin: 0 6px 0 0; padding: 8px 12px; font-size: 15px; background: var(--glass); border: 1px solid var(--glass-b); }
+    .rg-side a .rg-ic { transform: scale(.8); margin-right: 4px; }
+    .ms-g { max-height: 36vh; border-right: 0; border-bottom: 1px solid var(--glass-b); }
+    .ms-d { flex: none; min-height: 55vh; }
+    .ms-b { max-width: 86%; }
+
+    /* Accueil : widgets en 2 colonnes, dans l'ordre de la tablette */
+    #v-accueil .wgrille { flex: none; grid-template-columns: 1fr 1fr; grid-template-rows: none; grid-auto-rows: 150px; grid-auto-flow: row dense; gap: 12px; }
+    #v-accueil .wgrille > .w { grid-column: auto / span 1 !important; grid-row: auto / span 1 !important; border-radius: 22px; padding: 16px 18px; }
+    #v-accueil .wgrille > .w.large { grid-column: auto / span 2 !important; }
+    #v-accueil .wgrille > .w.grand { grid-column: auto / span 2 !important; grid-row: auto / span 2 !important; }
+    #v-accueil .wgrille > .wvide, #v-accueil .wcible { display: none !important; }
+    .w-heure.large .h { font-size: 72px; letter-spacing: -2px; } .w-heure.grand .h { font-size: 104px; letter-spacing: -3px; }
+    .w-meteo.grand .t { font-size: 80px; }
+    .wajout .cards { grid-template-columns: 1fr 1fr; }
+
+    /* Télé */
+    .remote-left { align-self: center; margin-bottom: 18px; }
+    .dpad { zoom: .78; }
+    .row-btns { flex-wrap: wrap; justify-content: center; }
+    .media .rb { margin-right: 8px; }
+    .app-t { height: 72px; } .app-t.logo { height: 86px; }
+
+    /* Maison, Commissions, Photos */
+    #v-maison, #v-commissions { padding-top: 12px; }
+    .m-tuile { width: calc(50% - 16px); height: 150px; padding: 16px 18px; }
+    .cm-top { flex-wrap: wrap; gap: 10px; }
+    .cm-rech { flex: 1 1 100%; margin: 0; order: 3; }
+    .tp-liste { grid-template-columns: 1fr; grid-auto-flow: row; grid-template-rows: none; }
+    .te-btn { width: 100%; }
+    .pr-qr .code, .wf-qr .code { width: 150px; height: 150px; }
+    .pt-carte { flex: none; height: 78vh; }
+    .pt-chemin { font-size: 18px; }
+    .pt-haut { flex-wrap: wrap; }
+
+    /* Appareils : musique et stats */
+    .mus-img { width: 140px; height: 140px; align-self: center; }
+    .mus-d { margin: 16px 0 0; width: 100%; }
+    .mus-niv { width: 180px; }
+    .st { width: 50%; padding: 10px; } .st b { font-size: 26px; }
+    .dev-ring { width: 84px; height: 84px; margin-right: 16px; }
+    .ph-bat { height: 120px; padding: 0 16px; }
+
+    /* Fenêtres : presque plein écran */
+    .sheet { align-items: flex-end; }
+    .sheet-box, .hist-box, .bob-box, .cap-box, #how .sheet-box, .imp-cfg {
+      width: 100% !important; max-width: none !important; max-height: 88vh; overflow-y: auto;
+      border-radius: 24px 24px 0 0; padding: 20px 16px calc(20px + env(safe-area-inset-bottom)); }
+    .imp-cfg { border-radius: 24px; }
+    .rg-row { flex-wrap: wrap; padding: 12px 14px; font-size: 16px; }
+    .rg-seg { flex-wrap: wrap; }
+    #call .call-av { width: 150px; height: 150px; font-size: 64px; }
+    #call .cb, .cb { width: 88px; height: 88px; margin: 0 20px; }
+
+    /* Champs : 16 px minimum, sinon l'iPhone zoome dès qu'on touche */
+    input, textarea, select { font-size: 16px !important; }
+
+    /* Barre de modification des widgets (pas utilisée sur téléphone) */
+    .wbarre { top: calc(10px + env(safe-area-inset-top)); right: 12px; }
+  }
 </style>
 <script src="/lib/qrcode.js"></script>
 </head>
@@ -2032,7 +2196,7 @@
   </div>
 
   <div class="nav" id="nav">
-    <a class="on" data-v="accueil">Accueil</a><a data-v="tele">Télé</a><a data-v="appareils">Appareils</a><a data-v="maison">Maison</a><a data-v="commissions">Commissions</a><a data-v="ia">IA</a><a id="navPhotos" style="display:none">Photos</a><a data-v="reglages">Réglages</a>
+    <a class="on" data-v="accueil" data-i="🏠">Accueil</a><a data-v="tele" data-i="📺">Télé</a><a data-v="appareils" data-i="📱">Appareils</a><a data-v="maison" data-i="🏡">Maison</a><a data-v="commissions" data-i="🛒">Commissions</a><a data-v="ia" data-i="✨">IA</a><a id="navPhotos" data-i="🖼️" style="display:none">Photos</a><a data-v="reglages" data-i="⚙️">Réglages</a>
   </div>
 </div>
 <div id="devMenu" class="devmenu"></div>
@@ -2085,6 +2249,7 @@
   // ---- Navigation ----
   var navLinks = $('nav').getElementsByTagName('a');
   var SOUS = { imprimante: 'maison', ecran: 'tele', top: 'appareils' };   // pages rangées dans un onglet (ex. Imprimante dans Maison)
+  var COMPACT = window.matchMedia ? window.matchMedia('(max-width: 700px), (max-height: 520px)') : { matches: false };
   function show(v) {
     if (v === 'tele') setTimeout(npCharger, 0);
     if (v === 'tele' || v === 'ecran') setTimeout(teCharger, 0);
@@ -2095,7 +2260,8 @@
       a.className = a.getAttribute('data-v') === (SOUS[v] || v) ? 'on' : '';
     }
     var vues = document.querySelectorAll('.app > .view');
-    for (var j = 0; j < vues.length; j++) vues[j].className = 'view' + (vues[j].id === 'v-' + v ? ' on' : '');
+    for (var j = 0; j < vues.length; j++) { vues[j].className = 'view' + (vues[j].id === 'v-' + v ? ' on' : ''); if (COMPACT.matches) vues[j].scrollTop = 0; }
+    if (COMPACT.matches) { var na = document.querySelector('.nav a.on'); if (na && na.scrollIntoView) try { na.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); } catch (e) {} }
     $('miniClock').style.visibility = v === 'accueil' ? 'hidden' : 'visible';
   }
   for (var i = 0; i < navLinks.length; i++) {
@@ -2214,6 +2380,20 @@
       if (!r || !r.ok) toast((r && r.error) || 'Erreur', true);
     });
   }
+  // Ordi : le clavier sert de télécommande dans Télé (flèches, Entrée, Échap), et les chiffres 1 à 8 changent de section.
+  document.addEventListener('keydown', function (e) {
+    var t = e.target, tag = t && t.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable) || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (document.querySelector('.sheet.show, .call.show, .pt-plein[style*="flex"]')) return;
+    var k = e.key;
+    if (/^[1-8]$/.test(k)) {
+      var vis = [].filter.call(navLinks, function (a) { return a.style.display !== 'none' && a.getAttribute('data-v'); });
+      var a = vis[+k - 1]; if (a) { e.preventDefault(); a.click(); } return;
+    }
+    if (!$('v-tele') || $('v-tele').className.indexOf('on') === -1) return;
+    var m = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Enter: 'ok', Escape: 'back', Backspace: 'back', h: 'home', ' ': 'play' }[k];
+    if (m) { e.preventDefault(); press(m); }
+  });
   var btns = document.querySelectorAll('[data-k]');
   for (var j = 0; j < btns.length; j++) {
     btns[j].onclick = function () { press(this.getAttribute('data-k')); };
@@ -2585,7 +2765,7 @@
   }
   function veilleTic() {
     if (!veilleOn) {
-      if (Date.now() - veilleDernier >= VEILLE_APRES && $('call').className.indexOf('show') === -1 && !noirOn) veilleMontrer();
+      if (Date.now() - veilleDernier >= VEILLE_APRES && $('call').className.indexOf('show') === -1 && !noirOn && !COMPACT.matches) veilleMontrer();
       return;
     }
     var d = new Date();
@@ -5184,7 +5364,7 @@
       if (occ[r][c] === -1) h += '<div class="wvide" data-c="' + c + '" data-r="' + r + '" style="grid-column:' + (c + 1) + ';grid-row:' + (r + 1) + '">＋</div>';
     wListe.forEach(function (w, i) {
       var d = wDim(w), t = W_TYPES[w.type];
-      h += '<div class="w w-' + w.type + ' ' + w.taille + '" data-i="' + i + '" style="grid-column:' + (w.col + 1) + ' / span ' + d[0] + ';grid-row:' + (w.lig + 1) + ' / span ' + d[1] + '">' +
+      h += '<div class="w w-' + w.type + ' ' + w.taille + '" data-i="' + i + '" style="order:' + (w.lig * 10 + w.col) + ';grid-column:' + (w.col + 1) + ' / span ' + d[0] + ';grid-row:' + (w.lig + 1) + ' / span ' + d[1] + '">' +
         '<a class="wx" data-x="' + i + '">✕</a><div class="wt">' + ['petit', 'large', 'grand'].map(function (s) {
           return '<a data-t="' + s + '" data-ti="' + i + '"' + (s === w.taille ? ' class="on"' : '') + '>' + W_NOMS_T[s] + '</a>'; }).join('') + '</div>' +
         '<div class="wc"></div></div>';
@@ -5207,6 +5387,7 @@
   function wSauver() { api('POST', '/api/accueil/action/sauver', { widgets: wListe }, function (r) { if (!r || !r.ok) toast('Disposition pas gardée', true); }); }
   function wEntrer() {
     if (wModif) return;
+    if (COMPACT.matches) { toast('Pour placer les widgets, utilise la tablette ou l\'ordi'); return; }
     wModif = true; wAvant = JSON.stringify(wListe);
     show('accueil'); document.body.classList.add('wmod'); wDessiner();
   }
