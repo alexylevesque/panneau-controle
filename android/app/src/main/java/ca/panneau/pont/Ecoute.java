@@ -32,7 +32,6 @@ import java.util.zip.ZipInputStream;
  * Le modèle français (assets/vosk-fr.zip, ajouté par GitHub à la compilation) est décompressé une fois.
  */
 class Ecoute implements RecognitionListener {
-    static final String URL_VOIX = "http://127.0.0.1:8080/api/voix/action/entendu";
     static final String MODELE_ZIP = "vosk-fr.zip";
     static final int VERSION_MODELE = 1;   // à monter si on change de modèle
     static volatile String etat = "";
@@ -81,7 +80,7 @@ class Ecoute implements RecognitionListener {
         try {
             JSONObject o = new JSONObject().put("etat", etat).put("version", version);
             if (textes != null) o.put("textes", textes);
-            c = (HttpURLConnection) new URL(URL_VOIX).openConnection();
+            c = (HttpURLConnection) new URL(Adresse.base(null) + "/api/voix/action/entendu").openConnection();
             c.setConnectTimeout(3000); c.setReadTimeout(5000);
             c.setRequestMethod("POST"); c.setDoOutput(true);
             c.setRequestProperty("Content-Type", "application/json; charset=utf-8");

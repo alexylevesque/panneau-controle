@@ -72,6 +72,7 @@
   .bas { margin-top: auto; }
   .btn.maj { background: rgba(122,162,255,0.12); border-color: rgba(122,162,255,0.45); color: var(--accent); margin-bottom: 12px; }
   .btn.maj:active { background: rgba(122,162,255,0.25); }
+  #adrTexte { font-size: 13px; color: var(--muted); margin: 0 0 8px; text-align: center; }
   #majTexte { font-size: 13px; color: var(--muted); margin: 0 0 10px; text-align: center; }
 </style>
 </head>
@@ -98,6 +99,10 @@
         <div class="vide" style="font-size:13px">Laisse cette appli tourner : la notification « Pont iPhone actif » la garde en vie.</div>
       </div>
       <div class="bas">
+        <div id="adr"><div id="adrTexte">Adresse du panneau</div>
+          <div style="display:flex;gap:8px;margin-bottom:12px"><input id="adrIn" autocomplete="off" autocapitalize="off" spellcheck="false"
+            style="flex:1;min-width:0;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);border-radius:10px;color:inherit;padding:10px;font-size:15px">
+          <a class="btn maj" id="adrBtn" style="margin:0;width:auto;padding:10px 16px">OK</a></div></div>
         <div id="maj"><div id="majTexte"></div><a class="btn maj" id="majBtn">Mettre à jour</a></div>
         <a class="btn" id="oublier">Oublier les iPhone</a></div>
     </div>
@@ -145,6 +150,16 @@
     }
     $('journal').innerHTML = j || '<div class="vide">Rien encore.</div>';
   }
+  // Adresse du panneau (ex. http://192.168.2.99:8080 quand il roule sur la Z200)
+  if (window.Pont && window.Pont.adresse) {
+    $('adrIn').value = window.Pont.adresse();
+    $('adrBtn').onclick = function () {
+      var a = window.Pont.changerAdresse($('adrIn').value);
+      $('adrIn').value = a;
+      $('adrTexte').textContent = 'Vérification…';
+      setTimeout(function () { $('adrTexte').textContent = window.Pont.tester(a) ? 'Adresse du panneau : ✔ le panneau répond' : 'Adresse du panneau : ✗ rien ne répond à cette adresse'; }, 50);
+    };
+  } else $('adr').style.display = 'none';
   $('oublier').onclick = function () {
     if (!confirm('Oublier tous les iPhone ? Il faudra les reconnecter avec nRF Connect.')) return;
     if (window.Pont) window.Pont.oublier();

@@ -3,7 +3,6 @@
 // Les réglages sont gardés dans tablette.json. La page applique la luminosité elle-même (Fully Kiosk ou voile noir).
 const fs = require('fs');
 const path = require('path');
-const { execFile } = require('child_process');
 
 const ROOT = path.join(__dirname, '..', '..');
 const FICHIER = path.join(ROOT, 'tablette.json');
@@ -17,71 +16,13 @@ try { reg = Object.assign(reg, JSON.parse(fs.readFileSync(FICHIER, 'utf8')).regl
 if ((reg.v || 1) < 2) { reg.mouvement = false; reg.v = 2; }
 function sauver() { try { fs.writeFileSync(FICHIER, JSON.stringify({ reglages: reg })); } catch (e) {} }
 
-function lire(f) { try { return fs.readFileSync(f, 'utf8').trim(); } catch (e) { return null; } }
+const mesurerIci = require('./mesure');
 
-// Pile : /sys/class/power_supply/battery (ou le premier dossier de type Battery)
-function dossierPile() {
-  const base = '/sys/class/power_supply';
-  let noms = [];
-  try { noms = fs.readdirSync(base); } catch (e) { return null; }
-  const ordre = ['battery'].concat(noms.filter(n => n !== 'battery'));
-  for (const n of ordre) {
-    const d = path.join(base, n);
-    if (lire(path.join(d, 'type')) === 'Battery' && lire(path.join(d, 'capacity')) !== null) return d;
-  }
-  return null;
-}
-let DOSSIER_PILE = dossierPile();
-
-// Chaleur du processeur : la plus haute des zones thermiques qui donnent un chiffre plausible
-function tempProcesseur() {
-  let max = null, zones = [];
-  try { zones = fs.readdirSync('/sys/class/thermal').filter(z => /^thermal_zone\d+$/.test(z)); } catch (e) { return null; }
-  for (const z of zones) {
-    const type = (lire('/sys/class/thermal/' + z + '/type') || '').toLowerCase();
-    if (/batt|bms|pmic|charger|usb|ambient|skin|pa_therm|xo_therm/.test(type)) continue;
-    let v = parseFloat(lire('/sys/class/thermal/' + z + '/temp'));
-    if (!isFinite(v)) continue;
-    if (v > 1000) v = v / 1000; else if (v > 150) v = v / 10;
-    if (v >= 10 && v <= 120 && (max === null || v > max)) max = v;
-  }
-  return max === null ? null : Math.round(max);
-}
-
-let termuxApi = null; // null = pas encore essayé, false = pas installé
-function viaTermux() {
-  if (termuxApi === false) return Promise.resolve(null);
-  return new Promise(resolve => {
-    execFile('termux-battery-status', [], { timeout: 8000 }, (err, out) => {
-      if (err) { termuxApi = false; return resolve(null); }
-      try {
-        const j = JSON.parse(out); termuxApi = true;
-        resolve({ pile: Math.round(j.percentage), charge: j.status === 'CHARGING' || j.status === 'FULL', branchee: j.plugged !== 'UNPLUGGED',
-          tempPile: typeof j.temperature === 'number' ? Math.round(j.temperature * 10) / 10 : null, sante: j.health || '' });
-      } catch (e) { resolve(null); }
-    });
-  });
-}
-
+// Quand le serveur roule sur un autre ordi (ex. la Z200), la page dans Fully Kiosk envoie la pile de la tablette ici.
+let recue = null, recueLe = 0;
 async function mesurer() {
-  let m = null;
-  if (!DOSSIER_PILE) DOSSIER_PILE = dossierPile();
-  if (DOSSIER_PILE) {
-    const st = lire(path.join(DOSSIER_PILE, 'status')) || '';
-    const t = parseFloat(lire(path.join(DOSSIER_PILE, 'temp')));
-    let branchee = null;
-    ['ac', 'usb', 'wireless', 'AC', 'USB'].forEach(n => { const o = lire('/sys/class/power_supply/' + n + '/online'); if (o !== null) branchee = branchee || o === '1'; });
-    m = { pile: parseInt(lire(path.join(DOSSIER_PILE, 'capacity')), 10), charge: st === 'Charging' || st === 'Full',
-      branchee: branchee === null ? st !== 'Discharging' : branchee,
-      tempPile: isFinite(t) ? Math.round(t) / 10 : null, sante: lire(path.join(DOSSIER_PILE, 'health')) || '', plein: st === 'Full' };
-  }
-  if (!m || m.tempPile === null) {
-    const t = await viaTermux();
-    if (t) m = Object.assign(t, m || {}, { tempPile: m && m.tempPile !== null ? m.tempPile : t.tempPile });
-  }
-  if (!m) return null;
-  m.tempCpu = tempProcesseur();
-  return m;
+  if (recue && Date.now() - recueLe < 2 * 60 * 1000) return recue;
+  return mesurerIci();
 }
 
 // Historique : une mesure aux 10 minutes, 24 h
@@ -116,6 +57,19 @@ module.exports = () => ({
   name: 'Tablette',
   icon: '🔋',
   actions: {
+    mesure: {
+      label: 'Mesure envoyée par la tablette',
+      run: async (p) => {
+        const m = p && p.mesure;
+        if (!m || typeof m !== 'object' || !isFinite(+m.pile)) return false;
+        const n = v => (v === null || v === undefined || !isFinite(+v) ? null : +v);
+        recue = { pile: Math.round(+m.pile), charge: !!m.charge, branchee: !!m.branchee, tempPile: n(m.tempPile),
+          sante: String(m.sante || '').slice(0, 30), plein: !!m.plein, tempCpu: n(m.tempCpu) };
+        recueLe = Date.now();
+        await tic();
+        return true;
+      },
+    },
     reglages: {
       label: "Réglages de l'écran",
       run: async (p) => {

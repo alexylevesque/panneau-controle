@@ -28,7 +28,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String verifierMaj() {
             try {
                 int actuelle = getPackageManager().getPackageInfo(getPackageName(), 0).versionCode;
-                org.json.JSONObject o = new org.json.JSONObject(lire(PANNEAU + "/api/appareils/action/pontMaj", "{\"verifier\":true}"));
+                org.json.JSONObject o = new org.json.JSONObject(lire(Adresse.base(MainActivity.this) + "/api/appareils/action/pontMaj", "{\"verifier\":true}"));
                 org.json.JSONObject r = o.optJSONObject("result");
                 if (r == null) r = new org.json.JSONObject();
                 r.put("actuelle", actuelle);
@@ -43,9 +43,14 @@ public class MainActivity extends Activity {
             new Thread(new Runnable() { public void run() { telechargerEtInstaller(); } }).start();
         }
         @JavascriptInterface public String etatMaj() { return majEtat; }
+        @JavascriptInterface public String adresse() { return Adresse.base(MainActivity.this); }
+        @JavascriptInterface public String changerAdresse(String a) { return Adresse.changer(MainActivity.this, a); }
+        // Vérifie qu'un panneau répond à cette adresse
+        @JavascriptInterface public boolean tester(String a) {
+            try { lire(a + "/api/plugins", null); return true; } catch (Exception e) { return false; }
+        }
     }
 
-    static final String PANNEAU = "http://127.0.0.1:8080";
     static volatile String majEtat = "";
 
     static String lire(String adresse, String corps) throws Exception {
@@ -69,7 +74,7 @@ public class MainActivity extends Activity {
             java.io.File dossier = getExternalFilesDir(null);
             if (dossier == null) dossier = getExternalCacheDir();
             java.io.File f = new java.io.File(dossier, "pont-iphone.apk");
-            java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(PANNEAU + "/pont/pont-iphone.apk").openConnection();
+            java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(Adresse.base(this) + "/pont/pont-iphone.apk").openConnection();
             c.setConnectTimeout(5000); c.setReadTimeout(20000);
             if (c.getResponseCode() != 200) throw new Exception("pas d'APK sur le panneau (" + c.getResponseCode() + ")");
             int total = c.getContentLength(), recu = 0, n;
@@ -94,6 +99,7 @@ public class MainActivity extends Activity {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        Adresse.base(this);
         web = new WebView(this);
         web.setBackgroundColor(Color.rgb(11, 16, 32));
         WebSettings s = web.getSettings();
