@@ -21,7 +21,7 @@ function lireCle(der) {
   i++; let l = longueur(); let n = der.slice(i, i + l); i += l;
   i++; l = longueur(); const e = der.slice(i, i + l);
   while (n[0] === 0) n = n.slice(1);
-  return { n: BigInt('0x' + n.toString('hex')), e: parseInt(e.toString('hex'), 16) };
+  return { n: BigInt('0x' + n.toString('hex')), e: Number.parseInt(e.toString('hex'), 16) };
 }
 
 // Format de clé publique propre à Android (RSAPublicKey de mincrypt), en base64

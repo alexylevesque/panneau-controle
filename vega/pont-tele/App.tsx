@@ -7,7 +7,7 @@ import {View, Text, StyleSheet, Image, Animated, Easing, useWindowDimensions} fr
 import * as KMC from '@amazon-devices/kepler-media-controls';
 
 // Adresse du panneau (la tablette). Change-la ici si l'adresse de la tablette change.
-const BASE = 'http://192.168.2.99:8080';   // le panneau roule sur la Z200
+const BASE = 'http://192.168.2.99:8080';   // NOSONAR : le panneau roule en http sur la Z200 (réseau local)
 const PANNEAU = BASE + '/api/firetv/action/vega';
 const KARAOKE = BASE + '/api/appareils/action/karaoke';
 const DELAI = 2000;
@@ -267,7 +267,8 @@ function useLectureMedias() {
     };
     // On attend 4 s avant la première lecture : si l'appli plante après, c'est la lecture des médias
     let t: any = null;
-    const d = setTimeout(() => { tour(); t = setInterval(tour, DELAI); }, 4000);
+    const lancer = () => { tour().catch(() => {}); };
+    const d = setTimeout(() => { lancer(); t = setInterval(lancer, DELAI); }, 4000);
     return () => { clearTimeout(d); if (t) clearInterval(t); };
   }, []);
 
@@ -379,8 +380,9 @@ export const App = () => {
       setIdx(n);   // même valeur = React ne redessine pas
       if (!l.length && texteN.current && sync.current.duree) setDebut(Math.max(0, Math.floor(texteN.current * p / sync.current.duree) - 1));
     };
-    tour();
-    const t = setInterval(tour, 1000);
+    const lancer = () => { tour().catch(() => {}); };
+    lancer();
+    const t = setInterval(lancer, 1000);
     const v = setInterval(ligne, 200);
     return () => { clearInterval(t); clearInterval(v); };
   }, [glisse]);

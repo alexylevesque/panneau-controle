@@ -15,7 +15,7 @@ const ENDPOINT = '/cgi/json-req';
 function passerelle() {
   try {
     const l = fs.readFileSync('/proc/net/route', 'utf8').split('\n').map(x => x.trim().split(/\s+/)).filter(x => x[1] === '00000000')[0];
-    if (l) { const h = l[2]; return [6, 4, 2, 0].map(i => parseInt(h.substr(i, 2), 16)).join('.'); }
+    if (l) { const h = l[2]; return [6, 4, 2, 0].map(i => Number.parseInt(h.substr(i, 2), 16)).join('.'); }
   } catch (e) {}
   return '192.168.2.1';
 }
@@ -42,7 +42,7 @@ function sessionJson(ip, mdp, algo) {
   const s = { id: 0, nonce: '', req: -1, mdpHash: h(mdp) };
   async function envoyer(actions, priority) {
     s.req += 1;
-    const cnonce = Math.floor(Math.random() * 500000);
+    const cnonce = crypto.randomBytes(4).readUInt32BE(0) % 500000;
     const cred = h('admin:' + s.nonce + ':' + s.mdpHash);
     const auth = h(cred + ':' + s.req + ':' + cnonce + ':JSON:' + ENDPOINT);
     const req = { request: { id: s.req, 'session-id': s.id, priority: !!priority, actions, cnonce, 'auth-key': auth } };
@@ -60,7 +60,7 @@ function sessionJson(ip, mdp, algo) {
   return {
     async connexion() {
       const j = await envoyer([{ id: 0, method: 'logIn', parameters: { user: 'admin', persistent: true,
-        'session-options': { nss: [{ name: 'gtw', uri: 'http://sagemcom.com/gateway-data' }], language: 'ident',
+        'session-options': { nss: [{ name: 'gtw', uri: 'http://sagemcom.com/gateway-data' }], language: 'ident', // NOSONAR : identifiant exigé par la box, pas une connexion
           'context-flags': { 'get-content-name': true, 'local-time': true }, 'capability-depth': 2,
           'capability-flags': { name: true, 'default-value': false, restriction: true, description: false },
           'time-format': 'ISO_8601', 'write-only-string': '_XMO_WRITE_ONLY_', 'undefined-write-only-string': '_XMO_UNDEFINED_WRITE_ONLY_' } } }], true);

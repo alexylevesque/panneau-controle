@@ -559,7 +559,7 @@
   .fil.vide .bob { background: repeating-linear-gradient(45deg, rgba(255,255,255,.06) 0 6px, transparent 6px 12px); }
   .fil b { display: block; font-size: 15px; font-weight: 500; }
   .fil small { color: var(--muted); font-size: 12px; }
-  .imp-vit { margin-bottom: 0 !important; display: flex; background: var(--glass); border: 1px solid var(--glass-b); border-radius: 18px; padding: 5px; margin-bottom: 14px; }
+  .imp-vit { margin-bottom: 0 !important; display: flex; background: var(--glass); border: 1px solid var(--glass-b); border-radius: 18px; padding: 5px; }
   .imp-vit a { flex: 1; text-align: center; padding: 12px 0; border-radius: 14px; font-size: 15px; color: var(--muted); }
   .imp-vit a.on { background: rgba(122,162,255,0.20); color: var(--txt); font-weight: 500; }
   .imp-vit.off { opacity: .35; }
@@ -1786,7 +1786,7 @@
         <div class="reply" id="shRep">
           <div class="rep-lbl"><span>Réponses rapides</span></div>
           <div class="quick" id="shQuick"></div>
-          <div class="reply-row"><input id="shInput" placeholder="Écris ta réponse…" maxlength="2000"><button id="shSend">Envoyer</button></div>
+          <div class="reply-row"><input id="shInput" aria-label="Écris ta réponse" placeholder="Écris ta réponse…" maxlength="2000"><button id="shSend">Envoyer</button></div>
           <div class="rep-etat" id="shEtat"></div>
         </div>
         <div class="rep-non" id="shNon" style="display:none"></div>
@@ -1797,9 +1797,9 @@
     <div class="sheet" id="nv">
       <div class="sheet-box">
         <div class="sheet-top"><div class="sheet-meta"><b>Nouveau message</b><small>Envoyé par le Mac, avec ton compte iMessage</small></div><button class="x" id="nvX">✕</button></div>
-        <div class="nv-a"><span>À :</span><input id="nvA" placeholder="Nom ou numéro"></div>
+        <div class="nv-a"><span>À :</span><input id="nvA" aria-label="Destinataire : nom ou numéro" placeholder="Nom ou numéro"></div>
         <div class="nv-l" id="nvL"></div>
-        <div class="reply-row"><input id="nvTexte" placeholder="Écris ton message…" maxlength="2000"><button id="nvEnv" disabled>Envoyer</button></div>
+        <div class="reply-row"><input id="nvTexte" aria-label="Écris ton message" placeholder="Écris ton message…" maxlength="2000"><button id="nvEnv" disabled>Envoyer</button></div>
       </div>
     </div>
 
@@ -1813,7 +1813,7 @@
           <li>Sur <b>pushover.net</b> &gt; <b>Create an Application</b>, nomme-la <b>Panneau</b> et copie l'<b>API Token</b>.</li>
           <li>Dans Pushover sur l'iPhone : <b>Settings</b> &gt; active <b>Critical Alerts</b> (pour sonner même en silencieux).</li>
         </ol>
-        <div class="po-f"><input id="poUser" placeholder="User Key"><input id="poToken" placeholder="API Token"></div>
+        <div class="po-f"><input id="poUser" aria-label="User Key Pushover" placeholder="User Key"><input id="poToken" aria-label="API Token Pushover" placeholder="API Token"></div>
         <button class="pw on po-ok" id="poSave">Enregistrer et tester</button>
       </div>
     </div>
@@ -1895,7 +1895,7 @@
         <li>Sur l'écran de l'imprimante : <b>Réglages</b> &gt; <b>Réseau</b> (ou WLAN). Note l'<b>adresse IP</b> et le <b>code d'accès</b>.</li>
         <li>Dans <b>Réglages</b> &gt; <b>Appareil</b> : note le <b>numéro de série</b>.</li>
       </ol>
-      <div class="po-f"><input id="impIp" placeholder="Adresse IP (ex. 192.168.2.50)"><input id="impSerie" placeholder="Numéro de série"><input id="impCode" placeholder="Code d'accès"></div>
+      <div class="po-f"><input id="impIp" aria-label="Adresse IP" placeholder="Adresse IP (ex. 192.168.2.50)"><input id="impSerie" aria-label="Numéro de série" placeholder="Numéro de série"><input id="impCode" aria-label="Code d'accès" placeholder="Code d'accès"></div>
       <button class="pw on po-ok" id="impSave">Enregistrer</button>
     </div>
   </div>
@@ -1948,7 +1948,7 @@
         </div>
         <div id="bxMdpZone" style="display:none">
           <div class="bx-txt">Pour redémarrer la box, le panneau a besoin de son <b>mot de passe administrateur</b>.<small>C'est celui écrit sur l'étiquette sous la box (« Mot de passe admin »), ou celui que tu as choisi si tu l'as changé. Il reste seulement sur la tablette.</small></div>
-          <div class="po-f"><input id="bxMdp" type="password" placeholder="Mot de passe admin de la box"></div>
+          <div class="po-f"><input id="bxMdp" aria-label="Mot de passe admin de la box" type="password" placeholder="Mot de passe admin de la box"></div>
           <button class="pw on po-ok" id="bxMdpOk">Vérifier et enregistrer</button>
         </div>
       </div>
@@ -1956,7 +1956,7 @@
     <div class="sheet" id="wfCfg">
       <div class="sheet-box">
         <div class="sheet-top"><div class="sheet-meta"><b>Partager le Wi-Fi</b><small>Les invités scannent le code avec leur caméra</small></div><button class="x" id="wfCfgX">✕</button></div>
-        <div class="po-f"><input id="wfSsid" placeholder="Nom du Wi-Fi (ex. BELL855)"><input id="wfMdp" placeholder="Mot de passe"></div>
+        <div class="po-f"><input id="wfSsid" aria-label="Nom du Wi-Fi" placeholder="Nom du Wi-Fi (ex. BELL855)"><input id="wfMdp" aria-label="Mot de passe du Wi-Fi" placeholder="Mot de passe"></div>
         <button class="pw on po-ok" id="wfCfgOk">Enregistrer</button>
       </div>
     </div>
@@ -2061,7 +2061,7 @@
     <div class="ph-card ia-chat">
       <div class="ia-fil" id="iaFil"></div>
       <div class="ia-saisie" id="iaSaisie">
-        <textarea id="iaTxt" rows="1" placeholder="Écris à Gemini…"></textarea>
+        <textarea id="iaTxt" aria-label="Message pour l'IA" rows="1" placeholder="Écris à Gemini…"></textarea>
         <button class="ia-env" id="iaEnv" disabled><svg viewBox="0 0 24 24"><path d="M3.4 20.4 21 12 3.4 3.6 3.4 10l12.6 2-12.6 2z"/></svg></button>
       </div>
     </div>
@@ -2073,8 +2073,8 @@
       <div class="pt-verrou" id="ptVerrou">
         <div class="pt-cad">🔒</div>
         <div id="ptVerrouT">Photos</div>
-        <input id="ptMdp" type="password" autocomplete="off" placeholder="Mot de passe">
-        <input id="ptMdp2" type="password" autocomplete="off" placeholder="Répète le mot de passe" style="display:none">
+        <input id="ptMdp" aria-label="Mot de passe" type="password" autocomplete="off" placeholder="Mot de passe">
+        <input id="ptMdp2" aria-label="Répète le mot de passe" type="password" autocomplete="off" placeholder="Répète le mot de passe" style="display:none">
         <button id="ptOuvrir">Ouvrir</button>
       </div>
       <div class="pt-vue" id="ptVue" style="display:none">
@@ -2083,7 +2083,7 @@
           <a class="pt-b" id="ptEnvoyer">⬆︎ Ajouter des photos</a>
           <a class="pt-b" id="ptDossierB">＋ Dossier</a>
           <a class="pt-b" id="ptFermer">🔒</a>
-          <input type="file" id="ptFichiers" accept="image/*,video/*" multiple style="display:none">
+          <input type="file" id="ptFichiers" aria-label="Photos ou vidéos à ajouter" accept="image/*,video/*" multiple style="display:none">
         </div>
         <div class="pt-grille" id="ptGrille"></div>
       </div>
@@ -2167,7 +2167,7 @@
           <a class="rg-row" id="vxRow"><div>Écouter « Hé iPad »<small>Dis « Hé iPad, mets Netflix » (ou « Hé tablette ») sans toucher l'écran. Le micro est écouté par l'appli Pont iPhone, sans Internet.</small></div><span class="rg-sw" id="vxSw"></span></a>
           <div class="rg-row"><div>État<small id="vxDiag">…</small></div></div>
           <div class="rg-row"><div style="flex:1">Essayer sans parler<small>Écris une phrase comme si tu la disais</small>
-            <div class="vx-essai" style="margin-top:8px"><input id="vxEssaiT" placeholder="Hé iPad, mets Netflix"><button class="rg-btn" id="vxEssai">Essayer</button></div></div></div>
+            <div class="vx-essai" style="margin-top:8px"><input id="vxEssaiT" aria-label="Phrase à essayer" placeholder="Hé iPad, mets Netflix"><button class="rg-btn" id="vxEssai">Essayer</button></div></div></div>
           <div class="rg-row"><div>Ce que tu peux dire<small>Mets Netflix (YouTube, Prime, Disney) · Allume / éteins la télé · Pause · Joue · Monte / baisse le son · Coupe le son ·
             Chanson suivante / précédente · Monte la musique · Quelle heure il est · Quel temps il fait · Où en est l'impression · Mets l'impression sur pause ·
             Va dans Maison (Télé, Appareils, Commissions, Essence, Colis, IA, Réglages) · Éteins l'écran</small></div></div>
@@ -3074,7 +3074,7 @@
     var envoiPile = function () {
       try {
         var niv = Math.round(+FULLY.getBatteryLevel()), br = String(FULLY.isPlugged ? FULLY.isPlugged() : '') === 'true';
-        if (isFinite(niv)) api('POST', '/api/tablette/action/mesure', { mesure: { pile: niv, branchee: br, charge: br && niv < 100, plein: br && niv >= 100, tempPile: null } });
+        if (Number.isFinite(niv)) api('POST', '/api/tablette/action/mesure', { mesure: { pile: niv, branchee: br, charge: br && niv < 100, plein: br && niv >= 100, tempPile: null } });
       } catch (e) {}
     };
     envoiPile(); setInterval(envoiPile, 30000);
@@ -4551,7 +4551,7 @@
     $('bobResteT').textContent = f.reste === null || f.reste === undefined ? '' : '· ' + f.reste + ' g (' + Math.round(f.reste * 100 / f.poids) + ' %)';
   }
   function bobPesee() {
-    var g = parseFloat($('bobBal').value);
+    var g = Number.parseFloat($('bobBal').value);
     if (g > 0) { bobF.reste = Math.max(0, Math.round(g - bobTare)); renderBobForm(); }
   }
   $('impAms').onclick = function (e) { var a = e.target.closest('[data-fente]'); if (a) ouvrirBob(a.getAttribute('data-fente')); };
@@ -4976,7 +4976,7 @@
   var IA_SUGG = ['Donne-moi une idée de souper rapide', 'Explique-moi un sujet simplement', 'Aide-moi à écrire un message', 'Trouve une idée d\'objet à imprimer en 3D'];
   function iaInline(t) {
     return esc(t).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
-      .replace(/(^|[^*\w])\*([^*\s][^*]*)\*(?!\w)/g, '$1<i>$2</i>').replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '$1');
+      .replace(/(^|[^*\w])\*([^*\s][^*]{0,300})\*(?!\w)/g, '$1<i>$2</i>').replace(/\[([^\]]{1,300})\]\((https?:[^)\s]{1,2000})\)/g, '$1');
   }
   function iaMd(s) {
     var morceaux = String(s).split('```'), h = '';
@@ -4995,15 +4995,15 @@
         h += '</table>'; tab = [];
       };
       for (var k = 0; k < lignes.length; k++) {
-        var l = lignes[k], m;
+        var l = lignes[k], lt = l.replace(/^\s+/, ''), m;
         if (/^\s*\|.*\|\s*$/.test(l)) { finPara(); finListe(); if (!/^[\s|:-]+$/.test(l)) tab.push(l); continue; }
         finTab();
         if (!l.trim()) { finPara(); finListe(); continue; }
-        if ((m = l.match(/^\s*#{1,6}\s+(.*)$/))) { finPara(); finListe(); h += '<h4>' + iaInline(m[1]) + '</h4>'; continue; }
-        if ((m = l.match(/^\s*[-*•]\s+(.*)$/)) || (m = l.match(/^\s*\d+[.)]\s+(.*)$/))) {
-          var type = /^\s*\d/.test(l) ? 'ol' : 'ul';
+        if ((m = /^#{1,6}\s(.*)$/.exec(lt))) { finPara(); finListe(); h += '<h4>' + iaInline(m[1].trim()) + '</h4>'; continue; }
+        if ((m = /^[-*•]\s(.*)$/.exec(lt)) || (m = /^\d+[.)]\s(.*)$/.exec(lt))) {
+          var type = /^\d/.test(lt) ? 'ol' : 'ul';
           finPara(); if (liste !== type) { finListe(); h += '<' + type + '>'; liste = type; }
-          h += '<li>' + iaInline(m[1]) + '</li>'; continue;
+          h += '<li>' + iaInline(m[1].trim()) + '</li>'; continue;
         }
         finListe(); para.push(iaInline(l));
       }

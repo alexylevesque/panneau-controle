@@ -70,7 +70,7 @@ function capteurs() {
       m = f.match(/^fan(\d+)_input$/);
       if (m) {
         const v = +lire(path.join(d, f));
-        if (isFinite(v)) { ventilos++; if (v > ventilo) ventilo = v; }
+        if (Number.isFinite(v)) { ventilos++; if (v > ventilo) ventilo = v; }
       }
     });
   });

@@ -6,6 +6,7 @@ const https = require('https');
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 
 module.exports = (cfg) => {
   if (cfg.mode === 'adb') return require('./adb.js')(cfg);
@@ -17,9 +18,12 @@ module.exports = (cfg) => {
   // La Fire TV utilise un certificat auto-signé : on l'accepte, seulement pour elle.
   const agent = new https.Agent({ rejectUnauthorized: false, keepAlive: true });
 
-  const uuid = () => 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
-    const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16);
-  });
+  const uuid = () => {   // UUID v4 tiré au hasard (crypto), sans dépendre de crypto.randomUUID (Node 14.17+)
+    const b = crypto.randomBytes(16);
+    b[6] = (b[6] & 0x0f) | 0x40; b[8] = (b[8] & 0x3f) | 0x80;
+    const h = b.toString('hex');
+    return h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20);
+  };
 
   function call(pathname, body, method) {
     return new Promise((resolve, reject) => {

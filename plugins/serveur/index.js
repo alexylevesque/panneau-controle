@@ -5,6 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { spawn } = require('child_process');
+const commande = require('../../outils/commande');
 const stats = require('./stats');
 
 const ROOT = path.join(__dirname, '..', '..');
@@ -38,7 +39,7 @@ module.exports = () => {
       const t0 = Date.now();
       // On garde le dossier courant d'une commande à l'autre (pour que « cd » marche)
       const script = 'cd ' + JSON.stringify(dossier) + ' 2>/dev/null; ' + cmd + '\n__c=$?; echo; echo "' + MARQUE + '$(pwd)"; exit $__c';
-      const p = spawn('bash', ['-c', script], { env: Object.assign({}, process.env, { TERM: 'dumb', COLUMNS: '100', LANG: process.env.LANG || 'C.UTF-8' }) });
+      const p = spawn(commande('bash'), ['-c', script], { env: Object.assign({}, process.env, { TERM: 'dumb', COLUMNS: '100', LANG: process.env.LANG || 'C.UTF-8' }) });
       let sortie = '', coupe = false;
       const ajouter = c => { if (sortie.length < 200000) sortie += c; else coupe = true; };
       p.stdout.on('data', ajouter); p.stderr.on('data', ajouter);

@@ -96,7 +96,7 @@ function client(jeton, surNouveauJeton) {
     if (!sansRenouveler) await renouvelerSiBesoin();
     const rid = uuid4();
     // MD5 imposé par le protocole Tuya (dérivation de clé du SDK officiel), pas un choix de notre part
-    const hashKey = crypto.createHash('md5').update(rid + jeton.refresh_token, 'utf8').digest('hex');
+    const hashKey = crypto.createHash('md5').update(rid + jeton.refresh_token, 'utf8').digest('hex'); // NOSONAR : MD5 exigé par Tuya
     const secret = secretDe(rid, hashKey);
     let queryEnc = '', bodyEnc = '', url = sansBarreFinale(jeton.endpoint) + chemin;
     if (params && Object.keys(params).length) {

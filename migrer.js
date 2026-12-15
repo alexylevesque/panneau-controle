@@ -9,7 +9,7 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = __dirname;
-const adresse = (process.argv[2] || '').replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+const adresse = (process.argv[2] || '').replace(/^https?:\/\//, '').split('/')[0];
 const code = process.argv[3] || '';
 if (!adresse || !code) { console.log('Utilisation : node migrer.js ADRESSE-DU-SERVEUR CODE'); process.exit(1); }
 const hote = adresse.split(':')[0], port = +(adresse.split(':')[1] || 8080);
@@ -57,7 +57,7 @@ function poster(action, corps) {
   }
   console.log('  (' + ok + ' fichiers envoyés en tout)');
   await poster('importerFin', { code: code });
-  fs.writeFileSync(path.join(ROOT, 'demenage.json'), JSON.stringify({ adresse: 'http://' + hote + ':' + port }, null, 2));
+  fs.writeFileSync(path.join(ROOT, 'demenage.json'), JSON.stringify({ adresse: 'http://' + hote + ':' + port }, null, 2)); // NOSONAR : serveur du réseau local, en http
   console.log('\n✔ Déménagement fini! Le serveur redémarre avec tes données.');
   console.log('Dans moins d\'une minute, Fully Kiosk va ouvrir le panneau depuis http://' + hote + ':' + port + ' tout seul.\n');
 })().catch(function (e) { console.log('\n✗ ' + e.message); process.exit(1); });
