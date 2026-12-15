@@ -78,6 +78,78 @@ module.exports = (cfg) => {
     return enCours[dest];
   }
 
+  // ---- Vidéos : la Z200 fait une version légère (720p, H.264, 30 i/s) que la tablette peut lire ----
+  // Une conversion à la fois, gardée dans le cache. etatsVideo[dest] = { pct, erreur }
+  const etatsVideo = {}, fileVideo = [];
+  let videoActive = false;
+  function cleVideo(src) {
+    const st = fs.statSync(src);
+    return path.join(CACHE, crypto.createHash('sha1').update(src + '|' + st.size + '|' + st.mtimeMs + '|v720').digest('hex') + '.mp4');
+  }
+  function videoSuivante() {
+    if (videoActive || !fileVideo.length) return;
+    const { src, dest } = fileVideo.shift();
+    if (fs.existsSync(dest)) return videoSuivante();
+    videoActive = true;
+    const etat = etatsVideo[dest] = { pct: 0, erreur: '' };
+    const args = ['-hide_banner', '-nostdin', '-y', '-i', src, '-vf', "scale='min(1280,iw)':-2,fps=30", '-c:v', 'libx264', '-preset', 'veryfast',
+      '-crf', '26', '-profile:v', 'main', '-level', '3.1', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '128k', '-ac', '2',
+      '-movflags', '+faststart', '-progress', 'pipe:1', dest + '.tmp.mp4'];
+    let duree = 0, err = '';
+    const p = require('child_process').spawn('ffmpeg', args);
+    p.stderr.on('data', d => {
+      err = (err + d).slice(-2000);
+      const m = /Duration: (\d+):(\d+):([\d.]+)/.exec(err);
+      if (m && !duree) duree = (+m[1]) * 3600 + (+m[2]) * 60 + (+m[3]);
+    });
+    p.stdout.on('data', d => {
+      const m = /out_time_us=(\d+)/.exec(String(d));
+      if (m && duree) etat.pct = Math.min(99, Math.round(+m[1] / 1e6 / duree * 100));
+    });
+    p.on('error', () => { etat.erreur = 'ffmpeg manque sur le serveur (sudo apt install ffmpeg)'; });
+    p.on('close', code => {
+      videoActive = false;
+      if (code === 0) { try { fs.renameSync(dest + '.tmp.mp4', dest); delete etatsVideo[dest]; } catch (e) { etat.erreur = e.message; } }
+      else { try { fs.unlinkSync(dest + '.tmp.mp4'); } catch (e) {} if (!etat.erreur) etat.erreur = 'Conversion impossible'; }
+      videoSuivante();
+    });
+  }
+  function videoLegere(src, enPremier) {
+    const dest = cleVideo(src);
+    if (fs.existsSync(dest)) return { pret: true, dest };
+    const e = etatsVideo[dest];
+    if (e && e.erreur) return { pret: false, erreur: e.erreur };
+    if (!e) {
+      etatsVideo[dest] = { pct: 0, erreur: '', attente: true };
+      fileVideo[enPremier ? 'unshift' : 'push']({ src, dest });
+    } else if (enPremier) {
+      const i = fileVideo.findIndex(x => x.dest === dest);
+      if (i > 0) fileVideo.unshift(fileVideo.splice(i, 1)[0]);
+    }
+    videoSuivante();
+    const x = etatsVideo[dest] || {};
+    return { pret: false, pct: x.pct || 0, attente: !!x.attente && !(videoActive && x.pct) };
+  }
+  // Vignette d'une vidéo : une image prise à 1 seconde
+  function vignetteVideo(src) {
+    const st = fs.statSync(src);
+    const dest = path.join(CACHE, crypto.createHash('sha1').update(src + '|' + st.size + '|' + st.mtimeMs + '|vv').digest('hex') + '.jpg');
+    if (fs.existsSync(dest)) return Promise.resolve(dest);
+    if (enCours[dest]) return enCours[dest];
+    enCours[dest] = new Promise((resolve, reject) => {
+      file.push(() => new Promise(fin => {
+        execFile('ffmpeg', ['-hide_banner', '-nostdin', '-y', '-ss', '1', '-i', src, '-frames:v', '1', '-vf', "scale='min(360,iw)':-2", dest + '.tmp.jpg'], { timeout: 60000 }, err => {
+          delete enCours[dest];
+          if (err) { reject(err); return fin(); }
+          try { fs.renameSync(dest + '.tmp.jpg', dest); resolve(dest); } catch (e) { reject(e); }
+          fin();
+        });
+      }));
+      suivant();
+    });
+    return enCours[dest];
+  }
+
   function lister(rel) {
     const d = reel(rel);
     const dossiers = [], photos = [];
@@ -91,6 +163,7 @@ module.exports = (cfg) => {
       } else if (e.isFile() && (IMAGES.test(e.name) || VIDEOS.test(e.name))) {
         let t = 0; try { t = fs.statSync(path.join(d, e.name)).mtimeMs; } catch (x) {}
         photos.push({ nom: e.name, chemin: r, t: Math.round(t), video: VIDEOS.test(e.name) });
+        if (VIDEOS.test(e.name)) { try { videoLegere(path.join(d, e.name), false); } catch (x) {} }   // préparée d'avance
       }
     });
     dossiers.sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
@@ -128,6 +201,14 @@ module.exports = (cfg) => {
         return { jeton: nouveauJeton() };
       } },
       fermer: { label: 'Verrouiller', run: async ({ jeton }) => { delete jetons[jeton]; return true; } },
+      video: { label: 'Vidéo pour la tablette', run: async ({ jeton, chemin }) => {
+        exiger(jeton);
+        const src = reel(chemin);
+        if (!VIDEOS.test(src) || !fs.existsSync(src)) throw new Error('Vidéo introuvable');
+        const r = videoLegere(src, true);
+        delete r.dest;
+        return r;
+      } },
       liste: { label: 'Lister', run: async ({ jeton, dossier }) => { exiger(jeton); return lister(dossier); } },
       nouveauDossier: { label: 'Nouveau dossier', run: async ({ jeton, dossier, nom }) => {
         exiger(jeton);
@@ -162,6 +243,12 @@ module.exports = (cfg) => {
         if (!fs.statSync(src).isFile()) throw new Error('pas un fichier');
         let envoi = src;
         if (quoi === 'vignette' && IMAGES.test(src)) envoi = await version(src, 360);
+        else if (quoi === 'vignette' && VIDEOS.test(src)) envoi = await vignetteVideo(src);
+        else if (quoi === 'video' && VIDEOS.test(src)) {
+          const r = videoLegere(src, true);
+          if (!r.pret) { res.writeHead(409, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify(r)); }
+          envoi = r.dest;
+        }
         else if (quoi === 'grande' && IMAGES.test(src)) envoi = await version(src, 1600);
         else if (quoi !== 'original') { res.writeHead(400); return res.end(); }
         const st = fs.statSync(envoi);

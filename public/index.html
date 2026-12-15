@@ -3170,7 +3170,7 @@
         h += '<div class="pt-c dos" data-d="' + esc(d.chemin) + '"' + (d.couverture ? ' style="background-image:url(\'' + ptUrl('vignette', d.couverture) + '\')"' : '') + '><b>📁 ' + esc(d.nom) + '<small>' + d.n + ' photo' + (d.n > 1 ? 's' : '') + '</small></b></div>';
       });
       x.photos.forEach(function (p, n) {
-        h += '<div class="pt-c' + (p.video ? ' vid' : '') + '" data-n="' + n + '"' + (p.video ? '' : ' style="background-image:url(\'' + ptUrl('vignette', p.chemin) + '\')"') + '></div>';
+        h += '<div class="pt-c' + (p.video ? ' vid' : '') + '" data-n="' + n + '" style="background-image:url(\'' + ptUrl('vignette', p.chemin) + '\')"></div>';
       });
       $('ptGrille').innerHTML = h || '<div class="pt-vide">Aucune photo ici pour l\'instant. Touche « Ajouter des photos », ou copie-les dans le dossier Photos de la Z200.</div>';
       $('ptGrille').scrollTop = 0;
@@ -3186,11 +3186,26 @@
     $('ptPlein').className = 'pt-plein on';
     $('ptVid').pause();
     $('ptImg').style.display = p.video ? 'none' : ''; $('ptVid').style.display = p.video ? '' : 'none';
-    if (p.video) $('ptVid').src = ptUrl('original', p.chemin); else $('ptImg').src = ptUrl('grande', p.chemin);
+    clearTimeout(PT.attVid);
     $('ptNom').textContent = p.nom + ' · ' + (n + 1) + ' / ' + PT.liste.length;
+    if (p.video) ptVideo(p, n); else $('ptImg').src = ptUrl('grande', p.chemin);
     $('ptPrec').style.visibility = n > 0 ? '' : 'hidden'; $('ptSuiv').style.visibility = n < PT.liste.length - 1 ? '' : 'hidden';
   }
-  $('ptX').onclick = function () { $('ptVid').pause(); $('ptVid').removeAttribute('src'); $('ptPlein').className = 'pt-plein'; };
+  // La Z200 prépare une version légère de la vidéo (la tablette ne lit pas la 4K) : on attend qu'elle soit prête
+  function ptVideo(p, n) {
+    $('ptVid').removeAttribute('src');
+    api('POST', '/api/photos/action/video', { jeton: PT.jeton, chemin: p.chemin }, function (r) {
+      if (PT.i !== n || $('ptPlein').className.indexOf('on') < 0) return;
+      var x = r && r.result;
+      if (!r || !r.ok) { $('ptNom').textContent = (r && r.error) || 'Erreur'; return; }
+      if (x.erreur) { $('ptNom').textContent = p.nom + ' · ' + x.erreur; return; }
+      if (x.pret) { $('ptNom').textContent = p.nom + ' · ' + (n + 1) + ' / ' + PT.liste.length; $('ptVid').src = ptUrl('video', p.chemin); $('ptVid').play(); return; }
+      $('ptNom').textContent = 'La Z200 prépare la vidéo pour la tablette… ' + (x.attente ? '(en attente)' : (x.pct || 0) + ' %');
+      PT.attVid = setTimeout(function () { ptVideo(p, n); }, 2000);
+    });
+  }
+  $('ptX').onclick = function () {
+    clearTimeout(PT.attVid); $('ptVid').pause(); $('ptVid').removeAttribute('src'); $('ptPlein').className = 'pt-plein'; };
   $('ptPrec').onclick = function () { ptVoir(PT.i - 1); };
   $('ptSuiv').onclick = function () { ptVoir(PT.i + 1); };
   (function () {   // glisser dans la photo en grand
