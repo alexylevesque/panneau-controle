@@ -107,8 +107,8 @@ async function synchroniserNouveau(tok) {
     const f = x.fields;
     // La version « Med » si elle est assez grande pour l'écran de l'iPad ; sinon la grande, sinon la miniature
     const med = Math.max(+val(f, 'resJPEGMedWidth') || 0, +val(f, 'resJPEGMedHeight') || 0);
-    const cle = (val(f, 'resJPEGMedRes') && med >= ASSEZ_GRAND) ? 'resJPEGMedRes'
-      : val(f, 'resJPEGFullRes') ? 'resJPEGFullRes' : val(f, 'resJPEGMedRes') ? 'resJPEGMedRes' : 'resJPEGThumbRes';
+    const ordre = med >= ASSEZ_GRAND ? ['resJPEGMedRes', 'resJPEGFullRes'] : ['resJPEGFullRes', 'resJPEGMedRes'];
+    const cle = ordre.concat('resJPEGThumbRes').find(k => val(f, k)) || 'resJPEGThumbRes';
     const r = val(f, cle);
     if (!r || !r.downloadURL) return null;
     // La version choisie fait partie du nom : une photo trop petite déjà téléchargée est remplacée
@@ -160,7 +160,7 @@ async function synchroniser() {
     const ds = Object.values(p.derivatives).filter(d => d && d.checksum);
     const cote = d => Math.max(+d.width || 0, +d.height || 0);
     ds.sort((a, b) => cote(a) - cote(b));
-    const bon = ds.find(d => cote(d) >= ASSEZ_GRAND) || ds[ds.length - 1];
+    const bon = ds.find(d => cote(d) >= ASSEZ_GRAND) || ds.at(-1);
     // La « somme » sert de nom de fichier : seulement des lettres et des chiffres
     return bon && /^[A-Za-z0-9]{1,80}$/.test(bon.checksum) ? { guid: p.photoGuid, sum: bon.checksum } : null;
   }).filter(Boolean);

@@ -2721,9 +2721,9 @@
       prochaine.querySelector('.vimg').style.backgroundImage = 'url(' + url + ')';
       // Fond des bandes vides : une copie 4x4 de la photo, étirée (pas de flou, trop lourd pour la tablette)
       var fond = '';
-      try { var c = document.createElement('canvas'); c.width = c.height = 4; c.getContext('2d').drawImage(im, 0, 0, 4, 4); fond = 'url(' + c.toDataURL() + ')'; } catch (e) {}
+      try { var c = document.createElement('canvas'); c.width = c.height = 4; c.getContext('2d').drawImage(im, 0, 0, 4, 4); fond = 'url(' + c.toDataURL() + ')'; } catch (e) { /* fond uni par défaut */ }
       prochaine.querySelector('.vfond').style.backgroundImage = fond;
-      prochaine.setAttribute('data-ratio', im.naturalWidth / im.naturalHeight || 0);
+      prochaine.dataset.ratio = im.naturalWidth / im.naturalHeight || 0;
       prochaine.className = 'vp on' + (veilleRemplir(prochaine) ? ' remplir' : ''); actuelle.className = 'vp';
       veilleCouche = 1 - veilleCouche;
     };
@@ -2733,11 +2733,11 @@
   // Photo presque de la même forme que l'écran : elle remplit tout (on perd à peine un bord).
   // Sinon (photo debout sur l'iPad couché, panorama…) : on la montre en entier, sans la couper ni trop l'agrandir.
   function veilleRemplir(vp) {
-    var p = +vp.getAttribute('data-ratio'), e = window.innerWidth / window.innerHeight;
+    var p = Number(vp.dataset.ratio), e = globalThis.innerWidth / globalThis.innerHeight;
     return p > 0 && Math.max(p, e) / Math.min(p, e) <= 1.2;
   }
   // L'iPad change de sens : on recalcule pour la photo affichée
-  window.addEventListener('resize', function () {
+  globalThis.addEventListener('resize', function () {
     ['vp0', 'vp1'].forEach(function (id) { var vp = $(id); if (vp.classList.contains('on')) vp.classList.toggle('remplir', veilleRemplir(vp)); });
   });
   // Musique qui joue sur un iPhone relié (n'importe lequel, pas seulement celui affiché)
