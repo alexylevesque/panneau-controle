@@ -10,6 +10,8 @@ const ROOT = path.join(__dirname, '..', '..');
 const FICHIER = path.join(ROOT, 'veille.json');
 const DOSSIER = path.join(ROOT, 'public', 'veille');
 const MAX_PHOTOS = 300;
+// Côté le plus long d'une photo pour qu'elle reste nette en plein écran sur l'iPad
+const ASSEZ_GRAND = 1900;
 
 let etat = { album: '', nom: '', photos: [], majLe: 0, erreur: '', apres: 5, photo: 30 };
 try { etat = Object.assign(etat, JSON.parse(fs.readFileSync(FICHIER, 'utf8'))); } catch (e) {}
@@ -103,10 +105,14 @@ async function synchroniserNouveau(tok) {
   let photos = records.filter(x => x.recordType === 'CPLMaster' && !x.deleted && x.fields).map(x => {
     const a = assets[x.recordName]; if (!a || val(a.fields, 'isHidden')) return null;
     const f = x.fields;
-    // La version « Med » (~2048 px) suffit pour l'écran ; sinon la grande, sinon la miniature
-    const r = val(f, 'resJPEGMedRes') || val(f, 'resJPEGFullRes') || val(f, 'resJPEGThumbRes');
+    // La version « Med » si elle est assez grande pour l'écran de l'iPad ; sinon la grande, sinon la miniature
+    const med = Math.max(+val(f, 'resJPEGMedWidth') || 0, +val(f, 'resJPEGMedHeight') || 0);
+    const cle = (val(f, 'resJPEGMedRes') && med >= ASSEZ_GRAND) ? 'resJPEGMedRes'
+      : val(f, 'resJPEGFullRes') ? 'resJPEGFullRes' : val(f, 'resJPEGMedRes') ? 'resJPEGMedRes' : 'resJPEGThumbRes';
+    const r = val(f, cle);
     if (!r || !r.downloadURL) return null;
-    return { sum: crypto.createHash('sha256').update(String(x.recordName)).digest('hex'), url: String(r.downloadURL).split('$' + '{f}').join('photo.jpg'),
+    // La version choisie fait partie du nom : une photo trop petite déjà téléchargée est remplacée
+    return { sum: crypto.createHash('sha256').update(String(x.recordName) + ':' + cle).digest('hex'), url: String(r.downloadURL).split('$' + '{f}').join('photo.jpg'),
       date: val(a.fields, 'assetDate') || 0 };
   }).filter(Boolean);
   photos.sort((p, q) => q.date - p.date);
@@ -148,11 +154,13 @@ async function synchroniser() {
   const nom = r.json.streamName || '';
   // Seulement les photos (pas les vidéos), les plus récentes d'abord
   const photos = (r.json.photos || []).filter(p => p.mediaAssetType !== 'video' && p.derivatives).slice(-MAX_PHOTOS).reverse();
-  // Pour chaque photo, la plus grande version qui ne dépasse pas ~2000 px (assez pour l'écran de la tablette)
+  // Pour chaque photo, la plus petite version assez grande pour l'écran de l'iPad (sinon la plus grande).
+  // Avant, on pouvait tomber sur la miniature quand Apple n'avait que la miniature et l'originale : c'était pixelisé.
   const choix = photos.map(p => {
     const ds = Object.values(p.derivatives).filter(d => d && d.checksum);
-    ds.sort((a, b) => (+a.width || 0) - (+b.width || 0));
-    const bon = ds.filter(d => Math.max(+d.width || 0, +d.height || 0) <= 2100).pop() || ds[0];
+    const cote = d => Math.max(+d.width || 0, +d.height || 0);
+    ds.sort((a, b) => cote(a) - cote(b));
+    const bon = ds.find(d => cote(d) >= ASSEZ_GRAND) || ds[ds.length - 1];
     // La « somme » sert de nom de fichier : seulement des lettres et des chiffres
     return bon && /^[A-Za-z0-9]{1,80}$/.test(bon.checksum) ? { guid: p.photoGuid, sum: bon.checksum } : null;
   }).filter(Boolean);
