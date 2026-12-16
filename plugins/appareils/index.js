@@ -155,7 +155,7 @@ function lireLrc(lrc) {
   const lignes = [];
   String(lrc || '').split(/\r?\n/).forEach(l => {
     const tags = []; let m; const re = /\[(\d+):(\d+(?:[.:]\d+)?)\]/g;
-    while ((m = re.exec(l))) tags.push(+m[1] * 60 + parseFloat(m[2].replace(':', '.')));
+    while ((m = re.exec(l))) tags.push(+m[1] * 60 + Number.parseFloat(m[2].replace(':', '.')));
     if (!tags.length) return;
     const texte = l.slice(l.lastIndexOf(']') + 1).trim();   // le texte suit la dernière balise de temps
     tags.forEach(t => lignes.push([Math.round(t * 100) / 100, texte]));
@@ -614,9 +614,9 @@ module.exports = (cfg) => {
         a.nom = String(p.nom || a.nom || id).slice(0, 40);
         a.type = String(p.type || a.type || 'iphone').toLowerCase();
         if (p.batterie !== undefined && p.batterie !== '') {
-          let b = parseFloat(String(p.batterie).replace(',', '.'));
+          let b = Number.parseFloat(String(p.batterie).replace(',', '.'));
           if (b > 0 && b <= 1) b = b * 100;            // Raccourcis peut donner 0.85
-          if (!isNaN(b)) a.batterie = Math.round(b);
+          if (!Number.isNaN(b)) a.batterie = Math.round(b);
         }
         if (p.enCharge !== undefined) a.enCharge = p.enCharge === true || /^(1|true|oui|yes|vrai)$/i.test(String(p.enCharge));
         a.vu = Date.now();
@@ -634,11 +634,11 @@ module.exports = (cfg) => {
         a.type = typeMac; a.raccourci = true;
         if (p.nom) a.nom = String(p.nom).slice(0, 40);
         if (!a.nom) a.nom = 'Mac';
-        const b = parseInt(p.batterie, 10);
-        if (!isNaN(b)) a.batterie = b; else delete a.batterie;
+        const b = Number.parseInt(p.batterie, 10);
+        if (!Number.isNaN(b)) a.batterie = b; else delete a.batterie;
         a.enCharge = !!p.enCharge;
         a.vu = Date.now();
-        const n = k => (isFinite(+p[k]) ? Math.round(+p[k]) : undefined);
+        const n = k => (Number.isFinite(+p[k]) ? Math.round(+p[k]) : undefined);
         a.stats = { cpu: n('cpu'), ram: n('ram'), disque: n('disque'), libreGo: n('libreGo'), allume: n('allume'), memGo: n('memGo'),
                     ventilos: n('ventilos'), ventilo: n('ventilo'), ventiloMax: n('ventiloMax'), temp: n('temp') };
         if (p.erreurArret) a.erreurArret = { t: Date.now(), msg: String(p.erreurArret).slice(0, 150) };
@@ -837,7 +837,8 @@ module.exports = (cfg) => {
         const texte = await global.panneauGemini('Message de ' + (n.titre || 'quelqu\'un') + (fil ? ' (du plus vieux au plus récent) :\n' + fil : ' : ' + n.texte) + deja, consigne);
         let l = null;
         try { l = JSON.parse(texte.slice(texte.indexOf('['), texte.lastIndexOf(']') + 1)); } catch (e) {}
-        if (!Array.isArray(l)) l = texte.split('\n').map(x => x.trim().replace(/^[-*\d.)"«]+/, '').replace(/["»]+$/, '').trim());
+        const sansGuillemetsFin = s => { let i = s.length; while (i > 0 && (s[i - 1] === '"' || s[i - 1] === '»')) i--; return s.slice(0, i); };
+        if (!Array.isArray(l)) l = texte.split('\n').map(x => sansGuillemetsFin(x.trim().replace(/^[-*\d.)"«]+/, '')).trim());
         l = l.map(x => String(x || '').trim().slice(0, 200)).filter(Boolean).slice(0, 3);
         if (!l.length) throw new Error('Gemini n\'a rien proposé, réessaie');
         n.suggestions = l; save();

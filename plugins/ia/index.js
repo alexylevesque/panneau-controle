@@ -108,7 +108,7 @@ module.exports = () => {
       }
       const ok = tous.filter(m => (m.supportedGenerationMethods || []).indexOf('generateContent') > -1)
         .map(m => String(m.name || '').replace(/^models\//, ''))
-        .map(n => { const x = n.match(/^gemini-(\d+(?:\.\d+)?)-flash(-lite)?$/); return x ? { n, v: parseFloat(x[1]), lite: !!x[2] } : null; })
+        .map(n => { const x = n.match(/^gemini-(\d+(?:\.\d+)?)-flash(-lite)?$/); return x ? { n, v: Number.parseFloat(x[1]), lite: !!x[2] } : null; })
         .filter(Boolean)
         .sort((a, b) => (a.lite - b.lite) || (b.v - a.v));
       if (ok.length) { modeles = ok.map(x => x.n); modelesA = Date.now(); return modeles; }
@@ -120,7 +120,7 @@ module.exports = () => {
   // Moins de « réflexion » = réponse beaucoup plus rapide (on l'enlève si un modèle ne comprend pas le réglage)
   let sansReglage = {}, echecs = {};
   function reflexion(m) {
-    const v = parseFloat((m.match(/gemini-(\d+(?:\.\d+)?)/) || [])[1]);
+    const v = Number.parseFloat((m.match(/gemini-(\d+(?:\.\d+)?)/) || [])[1]);
     if (sansReglage[m] || !v) return undefined;
     return v >= 3 ? { thinkingLevel: 'minimal' } : { thinkingBudget: 0 };
   }
@@ -189,7 +189,8 @@ module.exports = () => {
         let c = id && convos.find(x => x.id === id);
         if (!c) {   // nouvelle conversation créée automatiquement, titrée avec le début du message
           const t = texte.replace(/\s+/g, ' ');
-          c = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), titre: t.length > 48 ? t.slice(0, 46).replace(/\s+\S*$/, '') + '…' : t, cree: Date.now(), messages: [] };
+          const debut = t.slice(0, 46), coupe = debut.lastIndexOf(' ');   // on coupe au dernier mot complet
+          c = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), titre: t.length > 48 ? (coupe > 0 ? debut.slice(0, coupe) : debut) + '…' : t, cree: Date.now(), messages: [] };
         }
         if (flux[c.id] && !flux[c.id].fini) throw new Error('Gemini répond déjà dans cette conversation');
         const f = flux[c.id] = { texte: '', fini: false, erreur: '', modele: '', titre: c.titre, d: Date.now(), diag: {} };

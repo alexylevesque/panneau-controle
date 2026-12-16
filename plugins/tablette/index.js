@@ -47,11 +47,11 @@ function noter() {
   if (dernier) histo.push({ t: Date.now(), p: dernier.pile, c: dernier.tempPile });
   if (histo.length > 144) histo = histo.slice(-144);
 }
-tic().then(noter);
+tic().then(noter, () => {});
 setInterval(tic, 30 * 1000);
 setInterval(noter, 10 * 60 * 1000);
 
-function entier(v, min, max) { v = Math.round(+v); return isFinite(v) && v >= min && v <= max ? v : null; }
+function entier(v, min, max) { v = Math.round(+v); return Number.isFinite(v) && v >= min && v <= max ? v : null; }
 
 module.exports = () => ({
   name: 'Tablette',
@@ -61,8 +61,8 @@ module.exports = () => ({
       label: 'Mesure envoyée par la tablette',
       run: async (p) => {
         const m = p && p.mesure;
-        if (!m || typeof m !== 'object' || !isFinite(+m.pile)) return false;
-        const n = v => (v === null || v === undefined || !isFinite(+v) ? null : +v);
+        if (!m || typeof m !== 'object' || !Number.isFinite(+m.pile)) return false;
+        const n = v => (v === null || v === undefined || !Number.isFinite(+v) ? null : +v);
         recue = { pile: Math.round(+m.pile), charge: !!m.charge, branchee: !!m.branchee, tempPile: n(m.tempPile),
           sante: String(m.sante || '').slice(0, 30), plein: !!m.plein, tempCpu: n(m.tempCpu) };
         recueLe = Date.now();

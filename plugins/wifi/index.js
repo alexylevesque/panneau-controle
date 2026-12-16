@@ -27,7 +27,7 @@ module.exports = () => {
   function routeur(ip) {
     try {
       const l = fs.readFileSync('/proc/net/route', 'utf8').split('\n').map(x => x.trim().split(/\s+/)).filter(x => x[1] === '00000000')[0];
-      if (l) { const h = l[2]; return [6, 4, 2, 0].map(i => parseInt(h.substr(i, 2), 16)).join('.'); }
+      if (l) { const h = l[2]; return [6, 4, 2, 0].map(i => Number.parseInt(h.substr(i, 2), 16)).join('.'); }
     } catch (e) {}
     return ip ? ip.replace(/\.\d+$/, '.1') : '';
   }
@@ -113,7 +113,7 @@ module.exports = () => {
   data.coupures = data.coupures || [];
   async function echantillon() {
     const m = moi(), gw = routeur(m && m.ip);
-    const [a, b] = await Promise.all([tcpMs('1.1.1.1', 443), gw ? tcpMs(gw, 80) : Promise.resolve(null)]);
+    const [a, b] = await Promise.all([tcpMs('1.1.1.1', 443), gw ? tcpMs(gw, 80) : Promise.resolve(null)]); // NOSONAR : serveur public de Cloudflare, pour mesurer Internet
     hist.push({ t: Date.now(), net: a, gw: b });
     if (hist.length > 90) hist.shift();
     if (a === null) { if (!horsLigneDepuis) horsLigneDepuis = Date.now(); }
@@ -122,7 +122,8 @@ module.exports = () => {
       horsLigneDepuis = 0;
     }
   }
-  setInterval(echantillon, 2000); echantillon();
+  const mesurer = () => { echantillon().catch(() => {}); };
+  setInterval(mesurer, 2000); mesurer();
   function resume() {
     const ok = hist.map(h => h.net).filter(x => x !== null), gw = hist.map(h => h.gw).filter(x => x !== null);
     let gigue = 0; for (let i = 1; i < ok.length; i++) gigue += Math.abs(ok[i] - ok[i - 1]);
@@ -181,7 +182,7 @@ module.exports = () => {
       } },
     },
     async status() {
-      majIpPublique();
+      majIpPublique().catch(() => {});
       const m = moi();
       return Object.assign(resume(), {
         ipPublique, fai, tablette: m ? m.ip : '', routeur: routeur(m && m.ip),

@@ -55,7 +55,7 @@ async function choisir(k) {
       if ((m.supportedGenerationMethods || []).indexOf('generateContent') < 0) return;
       const n = String(m.name || '').replace(/^models\//, '');
       const x = n.match(/^gemini-(\d+(?:\.\d+)?)-flash(-lite)?$/);
-      if (x) (x[2] ? lite : flash).push({ n, v: parseFloat(x[1]) });
+      if (x) (x[2] ? lite : flash).push({ n, v: Number.parseFloat(x[1]) });
     });
   } catch (e) { if (e.code === 400 || e.code === 401 || e.code === 403) throw e; }
   const tri = l => l.sort((a, b) => b.v - a.v).map(x => x.n);

@@ -19,7 +19,7 @@ module.exports = () => ({
         const vus = {};
         widgets = liste.filter(w => w && TYPES.indexOf(w.type) > -1 && !vus[w.type] && (vus[w.type] = 1))
           .map(w => ({ type: w.type, taille: TAILLES.indexOf(w.taille) > -1 ? w.taille : 'petit',
-            col: Math.max(0, Math.min(3, parseInt(w.col, 10) || 0)), lig: Math.max(0, Math.min(2, parseInt(w.lig, 10) || 0)) }));
+            col: Math.max(0, Math.min(3, Number.parseInt(w.col, 10) || 0)), lig: Math.max(0, Math.min(2, Number.parseInt(w.lig, 10) || 0)) }));
         fs.writeFileSync(FICHIER, JSON.stringify({ widgets }));
         return 'OK';
       },

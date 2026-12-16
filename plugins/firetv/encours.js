@@ -105,7 +105,7 @@ function lire(sortie) {
       if (+m[1] > 0 && p.length) { s.titre = p[0]; s.sous = p.slice(1).join(', '); }
     }
   });
-  const uptime = parseFloat(parts[1]) * 1000 || 0;
+  const uptime = Number.parseFloat(parts[1]) * 1000 || 0;
   const focus = /mCurrentFocus=Window\{\S+ \S+ ([\w.]+)\//.exec(parts[2] || '') || /ActivityRecord\{\S+ \S+ ([\w.]+)\//.exec(parts[2] || '');
   // En lecture d'abord (3), puis en pause (2) avec un titre
   const choisie = sessions.filter(x => x.etat === 3)[0] || sessions.filter(x => x.etat === 2 && x.titre)[0];

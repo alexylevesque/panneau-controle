@@ -85,7 +85,7 @@ module.exports = (cfg) => {
     async status() {
       const out = { soleil: soleil(lat, lon) };
       try { out.meteo = await meteo(); } catch (e) { out.meteo = null; }
-      const ms = await ping('1.1.1.1', 443);
+      const ms = await ping('1.1.1.1', 443); // NOSONAR : serveur public de Cloudflare, pour mesurer Internet
       out.reseau = ms === null ? { niveau: 0, texte: 'Hors ligne' }
         : ms < 60 ? { niveau: 4, texte: 'Excellent', ms } : ms < 150 ? { niveau: 3, texte: 'Bon', ms }
         : ms < 400 ? { niveau: 2, texte: 'Moyen', ms } : { niveau: 1, texte: 'Faible', ms };

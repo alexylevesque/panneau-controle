@@ -4,6 +4,7 @@
 const fs = require('fs');
 const path = require('path');
 const { execFile } = require('child_process');
+const commande = require('../../outils/commande');
 function lire(f) { try { return fs.readFileSync(f, 'utf8').trim(); } catch (e) { return null; } }
 
 // Pile : /sys/class/power_supply/battery (ou le premier dossier de type Battery)
@@ -27,8 +28,8 @@ function tempProcesseur() {
   for (const z of zones) {
     const type = (lire('/sys/class/thermal/' + z + '/type') || '').toLowerCase();
     if (/batt|bms|pmic|charger|usb|ambient|skin|pa_therm|xo_therm/.test(type)) continue;
-    let v = parseFloat(lire('/sys/class/thermal/' + z + '/temp'));
-    if (!isFinite(v)) continue;
+    let v = Number.parseFloat(lire('/sys/class/thermal/' + z + '/temp'));
+    if (!Number.isFinite(v)) continue;
     if (v > 1000) v = v / 1000; else if (v > 150) v = v / 10;
     if (v >= 10 && v <= 120 && (max === null || v > max)) max = v;
   }
@@ -39,7 +40,7 @@ let termuxApi = null; // null = pas encore essayé, false = pas installé
 function viaTermux() {
   if (termuxApi === false) return Promise.resolve(null);
   return new Promise(resolve => {
-    execFile('termux-battery-status', [], { timeout: 8000 }, (err, out) => {
+    execFile(commande('termux-battery-status'), [], { timeout: 8000 }, (err, out) => {
       if (err) { termuxApi = false; return resolve(null); }
       try {
         const j = JSON.parse(out); termuxApi = true;
@@ -55,12 +56,12 @@ async function mesurer() {
   if (!DOSSIER_PILE) DOSSIER_PILE = dossierPile();
   if (DOSSIER_PILE) {
     const st = lire(path.join(DOSSIER_PILE, 'status')) || '';
-    const t = parseFloat(lire(path.join(DOSSIER_PILE, 'temp')));
+    const t = Number.parseFloat(lire(path.join(DOSSIER_PILE, 'temp')));
     let branchee = null;
     ['ac', 'usb', 'wireless', 'AC', 'USB'].forEach(n => { const o = lire('/sys/class/power_supply/' + n + '/online'); if (o !== null) branchee = branchee || o === '1'; });
-    m = { pile: parseInt(lire(path.join(DOSSIER_PILE, 'capacity')), 10), charge: st === 'Charging' || st === 'Full',
+    m = { pile: Number.parseInt(lire(path.join(DOSSIER_PILE, 'capacity')), 10), charge: st === 'Charging' || st === 'Full',
       branchee: branchee === null ? st !== 'Discharging' : branchee,
-      tempPile: isFinite(t) ? Math.round(t) / 10 : null, sante: lire(path.join(DOSSIER_PILE, 'health')) || '', plein: st === 'Full' };
+      tempPile: Number.isFinite(t) ? Math.round(t) / 10 : null, sante: lire(path.join(DOSSIER_PILE, 'health')) || '', plein: st === 'Full' };
   }
   if (!m || m.tempPile === null) {
     const t = await viaTermux();

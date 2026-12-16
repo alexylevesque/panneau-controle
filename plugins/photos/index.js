@@ -7,7 +7,8 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const crypto = require('crypto');
-const { execFile } = require('child_process');
+const { execFile, spawn } = require('child_process');
+const commande = require('../../outils/commande');
 
 const ROOT = path.join(__dirname, '..', '..');
 const FICHIER = path.join(ROOT, 'photos.json');
@@ -42,9 +43,9 @@ module.exports = (cfg) => {
   let magick = null;
   function outil() {
     if (magick !== null) return Promise.resolve(magick);
-    return new Promise(resolve => execFile('magick', ['-version'], err => {
-      if (!err) return resolve(magick = 'magick');
-      execFile('convert', ['-version'], err2 => resolve(magick = err2 ? '' : 'convert'));
+    return new Promise(resolve => execFile(commande('magick'), ['-version'], err => {
+      if (!err) return resolve(magick = commande('magick'));
+      execFile(commande('convert'), ['-version'], err2 => resolve(magick = err2 ? '' : commande('convert')));
     }));
   }
   // File d'attente : 2 conversions à la fois (la Z200 reste fluide)
@@ -58,14 +59,14 @@ module.exports = (cfg) => {
   }
   function version(src, taille) {
     const st = fs.statSync(src);
-    const cle = crypto.createHash('sha1').update(src + '|' + st.size + '|' + st.mtimeMs + '|' + taille).digest('hex');
+    const cle = crypto.createHash('sha256').update(src + '|' + st.size + '|' + st.mtimeMs + '|' + taille).digest('hex');
     const dest = path.join(CACHE, cle + '.jpg');
     if (fs.existsSync(dest)) return Promise.resolve(dest);
     if (enCours[dest]) return enCours[dest];
     enCours[dest] = new Promise((resolve, reject) => {
       file.push(() => outil().then(m => new Promise(fin => {
         if (!m) { reject(new Error('ImageMagick manque')); return fin(); }
-        const args = (m === 'magick' ? [] : []).concat([src + '[0]', '-auto-orient', '-thumbnail', taille + 'x' + taille + '>', '-quality', '82', dest + '.tmp.jpg']);
+        const args = [src + '[0]', '-auto-orient', '-thumbnail', taille + 'x' + taille + '>', '-quality', '82', dest + '.tmp.jpg'];
         execFile(m, args, { timeout: 120000 }, err => {
           delete enCours[dest];
           if (err) { reject(err); return fin(); }
@@ -84,7 +85,7 @@ module.exports = (cfg) => {
   let videoActive = false;
   function cleVideo(src) {
     const st = fs.statSync(src);
-    return path.join(CACHE, crypto.createHash('sha1').update(src + '|' + st.size + '|' + st.mtimeMs + '|v720').digest('hex') + '.mp4');
+    return path.join(CACHE, crypto.createHash('sha256').update(src + '|' + st.size + '|' + st.mtimeMs + '|v720').digest('hex') + '.mp4');
   }
   function videoSuivante() {
     if (videoActive || !fileVideo.length) return;
@@ -96,7 +97,7 @@ module.exports = (cfg) => {
       '-crf', '26', '-profile:v', 'main', '-level', '3.1', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '128k', '-ac', '2',
       '-movflags', '+faststart', '-progress', 'pipe:1', dest + '.tmp.mp4'];
     let duree = 0, err = '';
-    const p = require('child_process').spawn('ffmpeg', args);
+    const p = spawn(commande('ffmpeg'), args);
     p.stderr.on('data', d => {
       err = (err + d).slice(-2000);
       const m = /Duration: (\d+):(\d+):([\d.]+)/.exec(err);
@@ -133,12 +134,12 @@ module.exports = (cfg) => {
   // Vignette d'une vidéo : une image prise à 1 seconde
   function vignetteVideo(src) {
     const st = fs.statSync(src);
-    const dest = path.join(CACHE, crypto.createHash('sha1').update(src + '|' + st.size + '|' + st.mtimeMs + '|vv').digest('hex') + '.jpg');
+    const dest = path.join(CACHE, crypto.createHash('sha256').update(src + '|' + st.size + '|' + st.mtimeMs + '|vv').digest('hex') + '.jpg');
     if (fs.existsSync(dest)) return Promise.resolve(dest);
     if (enCours[dest]) return enCours[dest];
     enCours[dest] = new Promise((resolve, reject) => {
       file.push(() => new Promise(fin => {
-        execFile('ffmpeg', ['-hide_banner', '-nostdin', '-y', '-ss', '1', '-i', src, '-frames:v', '1', '-vf', "scale='min(360,iw)':-2", dest + '.tmp.jpg'], { timeout: 60000 }, err => {
+        execFile(commande('ffmpeg'), ['-hide_banner', '-nostdin', '-y', '-ss', '1', '-i', src, '-frames:v', '1', '-vf', "scale='min(360,iw)':-2", dest + '.tmp.jpg'], { timeout: 60000 }, err => {
           delete enCours[dest];
           if (err) { reject(err); return fin(); }
           try { fs.renameSync(dest + '.tmp.jpg', dest); resolve(dest); } catch (e) { reject(e); }

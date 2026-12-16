@@ -801,6 +801,9 @@ public class PontService extends Service {
                         log("Commande pour « " + qui + " » : iPhone pas connecté");
                     });
                 }
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return;
             } catch (Exception e) { /* on continue */ }
         }
     }

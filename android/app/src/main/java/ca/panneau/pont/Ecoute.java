@@ -71,7 +71,7 @@ class Ecoute implements RecognitionListener {
     private void boucleNouvelles() {
         while (!fini) {
             envoyer(null);
-            try { Thread.sleep(5000); } catch (InterruptedException e) { return; }
+            try { Thread.sleep(5000); } catch (InterruptedException e) { Thread.currentThread().interrupt(); return; }
         }
     }
 

@@ -6,7 +6,7 @@ const fs = require('fs');
 
 const TYPES_EXT = 'Ext';
 const hex = c => (String(c || '').match(/[0-9a-f]{6}/i) || [''])[0].toLowerCase();
-function rgb(c) { const h = hex(c); return h ? [0, 2, 4].map(i => parseInt(h.substr(i, 2), 16)) : null; }
+function rgb(c) { const h = hex(c); return h ? [0, 2, 4].map(i => Number.parseInt(h.substr(i, 2), 16)) : null; }
 function distance(a, b) {
   const x = rgb(a), y = rgb(b);
   if (!x || !y) return 999;

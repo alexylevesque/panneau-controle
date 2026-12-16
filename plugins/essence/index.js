@@ -86,7 +86,7 @@ module.exports = (cfg) => {
       const prix = {};
       (p.Prices || []).forEach(q => {
         const k = q.GasType === 'Régulier' ? 'R' : q.GasType === 'Super' ? 'S' : q.GasType === 'Diesel' ? 'D' : '';
-        const n = parseFloat(String(q.Price || '').replace(',', '.'));
+        const n = Number.parseFloat(String(q.Price || '').replace(',', '.'));
         if (k && q.IsAvailable !== false && n > 50 && n < 400) prix[k] = n;
       });
       const adr = String(p.Address || ''), virg = adr.lastIndexOf(',');

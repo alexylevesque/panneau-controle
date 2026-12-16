@@ -520,7 +520,7 @@ module.exports = () => {
       reprendre: { label: 'Reprendre', run: () => action('resume') },
       arreter: { label: 'Arrêter', run: () => action('stop') },
       vitesse: { label: 'Vitesse', run: ({ niveau }) => {
-        const n = Math.max(1, Math.min(4, parseInt(niveau, 10) || 2));
+        const n = Math.max(1, Math.min(4, Number.parseInt(niveau, 10) || 2));
         return commande({ print: { sequence_id: String(seq++), command: 'print_speed', param: String(n) } }, 'print_speed');
       } },
       lumiere: { label: 'Lumière', run: ({ on }) => lumiere(!!on) },
