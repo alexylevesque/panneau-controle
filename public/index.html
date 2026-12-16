@@ -1165,7 +1165,12 @@
   body.jour #veille { background: linear-gradient(160deg, #4f8dff 0%, #6aa8ff 45%, #ffb37a 100%); }
   #veille.show { display: block; }
   #veille.vis { opacity: 1; }
-  #veille .vp { position: absolute; inset: 0; background: center / cover no-repeat; opacity: 0; transition: opacity 2s; }
+  #veille .vp { position: absolute; inset: 0; opacity: 0; transition: opacity 2s; }
+  /* La photo entière, adaptée à l'écran (rien de coupé) ; les bandes vides prennent les couleurs de la photo */
+  #veille .vp .vfond { position: absolute; inset: 0; background: center / 100% 100% no-repeat; }
+  #veille .vp .vfond::after { content: ''; position: absolute; inset: 0; background: rgba(0,0,0,.35); }
+  #veille .vp .vimg { position: absolute; inset: 0; background: center / contain no-repeat; }
+  #veille .vp.remplir .vimg { background-size: cover; }
   #veille .vp.on { opacity: 1; }
   #veille .vombre { position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,.6) 0%, rgba(0,0,0,0) 45%),
                     linear-gradient(to bottom, rgba(0,0,0,.25) 0%, rgba(0,0,0,0) 18%); }
@@ -2200,7 +2205,7 @@
   </div>
 </div>
 <div id="devMenu" class="devmenu"></div>
-<div id="veille"><div class="vp" id="vp0"></div><div class="vp" id="vp1"></div><div class="vombre"></div>
+<div id="veille"><div class="vp" id="vp0"><i class="vfond"></i><i class="vimg"></i></div><div class="vp" id="vp1"><i class="vfond"></i><i class="vimg"></i></div><div class="vombre"></div>
   <div class="vmus"><div class="vm-fond" id="vmFond"></div><div class="vm-voile"></div><div class="vm-poch" id="vmPoch"></div>
     <div class="vm-d"><div class="vm-app"><span class="vm-eq"><i></i><i></i><i></i></span><span id="vmApp">En lecture</span></div>
       <div class="vm-t" id="vmTitre"></div><div class="vm-a" id="vmArt"></div>
@@ -2713,13 +2718,28 @@
     im.onload = function () {
       if (!veilleOn) return;
       var prochaine = $('vp' + (1 - veilleCouche)), actuelle = $('vp' + veilleCouche);
-      prochaine.style.backgroundImage = 'url(' + url + ')';
-      prochaine.className = 'vp on'; actuelle.className = 'vp';
+      prochaine.querySelector('.vimg').style.backgroundImage = 'url(' + url + ')';
+      // Fond des bandes vides : une copie 4x4 de la photo, étirée (pas de flou, trop lourd pour la tablette)
+      var fond = '';
+      try { var c = document.createElement('canvas'); c.width = c.height = 4; c.getContext('2d').drawImage(im, 0, 0, 4, 4); fond = 'url(' + c.toDataURL() + ')'; } catch (e) { /* fond uni par défaut */ }
+      prochaine.querySelector('.vfond').style.backgroundImage = fond;
+      prochaine.dataset.ratio = im.naturalWidth / im.naturalHeight || 0;
+      prochaine.className = 'vp on' + (veilleRemplir(prochaine) ? ' remplir' : ''); actuelle.className = 'vp';
       veilleCouche = 1 - veilleCouche;
     };
     im.src = url;
     veillePhotoT = Date.now();
   }
+  // Photo presque de la même forme que l'écran : elle remplit tout (on perd à peine un bord).
+  // Sinon (photo debout sur l'iPad couché, panorama…) : on la montre en entier, sans la couper ni trop l'agrandir.
+  function veilleRemplir(vp) {
+    var p = Number(vp.dataset.ratio), e = globalThis.innerWidth / globalThis.innerHeight;
+    return p > 0 && Math.max(p, e) / Math.min(p, e) <= 1.2;
+  }
+  // L'iPad change de sens : on recalcule pour la photo affichée
+  globalThis.addEventListener('resize', function () {
+    ['vp0', 'vp1'].forEach(function (id) { var vp = $(id); if (vp.classList.contains('on')) vp.classList.toggle('remplir', veilleRemplir(vp)); });
+  });
   // Musique qui joue sur un iPhone relié (n'importe lequel, pas seulement celui affiché)
   var vmInfo = null, vmImg = '';
   function veilleMusique() {
