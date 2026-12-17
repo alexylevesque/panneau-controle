@@ -104,6 +104,9 @@ public class PontService extends Service {
 
     static void oublier(Context c) {
         c.getSharedPreferences("pont", MODE_PRIVATE).edit().clear().apply();
+        // Arrête aussi les liens en cours : sinon le pont essaie encore de joindre l'ancien iPhone aux 5 s
+        final PontService p = instance;
+        if (p != null) p.h.post(() -> { for (Lien l : p.liens.values()) l.fermer(); p.liens.clear(); p.majEtat(); });
         log("iPhone oubliés. Retire aussi « Panneau » dans Réglages > Bluetooth de chaque iPhone.");
     }
 
@@ -227,6 +230,27 @@ public class PontService extends Service {
         }
     };
 
+    // Après un redémarrage du Bluetooth, Android 6 n'est pas toujours prêt tout de suite :
+    // le serveur ou l'annonce peuvent échouer. On réessaie au lieu de rester muet pour toujours.
+    private int essaisBluetooth = 0;
+    private void reessayerBluetooth(String pourquoi) {
+        if (!actif || ba == null || !ba.isEnabled()) return;
+        if (++essaisBluetooth > 6) {
+            essaisBluetooth = 0;
+            if (System.currentTimeMillis() - dernierRedemarrage > 60000) {
+                log(pourquoi + " : je redémarre le Bluetooth");
+                dernierRedemarrage = System.currentTimeMillis();
+                redemarrageEnCours = true;
+                try { ba.disable(); } catch (Exception e) { redemarrageEnCours = false; }
+            }
+            return;
+        }
+        log(pourquoi + " : je réessaie dans 5 s (" + essaisBluetooth + "/6)");
+        h.removeCallbacks(reessai);
+        h.postDelayed(reessai, 5000);
+    }
+    private final Runnable reessai = () -> { if (actif && ba != null && ba.isEnabled()) { ouvrirServeur(); annoncer(); } };
+
     private void demarrerBluetooth() {
         ouvrirServeur();
         annoncer();
@@ -275,15 +299,19 @@ public class PontService extends Service {
                 serveur.sendResponse(d, id, BluetoothGatt.GATT_SUCCESS, 0, "Panneau".getBytes(Charset.forName("UTF-8")));
             }
         });
-        if (serveur == null) { log("Impossible d'ouvrir le serveur Bluetooth"); return; }
+        if (serveur == null) { log("Impossible d'ouvrir le serveur Bluetooth"); reessayerBluetooth("Serveur pas prêt"); return; }
         BluetoothGattService s = new BluetoothGattService(MON_SERVICE, BluetoothGattService.SERVICE_TYPE_PRIMARY);
         s.addCharacteristic(new BluetoothGattCharacteristic(MA_CARAC, BluetoothGattCharacteristic.PROPERTY_READ, BluetoothGattCharacteristic.PERMISSION_READ));
         serveur.addService(s);
     }
 
     private final AdvertiseCallback rappelAnnonce = new AdvertiseCallback() {
-        @Override public void onStartSuccess(AdvertiseSettings s) { log("Annonce Bluetooth active"); }
-        @Override public void onStartFailure(int code) { if (code != ADVERTISE_FAILED_ALREADY_STARTED) log("Annonce Bluetooth refusée (code " + code + ")"); }
+        @Override public void onStartSuccess(AdvertiseSettings s) { essaisBluetooth = 0; log("Annonce Bluetooth active"); }
+        @Override public void onStartFailure(int code) {
+            if (code == ADVERTISE_FAILED_ALREADY_STARTED) return;
+            log("Annonce Bluetooth refusée (code " + code + ")");
+            reessayerBluetooth("Annonce refusée");
+        }
     };
 
     private void annoncer() {
