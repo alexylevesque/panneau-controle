@@ -51,7 +51,7 @@ Moins d'une minute après, **Fully Kiosk se rebranche tout seul** sur `http://19
 
 ## Étape 4 — Pont iPhone (2 min)
 
-1. Ouvre l'appli **Pont iPhone** sur la tablette et touche **Mettre à jour** (version 3.5).
+1. Ouvre l'appli **Pont iPhone** sur la tablette et touche **Mettre à jour** (version 3.6).
 2. Dans **Adresse du panneau**, écris `192.168.2.99` et touche **OK**. Tu dois voir « ✔ le panneau répond ».
 
 ## Étape 5 — Le Mac et la télé (3 min)
