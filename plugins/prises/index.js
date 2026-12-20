@@ -222,7 +222,13 @@ module.exports = () => {
   async function kCommande(id, on, lum) {
     if (!data.kasa.appareils[id]) throw new Error('Appareil Kasa introuvable');
     const n = lum === undefined ? undefined : Math.max(1, Math.min(100, Math.round(+lum || 1)));
-    try { await kObjet(id).regler(on, n); } catch (e) {
+    try {
+      // Une deuxième chance si l'interrupteur était occupé (ex. encore en train de faire un fondu)
+      await kObjet(id).regler(on, n).catch(e => {
+        if (e.code === 'AUTH') throw e;
+        return new Promise(r => setTimeout(r, 300)).then(() => kObjet(id).regler(on, n));
+      });
+    } catch (e) {
       if (e.code === 'AUTH') { kBesoinCompte = true; throw new Error('Entre le courriel et le mot de passe de ton compte Kasa (Lumières › Ajouter / Kasa)'); }
       throw new Error('L\'interrupteur ne répond pas (' + e.message + ')');
     }

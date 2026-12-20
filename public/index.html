@@ -5024,10 +5024,20 @@
       var r = zone.getBoundingClientRect();
       return Math.max(1, Math.min(100, Math.round(100 * (t.clientX - r.left) / r.width)));
     }
+    // Un seul réglage en route à la fois : quand il revient, on envoie la dernière position si elle a changé.
+    // Les erreurs des positions intermédiaires sont ignorées : seule la position finale compte.
+    var enRoute = false;
     function envoyer() {
-      if (cible === envoye) return;
-      envoye = cible; x.lum = cible; x.on = true; prKasaGarder(x);
-      api('POST', '/api/prises/action/kasaLum', { id: x.id, lum: cible }, function (r) { if (!r || !r.ok) toast((r && r.error) || 'Erreur', true); });
+      if (enRoute || cible === envoye) return;
+      var v = cible;
+      enRoute = true; envoye = v; x.lum = v; x.on = true; prKasaGarder(x);
+      api('POST', '/api/prises/action/kasaLum', { id: x.id, lum: v }, function (r) {
+        enRoute = false;
+        var ok = r && r.ok;
+        if (!ok) envoye = null;                      // un prochain lâcher renverra cette position
+        if (cible !== v) return envoyer();           // le doigt a bougé entre-temps : on envoie la nouvelle position
+        if (!ok && !tire) toast((r && r.error) || 'L\'interrupteur ne répond pas', true);
+      });
     }
     function afficher(v) { barre.style.width = v + '%'; txt.textContent = v + ' %'; el.className = 'pr-lum tire'; }
     function bouge(e) {
