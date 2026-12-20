@@ -1,0 +1,191 @@
+// Petit client local pour les appareils TP-Link Kasa (interrupteur gradateur HS220, prises HS103/KP125, etc.).
+// Tout se passe sur le Wi-Fi de la maison, sans passer par le nuage :
+//  - vieux micrologiciel : JSON « chiffré » XOR sur le port TCP 9999 (aucun mot de passe) ;
+//  - micrologiciel récent : protocole KLAP sur HTTP (port 80), qui demande le courriel et le mot de passe
+//    du compte Kasa / TP-Link. On essaie d'abord sans (appareil pas encore lié, identifiants par défaut).
+// Même fonctionnement que la bibliothèque python-kasa (Home Assistant).
+// Compatible Node 13 (tablette Android 6) : pas de fetch, pas de « ?. ».
+const net = require('net');
+const http = require('http');
+const dgram = require('dgram');
+const os = require('os');
+const crypto = require('crypto');
+
+// ---- Ancien protocole (port 9999) ----
+function xorChiffrer(texte) {
+  const b = Buffer.from(texte, 'utf8');
+  let k = 171;
+  for (let i = 0; i < b.length; i++) { b[i] = k ^ b[i]; k = b[i]; }
+  return b;
+}
+function xorDechiffrer(buf) {
+  const b = Buffer.from(buf);
+  let k = 171;
+  for (let i = 0; i < b.length; i++) { const c = b[i]; b[i] = k ^ c; k = c; }
+  return b.toString('utf8');
+}
+function envoyerXor(ip, obj) {
+  return new Promise((resolve, reject) => {
+    const corps = xorChiffrer(JSON.stringify(obj));
+    const tete = Buffer.alloc(4); tete.writeUInt32BE(corps.length, 0);
+    const s = net.connect({ host: ip, port: 9999, timeout: 4000 });
+    let recu = Buffer.alloc(0), fini = false;
+    const fin = (err, val) => { if (fini) return; fini = true; s.destroy(); if (err) reject(err); else resolve(val); };
+    s.on('connect', () => s.write(Buffer.concat([tete, corps])));
+    s.on('data', d => {
+      recu = Buffer.concat([recu, d]);
+      if (recu.length >= 4 && recu.length >= 4 + recu.readUInt32BE(0)) {
+        try { fin(null, JSON.parse(xorDechiffrer(recu.slice(4, 4 + recu.readUInt32BE(0))))); } catch (e) { fin(new Error('Réponse illisible')); }
+      }
+    });
+    s.on('timeout', () => fin(Object.assign(new Error('L\'appareil ne répond pas'), { code: 'ETIMEDOUT' })));
+    s.on('error', e => fin(e));
+    s.on('close', () => fin(Object.assign(new Error('Connexion fermée'), { code: 'ECONNRESET' })));
+  });
+}
+
+// ---- Protocole KLAP (port 80) ----
+const sha256 = b => crypto.createHash('sha256').update(b).digest();
+const sha1 = b => crypto.createHash('sha1').update(b).digest(); // NOSONAR : SHA-1 exigé par le protocole KLAP de TP-Link
+const md5 = b => crypto.createHash('md5').update(b).digest(); // NOSONAR : MD5 exigé par le protocole KLAP de TP-Link
+const cat = function () { return Buffer.concat(Array.prototype.slice.call(arguments)); };
+
+// Identifiants par défaut utilisés par les appareils TP-Link pas encore liés à un compte
+const PAR_DEFAUT = [
+  ['', ''],
+  [Buffer.from('a2FzYUB0cC1saW5rLm5ldA==', 'base64').toString(), Buffer.from('a2FzYVNldHVw', 'base64').toString()],
+  [Buffer.from('dGVzdEB0cC1saW5rLm5ldA==', 'base64').toString(), Buffer.from('dGVzdA==', 'base64').toString()],
+];
+// Deux variantes : v1 (Kasa) et v2 (Tapo / Kasa plus récents)
+const VARIANTES = [
+  { auth: (u, p) => md5(cat(md5(Buffer.from(u)), md5(Buffer.from(p)))), h1: (l, r, a) => sha256(cat(l, a)), h2: (l, r, a) => sha256(cat(r, a)) },
+  { auth: (u, p) => sha256(cat(sha1(Buffer.from(u)), sha1(Buffer.from(p)))), h1: (l, r, a) => sha256(cat(l, r, a)), h2: (l, r, a) => sha256(cat(r, l, a)) },
+];
+
+function post(ip, chemin, corps, cookie) {
+  return new Promise((resolve, reject) => {
+    const h = { 'Content-Type': 'application/octet-stream', 'Content-Length': corps.length, Accept: '*/*' };
+    if (cookie) h.Cookie = cookie;
+    const req = http.request({ host: ip, port: 80, path: chemin, method: 'POST', headers: h, timeout: 5000, agent: false }, res => {
+      const m = [];
+      res.on('data', c => m.push(c));
+      res.on('end', () => resolve({ code: res.statusCode, corps: Buffer.concat(m), cookies: res.headers['set-cookie'] || [] }));
+    });
+    req.on('timeout', () => req.destroy(Object.assign(new Error('L\'appareil ne répond pas'), { code: 'ETIMEDOUT' })));
+    req.on('error', reject);
+    req.end(corps);
+  });
+}
+
+async function poigneeKlap(ip, identifiants) {
+  const local = crypto.randomBytes(16);
+  const r1 = await post(ip, '/app/handshake1', local);
+  if (r1.code !== 200 || r1.corps.length < 48) throw new Error('Appareil Kasa refusé (étape 1 : ' + r1.code + ')');
+  const distant = r1.corps.slice(0, 16), hashServeur = r1.corps.slice(16, 48);
+  const cookie = r1.cookies.map(c => c.split(';')[0]).filter(c => /^TP_SESSIONID=/.test(c)).join('; ');
+  const essais = [];
+  if (identifiants && identifiants.email) essais.push([identifiants.email, identifiants.mdp || '']);
+  PAR_DEFAUT.forEach(x => essais.push(x));
+  for (const [u, p] of essais) {
+    for (const v of VARIANTES) {
+      const a = v.auth(u, p);
+      if (!v.h1(local, distant, a).equals(hashServeur)) continue;
+      const r2 = await post(ip, '/app/handshake2', v.h2(local, distant, a), cookie);
+      if (r2.code !== 200) throw new Error('Appareil Kasa refusé (étape 2 : ' + r2.code + ')');
+      const iv = sha256(cat(Buffer.from('iv'), local, distant, a));
+      return {
+        cookie,
+        cle: sha256(cat(Buffer.from('lsk'), local, distant, a)).slice(0, 16),
+        iv: iv.slice(0, 12),
+        seq: iv.readInt32BE(28),
+        sig: sha256(cat(Buffer.from('ldk'), local, distant, a)).slice(0, 28),
+        debut: Date.now(),
+      };
+    }
+  }
+  throw Object.assign(new Error('Il faut le courriel et le mot de passe de ton compte Kasa'), { code: 'AUTH' });
+}
+
+async function envoyerKlap(s, ip, obj) {
+  s.seq = s.seq >= 2147483647 ? -2147483648 : s.seq + 1;
+  const seq = Buffer.alloc(4); seq.writeInt32BE(s.seq, 0);
+  const ivSeq = cat(s.iv, seq);
+  const c = crypto.createCipheriv('aes-128-cbc', s.cle, ivSeq); // NOSONAR : AES-CBC imposé par l'appareil (KLAP), signé par SHA-256
+  const ct = cat(c.update(JSON.stringify(obj), 'utf8'), c.final());
+  const r = await post(ip, '/app/request?seq=' + s.seq, cat(sha256(cat(s.sig, seq, ct)), ct), s.cookie);
+  if (r.code !== 200) throw Object.assign(new Error('Session Kasa refusée (' + r.code + ')'), { code: 'SESSION' });
+  const d = crypto.createDecipheriv('aes-128-cbc', s.cle, ivSeq); // NOSONAR : AES-CBC imposé par l'appareil (KLAP)
+  return JSON.parse(cat(d.update(r.corps.slice(32)), d.final()).toString('utf8'));
+}
+
+// ---- Un appareil : choisit tout seul le bon protocole ----
+function appareil(ip, identifiants) {
+  let mode = null, session = null; // mode : 'xor' ou 'klap'
+  async function klap(obj) {
+    if (!session || Date.now() - session.debut > 20 * 3600e3) session = await poigneeKlap(ip, identifiants());
+    try { return await envoyerKlap(session, ip, obj); } catch (e) {
+      session = await poigneeKlap(ip, identifiants());   // session expirée : on refait la poignée de main une fois
+      return envoyerKlap(session, ip, obj);
+    }
+  }
+  return {
+    get ip() { return ip; },
+    set ip(v) { if (v !== ip) { ip = v; session = null; mode = null; } },
+    get mode() { return mode; },
+    oublierSession() { session = null; },
+    async envoyer(obj) {
+      if (mode === 'klap') return klap(obj);
+      if (mode === 'xor') return envoyerXor(ip, obj);
+      try { const r = await envoyerXor(ip, obj); mode = 'xor'; return r; } catch (e) {
+        const r = await klap(obj); mode = 'klap'; return r;
+      }
+    },
+  };
+}
+
+// ---- Trouver les appareils Kasa sur le Wi-Fi (diffusion UDP) ----
+function adressesDiffusion() {
+  const l = ['255.255.255.255'];
+  const ifs = os.networkInterfaces();
+  Object.keys(ifs).forEach(k => ifs[k].forEach(a => {
+    if (a.family !== 'IPv4' || a.internal || !a.netmask) return;
+    const ip = a.address.split('.').map(Number), m = a.netmask.split('.').map(Number);
+    l.push(ip.map((o, i) => (o & m[i]) | (~m[i] & 255)).join('.'));
+  }));
+  return l.filter((x, i) => l.indexOf(x) === i);
+}
+function decouvrir(duree) {
+  return new Promise(resolve => {
+    const trouves = {};
+    const sock = dgram.createSocket('udp4');
+    const finir = () => { try { sock.close(); } catch (e) {} resolve(Object.keys(trouves).map(k => trouves[k])); };
+    sock.on('error', finir);
+    sock.on('message', (msg, rinfo) => {
+      try {
+        if (rinfo.port === 9999) {
+          const j = JSON.parse(xorDechiffrer(msg));
+          const si = j.system && j.system.get_sysinfo;
+          if (si) trouves[rinfo.address] = { ip: rinfo.address, nom: si.alias, modele: si.model, mac: si.mac };
+        } else if (rinfo.port === 20002 && msg.length > 16) {
+          const j = JSON.parse(msg.slice(16).toString('utf8'));
+          const x = j.result || {};
+          if (!/^IOT\./.test(x.device_type || '')) return;  // garde seulement les appareils Kasa (pas les Tapo)
+          if (!trouves[rinfo.address]) trouves[rinfo.address] = { ip: x.ip || rinfo.address, nom: '', modele: x.device_model, mac: x.mac };
+        }
+      } catch (e) {}
+    });
+    sock.bind(() => {
+      try { sock.setBroadcast(true); } catch (e) {}
+      const q9999 = xorChiffrer(JSON.stringify({ system: { get_sysinfo: {} } }));
+      const q20002 = Buffer.from('020000010000000000000000463cb5d3', 'hex');
+      const envoyer = () => adressesDiffusion().forEach(a => {
+        sock.send(q9999, 9999, a, () => {});
+        sock.send(q20002, 20002, a, () => {});
+      });
+      envoyer(); setTimeout(envoyer, 800);
+      setTimeout(finir, duree || 3000);
+    });
+  });
+}
+
+module.exports = { appareil, decouvrir };
