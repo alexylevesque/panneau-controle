@@ -143,7 +143,7 @@ module.exports = () => {
     } catch (e) {
       const st = kEtat[id] = kEtat[id] || {};
       st.erreur = e.message;
-      if (e.code === 'AUTH') { kBesoinCompte = true; st.enLigne = true; st.verrou = true; } else st.enLigne = false;
+      if (e.code === 'AUTH') { kBesoinCompte = true; st.enLigne = true; st.verrou = true; } else { st.enLigne = false; st.verrou = false; }
       throw e;
     }
   }
@@ -209,7 +209,7 @@ module.exports = () => {
         id, ip: a.ip, modele: e.modele || a.modele || '', nomOrigine,
         nom: (data.noms[id] && data.noms[id]._) || nomOrigine,
         enLigne: e.enLigne !== false, pret: !!e.vu && !e.verrou, verrou: !!e.verrou,
-        on: !!e.on, gradateur: !!e.gradateur, lum: typeof e.lum === 'number' ? e.lum : null,
+        on: !!e.on, gradateur: !!e.gradateur, lum: typeof e.lum === 'number' ? e.lum : null, erreur: e.erreur || '',
       };
     });
   }
