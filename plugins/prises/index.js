@@ -1,4 +1,5 @@
-// Maison > Prises : barres d'alimentation et prises intelligentes Geeni (et toute prise Tuya / Smart Life).
+// Maison > Prises : barres d'alimentation et prises intelligentes Geeni (et toute prise Tuya / Smart Life),
+// plus les appareils TP-Link Kasa (interrupteur gradateur HS220…), contrôlés directement sur le Wi-Fi (kasa.js).
 // Connexion une seule fois : on entre le « code utilisateur » de l'appli Smart Life, puis on scanne le code QR
 // affiché sur le panneau avec l'appli. Ensuite chaque prise de chaque barre s'allume et s'éteint d'ici.
 // La connexion et les noms donnés aux prises restent sur la tablette (prises.json, jamais dans le code).
@@ -6,6 +7,7 @@
 const fs = require('fs');
 const path = require('path');
 const tuya = require('./tuya');
+const kasa = require('./kasa');
 
 const FILE = path.join(__dirname, '..', '..', 'prises.json');
 
@@ -108,6 +110,120 @@ module.exports = () => {
     if (!a.fini) { a.fini = true; a.erreur = 'Le code QR a expiré. Recommence.'; }
   }
 
+
+  // ---- Kasa (local, sans nuage) ----
+  // data.kasa = { compte: { email, mdp }, appareils: { id: { ip, nom, modele } } }
+  data.kasa = Object.assign({ compte: null, appareils: {} }, data.kasa || {});
+  const kIdent = () => data.kasa.compte;
+  const kObjets = {};      // id -> client kasa.appareil
+  const kEtat = {};        // id -> { on, lum, gradateur, enLigne, nom, modele, erreur, vu }
+  let kBesoinCompte = false, kRecherche = false, kMaj = 0, kEnCours = null, kDernier = 0, kDerniereRecherche = 0;
+  function kObjet(id) {
+    const a = data.kasa.appareils[id];
+    if (!kObjets[id]) kObjets[id] = kasa.appareil(a.ip, kIdent);
+    else kObjets[id].ip = a.ip;
+    return kObjets[id];
+  }
+  function kLireInfo(id, si) {
+    const e = kEtat[id] = kEtat[id] || {};
+    e.enLigne = true; e.erreur = ''; e.vu = Date.now();
+    e.verrou = false;
+    e.on = si.relay_state === 1 || (si.light_state && si.light_state.on_off === 1) || false;
+    e.gradateur = typeof si.brightness === 'number';
+    if (e.gradateur) e.lum = si.brightness;
+    e.nom = si.alias || e.nom || 'Kasa'; e.modele = si.model || e.modele || '';
+    const a = data.kasa.appareils[id];
+    if (a && (a.nom !== e.nom || a.modele !== e.modele)) { a.nom = e.nom; a.modele = e.modele; save(); }
+    if (id === (a && a.ip) && si.mac) { kAjouter({ ip: a.ip, mac: si.mac }); save(); }
+  }
+  async function kLire(id) {
+    try {
+      const r = await kObjet(id).envoyer({ system: { get_sysinfo: {} } });
+      kLireInfo(id, r.system.get_sysinfo);
+    } catch (e) {
+      const st = kEtat[id] = kEtat[id] || {};
+      st.erreur = e.message;
+      if (e.code === 'AUTH') { kBesoinCompte = true; st.enLigne = true; st.verrou = true; } else st.enLigne = false;
+      throw e;
+    }
+  }
+  // Ajoute (ou met à jour l'adresse de) les appareils trouvés. La clé est l'adresse MAC (stable), sinon l'IP.
+  const kMac = m => String(m || '').replace(/[^0-9a-f]/gi, '').toUpperCase();
+  function kAjouter(trouve) {
+    const apps = data.kasa.appareils;
+    const id = kMac(trouve.mac) || trouve.ip;
+    Object.keys(apps).forEach(k => {
+      // Ajouté avant par son IP seulement : on le range sous sa MAC, en gardant le nom donné
+      if (k !== id && k === trouve.ip && id !== trouve.ip) {
+        apps[id] = apps[k]; delete apps[k]; delete kObjets[k];
+        kEtat[id] = kEtat[k]; delete kEtat[k];
+        if (data.noms[k]) { data.noms[id] = data.noms[k]; delete data.noms[k]; }
+      }
+    });
+    const a = apps[id] = apps[id] || {};
+    a.ip = trouve.ip; if (trouve.nom) a.nom = trouve.nom; if (trouve.modele) a.modele = trouve.modele;
+    return id;
+  }
+  async function kChercher() {
+    if (kRecherche) return 0;
+    kRecherche = true; kDerniereRecherche = Date.now();
+    try {
+      const liste = await kasa.decouvrir(3000);
+      liste.forEach(kAjouter);
+      if (liste.length) save();
+      await kRafraichir(true);
+      return liste.length;
+    } finally { kRecherche = false; }
+  }
+  function kRafraichir(force) {
+    if (kEnCours) return kEnCours;
+    if (!force && Date.now() - kDernier < 4000) return Promise.resolve();
+    kDernier = Date.now();
+    kEnCours = (async () => {
+      const ids = Object.keys(data.kasa.appareils);
+      kBesoinCompte = false;
+      await Promise.all(ids.map(id => kLire(id).catch(() => {})));
+      kMaj = Date.now();
+      // Un appareil injoignable a peut-être changé d'adresse : on relance une recherche (au plus aux 10 minutes)
+      if (ids.some(id => kEtat[id] && kEtat[id].enLigne === false) && Date.now() - kDerniereRecherche > 10 * 60000) kChercher().catch(() => {});
+    })().then(() => { kEnCours = null; }, () => { kEnCours = null; });
+    return kEnCours;
+  }
+  setInterval(() => { if (Object.keys(data.kasa.appareils).length && Date.now() - kMaj > 30000) kRafraichir(); }, 15000);
+  // Au démarrage : on cherche les appareils Kasa du Wi-Fi (rien à configurer quand ça marche)
+  setTimeout(() => { kChercher().catch(() => {}); }, 4000);
+  function kListe() {
+    return Object.keys(data.kasa.appareils).map(id => {
+      const a = data.kasa.appareils[id], e = kEtat[id] || {};
+      const nomOrigine = e.nom || a.nom || 'Kasa';
+      return {
+        id, ip: a.ip, modele: e.modele || a.modele || '', nomOrigine,
+        nom: (data.noms[id] && data.noms[id]._) || nomOrigine,
+        enLigne: e.enLigne !== false, pret: !!e.vu && !e.verrou, verrou: !!e.verrou,
+        on: !!e.on, gradateur: !!e.gradateur, lum: typeof e.lum === 'number' ? e.lum : null,
+      };
+    });
+  }
+  async function kCommande(id, on, lum) {
+    if (!data.kasa.appareils[id]) throw new Error('Appareil Kasa introuvable');
+    const cmd = {};
+    if (on !== undefined) cmd.system = { set_relay_state: { state: on ? 1 : 0 } };
+    if (lum !== undefined) {
+      const n = Math.max(1, Math.min(100, Math.round(+lum || 1)));
+      cmd['smartlife.iot.dimmer'] = { set_brightness: { brightness: n } };
+      if (on === undefined) cmd.system = { set_relay_state: { state: 1 } };   // monter la lumière l'allume
+    }
+    try { await kObjet(id).envoyer(cmd); } catch (e) {
+      if (e.code === 'AUTH') { kBesoinCompte = true; throw new Error('Entre le courriel et le mot de passe de ton compte Kasa (Prises › Kasa)'); }
+      throw new Error('L\'appareil Kasa ne répond pas (' + e.message + ')');
+    }
+    const st = kEtat[id] = kEtat[id] || {};
+    if (cmd.system) st.on = !!cmd.system.set_relay_state.state;
+    if (lum !== undefined) st.lum = cmd['smartlife.iot.dimmer'].set_brightness.brightness;
+    setTimeout(() => kRafraichir(true), 1200);
+    return { on: st.on, lum: st.lum };
+  }
+
   function trouve(id, code) {
     const b = barres.find(x => x.id === id);
     const s = b && b.sorties.find(x => x.code === code);
@@ -119,9 +235,12 @@ module.exports = () => {
     icon: '🔌',
     async status() {
       if (data.jeton) rafraichir();
+      if (Object.keys(data.kasa.appareils).length) kRafraichir();
       return {
         configure: !!data.jeton, expiree: !!data.expiree, compte: data.compte || '', userCode: data.userCode || '',
         maj, erreur,
+        kasa: kListe(), kasaBesoinCompte: kBesoinCompte, kasaRecherche: kRecherche,
+        kasaCompte: data.kasa.compte ? data.kasa.compte.email : '',
         attente: attente ? { qr: attente.qr, fini: !!attente.fini, erreur: attente.erreur || '' } : null,
         barres: barres.map(b => ({
           id: b.id, nom: (data.noms[b.id] && data.noms[b.id]._) || b.nom, nomOrigine: b.nom, enLigne: b.enLigne,
@@ -198,7 +317,63 @@ module.exports = () => {
           return 'OK';
         },
       },
-      rafraichir: { label: 'Rafraîchir', run: async () => { await rafraichir(true); return erreur || 'OK'; } },
+      rafraichir: { label: 'Rafraîchir', run: async () => { await Promise.all([rafraichir(true), kRafraichir(true)]); return erreur || 'OK'; } },
+      // ---- Kasa ----
+      kasaChercher: {
+        label: 'Chercher les appareils Kasa',
+        run: async () => {
+          const n = await kChercher();
+          if (!n) throw new Error('Aucun appareil Kasa trouvé sur le Wi-Fi. Entre son adresse IP à la place.');
+          return n + ' appareil' + (n > 1 ? 's' : '') + ' Kasa trouvé' + (n > 1 ? 's' : '');
+        },
+      },
+      kasaAjouterIp: {
+        label: 'Ajouter un appareil Kasa par adresse IP',
+        run: async ({ ip }) => {
+          ip = String(ip || '').trim();
+          if (!/^\d{1,3}(\.\d{1,3}){3}$/.test(ip)) throw new Error('Adresse IP invalide (ex. 192.168.2.45)');
+          const essai = kasa.appareil(ip, kIdent);
+          let si;
+          try { si = (await essai.envoyer({ system: { get_sysinfo: {} } })).system.get_sysinfo; } catch (e) {
+            if (e.code === 'AUTH') {
+              const id = kAjouter({ ip }); save(); kBesoinCompte = true;
+              kEtat[id] = { enLigne: true, verrou: true };
+              return 'Appareil trouvé. Entre maintenant le courriel et le mot de passe de ton compte Kasa.';
+            }
+            throw new Error('Rien ne répond à ' + ip + ' (' + e.message + ')');
+          }
+          const id = kAjouter({ ip, mac: si.mac, nom: si.alias, modele: si.model }); save();
+          kLireInfo(id, si);
+          return (si.alias || 'Appareil Kasa') + ' ajouté ✓';
+        },
+      },
+      kasaCompte: {
+        label: 'Compte Kasa',
+        run: async ({ email, mdp }) => {
+          email = String(email || '').trim();
+          if (!email) { data.kasa.compte = null; save(); return 'Compte Kasa retiré'; }
+          data.kasa.compte = { email, mdp: String(mdp || '') }; save();
+          Object.keys(kObjets).forEach(k => kObjets[k].oublierSession());
+          await kRafraichir(true);
+          if (kBesoinCompte) throw new Error('Kasa refuse ce courriel ou ce mot de passe');
+          return 'Compte Kasa enregistré ✓';
+        },
+      },
+      kasaBasculer: {
+        label: 'Allumer / éteindre (Kasa)',
+        run: async ({ id, on }) => {
+          const e = kEtat[id] || {};
+          return kCommande(id, on === undefined ? !e.on : !!on);
+        },
+      },
+      kasaLum: { label: 'Intensité (Kasa)', run: async ({ id, lum }) => kCommande(id, undefined, lum) },
+      kasaOublier: {
+        label: 'Retirer un appareil Kasa',
+        run: async ({ id }) => {
+          delete data.kasa.appareils[id]; delete kObjets[id]; delete kEtat[id]; delete data.noms[id]; save();
+          return 'Appareil retiré du panneau';
+        },
+      },
     },
   };
 };
