@@ -124,22 +124,22 @@ module.exports = () => {
     else kObjets[id].ip = a.ip;
     return kObjets[id];
   }
+  // si : état lu par kasa.appareil().lire() : { on, gradateur, lum, nom, modele, mac }
   function kLireInfo(id, si) {
     const e = kEtat[id] = kEtat[id] || {};
     e.enLigne = true; e.erreur = ''; e.vu = Date.now();
     e.verrou = false;
-    e.on = si.relay_state === 1 || (si.light_state && si.light_state.on_off === 1) || false;
-    e.gradateur = typeof si.brightness === 'number';
-    if (e.gradateur) e.lum = si.brightness;
-    e.nom = si.alias || e.nom || 'Kasa'; e.modele = si.model || e.modele || '';
+    e.on = !!si.on;
+    e.gradateur = !!si.gradateur;
+    if (e.gradateur) e.lum = si.lum;
+    e.nom = si.nom || e.nom || 'Kasa'; e.modele = si.modele || e.modele || '';
     const a = data.kasa.appareils[id];
     if (a && (a.nom !== e.nom || a.modele !== e.modele)) { a.nom = e.nom; a.modele = e.modele; save(); }
     if (id === (a && a.ip) && si.mac) { kAjouter({ ip: a.ip, mac: si.mac }); save(); }
   }
   async function kLire(id) {
     try {
-      const r = await kObjet(id).envoyer({ system: { get_sysinfo: {} } });
-      kLireInfo(id, r.system.get_sysinfo);
+      kLireInfo(id, await kObjet(id).lire());
     } catch (e) {
       const st = kEtat[id] = kEtat[id] || {};
       st.erreur = e.message;
@@ -215,20 +215,14 @@ module.exports = () => {
   }
   async function kCommande(id, on, lum) {
     if (!data.kasa.appareils[id]) throw new Error('Appareil Kasa introuvable');
-    const cmd = {};
-    if (on !== undefined) cmd.system = { set_relay_state: { state: on ? 1 : 0 } };
-    if (lum !== undefined) {
-      const n = Math.max(1, Math.min(100, Math.round(+lum || 1)));
-      cmd['smartlife.iot.dimmer'] = { set_brightness: { brightness: n } };
-      if (on === undefined) cmd.system = { set_relay_state: { state: 1 } };   // monter la lumière l'allume
-    }
-    try { await kObjet(id).envoyer(cmd); } catch (e) {
+    const n = lum === undefined ? undefined : Math.max(1, Math.min(100, Math.round(+lum || 1)));
+    try { await kObjet(id).regler(on, n); } catch (e) {
       if (e.code === 'AUTH') { kBesoinCompte = true; throw new Error('Entre le courriel et le mot de passe de ton compte Kasa (Lumières › Ajouter / Kasa)'); }
-      throw new Error('L\'appareil Kasa ne répond pas (' + e.message + ')');
+      throw new Error('L\'interrupteur ne répond pas (' + e.message + ')');
     }
     const st = kEtat[id] = kEtat[id] || {};
-    if (cmd.system) st.on = !!cmd.system.set_relay_state.state;
-    if (lum !== undefined) st.lum = cmd['smartlife.iot.dimmer'].set_brightness.brightness;
+    if (on !== undefined) st.on = !!on; else if (n !== undefined) st.on = true;
+    if (n !== undefined) st.lum = n;
     setTimeout(() => kRafraichir(true), 1200);
     return { on: st.on, lum: st.lum };
   }
@@ -343,7 +337,7 @@ module.exports = () => {
           if (!/^\d{1,3}(\.\d{1,3}){3}$/.test(ip)) throw new Error('Adresse IP invalide (ex. 192.168.2.45)');
           const essai = kasa.appareil(ip, kIdent);
           let si;
-          try { si = (await essai.envoyer({ system: { get_sysinfo: {} } })).system.get_sysinfo; } catch (e) {
+          try { si = await essai.lire(); } catch (e) {
             if (e.code === 'AUTH') {
               const id = kAjouter({ ip }); save(); kBesoinCompte = true;
               kEtat[id] = { enLigne: true, verrou: true };
@@ -351,9 +345,9 @@ module.exports = () => {
             }
             throw new Error('Rien ne répond à ' + ip + ' (' + e.message + ')');
           }
-          const id = kAjouter({ ip, mac: si.mac, nom: si.alias, modele: si.model }); save();
+          const id = kAjouter({ ip, mac: si.mac, nom: si.nom, modele: si.modele }); save();
           kLireInfo(id, si);
-          return (si.alias || 'Appareil Kasa') + ' ajouté ✓';
+          return (si.nom || 'Appareil Kasa') + ' ajouté ✓';
         },
       },
       kasaCompte: {

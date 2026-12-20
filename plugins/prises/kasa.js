@@ -122,6 +122,30 @@ async function envoyerKlap(s, ip, obj) {
   return JSON.parse(cat(d.update(r.corps.slice(32)), d.final()).toString('utf8'));
 }
 
+// ---- Deux langages : l'ancien « IOT » (Kasa) et le nouveau « SMART » (Tapo, Kasa récents comme certaines HS220) ----
+const TERMINAL = md5(crypto.randomBytes(16)).toString('base64');
+function requeteSmart(methode, params) {
+  const r = { method: methode, request_time_milis: Date.now(), terminal_uuid: TERMINAL };
+  if (params) r.params = params;
+  return r;
+}
+function depuisBase64(t) {
+  try { const d = Buffer.from(String(t || ''), 'base64').toString('utf8'); return /^[\x20-\x7e\u00a0-\uffff]+$/.test(d) ? d : String(t || ''); } catch (e) { return String(t || ''); }
+}
+function infoIot(si) {
+  return {
+    on: si.relay_state === 1 || (si.light_state && si.light_state.on_off === 1) || false,
+    gradateur: typeof si.brightness === 'number', lum: si.brightness, nom: si.alias, modele: si.model, mac: si.mac,
+  };
+}
+function infoSmart(x) {
+  return { on: !!x.device_on, gradateur: typeof x.brightness === 'number', lum: x.brightness, nom: depuisBase64(x.nickname), modele: x.model, mac: x.mac };
+}
+function reponseSmart(r) {
+  if (!r || r.error_code !== 0) throw new Error('L\'interrupteur refuse la commande (code ' + (r && r.error_code) + ')');
+  return r.result || {};
+}
+
 // ---- Un appareil : choisit tout seul le bon protocole ----
 function appareil(ip, identifiants) {
   let mode = null, session = null; // mode : 'xor' ou 'klap'
@@ -132,9 +156,36 @@ function appareil(ip, identifiants) {
       return envoyerKlap(session, ip, obj);
     }
   }
-  return {
-    get ip() { return ip; },
-    set ip(v) { if (v !== ip) { ip = v; session = null; mode = null; } },
+  let langue = null; // 'iot' ou 'smart'
+  const api = {
+    // État lu, dans le même format pour les deux langages : { on, gradateur, lum, nom, modele, mac }
+    async lire() {
+      if (langue !== 'smart') {
+        const r = await api.envoyer({ system: { get_sysinfo: {} } });
+        if (r && r.system && r.system.get_sysinfo) { langue = 'iot'; return infoIot(r.system.get_sysinfo); }
+      }
+      const x = reponseSmart(await api.envoyer(requeteSmart('get_device_info')));
+      langue = 'smart';
+      return infoSmart(x);
+    },
+    // on : true/false/undefined ; lum : 1-100 ou undefined (monter la lumière l'allume)
+    async regler(on, lum) {
+      if (!langue) await api.lire();
+      if (langue === 'smart') {
+        const p = {};
+        if (on !== undefined) p.device_on = !!on;
+        if (lum !== undefined) { p.brightness = lum; if (on === undefined) p.device_on = true; }
+        return reponseSmart(await api.envoyer(requeteSmart('set_device_info', p)));
+      }
+      const cmd = {};
+      if (on !== undefined) cmd.system = { set_relay_state: { state: on ? 1 : 0 } };
+      if (lum !== undefined) {
+        cmd['smartlife.iot.dimmer'] = { set_brightness: { brightness: lum } };
+        if (on === undefined) cmd.system = { set_relay_state: { state: 1 } };
+      }
+      return api.envoyer(cmd);
+    },
+    set ip(v) { if (v !== ip) { ip = v; session = null; mode = null; langue = null; } },
     get mode() { return mode; },
     oublierSession() { session = null; },
     async envoyer(obj) {
@@ -145,6 +196,7 @@ function appareil(ip, identifiants) {
       }
     },
   };
+  return api;
 }
 
 // ---- Trouver les appareils Kasa sur le Wi-Fi (diffusion UDP) ----
