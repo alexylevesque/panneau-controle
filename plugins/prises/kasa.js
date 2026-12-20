@@ -177,6 +177,18 @@ function adressesDiffusion() {
   }));
   return l.filter((x, i) => l.indexOf(x) === i);
 }
+function rien() { /* réponse d'envoi UDP ignorée */ }
+function paquetsDecouverte() {
+  const l = [
+    [xorChiffrer(JSON.stringify({ system: { get_sysinfo: {} } })), 9999],
+    [Buffer.from('020000010000000000000000463cb5d3', 'hex'), 20002],
+  ];
+  try { const q = requeteDecouverteAes(); l.push([q, 20002], [q, 20004]); } catch (e) { /* sans RSA : on garde les anciennes demandes */ }
+  return l;
+}
+function diffuser(sock, paquets) {
+  for (const a of adressesDiffusion()) for (const [q, port] of paquets) sock.send(q, port, a, rien);
+}
 function decouvrir(duree) {
   return new Promise(resolve => {
     const trouves = {};
@@ -199,15 +211,8 @@ function decouvrir(duree) {
     });
     sock.bind(() => {
       try { sock.setBroadcast(true); } catch (e) {}
-      const q9999 = xorChiffrer(JSON.stringify({ system: { get_sysinfo: {} } }));
-      const qVieux = Buffer.from('020000010000000000000000463cb5d3', 'hex');
-      let qAes = null; try { qAes = requeteDecouverteAes(); } catch (e) {}
-      const envoyer = () => adressesDiffusion().forEach(a => {
-        sock.send(q9999, 9999, a, () => {});
-        sock.send(qVieux, 20002, a, () => {});
-        if (qAes) { sock.send(qAes, 20002, a, () => {}); sock.send(qAes, 20004, a, () => {}); }
-      });
-      envoyer(); setTimeout(envoyer, 800);
+      const paquets = paquetsDecouverte();
+      diffuser(sock, paquets); setTimeout(diffuser, 800, sock, paquets);
       setTimeout(finir, duree || 3000);
     });
   });
@@ -236,14 +241,18 @@ async function sonder(ip) {
   }
   return null;
 }
-async function scanner(ipsConnues) {
-  const ips = [];
-  const ifs = os.networkInterfaces();
-  Object.keys(ifs).forEach(k => ifs[k].forEach(a => {
-    if (a.family !== 'IPv4' || a.internal || !/^(192\.168|10\.|172\.(1[6-9]|2\d|3[01]))/.test(a.address)) return;
+function adressesReseau() {
+  const ips = [], ifs = os.networkInterfaces();
+  const miennes = [].concat.apply([], Object.keys(ifs).map(k => ifs[k]))
+    .filter(a => a.family === 'IPv4' && !a.internal && /^(192\.168|10\.|172\.(1[6-9]|2\d|3[01]))/.test(a.address));
+  for (const a of miennes) {
     const base = a.address.replace(/\.\d+$/, '.');
     for (let i = 1; i < 255; i++) if (base + i !== a.address && ips.indexOf(base + i) < 0) ips.push(base + i);
-  }));
+  }
+  return ips;
+}
+async function scanner(ipsConnues) {
+  const ips = adressesReseau();
   const trouves = [], connus = ipsConnues || [];
   let i = 0;
   async function travailleur() {
