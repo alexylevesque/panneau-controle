@@ -145,7 +145,7 @@ Onglet **Réglages** (en bas) > **🔄 Mettre à jour**. C'est tout.
 
 Tout se règle dans **Réglages > Écran** (luminosité selon l'heure, écran noir la nuit) et **Réglages > Tablette** (pile, chaleur, alerte).
 
-- Le panneau baisse la luminosité le soir et la nuit, et rend l'écran tout noir la nuit (1 h à 6 h par défaut). Touche l'écran pour le rallumer.
+- Le panneau baisse la luminosité le soir et la nuit, et rend l'écran tout noir la nuit (21 h à 6 h par défaut). Touche l'écran pour le rallumer.
 - Si la pile chauffe trop, une alerte apparaît en haut et la luminosité baisse toute seule pour aider à refroidir.
 - **Fully Kiosk Plus** : Settings > **Advanced Web Settings** > **Enable JavaScript Interface** ✅. C'est le seul réglage à faire à la main.
   Le panneau règle ensuite Fully tout seul (redémarrage s'il plante, démarrage avec la tablette, écran toujours allumé, détection de mouvement)
