@@ -4891,7 +4891,7 @@
   function prKasaHtml(x, i) {
     var t = prKasaType(x), sous, cls = 'pr-s' + (x.on ? ' on' : '') + (prAttente['k|' + x.id] ? ' attend' : ''), lum = '';
     if (x.verrou) sous = '<span class="dot bad"></span>Entre ton compte Kasa pour le contrôler';
-    else if (!x.enLigne) sous = '<span class="dot bad"></span>Hors ligne (pas de courant ou Wi-Fi coupé)';
+    else if (!x.enLigne) sous = '<span class="dot bad"></span>Ne répond pas' + (x.erreur ? ' : ' + esc(x.erreur) : ' (pas de courant ou Wi-Fi coupé)');
     else if (!x.pret) sous = 'Connexion…';
     else sous = '<span class="dot ok"></span>' + (x.on ? 'Allumé' + (x.gradateur && x.lum != null ? ' · ' + x.lum + ' %' : '') : 'Éteint');
     if (x.gradateur) {
