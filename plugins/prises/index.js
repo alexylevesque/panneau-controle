@@ -223,7 +223,7 @@ module.exports = () => {
       if (on === undefined) cmd.system = { set_relay_state: { state: 1 } };   // monter la lumière l'allume
     }
     try { await kObjet(id).envoyer(cmd); } catch (e) {
-      if (e.code === 'AUTH') { kBesoinCompte = true; throw new Error('Entre le courriel et le mot de passe de ton compte Kasa (Prises › Kasa)'); }
+      if (e.code === 'AUTH') { kBesoinCompte = true; throw new Error('Entre le courriel et le mot de passe de ton compte Kasa (Lumières › Ajouter / Kasa)'); }
       throw new Error('L\'appareil Kasa ne répond pas (' + e.message + ')');
     }
     const st = kEtat[id] = kEtat[id] || {};

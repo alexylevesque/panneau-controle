@@ -100,11 +100,11 @@ Pour tout enlever : **Prises** > **Réglages** > **Déconnecter**.
 Les appareils **Kasa** n'ont pas besoin de Smart Life : le panneau leur parle **directement sur ton Wi-Fi** (rien ne passe par Internet).
 
 1. Garde l'appareil dans l'appli **Kasa** sur ton iPhone (pas besoin de Tapo). Il doit être sur **le même Wi-Fi que la tablette**.
-2. Sur la tablette : **Maison > Prises**. L'interrupteur apparaît tout seul en moins d'une minute, avec le nom donné dans Kasa.
+2. Sur la tablette : **Maison > Lumières**. L'interrupteur apparaît tout seul en moins d'une minute, avec le nom donné dans Kasa.
 3. Touche le **gros bouton** pour allumer ou éteindre. Glisse la **barre** pour l'intensité (HS220). Monter la barre allume la lumière.
 
 Si le panneau affiche « Entre ton compte Kasa » : les HS220 récentes demandent le **courriel et le mot de passe de ton compte Kasa**.
-Touche **Kasa** (en haut à droite de Prises), entre-les et touche **Enregistrer**. Ils restent seulement sur la tablette.
+Touche **Ajouter / Kasa** (en haut à droite de Lumières), entre-les et touche **Enregistrer**. Ils restent seulement sur la tablette.
 
-Il n'apparaît pas? **Kasa** > **Chercher sur le Wi-Fi**. Sinon entre son adresse IP (appli Kasa > l'appareil > ⚙️ > Infos sur l'appareil,
+Il n'apparaît pas? **Ajouter / Kasa** > **Chercher sur le Wi-Fi**. Sinon entre son adresse IP (appli Kasa > l'appareil > ⚙️ > Infos sur l'appareil,
 ou Maison > Wi-Fi). **Modifier** sur sa carte permet de le renommer ou de le retirer du panneau.

@@ -1922,7 +1922,7 @@
     <div class="m-grille" id="mAccueil">
       <div class="ph-card m-tuile" id="mWifi"><div class="m-ic"><svg viewBox="0 0 24 24"><path d="M12 18.5a1.75 1.75 0 1 0 0 3.5 1.75 1.75 0 0 0 0-3.5zM12 13c-2.1 0-4 .8-5.4 2.2l1.6 1.6A5.4 5.4 0 0 1 12 15.3c1.5 0 2.8.6 3.8 1.5l1.6-1.6A7.6 7.6 0 0 0 12 13zm0-4.6c-3.4 0-6.5 1.4-8.7 3.6l1.6 1.6A10 10 0 0 1 12 10.7c2.8 0 5.3 1.1 7.1 2.9l1.6-1.6A12.3 12.3 0 0 0 12 8.4zm0-4.6C7.3 3.8 3 5.7 0 8.8l1.6 1.6A14.6 14.6 0 0 1 12 6.1c4.1 0 7.8 1.6 10.4 4.3L24 8.8c-3-3.1-7.3-5-12-5z"/></svg></div><span class="m-live" id="mWifiEtat"></span><b>Wi-Fi</b><small id="mWifiSous">…</small></div>
       <div class="ph-card m-tuile" id="mImp"><div class="m-ic"><svg viewBox="0 0 24 24"><path d="M3 2h18a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zm1 2v16h16V4zm2 2h12v2h-5v1.5h1.5L12 12l-2.5-2.5H11V8H6zm1 10h10v2H7z"/></svg></div><span class="m-live" id="mImpEtat"></span><b>Imprimante 3D</b><small id="mImpSous">…</small></div>
-      <div class="ph-card m-tuile m-bientot"><div class="m-ic"><svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-4 12.74V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.26A7 7 0 0 0 12 2zM9 20h6v1a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1z"/></svg></div><b>Lumières</b><small>Bientôt</small></div>
+      <div class="ph-card m-tuile" id="mLum"><div class="m-ic"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-4 12.74V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.26A7 7 0 0 0 12 2zM9 20h6v1a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1z"/></svg></div><span class="m-live" id="mLumEtat"></span><b>Lumières</b><small id="mLumSous">…</small></div>
       <div class="ph-card m-tuile m-bientot"><div class="m-ic"><svg viewBox="0 0 24 24"><path d="M14 14.8V5a2 2 0 1 0-4 0v9.8a4 4 0 1 0 4 0zM12 20a2 2 0 0 1-1-3.73V9h2v7.27A2 2 0 0 1 12 20z"/></svg></div><b>Température</b><small>Bientôt</small></div>
       <div class="ph-card m-tuile" id="mPrises"><div class="m-ic"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M16 7V3h-2v4h-4V3H8v4a2 2 0 0 0-2 2v4a6 6 0 0 0 5 5.91V22h2v-3.09A6 6 0 0 0 18 13V9a2 2 0 0 0-2-2z"/></svg></div><span class="m-live" id="mPrisesEtat"></span><b>Prises</b><small id="mPrisesSous">À connecter</small></div>
     </div>
@@ -1952,7 +1952,7 @@
       </div>
     </div>
     <div id="mPrisesPage" style="display:none; flex: 1; min-height: 0; flex-direction: column">
-      <div class="pr-haut"><a class="m-retour" id="prRetour">‹ <b>Maison</b> / Prises</a><span><a class="pr-lien" id="prKasaLien" style="margin-right:22px">Kasa</a><a class="pr-lien" id="prReglages">Réglages</a></span></div>
+      <div class="pr-haut"><a class="m-retour" id="prRetour">‹ <b>Maison</b> / <span id="prTitre">Prises</span></a><span><a class="pr-lien" id="prKasaLien" style="margin-right:6px; display:none">Ajouter / Kasa</a><a class="pr-lien" id="prReglages">Réglages</a></span></div>
       <div class="pr-grille" id="prGrille"></div>
     </div>
     <div class="sheet" id="bxSheet">
@@ -4803,10 +4803,20 @@
   var pr = null, prAttente = {};
   var PR_IC = '<svg viewBox="0 0 24 24"><path d="M16 7V3h-2v4h-4V3H8v4a2 2 0 0 0-2 2v4a6 6 0 0 0 5 5.91V22h2v-3.09A6 6 0 0 0 18 13V9a2 2 0 0 0-2-2z"/></svg>';
   var PR_USB = '<svg viewBox="0 0 24 24"><path d="M15 7v4h1v2h-3V5h2l-3-4-3 4h2v8H8v-2.07A1.98 1.98 0 0 0 9 9.2 2 2 0 1 0 6 11v2.07c0 1.1.9 2 2 2h3v3.05a2.5 2.5 0 1 0 2 0V15h3c1.1 0 2-.9 2-2v-2h1V7z"/></svg>';
+  // La même page sert à Prises (barres Smart Life) et à Lumières (interrupteurs Kasa comme la HS220)
+  var prMode = 'prises';
+  function prOuvrir(mode) {
+    prMode = mode; prOuvert = true; wfOuvert = false;
+    $('prTitre').textContent = mode === 'lumieres' ? 'Lumières' : 'Prises';
+    $('prKasaLien').style.display = mode === 'lumieres' ? '' : 'none';
+    $('prReglages').style.display = mode === 'lumieres' ? 'none' : '';
+    maisonVue(); renderPrises(); refreshPrises();
+  }
   $('mPrises').onclick = function () {
-    prOuvert = true; wfOuvert = false; maisonVue(); renderPrises(); refreshPrises();
-    if (pr && !pr.configure && !(pr.kasa || []).length) prFeuille();
+    prOuvrir('prises');
+    if (pr && !pr.configure) prFeuille();
   };
+  $('mLum').onclick = function () { prOuvrir('lumieres'); };
   $('prKasaLien').onclick = function () { prKasaFeuille(); };
   $('prRetour').onclick = function () { prOuvert = false; maisonVue(); };
   $('prReglages').onclick = function () { prFeuille(); };
@@ -4817,21 +4827,20 @@
     b.forEach(function (x) { x.sorties.forEach(function (s) { c.tot++; if (s.on) c.on++; }); });
     return c;
   }
+  function prEtatHtml(ok, txt) {
+    return '<span class="etat' + (ok ? ' ok' : '') + '"><span class="dot ' + (ok ? 'ok' : 'bad') + '"></span>' + txt + '</span>';
+  }
   function prTuile(r, b) {
-    var k = r.kasa || [], ok = (!r.configure || (!r.expiree && !r.erreur)) && !r.kasaBesoinCompte, c = prCompte(b), etat = '', sous;
-    k.forEach(function (x) { c.tot++; if (x.on) c.on++; });
-    if (r.configure || k.length) {
-      var txt = ok ? prPluriel(c.on, 'allumée') : 'À vérifier';
-      etat = '<span class="etat' + (ok ? ' ok' : '') + '"><span class="dot ' + (ok ? 'ok' : 'bad') + '"></span>' + txt + '</span>';
-    }
-    var morceaux = [];
-    if (b.length) morceaux.push(prPluriel(b.length, 'barre'));
-    if (k.length) morceaux.push(k.length === 1 ? k[0].nom : prPluriel(k.length, 'interrupteur'));
-    if (morceaux.length) sous = morceaux.join(' · ');
-    else if (!r.configure) sous = 'À connecter';
+    var ok = r.configure && !r.expiree && !r.erreur, c = prCompte(b), sous;
+    if (!r.configure) sous = 'À connecter';
+    else if (b.length) sous = prPluriel(b.length, 'barre') + ' · ' + c.tot + ' prises';
     else sous = r.maj ? 'Aucune prise trouvée' : 'Chargement…';
-    $('mPrisesEtat').innerHTML = etat;
+    $('mPrisesEtat').innerHTML = r.configure ? prEtatHtml(ok, ok ? prPluriel(c.on, 'allumée') : 'À vérifier') : '';
     $('mPrisesSous').textContent = sous;
+    // Lumières : les interrupteurs Kasa
+    var k = r.kasa || [], allu = k.filter(function (x) { return x.on; }).length, kok = !r.kasaBesoinCompte && k.every(function (x) { return x.enLigne; });
+    $('mLumEtat').innerHTML = k.length ? prEtatHtml(kok, kok ? prPluriel(allu, 'allumée') : 'À vérifier') : '';
+    $('mLumSous').textContent = k.length === 1 ? k[0].nom : k.length ? prPluriel(k.length, 'lumière') : (r.kasaRecherche ? 'Recherche…' : 'Aucune lumière');
   }
   // Icône et couleur selon le nom de ce qui est branché
   function prSvg(d) { return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>'; }
@@ -4895,13 +4904,20 @@
            '<div class="pr-boitier pr-kasa"><div class="' + cls + '" style="--c:' + t.c + '" data-k="' + i + '"><div class="ic">' + t.svg + '</div><div class="nm">' + (x.on ? 'Allumé' : 'Éteint') + '</div>' +
            '<div class="et"><i></i>' + esc(x.modele || 'Kasa') + '</div></div>' + lum + '</div></div>';
   }
-  function prPageHtml(r, b) {
+  function prLumieresHtml(r) {
     var h = '', k = r.kasa || [];
-    if (r.kasaBesoinCompte) h += '<div class="ph-card pr-vide">⚠️ Ton appareil Kasa demande le courriel et le mot de passe de ton compte Kasa.<button class="pw on" id="prKasaGo">Entrer mon compte Kasa</button></div>';
+    if (r.kasaBesoinCompte) h += '<div class="ph-card pr-vide">⚠️ Ton interrupteur Kasa demande le courriel et le mot de passe de ton compte Kasa.<button class="pw on" id="prKasaGo">Entrer mon compte Kasa</button></div>';
     k.forEach(function (x, i) { h += prKasaHtml(x, i); });
-    if (!r.configure) return h + (k.length ? '' : '<div class="ph-card pr-vide"><b>Aucune prise connectée pour l\'instant.</b><br>Appareil <b>Kasa</b> (comme la HS220) : il apparaît ici tout seul s\'il est sur le même Wi-Fi. Sinon touche <b>Kasa</b> en haut.<br>Barres <b>Geeni</b> : ajoute-les dans l\'appli <b>Smart Life</b>, puis connecte Smart Life (2 minutes).<button class="pw on" id="prGo">Connecter Smart Life</button></div>');
+    if (!k.length) h += '<div class="ph-card pr-vide">' + (r.kasaRecherche ? 'Recherche des interrupteurs Kasa sur le réseau… (jusqu\'à 30 secondes)' :
+      '<b>Aucune lumière trouvée.</b><br>Les interrupteurs <b>Kasa</b> (comme la HS220) apparaissent ici tout seuls s\'ils sont sur le même réseau. Sinon touche <b>Ajouter / Kasa</b> en haut.') + '</div>';
+    return h;
+  }
+  function prPageHtml(r, b) {
+    if (prMode === 'lumieres') return prLumieresHtml(r);
+    var h = '';
+    if (!r.configure) return '<div class="ph-card pr-vide"><b>Tes barres Geeni ne sont pas encore connectées.</b><br>Ajoute-les d\'abord dans l\'appli <b>Smart Life</b> sur ton iPhone, puis connecte Smart Life au panneau (2 minutes).<button class="pw on" id="prGo">Connecter</button></div>';
     if (r.erreur) h += '<div class="ph-card pr-vide">⚠️ ' + esc(r.erreur) + (r.expiree ? '<button class="pw on" id="prGo">Reconnecter</button>' : '') + '</div>';
-    else if (!b.length && !k.length) h += '<div class="ph-card pr-vide">' + (r.maj ? 'Aucune prise trouvée dans ton compte Smart Life. Ajoute tes barres dans l\'appli Smart Life, puis reviens ici.' : 'Chargement des prises…') + '</div>';
+    else if (!b.length) h += '<div class="ph-card pr-vide">' + (r.maj ? 'Aucune prise trouvée dans ton compte Smart Life. Ajoute tes barres dans l\'appli Smart Life, puis reviens ici.' : 'Chargement des prises…') + '</div>';
     b.forEach(function (x, i) { h += prBarreHtml(x, i); });
     return h;
   }
@@ -4949,7 +4965,7 @@
   }
   $('prEdX').onclick = function () { $('prEd').className = 'sheet'; };
   $('prEdOublier').onclick = function () {
-    if (!prEdBarre || !prEdBarre.kasa || !confirm('Retirer « ' + prEdBarre.nom + ' » du panneau? Il reste dans l\'appli Kasa, et revient si tu touches Kasa › Chercher.')) return;
+    if (!prEdBarre || !prEdBarre.kasa || !confirm('Retirer « ' + prEdBarre.nom + ' » du panneau? Il reste dans l\'appli Kasa, et revient si tu touches Ajouter / Kasa › Chercher.')) return;
     api('POST', '/api/prises/action/kasaOublier', { id: prEdBarre.id }, function (x) {
       $('prEd').className = 'sheet'; toast((x && (x.result || x.error)) || 'OK', !(x && x.ok)); refreshPrises();
     });
