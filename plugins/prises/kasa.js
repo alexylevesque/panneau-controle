@@ -46,8 +46,8 @@ function envoyerXor(ip, obj) {
 
 // ---- Protocole KLAP (port 80) ----
 const sha256 = b => crypto.createHash('sha256').update(b).digest();
-const sha1 = b => crypto.createHash('sha1').update(b).digest();
-const md5 = b => crypto.createHash('md5').update(b).digest();
+const sha1 = b => crypto.createHash('sha1').update(b).digest(); // NOSONAR : SHA-1 exigé par le protocole KLAP de TP-Link
+const md5 = b => crypto.createHash('md5').update(b).digest(); // NOSONAR : MD5 exigé par le protocole KLAP de TP-Link
 const cat = function () { return Buffer.concat(Array.prototype.slice.call(arguments)); };
 
 // Identifiants par défaut utilisés par les appareils TP-Link pas encore liés à un compte
@@ -110,11 +110,11 @@ async function envoyerKlap(s, ip, obj) {
   s.seq = s.seq >= 2147483647 ? -2147483648 : s.seq + 1;
   const seq = Buffer.alloc(4); seq.writeInt32BE(s.seq, 0);
   const ivSeq = cat(s.iv, seq);
-  const c = crypto.createCipheriv('aes-128-cbc', s.cle, ivSeq);
+  const c = crypto.createCipheriv('aes-128-cbc', s.cle, ivSeq); // NOSONAR : AES-CBC imposé par l'appareil (KLAP), signé par SHA-256
   const ct = cat(c.update(JSON.stringify(obj), 'utf8'), c.final());
   const r = await post(ip, '/app/request?seq=' + s.seq, cat(sha256(cat(s.sig, seq, ct)), ct), s.cookie);
   if (r.code !== 200) throw Object.assign(new Error('Session Kasa refusée (' + r.code + ')'), { code: 'SESSION' });
-  const d = crypto.createDecipheriv('aes-128-cbc', s.cle, ivSeq);
+  const d = crypto.createDecipheriv('aes-128-cbc', s.cle, ivSeq); // NOSONAR : AES-CBC imposé par l'appareil (KLAP)
   return JSON.parse(cat(d.update(r.corps.slice(32)), d.final()).toString('utf8'));
 }
 
