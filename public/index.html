@@ -2152,7 +2152,7 @@
         <div class="rg-lbl">Écran noir la nuit</div>
         <div class="rg-grp" id="noirGrp">
           <a class="rg-row" id="noirRow"><div>Écran noir<small>L'écran devient tout noir. Touche-le pour le rallumer.</small></div><span class="rg-sw" id="noirSw"></span></a>
-          <div class="rg-row rg-dep">De<div class="rg-seg" id="noirDe"><a data-v="23">23 h</a><a data-v="0">minuit</a><a data-v="1">1 h</a><a data-v="2">2 h</a></div></div>
+          <div class="rg-row rg-dep">De<div class="rg-seg" id="noirDe"><a data-v="21">21 h</a><a data-v="22">22 h</a><a data-v="23">23 h</a><a data-v="0">minuit</a></div></div>
           <div class="rg-row rg-dep">À<div class="rg-seg" id="noirA"><a data-v="5">5 h</a><a data-v="6">6 h</a><a data-v="7">7 h</a><a data-v="8">8 h</a></div></div>
           <a class="rg-row" id="noirTest">Essayer l'écran noir maintenant<span class="chev" style="margin-left:auto">›</span></a>
         </div>
@@ -2900,7 +2900,7 @@
   // Avec Fully Kiosk (version Plus, « Enable JavaScript Interface »), on règle la vraie luminosité de l'écran.
   // Sinon, un voile noir par-dessus la page assombrit l'image.
   var FULLY = (typeof fully !== 'undefined' && fully && typeof fully.setScreenBrightness === 'function') ? fully : null;
-  var TB = { auto: true, jour: 100, soir: 50, nuit: 15, noir: true, noirDe: 1, noirA: 6, alerte: 45, voix: true, mouvement: false, eteindre: false };
+  var TB = { auto: true, jour: 100, soir: 50, nuit: 15, noir: true, noirDe: 21, noirA: 6, alerte: 45, voix: true, mouvement: false, eteindre: false };
   var tbAlerteDit = '', tbEtat = null, tbLumMise = null, noirOn = false, noirEssai = false, noirEteint = false, chaudCache = 0;
   function tbPeriode() {
     var d = new Date(), h = d.getHours(), t = d.getTime();

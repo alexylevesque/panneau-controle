@@ -8,12 +8,14 @@ const ROOT = path.join(__dirname, '..', '..');
 const FICHIER = path.join(ROOT, 'tablette.json');
 
 // Luminosité en % pour le jour, le soir (du coucher du soleil à 22 h) et la nuit (22 h au lever)
-const DEFAUT = { auto: true, jour: 100, soir: 50, nuit: 15, noir: true, noirDe: 1, noirA: 6, alerte: 45,
-  voix: true, mouvement: false, eteindre: false, v: 2 };  // Fully Kiosk Plus : voix, réveil par mouvement, vrai écran éteint la nuit
+const DEFAUT = { auto: true, jour: 100, soir: 50, nuit: 15, noir: true, noirDe: 21, noirA: 6, alerte: 45,
+  voix: true, mouvement: false, eteindre: false, v: 3 };  // Fully Kiosk Plus : voix, réveil par mouvement, vrai écran éteint la nuit
 let reg = Object.assign({}, DEFAUT);
 try { reg = Object.assign(reg, JSON.parse(fs.readFileSync(FICHIER, 'utf8')).reglages || {}); } catch (e) {}
 // v2 : la détection de mouvement par caméra rendait la tablette instable (Android 6) : fermée par défaut
 if ((reg.v || 1) < 2) { reg.mouvement = false; reg.v = 2; }
+// v3 : écran noir dès 21 h (avant : 1 h)
+if (reg.v < 3) { reg.noir = true; reg.noirDe = 21; reg.v = 3; sauver(); }
 function sauver() { try { fs.writeFileSync(FICHIER, JSON.stringify({ reglages: reg })); } catch (e) {} }
 
 const mesurerIci = require('./mesure');
