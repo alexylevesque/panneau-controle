@@ -147,8 +147,8 @@ function appareil(ip, identifiants) {
 // Les appareils récents (KLAP) ne répondent qu'à une demande qui contient une clé publique RSA (comme python-kasa).
 function crc32(buf) {
   let c, crc = 0xFFFFFFFF;
-  for (let n = 0; n < buf.length; n++) {
-    c = (crc ^ buf[n]) & 0xFF;
+  for (const octet of buf) {
+    c = (crc ^ octet) & 0xFF;
     for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1;
     crc = (crc >>> 8) ^ c;
   }
@@ -231,23 +231,23 @@ async function sonder(ip) {
     try {
       const si = (await envoyerXor(ip, { system: { get_sysinfo: {} } })).system.get_sysinfo;
       if (si) return { ip, nom: si.alias, modele: si.model, mac: si.mac };
-    } catch (e) {}
+    } catch (e) { /* port 9999 ouvert mais pas un appareil Kasa : on essaie le port 80 */ }
   }
   if (await portOuvert(ip, 80, 700)) {
     try {
       const r = await post(ip, '/app/handshake1', crypto.randomBytes(16));
       if (r.code === 200 && r.corps.length === 48) return { ip, nom: '', modele: '' };   // seul un appareil KLAP répond ça
-    } catch (e) {}
+    } catch (e) { /* serveur web ordinaire (routeur, imprimante…) : pas un appareil Kasa */ }
   }
   return null;
 }
 function adressesReseau() {
   const ips = [], ifs = os.networkInterfaces();
-  const miennes = [].concat.apply([], Object.keys(ifs).map(k => ifs[k]))
+  const miennes = Object.keys(ifs).map(k => ifs[k]).flat()
     .filter(a => a.family === 'IPv4' && !a.internal && /^(192\.168|10\.|172\.(1[6-9]|2\d|3[01]))/.test(a.address));
   for (const a of miennes) {
     const base = a.address.replace(/\.\d+$/, '.');
-    for (let i = 1; i < 255; i++) if (base + i !== a.address && ips.indexOf(base + i) < 0) ips.push(base + i);
+    for (let i = 1; i < 255; i++) if (base + i !== a.address && !ips.includes(base + i)) ips.push(base + i);
   }
   return ips;
 }
@@ -258,7 +258,7 @@ async function scanner(ipsConnues) {
   async function travailleur() {
     while (i < ips.length) {
       const ip = ips[i++];
-      if (connus.indexOf(ip) > -1) continue;
+      if (connus.includes(ip)) continue;
       const t = await sonder(ip).catch(() => null);
       if (t) trouves.push(t);
     }
