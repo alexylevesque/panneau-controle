@@ -144,6 +144,29 @@ function appareil(ip, identifiants) {
 }
 
 // ---- Trouver les appareils Kasa sur le Wi-Fi (diffusion UDP) ----
+// Les appareils récents (KLAP) ne répondent qu'à une demande qui contient une clé publique RSA (comme python-kasa).
+function crc32(buf) {
+  let c, crc = 0xFFFFFFFF;
+  for (let n = 0; n < buf.length; n++) {
+    c = (crc ^ buf[n]) & 0xFF;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1;
+    crc = (crc >>> 8) ^ c;
+  }
+  return (crc ^ 0xFFFFFFFF) >>> 0;
+}
+let clePublique = null;
+function requeteDecouverteAes() {
+  if (!clePublique) {
+    clePublique = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 }).publicKey.export({ type: 'spki', format: 'pem' }).toString();
+  }
+  const corps = Buffer.from(JSON.stringify({ params: { rsa_key: clePublique } }), 'utf8');
+  const tete = Buffer.alloc(16);
+  tete.writeUInt8(2, 0); tete.writeUInt8(0, 1); tete.writeUInt16BE(1, 2); tete.writeUInt16BE(corps.length, 4);
+  tete.writeUInt8(17, 6); tete.writeUInt8(0, 7); crypto.randomBytes(4).copy(tete, 8); tete.writeUInt32BE(0x5A6B7C8D, 12);
+  const q = Buffer.concat([tete, corps]);
+  q.writeUInt32BE(crc32(q), 12);
+  return q;
+}
 function adressesDiffusion() {
   const l = ['255.255.255.255'];
   const ifs = os.networkInterfaces();
@@ -166,7 +189,7 @@ function decouvrir(duree) {
           const j = JSON.parse(xorDechiffrer(msg));
           const si = j.system && j.system.get_sysinfo;
           if (si) trouves[rinfo.address] = { ip: rinfo.address, nom: si.alias, modele: si.model, mac: si.mac };
-        } else if (rinfo.port === 20002 && msg.length > 16) {
+        } else if (msg.length > 16) {
           const j = JSON.parse(msg.slice(16).toString('utf8'));
           const x = j.result || {};
           if (!/^IOT\./.test(x.device_type || '')) return;  // garde seulement les appareils Kasa (pas les Tapo)
@@ -177,10 +200,12 @@ function decouvrir(duree) {
     sock.bind(() => {
       try { sock.setBroadcast(true); } catch (e) {}
       const q9999 = xorChiffrer(JSON.stringify({ system: { get_sysinfo: {} } }));
-      const q20002 = Buffer.from('020000010000000000000000463cb5d3', 'hex');
+      const qVieux = Buffer.from('020000010000000000000000463cb5d3', 'hex');
+      let qAes = null; try { qAes = requeteDecouverteAes(); } catch (e) {}
       const envoyer = () => adressesDiffusion().forEach(a => {
         sock.send(q9999, 9999, a, () => {});
-        sock.send(q20002, 20002, a, () => {});
+        sock.send(qVieux, 20002, a, () => {});
+        if (qAes) { sock.send(qAes, 20002, a, () => {}); sock.send(qAes, 20004, a, () => {}); }
       });
       envoyer(); setTimeout(envoyer, 800);
       setTimeout(finir, duree || 3000);
@@ -188,4 +213,50 @@ function decouvrir(duree) {
   });
 }
 
-module.exports = { appareil, decouvrir };
+// ---- Plan B : essayer chaque adresse du réseau (quand la diffusion UDP ne passe pas) ----
+function portOuvert(ip, port, ms) {
+  return new Promise(resolve => {
+    const s = net.connect({ host: ip, port, timeout: ms });
+    const fin = ok => { s.destroy(); resolve(ok); };
+    s.on('connect', () => fin(true)); s.on('timeout', () => fin(false)); s.on('error', () => fin(false));
+  });
+}
+async function sonder(ip) {
+  if (await portOuvert(ip, 9999, 700)) {
+    try {
+      const si = (await envoyerXor(ip, { system: { get_sysinfo: {} } })).system.get_sysinfo;
+      if (si) return { ip, nom: si.alias, modele: si.model, mac: si.mac };
+    } catch (e) {}
+  }
+  if (await portOuvert(ip, 80, 700)) {
+    try {
+      const r = await post(ip, '/app/handshake1', crypto.randomBytes(16));
+      if (r.code === 200 && r.corps.length === 48) return { ip, nom: '', modele: '' };   // seul un appareil KLAP répond ça
+    } catch (e) {}
+  }
+  return null;
+}
+async function scanner(ipsConnues) {
+  const ips = [];
+  const ifs = os.networkInterfaces();
+  Object.keys(ifs).forEach(k => ifs[k].forEach(a => {
+    if (a.family !== 'IPv4' || a.internal || !/^(192\.168|10\.|172\.(1[6-9]|2\d|3[01]))/.test(a.address)) return;
+    const base = a.address.replace(/\.\d+$/, '.');
+    for (let i = 1; i < 255; i++) if (base + i !== a.address && ips.indexOf(base + i) < 0) ips.push(base + i);
+  }));
+  const trouves = [], connus = ipsConnues || [];
+  let i = 0;
+  async function travailleur() {
+    while (i < ips.length) {
+      const ip = ips[i++];
+      if (connus.indexOf(ip) > -1) continue;
+      const t = await sonder(ip).catch(() => null);
+      if (t) trouves.push(t);
+    }
+  }
+  const w = []; for (let n = 0; n < 48; n++) w.push(travailleur());
+  await Promise.all(w);
+  return trouves;
+}
+
+module.exports = { appareil, decouvrir, scanner };

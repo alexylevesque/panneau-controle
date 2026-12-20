@@ -164,11 +164,20 @@ module.exports = () => {
     a.ip = trouve.ip; if (trouve.nom) a.nom = trouve.nom; if (trouve.modele) a.modele = trouve.modele;
     return id;
   }
-  async function kChercher() {
-    if (kRecherche) return 0;
+  let kRecherchePromesse = null;
+  function kChercher() {
+    if (!kRecherchePromesse) kRecherchePromesse = kChercherVraiment().then(n => { kRecherchePromesse = null; return n; }, e => { kRecherchePromesse = null; throw e; });
+    return kRecherchePromesse;
+  }
+  async function kChercherVraiment() {
     kRecherche = true; kDerniereRecherche = Date.now();
     try {
-      const liste = await kasa.decouvrir(3000);
+      let liste = await kasa.decouvrir(3000);
+      // Rien trouvé par diffusion : on essaie chaque adresse du réseau (environ 20 secondes)
+      if (!liste.length) {
+        const connues = Object.keys(data.kasa.appareils).map(k => data.kasa.appareils[k].ip);
+        liste = await kasa.scanner(connues);
+      }
       liste.forEach(kAjouter);
       if (liste.length) save();
       await kRafraichir(true);
@@ -323,7 +332,7 @@ module.exports = () => {
         label: 'Chercher les appareils Kasa',
         run: async () => {
           const n = await kChercher();
-          if (!n) throw new Error('Aucun appareil Kasa trouvé sur le Wi-Fi. Entre son adresse IP à la place.');
+          if (!n) throw new Error('Aucun appareil Kasa trouvé sur le réseau. Entre son adresse IP à la place.');
           return n + ' appareil' + (n > 1 ? 's' : '') + ' Kasa trouvé' + (n > 1 ? 's' : '');
         },
       },
