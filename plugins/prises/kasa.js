@@ -188,14 +188,21 @@ function appareil(ip, identifiants) {
     set ip(v) { if (v !== ip) { ip = v; session = null; mode = null; langue = null; } },
     get mode() { return mode; },
     oublierSession() { session = null; },
-    async envoyer(obj) {
-      if (mode === 'klap') return klap(obj);
-      if (mode === 'xor') return envoyerXor(ip, obj);
-      try { const r = await envoyerXor(ip, obj); mode = 'xor'; return r; } catch (e) {
-        const r = await klap(obj); mode = 'klap'; return r;
-      }
+    // Une requête à la fois par appareil : sinon deux réglages d'intensité peuvent arriver dans le désordre
+    envoyer(obj) {
+      const p = file.then(() => envoyerMaintenant(obj));
+      file = p.catch(() => null);
+      return p;
     },
   };
+  let file = Promise.resolve();
+  async function envoyerMaintenant(obj) {
+    if (mode === 'klap') return klap(obj);
+    if (mode === 'xor') return envoyerXor(ip, obj);
+    try { const r = await envoyerXor(ip, obj); mode = 'xor'; return r; } catch (e) {
+      const r = await klap(obj); mode = 'klap'; return r;
+    }
+  }
   return api;
 }
 

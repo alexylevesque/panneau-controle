@@ -5007,10 +5007,10 @@
     var x = pr.kasa[+this.dataset.k], k = 'k|' + x.id;
     if (prAttente[k] || !prKasaPret(x)) return;
     var on = !x.on;
-    prAttente[k] = 1; x.on = on; renderPrises();
+    prAttente[k] = 1; x.on = on; prKasaGarder(x); renderPrises();
     api('POST', '/api/prises/action/kasaBasculer', { id: x.id, on: on }, function (res) {
       delete prAttente[k];
-      if (!res || !res.ok) { x.on = !on; toast((res && res.error) || 'L\'appareil ne répond pas', true); }
+      if (!res || !res.ok) { x.on = !on; delete prKasaLocal[x.id]; toast((res && res.error) || 'L\'appareil ne répond pas', true); }
       renderPrises();
     });
   }
@@ -5026,7 +5026,7 @@
     }
     function envoyer() {
       if (cible === envoye) return;
-      envoye = cible; x.lum = cible; x.on = true;
+      envoye = cible; x.lum = cible; x.on = true; prKasaGarder(x);
       api('POST', '/api/prises/action/kasaLum', { id: x.id, lum: cible }, function (r) { if (!r || !r.ok) toast((r && r.error) || 'Erreur', true); });
     }
     function afficher(v) { barre.style.width = v + '%'; txt.textContent = v + ' %'; el.className = 'pr-lum tire'; }
@@ -5040,7 +5040,7 @@
       if (!tire) return;
       tire = false; prGlisse = false;
       if (minuterie) { clearTimeout(minuterie); minuterie = null; }
-      cible = pos(e); envoyer();
+      cible = pos(e); envoyer(); x.lum = cible; prKasaGarder(x);
       document.removeEventListener('touchmove', bouge); document.removeEventListener('mousemove', bouge);
       document.removeEventListener('touchend', lache); document.removeEventListener('mouseup', lache);
       renderPrises();
@@ -5156,7 +5156,16 @@
       }, 2000);
     });
   };
-  function refreshPrises() { api('GET', '/api/prises/status', null, function (r) { if (r && !r.error) { pr = r; renderPrises(); } }); }
+  // Ce qu'on vient de toucher sur une lumière Kasa gagne sur les données reçues pendant 4 secondes (pas de saut)
+  var prKasaLocal = {};
+  function prKasaGarder(x) { prKasaLocal[x.id] = { on: x.on, lum: x.lum, t: Date.now() }; }
+  function prKasaFusion(r) {
+    (r.kasa || []).forEach(function (x) {
+      var l = prKasaLocal[x.id];
+      if (l && Date.now() - l.t < 4000) { x.on = l.on; if (l.lum != null) x.lum = l.lum; }
+    });
+  }
+  function refreshPrises() { api('GET', '/api/prises/status', null, function (r) { if (r && !r.error) { prKasaFusion(r); pr = r; renderPrises(); } }); }
   refreshPrises();
   var prTic = 0;
   setInterval(function () {

@@ -129,9 +129,13 @@ module.exports = () => {
     const e = kEtat[id] = kEtat[id] || {};
     e.enLigne = true; e.erreur = ''; e.vu = Date.now();
     e.verrou = false;
-    e.on = !!si.on;
     e.gradateur = !!si.gradateur;
-    if (e.gradateur) e.lum = si.lum;
+    // Juste après une commande, l'interrupteur fait un fondu : une lecture à ce moment-là donne une valeur
+    // intermédiaire (ex. 12 % en montant vers 65 %). On garde ce qu'on vient de demander pendant 4 secondes.
+    if (!e.cmdAt || Date.now() - e.cmdAt > 4000) {
+      e.on = !!si.on;
+      if (e.gradateur) e.lum = si.lum;
+    }
     e.nom = si.nom || e.nom || 'Kasa'; e.modele = si.modele || e.modele || '';
     const a = data.kasa.appareils[id];
     if (a && (a.nom !== e.nom || a.modele !== e.modele)) { a.nom = e.nom; a.modele = e.modele; save(); }
@@ -139,7 +143,9 @@ module.exports = () => {
   }
   async function kLire(id) {
     try {
-      kLireInfo(id, await kObjet(id).lire());
+      const debut = Date.now(), si = await kObjet(id).lire();
+      if (kEtat[id] && kEtat[id].cmdAt > debut) return;   // une commande est passée pendant la lecture : lecture périmée
+      kLireInfo(id, si);
     } catch (e) {
       const st = kEtat[id] = kEtat[id] || {};
       st.erreur = e.message;
@@ -221,9 +227,10 @@ module.exports = () => {
       throw new Error('L\'interrupteur ne répond pas (' + e.message + ')');
     }
     const st = kEtat[id] = kEtat[id] || {};
+    st.cmdAt = Date.now();
     if (on !== undefined) st.on = !!on; else if (n !== undefined) st.on = true;
     if (n !== undefined) st.lum = n;
-    setTimeout(() => kRafraichir(true), 1200);
+    setTimeout(() => kRafraichir(true), 4500);
     return { on: st.on, lum: st.lum };
   }
 
