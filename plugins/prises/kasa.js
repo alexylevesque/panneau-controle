@@ -84,7 +84,11 @@ async function poigneeKlap(ip, identifiants) {
   const distant = r1.corps.slice(0, 16), hashServeur = r1.corps.slice(16, 48);
   const cookie = r1.cookies.map(c => c.split(';')[0]).filter(c => /^TP_SESSIONID=/.test(c)).join('; ');
   const essais = [];
-  if (identifiants && identifiants.email) essais.push([identifiants.email, identifiants.mdp || '']);
+  if (identifiants && identifiants.email) {
+    const e = identifiants.email.trim(), m = identifiants.mdp || '';
+    essais.push([e, m]);
+    if (e.toLowerCase() !== e) essais.push([e.toLowerCase(), m]);   // le compte TP-Link garde souvent le courriel en minuscules
+  }
   PAR_DEFAUT.forEach(x => essais.push(x));
   for (const [u, p] of essais) {
     for (const v of VARIANTES) {

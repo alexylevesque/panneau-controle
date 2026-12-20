@@ -363,6 +363,8 @@ module.exports = () => {
           if (!email) { data.kasa.compte = null; save(); return 'Compte Kasa retiré'; }
           data.kasa.compte = { email, mdp: String(mdp || '') }; save();
           Object.keys(kObjets).forEach(k => kObjets[k].oublierSession());
+          // Une lecture lancée avant (avec l'ancien compte) peut être en cours : on l'attend, puis on relit pour vrai
+          if (kEnCours) await kEnCours;
           await kRafraichir(true);
           if (kBesoinCompte) throw new Error('Kasa refuse ce courriel ou ce mot de passe');
           return 'Compte Kasa enregistré ✓';
