@@ -20,6 +20,7 @@ module.exports = () => {
   let reg = { actif: true, sensibilite: 'normale' };
   try { reg = Object.assign(reg, JSON.parse(fs.readFileSync(FICHIER, 'utf8'))); } catch (e) { /* premier démarrage */ }
   if (!SEUILS[reg.sensibilite]) reg.sensibilite = 'normale';
+  const noter = e => console.error('[voix] ' + e.message);
   const sauver = () => fs.writeFileSync(FICHIER, JSON.stringify(reg));
 
   const pont = { etat: '', vu: 0, version: '', flux: false };
@@ -63,7 +64,7 @@ module.exports = () => {
       etatsEnCours[m.source] = jarvis.lireEtats();
       evenement(m.source, { type: 'ecoute' });
     } else if (m.type === 'rien') evenement(m.source, { type: 'rien' });
-    else if (m.type === 'phrase') traiter(m.source, { son: Buffer.from(m.son) });
+    else if (m.type === 'phrase') traiter(m.source, { son: Buffer.from(m.son) }).catch(noter);
   }
 
   function noterNiveau(m) {
@@ -104,7 +105,7 @@ module.exports = () => {
   function micro(req, res, source) {
     if (!reg.actif) { res.writeHead(409); res.end(); return; }
     const moi = micros[source] = { vu: Date.now(), db: null, score: 0, meilleur: 0, meilleurA: 0 };
-    demarrerOreille();
+    demarrerOreille().catch(noter);
     const verif = setInterval(() => { if (!reg.actif || micros[source] !== moi || Date.now() - moi.vu > 10000) req.destroy(); }, 1000);
     req.on('data', son => { moi.vu = Date.now(); if (pret && worker) worker.postMessage({ type: 'son', source, son: Uint8Array.from(son) }); });
     const fin = () => {
@@ -141,7 +142,7 @@ module.exports = () => {
       essai: { label: 'Écrire à Jarvis', run: async ({ texte, source }) => {
         texte = String(texte || '').trim().slice(0, 500);
         if (!texte) throw new Error('Écris une phrase');
-        traiter(String(source || TABLETTE).slice(0, 40), { texte });
+        traiter(String(source || TABLETTE).slice(0, 40), { texte }).catch(noter);
         return 'OK';
       } },
       // La page attend ici le prochain événement (jusqu'à 25 s) : la bulle apparaît tout de suite, sans redemander sans arrêt

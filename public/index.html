@@ -6375,7 +6375,10 @@
     if (e.type === 'ecoute') { VX.noir = false; vxBulle('ecoute', "Je t'écoute…", '', 16000); }
     else if (e.type === 'reflechit') vxBulle('ecoute', 'Je réfléchis…', '', 60000);
     else if (e.type === 'rien') { clearTimeout(VX.bulleT); $('vxBulle').className = ''; }
-    else if (e.type === 'ecran') { if (e.page) vxPage(e.page); if (e.noir) VX.noir = true; }
+    else if (e.type === 'ecran') {
+      if (e.page) vxPage(e.page);
+      if (e.noir) VX.noir = true;
+    }
     else if (e.type === 'reponse') vxReponse(e);
   }
   // Le serveur garde la demande ouverte jusqu'au prochain événement (25 s au plus), puis on redemande

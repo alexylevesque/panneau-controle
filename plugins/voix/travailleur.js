@@ -28,7 +28,10 @@ async function demarrer() {
 
   parentPort.on('message', m => {
     if (m.type === 'seuil') { seuil = m.seuil; return; }
-    if (m.type === 'repos') { if (micros[m.source]) micros[m.source].repos = m.ms; return; }
+    if (m.type === 'repos') {
+      if (micros[m.source]) micros[m.source].repos = m.ms;
+      return;
+    }
     if (m.type === 'fin') { delete micros[m.source]; return; }
     if (attente > RETARD_MAX) return;
     attente++;
