@@ -13,6 +13,8 @@ const voixfr = require('./voixfr');
 const FICHIER = path.join(__dirname, '..', '..', 'sortie.json');
 const PATIENCE = 15000;          // au-delà, la phrase n'est plus d'actualité : la tablette la dit
 const PANNE = 20000;             // haut-parleur débranché : pendant ce temps, la tablette parle tout de suite sans l'attendre
+const PATIENCE_SUITE = 40000;    // les phrases suivantes d'une longue réponse : la précédente finit d'abord de jouer
+const MORCEAU = 60;              // caractères : on ne coupe pas plus petit que ça
 const DOUBLON = 8000;            // la même alerte envoyée par plusieurs écrans ouverts
 const REPOS = 5 * 60000;         // connexion gardée un peu, pour répondre plus vite la fois d'après
 const PAGE_PERDUE = 20000;       // la page de la vidéo ne donne plus de nouvelles : on arrête le son
@@ -93,25 +95,50 @@ module.exports = () => {
   let video = null;
   const recents = {};              // texte -> { quand, promesse }
 
-  function dire(texte) {
-    const limite = Date.now() + PATIENCE;
+  // encore : une autre phrase suit, donc Pablo n'a pas fini de parler
+  function dire(texte, encore, patience) {
+    patience = patience || PATIENCE;
+    const limite = Date.now() + patience;
     const prete = Promise.all([voixfr.fabriquer(texte), connecter()]);
     prete.catch(() => {});         // l'erreur est lue plus bas, quand son tour arrive
     return new Promise((resolve, reject) => {
-      const tard = setTimeout(() => reject(new Error('Le haut-parleur est trop lent')), PATIENCE);
+      const tard = setTimeout(() => reject(new Error('Le haut-parleur est trop lent')), patience);
       enfiler(async () => {
         const [v] = await prete;
         if (video) throw new Error('Une vidéo joue déjà dans le haut-parleur');
         if (Date.now() > limite) return;
         const oreille = global.panneauPlugins && global.panneauPlugins.voix;
-        if (oreille && oreille.silence) oreille.silence(v.duree * 1000 + 2500);   // Pablo ne s'écoute pas parler
+        if (oreille && oreille.silence) oreille.silence(v.duree * 1000 + 2500 + (encore ? PATIENCE : 0));   // Pablo ne s'écoute pas parler
         await lancer(() => cast.charger(offrir({ data: v.son }, 'audio/wav', 5), 'audio/wav', 'Panneau'), () => Date.now() < limite);
         clearTimeout(tard);
         resolve('OK');
         await cast.finir(v.duree * 1000 + 3000);
-        if (oreille && oreille.parlee) oreille.parlee();   // la conversation peut continuer
+        if (!encore && oreille && oreille.parlee) oreille.parlee();   // la conversation peut continuer
       }).catch(e => { clearTimeout(tard); reject(e); });
     });
+  }
+
+  // Une réponse de Pablo. Longue, elle est dite phrase par phrase : la première sort sans attendre que tout soit fabriqué.
+  function couper(net) {
+    const l = [];
+    net.split(/(?<=[.!?…])\s+/).forEach(p => {
+      if (l.length && l[l.length - 1].length < MORCEAU) l[l.length - 1] += ' ' + p; else l.push(p);
+    });
+    return l;
+  }
+  const preparer = texte => couper(voixfr.nettoyer(texte)).forEach(p => voixfr.fabriquer(p).catch(() => {}));   // l'erreur est lue au moment de parler
+  async function repondre(texte) {
+    const net = voixfr.nettoyer(texte), l = couper(net);
+    if (!net) return;
+    recents[net] = { quand: Date.now(), promesse: Promise.resolve('OK'), serveur: true };
+    preparer(texte);
+    for (let i = 0; i < l.length; i++) {
+      try {
+        if (video) throw new Error('Une vidéo joue déjà dans le haut-parleur');
+        await dire(l[i], i < l.length - 1, i ? PATIENCE_SUITE : PATIENCE);
+      } catch (e) { noter(e); e.reste = l.slice(i).join(' '); throw e; }
+    }
+    dernierProbleme = '';
   }
 
   async function direUneFois(texte, reponse) {
@@ -120,7 +147,7 @@ module.exports = () => {
     if (!reg.actif) throw new Error('Aucun haut-parleur choisi');
     if (video) throw new Error('Une vidéo joue déjà dans le haut-parleur');
     const r = recents[net];
-    if (r && !reponse && Date.now() - r.quand < DOUBLON) return r.promesse;
+    if (r && (r.serveur || !reponse) && Date.now() - r.quand < DOUBLON) return r.promesse;
     const promesse = dire(net);
     promesse.then(() => { dernierProbleme = ''; }, noter);
     Object.keys(recents).forEach(k => { if (Date.now() - recents[k].quand > DOUBLON) delete recents[k]; });
@@ -237,6 +264,7 @@ module.exports = () => {
       } },
     },
     active: () => reg.actif,
+    preparer, repondre,
     // Pablo vient d'entendre son nom : la connexion est prête quand sa réponse arrive
     reveiller() { if (reg.actif) connecter().catch(noter); },
     fichier(req, res, url) {

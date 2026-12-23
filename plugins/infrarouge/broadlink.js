@@ -187,4 +187,15 @@ function decouvrir(ip, duree) {
   });
 }
 
-module.exports = { appareil, decouvrir, signal, MODELES };
+// Combien de temps dure un code infrarouge, en ms : 0x26, nombre de reprises, longueur, puis des durées de 1/32768 s
+function duree(code) {
+  const fin = Math.min(code.length, 4 + code.readUInt16LE(2));
+  let total = 0, i = 4;
+  while (i < fin) {
+    if (code[i]) { total += code[i]; i += 1; }
+    else { total += i + 2 < fin ? code.readUInt16BE(i + 1) : 0; i += 3; }
+  }
+  return Math.min(1500, Math.round(total * (code[1] + 1) * 1000 / 32768));
+}
+
+module.exports = { duree, appareil, decouvrir, signal, MODELES };

@@ -13,6 +13,8 @@ const FILE = path.join(__dirname, '..', '..', 'infrarouge.json');
 const JOUR = 24 * 3600e3, PAS_HIST = 10 * 60000, DUREE_APPRENTISSAGE = 30000;
 // La page Maison demande l'état aux 5 secondes quand elle est ouverte; sinon une lecture par minute suffit
 const LECTURE_MIN = 4000;
+// Plusieurs appuis de suite : trop collés, l'appareil les prend pour un seul bouton tenu enfoncé
+const ENTRE_APPUIS = 300;
 
 // Boutons proposés selon le genre : il reste à les apprendre un par un
 const GENRES = {
@@ -265,10 +267,14 @@ module.exports = () => {
       },
       envoyer: {
         label: 'Appuyer sur un bouton',
-        run: async ({ tel, bouton: id }) => {
-          const b = bouton(tel, id);
+        run: async ({ tel, bouton: id, fois }) => {
+          const b = bouton(tel, id), n = Math.max(1, Math.min(30, Math.round(Number(fois)) || 1));
           if (!b.code) throw new Error('Ce bouton n\'est pas encore appris');
-          await client().envoyer(Buffer.from(b.code, 'base64'));
+          const code = Buffer.from(b.code, 'base64');
+          for (let i = 0; i < n; i++) {
+            if (i) await new Promise(r => setTimeout(r, broadlink.duree(code) + ENTRE_APPUIS));
+            await client().envoyer(code);
+          }
           return 'OK';
         },
       },

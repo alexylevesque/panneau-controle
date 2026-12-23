@@ -23,7 +23,7 @@ const VOIX = {
     remplace: 'voix-pablo',    // l'ancienne voix de Pablo, trop difficile à comprendre
   }),
 };
-const DELAI = 20000;
+const DELAI = 45000;            // compte aussi les phrases qui attendent leur tour
 const GARDES = 60;   // phrases déjà fabriquées qu'on garde en mémoire : « La lumière est allumée » sort tout de suite la 2e fois
 
 let etat = 'absente', erreur = '', installation = null, enfant = null, numero = 0, attentes = {}, choix = 'femme', calcul = 0;
@@ -119,23 +119,28 @@ function nettoyer(texte) {
     .replace(/\s+/g, ' ').trim().slice(0, 700);
 }
 
-async function fabriquer(texte) {
-  const deja = pretes.get(texte);
-  if (deja) return deja;
+// Garde la promesse, pas le son : une phrase demandée pendant qu'elle se fabrique n'est pas refaite
+function fabriquer(texte) {
+  const gardees = pretes;
+  if (!gardees.has(texte)) {
+    gardees.set(texte, fabriquerVraiment(texte).catch(e => { gardees.delete(texte); throw e; }));
+    if (gardees.size > GARDES) gardees.delete(gardees.keys().next().value);
+  }
+  return gardees.get(texte);
+}
+async function fabriquerVraiment(texte) {
   if (!enfant) {
     const p = preparer();
     if (etat === 'installation') { p.catch(() => {}); throw new Error('La voix du Google Home s\'installe encore'); }
     await p;
   }
-  const debut = Date.now(), gardees = pretes;
+  const debut = Date.now();
   const son = await new Promise((resolve, reject) => {
     const id = ++numero;
     attentes[id] = { resolve, reject, t: setTimeout(() => { delete attentes[id]; reject(new Error('La voix est trop lente')); }, DELAI) };
     enfant.send({ id, texte });
   });
   calcul = Date.now() - debut;
-  gardees.set(texte, son);
-  if (gardees.size > GARDES) gardees.delete(gardees.keys().next().value);
   return son;
 }
 
