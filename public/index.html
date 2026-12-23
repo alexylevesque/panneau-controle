@@ -5427,7 +5427,7 @@
   var irTic = 0;
   setInterval(function () {
     var vu = $('v-maison').className.indexOf('on') > -1;
-    if (++irTic % (vu ? 10 : 60) === 0) irRefresh();
+    if (++irTic % (vu ? 5 : 60) === 0) irRefresh();
   }, 1000);
 
   function refreshWifi() { api('GET', '/api/wifi/status', null, function (r) { if (r && !r.error) { wf = r; renderWifi(); } }); }

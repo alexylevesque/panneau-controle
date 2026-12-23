@@ -10,6 +10,8 @@ const broadlink = require('./broadlink');
 
 const FILE = path.join(__dirname, '..', '..', 'infrarouge.json');
 const JOUR = 24 * 3600e3, PAS_HIST = 10 * 60000, DUREE_APPRENTISSAGE = 30000;
+// La page Maison demande l'état aux 5 secondes quand elle est ouverte; sinon une lecture par minute suffit
+const LECTURE_MIN = 4000;
 
 // Boutons proposés selon le genre : il reste à les apprendre un par un
 const GENRES = {
@@ -64,7 +66,7 @@ module.exports = () => {
   function rafraichir(force) {
     if (!data.appareil) return Promise.resolve();
     if (lecture) return lecture;
-    if (!force && Date.now() - derniereLecture < 10000) return Promise.resolve();
+    if (!force && Date.now() - derniereLecture < LECTURE_MIN) return Promise.resolve();
     lecture = lire().then(() => { lecture = null; });
     return lecture;
   }
