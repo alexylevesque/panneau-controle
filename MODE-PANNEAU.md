@@ -207,9 +207,11 @@ Ce que le panneau dit (alertes, appels, réponses de Pablo) et le son des vidéo
 3. Réglages > Tablette > **Haut-parleur Google Home** > **Chercher**, puis touche le tien.
 4. La première fois, la Z200 télécharge la voix (environ 80 Mo). Quand c'est écrit **Prêt**, touche **Essayer la voix**.
 
+- **Voix** : Pablo (un Mexicain qui lit du français) ou Femme. Chaque voix s'installe toute seule la première fois (environ 80 Mo).
 - Le volume se règle sur le Google Home (« Hey Google, volume 5 »).
 - S'il joue déjà de la musique ou s'il est débranché, c'est la tablette qui parle : ta musique n'est jamais coupée.
 - **Vidéos** : l'image reste sur la tablette et suit le son. S'il reste un petit décalage, ajuste **Son des vidéos** avec + et −.
 - La musique de ton iPhone ne passe pas par le panneau : elle continue de sortir d'où tu l'as choisie sur l'iPhone.
+- Le panneau vérifie la connexion avant chaque phrase et se reconnecte tout seul. Les 10 derniers problèmes sont dans `http://192.168.2.99:8080/api/sortie/status`.
 - La voix est fabriquée sur la Z200 : le texte de tes alertes ne sort pas de la maison.
 - « Il manque bzip2 » : sur la Z200, tape `sudo apt install bzip2`, puis choisis le haut-parleur à nouveau.

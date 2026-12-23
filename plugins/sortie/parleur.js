@@ -1,13 +1,12 @@
 // Roule à part du panneau : transforme un texte français en son (WAV). La voix reste en mémoire pour répondre vite.
 const path = require('path');
 
-const dossier = process.argv[2];
+const [dossierMoteur, voix, modele] = process.argv.slice(2);
 const AVANT = 0.35;   // un peu de silence au début : le haut-parleur se réveille et mange les premières syllabes
 
-const moteur = require(path.join(dossier, 'moteur', 'sherpa-onnx.node'));
-const voix = path.join(dossier, 'voix');
+const moteur = require(path.join(dossierMoteur, 'sherpa-onnx.node'));
 const handle = moteur.createOfflineTts({
-  model: { vits: { model: path.join(voix, 'fr_FR-siwis-medium.onnx'), tokens: path.join(voix, 'tokens.txt'), dataDir: path.join(voix, 'espeak-ng-data') },
+  model: { vits: { model: path.join(voix, modele), tokens: path.join(voix, 'tokens.txt'), dataDir: path.join(voix, 'espeak-ng-data') },
     numThreads: 2, provider: 'cpu', debug: 0 },
   maxNumSentences: 1,
 });

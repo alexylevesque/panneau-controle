@@ -2,7 +2,7 @@
 // - La voix (alertes, appels, réponses de Pablo) : fabriquée ici (voixfr.js), puis jouée par le haut-parleur (cast.js).
 // - Les vidéos de la section Photos : l'image reste sur la tablette, le son part au haut-parleur, et la page suit sa position.
 // Si le haut-parleur est débranché ou joue déjà de la musique, on renvoie une erreur : la page joue le son elle-même, comme avant.
-// Réglages gardés dans sortie.json : { actif, id, nom, modele, ip, port, decalage }.
+// Réglages gardés dans sortie.json : { actif, id, nom, modele, ip, port, decalage, voix }.
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
@@ -20,7 +20,7 @@ const PAGE_PERDUE = 20000;       // la page de la vidéo ne donne plus de nouvel
 module.exports = () => {
   if (process.platform !== 'linux' || process.arch !== 'x64') return null;   // la voix est faite pour le serveur (Z200)
 
-  let reg = { actif: false, id: '', nom: '', modele: '', ip: '', port: 0, decalage: 0 };
+  let reg = { actif: false, id: '', nom: '', modele: '', ip: '', port: 0, decalage: 0, voix: 'pablo' };
   try { reg = Object.assign(reg, JSON.parse(fs.readFileSync(FICHIER, 'utf8'))); } catch (e) { /* premier démarrage */ }
   const sauver = () => fs.writeFileSync(FICHIER, JSON.stringify(reg));
   let trouves = [], dernierProbleme = '';
@@ -185,7 +185,9 @@ module.exports = () => {
     f.pipe(res);
   }
 
-  if (reg.actif) voixfr.preparer().catch(noter);
+  // La voix choisie est installée ou démarrée d'avance, pour que la première phrase n'attende pas
+  const preparerVoix = () => voixfr.choisir(reg.voix).then(() => voixfr.preparer()).catch(noter);
+  if (reg.actif) preparerVoix();
 
   return {
     name: 'Sortie du son',
@@ -205,7 +207,15 @@ module.exports = () => {
         Object.assign(reg, x || {}, { actif: !!x });
         dernierProbleme = ''; panneJusqua = 0;
         sauver();
-        if (x) voixfr.preparer().catch(noter);
+        if (x) preparerVoix();
+        return 'OK';
+      } },
+      voix: { label: 'Choisir la voix', run: async ({ nom }) => {
+        await voixfr.choisir(nom);
+        reg.voix = nom;
+        dernierProbleme = '';
+        sauver();
+        if (reg.actif) preparerVoix();
         return 'OK';
       } },
       decalage: { label: 'Décalage des vidéos', run: async ({ ms }) => {
