@@ -14,7 +14,15 @@ Le panneau le trouve tout seul au démarrage. Sinon : **Maison > Température > 
 
 1. **Maison > Télécommandes > Ajouter**. Donne un nom et choisis le genre : les boutons habituels apparaissent.
 2. Touche un bouton marqué **À apprendre**. Pointe la vraie télécommande à environ 5 cm du RM4 et appuie **une fois**.
-3. Le bouton est prêt. **Modifier** sert à ajouter, renommer, réapprendre ou supprimer un bouton.
+3. Le bouton est prêt. **Modifier** sert à ajouter, renommer, réapprendre ou supprimer un bouton. **Supprimer**, à côté, efface toute la télécommande.
+
+## Bande LED sans sa télécommande
+
+1. **Maison > Télécommandes > Ajouter**, choisis **Bande LED** et enregistre.
+2. Pointe le RM4 vers le petit récepteur au bout du fil de la bande, puis essaie les modèles un par un.
+3. Quand la bande devient **rouge**, touche **Elle est rouge!**. Les couleurs, l'intensité et les effets apparaissent.
+
+Aucun modèle ne marche? La bande utilise d'autres codes, ou elle fonctionne par radio ou Bluetooth.
 
 ## Bon à savoir
 
