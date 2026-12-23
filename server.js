@@ -31,7 +31,7 @@ for (const dir of fs.readdirSync(pluginsDir)) {
   }
 }
 
-global.panneauPlugins = plugins;   // Jarvis (plugin voix) se sert des autres plugins
+global.panneauPlugins = plugins;   // Pablo (plugin voix) se sert des autres plugins
 
 function describe() {
   return Object.values(plugins).map(p => ({
