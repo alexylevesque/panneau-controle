@@ -97,7 +97,13 @@ function actionsMaison(ajouter, e) {
       return n && k.gradateur ? lancer('prises', 'kasaLum', { id: k.id, lum: n }) : lancer('prises', 'kasaBasculer', { id: k.id, on: estOn(v) });
     });
   });
-  ((e.infrarouge && e.infrarouge.telecommandes) || []).forEach((t, i) => t.boutons.forEach((b, j) => {
+  const telecommandes = (e.infrarouge && e.infrarouge.telecommandes) || [];
+  telecommandes.filter(t => t.volumeReglable).forEach(t => ajouter('ir.' + telecommandes.indexOf(t) + '.volume', 'Mettre le son de ' + (APPAREILS_IR[t.genre] || 'l\'appareil') + ' « ' + t.nom + ' » à un pourcentage ; valeur : 0 à 100', v => {
+    const n = nombre(v, 0, 100, null);
+    if (n === null) throw new Error('je n\'ai pas compris le pourcentage');
+    return lancer('infrarouge', 'volume', { tel: t.id, niveau: n });
+  }));
+  telecommandes.forEach((t, i) => t.boutons.forEach((b, j) => {
     if (!b.appris) return;
     const { texte, max, defaut } = boutonIr(t, b);
     ajouter('ir.' + i + '.' + j, texte, v => lancer('infrarouge', 'envoyer', { tel: t.id, bouton: b.id, fois: nombre(v, 1, max, defaut) }));
@@ -111,7 +117,7 @@ function boutonIr(t, b) {
     return { texte: 'Allumer, rallumer, éteindre ou fermer ' + qui + ' (bouton ' + nom + ', le même pour allumer et éteindre)', max: 1, defaut: 1 };
   const volume = /^vol(ume)?\.?\s*([+−-])/i.exec(nom);
   if (volume)
-    return { texte: (volume[2] === '+' ? 'Monter' : 'Baisser') + ' le son de ' + qui + ' ; valeur : combien de fois (1 à 30, 3 si rien n\'est dit) ; un pourcentage exact est impossible', max: 30, defaut: 3 };
+    return { texte: (volume[2] === '+' ? 'Monter' : 'Baisser') + ' le son de ' + qui + ' ; valeur : combien de fois (1 à 30, 3 si rien n\'est dit)', max: 30, defaut: 3 };
   return { texte: 'Télécommande de ' + qui + ' : ' + nom + ' ; valeur : combien de fois (1 à 10, 1 si rien n\'est dit)', max: 10, defaut: 1 };
 }
 
@@ -149,7 +155,10 @@ function actionsAppareils(ajouter, e) {
     imp('arreter', 'arreter', 'Annuler l\'impression 3D pour de bon', () => 'annuler l\'impression pour de bon');
     ajouter('imprimante.lumiere', 'Lumière dans l\'imprimante 3D ; ' + ONOFF, v => lancer('imprimante', 'lumiere', { on: estOn(v) }));
   }
-  if (plugins().reveil) ajouter('reveil.arreter', 'Arrêter le réveil (sa chanson et ce que Pablo allait dire)', () => lancer('reveil', 'arreter'));
+  if (plugins().reveil) {
+    ajouter('reveil.arreter', 'Arrêter l\'alarme du réveil (sa chanson) ; ensuite tu diras tout seul l\'heure, la météo et les rendez-vous', () => lancer('reveil', 'arreter', { bonjour: true }));
+    ajouter('reveil.silence', 'Arrêter le réveil au complet, sans dire la météo ni les rendez-vous (« tais-toi », « laisse-moi dormir »)', () => lancer('reveil', 'arreter'));
+  }
   if (e.box && e.box.configure) ajouter('box.redemarrer', 'Redémarrer la box Internet', () => lancer('box', 'redemarrer'), () => 'redémarrer Internet');
 }
 
@@ -188,7 +197,7 @@ function texteMaison(e) {
   if (ir.etat && ir.etat.enLigne && ir.etat.temp !== null) l.push('Dans la maison : ' + ir.etat.temp + ' °C, humidité ' + ir.etat.hum + ' %');
   (p.kasa || []).forEach(k => l.push('Lumière « ' + k.nom + ' » : ' + (k.enLigne ? (k.on ? 'allumée' : 'éteinte') + (k.lum === null ? '' : ', intensité ' + k.lum + ' %') : 'injoignable')));
   (p.barres || []).forEach(b => l.push('Barre « ' + b.nom + ' » : ' + (b.enLigne ? b.sorties.map(s => s.nom + ' ' + (s.on ? 'allumée' : 'éteinte')).join(', ') : 'injoignable')));
-  (ir.telecommandes || []).forEach(t => l.push('« ' + t.nom + ' » : on ne sait pas s\'il est allumé ni à quel volume (télécommande à sens unique)'));
+  (ir.telecommandes || []).forEach(t => l.push('« ' + t.nom + ' » : on ne sait pas s\'il est allumé (télécommande à sens unique)' + (typeof t.volume === 'number' ? ', son à environ ' + t.volume + ' %' : '')));
   return l;
 }
 function texteGoogle(g) {
