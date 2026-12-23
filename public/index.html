@@ -2245,7 +2245,8 @@
           <a class="rg-row" id="rvArreter"><div>Arrêter<small>Tu peux aussi dire « Hey Pablo, arrête le réveil »</small></div><span class="chev" style="margin-left:auto">›</span></a>
         </div>
         <div class="rg-lbl">Lumière</div>
-        <div class="rg-grp"><a class="rg-row" id="rvLum"><div>Allumer la lumière à fond<small>Dès que l'alarme sonne, en même temps que la chanson</small></div><span class="rg-sw" id="rvLumSw"></span></a></div>
+        <div class="rg-grp"><a class="rg-row" id="rvLum"><div>Allumer la lumière à fond<small>Dès que l'alarme sonne, en même temps que la chanson</small></div><span class="rg-sw" id="rvLumSw"></span></a>
+          <a class="rg-row" id="rvGar"><div>Empêcher de l'éteindre<small>Pendant 15 minutes après l'alarme. Ensuite, c'est toi qui l'éteins.</small></div><span class="rg-sw" id="rvGarSw"></span></a></div>
         <div class="rg-lbl">Chanson</div>
         <div class="rg-grp">
           <div class="rg-row"><div>Laquelle<small id="rvSourceTxt"></small></div><div class="rg-seg" id="rvSource"><a data-v="top">Mon top</a><a data-v="fichiers">Mes chansons</a><a data-v="aucune">Aucune</a></div></div>
@@ -6075,7 +6076,7 @@
 
   // ---- Réveil Pablo (plugin reveil) ----
   var RV_TXT = { top: 'Un extrait de 30 secondes d\'une chanson que tu as écoutée cette semaine', fichiers: 'Une chanson complète, au hasard dans ta liste', aucune: 'Pablo parle tout de suite, sans musique' };
-  var RV_LUM = true, RV_VOL = 50;
+  var RV_LUM = true, RV_GAR = true, RV_VOL = 50;
   function rvDernier(d) {
     if (!d) return 'Aucun réveil encore';
     var q = new Date(d.quand), t = (d.essai ? 'Dernier essai' : 'Dernier réveil') + ' : ' + q.getDate() + '/' + (q.getMonth() + 1) + ' à ' + q.getHours() + ':' + two(q.getMinutes());
@@ -6089,6 +6090,7 @@
       $('rvEtat').textContent = r.enCours ? 'Pablo te réveille…' : r.hautParleur ? 'Prêt dans « ' + r.hautParleur + ' »' : 'Choisis d\'abord ton Google Home dans Réglages > Tablette';
       $('rvDernier').textContent = rvDernier(r.dernier);
       RV_LUM = r.lumiere; $('rvLumSw').className = 'rg-sw' + (RV_LUM ? ' on' : '');
+      RV_GAR = r.garder; $('rvGarSw').className = 'rg-sw' + (RV_GAR ? ' on' : ''); $('rvGar').style.display = RV_LUM ? '' : 'none';
       RV_VOL = r.volume; $('rvVolV').textContent = RV_VOL + ' %';
       $('rvSourceTxt').textContent = RV_TXT[r.source];
       var a = $('rvSource').getElementsByTagName('a');
@@ -6110,6 +6112,7 @@
   $('rvArreter').onclick = function () { rvFaire('arreter', {}, 'Arrêté'); };
   $('rvSource').onclick = function (e) { var a = e.target.closest('[data-v]'); if (a) rvFaire('reglages', { source: a.getAttribute('data-v') }); };
   $('rvLum').onclick = function () { rvFaire('reglages', { lumiere: !RV_LUM }); };
+  $('rvGar').onclick = function () { rvFaire('reglages', { garder: !RV_GAR }); };
   $('rvListe').onclick = function (e) { var b = e.target.closest('[data-nom]'); if (b) rvFaire('supprimer', { nom: b.getAttribute('data-nom') }, 'Chanson enlevée'); };
   $('rvAjouter').onclick = function () { $('rvFichier').click(); };
   $('rvFichier').onchange = function () {

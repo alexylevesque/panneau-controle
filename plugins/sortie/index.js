@@ -9,6 +9,7 @@ const path = require('path');
 const { Cast, Occupe } = require('./cast');
 const { chercher } = require('./decouverte');
 const voixfr = require('./voixfr');
+const enMp3 = require('./mp3');
 const PHRASES = require('./phrases');
 
 const FICHIER = path.join(__dirname, '..', '..', 'sortie.json');
@@ -18,6 +19,7 @@ const PATIENCE_SUITE = 40000;    // les phrases suivantes d'une longue réponse 
 const MORCEAU = 60;              // caractères : on ne coupe pas plus petit que ça
 const APRES_SON = 600;           // silence à la fin de chaque son (parleur.js) : pas besoin de l'attendre
 const DEBUT_SON = 700;           // un son qui s'arrête avant ça n'a pas vraiment joué
+const AVANT_REDITE = 400;        // on le laisse finir son erreur avant de lui redonner la phrase
 const ENDORMI = 20000;           // sans son depuis ce temps, le haut-parleur rate souvent le premier
 const DOUBLON = 8000;            // la même alerte envoyée par plusieurs écrans ouverts
 const REPOS = 5 * 60000;         // connexion gardée un peu, pour répondre plus vite la fois d'après
@@ -129,11 +131,17 @@ module.exports = () => {
   let video = null;
   const recents = {};              // texte -> { quand, promesse }
 
+  // Le MP3 reste avec la phrase : il n'est fait qu'une fois. Sans ffmpeg, on envoie le WAV.
+  async function avecMp3(v) {
+    if (!v.mp3) v.mp3 = await enMp3(v.son).catch(e => { noter(e); return null; });
+    return v;
+  }
+
   // encore() : faux si on n'en veut plus quand son tour arrive (réveil arrêté)
   // suit : une autre phrase vient après, donc Pablo n'a pas fini de parler
   function dire(texte, patience = PATIENCE, encore = () => true, suit = false) {
     const limite = Date.now() + patience;
-    const prete = Promise.all([voixfr.fabriquer(texte), connecter()]);
+    const prete = Promise.all([voixfr.fabriquer(texte).then(avecMp3), connecter()]);
     prete.catch(() => {});         // l'erreur est lue plus bas, quand son tour arrive
     return new Promise((resolve, reject) => {
       const tard = setTimeout(() => reject(new Error('Le haut-parleur est trop lent')), patience);
@@ -145,14 +153,15 @@ module.exports = () => {
         const oreille = global.panneauPlugins && global.panneauPlugins.voix;
         if (oreille && oreille.silence) oreille.silence(v.duree * 1000 + 2500 + (suit ? PATIENCE : 0));   // Pablo ne s'écoute pas parler
         couperChanson();
-        const charger = () => cast.charger(offrir({ data: v.son }, 'audio/wav', 5), 'audio/wav', 'Panneau');
-        await lancer(charger, () => Date.now() < limite);
+        const charger = (son, type) => cast.charger(offrir({ data: son }, type, 5), type, 'Panneau');
+        await lancer(() => (v.mp3 ? charger(v.mp3, 'audio/mpeg') : charger(v.son, 'audio/wav')), () => Date.now() < limite);
         clearTimeout(tard);
         await regler(1);
         let debut = Date.now();
         if (!await joueVraiment()) {
           noter(new Error('Phrase coupée au début, redite'));
-          await charger();
+          await pause(AVANT_REDITE);
+          await charger(v.son, 'audio/wav');   // l'autre format, au cas où c'est le MP3 qu'il refuse
           debut = Date.now();
           if (!await joueVraiment()) throw new Error('Le haut-parleur n\'a pas joué la phrase');   // la tablette la dit
         }
@@ -437,6 +446,8 @@ module.exports = () => {
     // Pablo vient d'entendre son nom : la connexion est prête quand sa réponse arrive
     reveiller() { if (reg.actif) echauffer().catch(e => { if (!(e instanceof Occupe)) noter(e); }); },
     // Pour le plugin réveil
+    // avance : fabrique la voix d'une phrase qui sera dite bientôt (en mémoire seulement)
+    avance: texte => voixfr.fabriquer(voixfr.nettoyer(texte)),
     annoncer: async (texte, patience, encore) => dire(voixfr.nettoyer(texte), patience, encore),
     jouer,
     arreter: arreterSon,

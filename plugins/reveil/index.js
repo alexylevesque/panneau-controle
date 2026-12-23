@@ -1,7 +1,8 @@
 // Réveil Pablo : quand l'alarme de l'iPhone sonne (ou est arrêtée), l'appli Raccourcis appelle « reveil » (voir GUIDE-REVEIL.md).
 // La lumière s'allume à fond et une chanson part dans le Google Home. Quand elle finit, Pablo dit l'heure, la météo et les rendez-vous.
 // Les rendez-vous arrivent de l'iPhone avec l'appel : ils sont dits, jamais gardés, et ne sortent pas de la maison.
-// Réglages gardés dans reveil.json : { source, derniere, lumiere, volume }.
+// Ensuite la lumière ne peut pas être éteinte pendant un moment, pour ne pas se rendormir. Le panneau ne l'éteint jamais lui-même.
+// Réglages gardés dans reveil.json : { source, derniere, lumiere, garder, lumiereJusqua, volume }.
 const fs = require('fs');
 const path = require('path');
 const textes = require('./textes');
@@ -11,12 +12,14 @@ const FICHIER = path.join(__dirname, '..', '..', 'reveil.json');
 const PATIENCE = 60000;            // une phrase attend que celle d'avant soit finie
 const APRES_ARRET = 1500;          // Pablo confirme d'abord que l'alarme est arrêtée, puis il dit bonjour
 const VOLUME_MAX = 75;             // % : le réveil ne joue jamais plus fort que ça
+const GARDER = 15 * 60000, GARDER_ESSAI = 60000;   // la lumière ne s'éteint pas pendant ce temps-là
+const SURVEILLER = 10000;          // éteinte au mur ou avec l'appli Kasa : on la rallume
 const SOURCES = ['top', 'fichiers', 'aucune'];
 
 module.exports = () => {
   if (process.platform !== 'linux' || process.arch !== 'x64') return null;   // comme la voix : seulement sur le serveur (Z200)
 
-  let reg = { source: 'top', derniere: '', lumiere: true, volume: VOLUME_MAX };
+  let reg = { source: 'top', derniere: '', lumiere: true, garder: true, lumiereJusqua: 0, volume: VOLUME_MAX };
   try { reg = Object.assign(reg, JSON.parse(fs.readFileSync(FICHIER, 'utf8'))); } catch (e) { /* premier démarrage */ }
   if (!reg.jusqua75) Object.assign(reg, { volume: VOLUME_MAX, jusqua75: true });   // l'ancien maximum, 50 %, était gardé dans le fichier
   const sauver = () => fs.writeFileSync(FICHIER, JSON.stringify(reg));
@@ -35,6 +38,21 @@ module.exports = () => {
     await Promise.all(l.map(k => (k.gradateur ? p.actions.kasaLum.run({ id: k.id, lum: 100 }) : p.actions.kasaBasculer.run({ id: k.id, on: true }))));
   }
 
+  const lumiereGardee = () => reg.lumiere && reg.garder && Date.now() < reg.lumiereJusqua;
+  function garderLumiere(essai) {
+    reg.lumiereJusqua = Date.now() + (essai ? GARDER_ESSAI : GARDER);
+    sauver();
+  }
+  async function surveillerLumiere() {
+    if (!lumiereGardee()) return;
+    const p = plugin('prises');
+    if (!p) return;
+    await p.relireKasa();
+    const l = ((await p.status()).kasa || []).filter(k => k.enLigne && !k.on);
+    await Promise.all(l.map(k => p.actions.kasaBasculer.run({ id: k.id, on: true })));
+  }
+  setInterval(() => surveillerLumiere().catch(e => console.error('[reveil] ' + e.message)), SURVEILLER).unref();
+
   // Résout quand la chanson est finie (ou tout de suite s'il n'y en a pas)
   async function chanter(moi, encore) {
     if (reg.source === 'aucune') return;
@@ -46,8 +64,22 @@ module.exports = () => {
     await fin;
   }
 
-  async function parler(rdv, encore) {
-    const phrases = [Promise.resolve(textes.bonjour(new Date())), texteMeteo()];
+  // Tout ce qui est déjà connu est fabriqué pendant la chanson, une phrase à la fois : Pablo parle dès qu'elle s'arrête
+  function preparerMatin(rdv) {
+    const bonjour = textes.bonjour(new Date()), meteo = texteMeteo().catch(() => textes.meteo(null));
+    (async () => {
+      const { avance } = plugin('sortie');
+      await avance(bonjour);
+      await avance(await meteo);
+      if (rdv) await avance(textes.rendezVous(rdv));
+    })().catch(e => console.error('[reveil] ' + e.message));
+    return { bonjour, meteo };
+  }
+
+  async function parler(rdv, { bonjour, meteo }, encore) {
+    const ilEst = textes.ilEst(new Date());
+    plugin('sortie').avance(ilEst).catch(() => {});   // se fabrique pendant que Pablo dit bonjour ; l'erreur est lue au moment de parler
+    const phrases = [Promise.resolve(bonjour), Promise.resolve(ilEst), meteo];
     if (rdv) phrases.push(Promise.resolve(textes.rendezVous(rdv)));
     for (let i = 0; i < phrases.length; i++) {
       try { await plugin('sortie').annoncer(await phrases[i], PATIENCE, encore); }
@@ -84,12 +116,13 @@ module.exports = () => {
       moi.probleme = [moi.probleme, e.message].filter(Boolean).join(' ; ');
       console.error('[reveil] ' + e.message);
     };
-    if (reg.lumiere) allumer().catch(noter);
+    if (reg.lumiere) { garderLumiere(moi.essai); allumer().catch(noter); }
+    const matin = preparerMatin(rdv);
     await volumeReveil().catch(noter);
     await chanter(moi, encore).catch(e => { if (!moi.sauter) noter(e); });
     moi.parle = true;
     if (moi.sauter) await new Promise(r => setTimeout(r, APRES_ARRET));
-    if (encore()) await parler(rdv, encore).catch(noter);
+    if (encore()) await parler(rdv, matin, encore).catch(noter);
     if (encore()) enCours = null;
     await remettreVolume();
   }
@@ -101,6 +134,8 @@ module.exports = () => {
   }
 
   return {
+    // Pour le plugin prises : combien de minutes la lumière doit encore rester allumée (0 : on peut l'éteindre)
+    minutesLumiere: () => (lumiereGardee() ? Math.ceil((reg.lumiereJusqua - Date.now()) / 60000) : 0),
     name: 'Réveil',
     icon: '⏰',
     actions: {
@@ -119,9 +154,10 @@ module.exports = () => {
         await plugin('sortie').arreter();
         return 'OK';
       } },
-      reglages: { label: 'Réglages', run: async ({ source, lumiere, volume }) => {
+      reglages: { label: 'Réglages', run: async ({ source, lumiere, garder, volume }) => {
         if (SOURCES.includes(source)) reg.source = source;
         if (typeof lumiere === 'boolean') reg.lumiere = lumiere;
+        if (typeof garder === 'boolean') reg.garder = garder;
         if (Number.isFinite(volume)) reg.volume = Math.max(10, Math.min(VOLUME_MAX, Math.round(volume)));
         sauver();
         return 'OK';
@@ -136,7 +172,7 @@ module.exports = () => {
     },
     async status() {
       const s = plugin('sortie');
-      return { source: reg.source, lumiere: reg.lumiere, volume: reg.volume, chansons: chansons.lister(), enCours: !!enCours, dernier, hautParleur: s ? s.nom() : '' };
+      return { source: reg.source, lumiere: reg.lumiere, garder: reg.garder, volume: reg.volume, chansons: chansons.lister(), enCours: !!enCours, dernier, hautParleur: s ? s.nom() : '' };
     },
   };
 };

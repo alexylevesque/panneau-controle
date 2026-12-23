@@ -10,6 +10,7 @@ const tuya = require('./tuya');
 const kasa = require('./kasa');
 
 const FILE = path.join(__dirname, '..', '..', 'prises.json');
+const LUM_MATIN = 50;   // % : le matin, la lumière ne descend pas plus bas tant que le réveil la garde allumée
 
 // Codes Tuya des sorties qu'on sait allumer/éteindre
 function estSortie(code, valeur) {
@@ -222,6 +223,10 @@ module.exports = () => {
   async function kCommande(id, on, lum) {
     if (!data.kasa.appareils[id]) throw new Error('Appareil Kasa introuvable');
     const n = lum === undefined ? undefined : Math.max(1, Math.min(100, Math.round(+lum || 1)));
+    const { reveil } = global.panneauPlugins || {}, reste = reveil ? reveil.minutesLumiere() : 0;
+    if (reste && (on === false || n < LUM_MATIN)) {
+      throw new Error('C\'est le matin : la lumière reste allumée encore ' + (reste > 1 ? reste + ' minutes' : 'une minute'));
+    }
     try {
       // Une deuxième chance si l'interrupteur était occupé (ex. encore en train de faire un fondu)
       await kObjet(id).regler(on, n).catch(e => {
@@ -247,6 +252,7 @@ module.exports = () => {
   }
 
   return {
+    relireKasa: () => kRafraichir(true),
     name: 'Prises',
     icon: '🔌',
     async status() {
