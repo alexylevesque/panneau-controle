@@ -1,7 +1,7 @@
 # Réveil Pablo : ce qu'il faut faire sur ton iPhone
 
-Tu gardes ton alarme d'iPhone comme d'habitude. Quand tu l'arrêtes, Pablo prend la suite dans le Google Home :
-l'heure, la météo, ce que tu as à ton calendrier, puis une chanson.
+Tu gardes ton alarme d'iPhone comme d'habitude. Quand elle sonne, la lumière s'allume à fond et une chanson part
+dans le Google Home. Quand la chanson finit, Pablo dit l'heure et la météo.
 
 À faire une seule fois, environ 5 minutes. L'iPhone doit être sur le Wi-Fi de la maison.
 
@@ -20,25 +20,11 @@ Sur l'iPhone, dans l'appli **Raccourcis** :
 
 1. En bas, touche **Automatisation**, puis **+**
 2. Choisis **Alarme**
-3. Touche **Est arrêtée** (enlève **Est retardée** si c'est coché)
-4. Choisis ton alarme :
-   - **Réveil** si ton alarme vient de Sommeil (le programme de sommeil)
-   - **Existant**, puis ton alarme du matin, si elle est dans la liste des alarmes de l'Horloge
-5. Coche **Exécuter immédiatement**, puis touche **Suivant**
-6. Touche **Nouvelle automatisation vierge**
+3. La case doit dire « Quand l'alarme … **Sonne** ». Si ton iPhone n'offre pas **Sonne**, prends **Est arrêtée** : tout part quand tu arrêtes l'alarme
+4. Laisse **N'importe quelle alarme** : ça marche même si l'heure change tous les jours. Une alarme l'après-midi part donc le réveil aussi
+5. Touche la flèche **›** et vérifie que c'est sur **Exécuter immédiatement**
 
-## Étape 2 : prendre tes rendez-vous
-
-1. Ajoute l'action **Rechercher des événements de calendrier**
-2. Touche **Ajouter un filtre** et mets : **Date de début** · **est aujourd'hui**
-3. Ajoute l'action **Texte**. Dedans, mets trois lignes :
-   - ligne 1 : la variable **Événements de calendrier**. Touche-la ensuite et choisis **Date de début**
-   - ligne 2 : trois tirets `---`
-   - ligne 3 : encore la variable **Événements de calendrier**. Touche-la et choisis **Titre**
-
-Pas de calendrier sur ton iPhone ? Saute l'étape 2, et dans l'étape 3, ne mets pas le champ **rdv**.
-
-## Étape 3 : avertir le panneau
+## Étape 2 : avertir le panneau
 
 1. Ajoute l'action **Obtenir le contenu de l'URL**
 2. Dans l'URL, écris l'adresse affichée en bas de **Réglages > Réveil** sur le panneau. Normalement :
@@ -46,14 +32,13 @@ Pas de calendrier sur ton iPhone ? Saute l'étape 2, et dans l'étape 3, ne mets
 3. Touche la petite flèche pour voir les options :
    - **Méthode** : **POST**
    - **Corps de la requête** : **JSON**
-   - **Ajouter un champ** > **Texte**. Clé : `rdv`. Valeur : la variable **Texte** de l'étape 2
 4. Touche **OK**
 
-## Étape 4 : essayer
+## Étape 3 : essayer
 
-1. Rouvre l'automatisation et touche **▶** en bas. L'iPhone demande des permissions (calendrier, réseau) : réponds **Toujours autoriser** ou **Autoriser**. C'est important de le faire maintenant, sinon il les demandera le matin et Pablo ne dira rien.
-2. Mets une alarme dans 2 minutes (la même que tu as choisie à l'étape 1), verrouille l'iPhone, attends qu'elle sonne et arrête-la.
-3. Pablo doit parler.
+1. Rouvre l'automatisation et touche **▶** en bas. L'iPhone demande des permissions (réseau) : réponds **Toujours autoriser** ou **Autoriser**. C'est important de le faire maintenant, sinon il les demandera le matin et Pablo ne dira rien.
+2. Mets une alarme dans 2 minutes, verrouille l'iPhone, attends qu'elle sonne.
+3. La lumière s'allume et la chanson part. Arrête l'alarme sur l'iPhone : la chanson continue, puis Pablo parle.
 
 ---
 
@@ -61,22 +46,46 @@ Pas de calendrier sur ton iPhone ? Saute l'étape 2, et dans l'étape 3, ne mets
 
 Dans **Réglages > Réveil** :
 
-- **Mon top** : un extrait de 30 secondes d'une chanson que tu as écoutée cette semaine (Deezer donne seulement 30 secondes gratuitement)
-- **Mes chansons** : une chanson complète, au hasard parmi les fichiers MP3 ou M4A que tu ajoutes. Le plus facile est d'ouvrir le panneau sur ton Mac pour les ajouter
-- **Aucune** : Pablo parle, sans musique
+1. Ouvre `http://192.168.2.99:8080` sur ton Mac
+2. **Réglages > Réveil > Ajouter une chanson**, puis choisis ton fichier MP3 ou M4A
 
-Pour l'arrêter : **« Hey Pablo, arrête la chanson »**, **« Hey Google, stop »**, ou **Arrêter** dans Réglages > Réveil.
+Les choix :
+
+- **Mon top** : un extrait de 30 secondes d'une chanson que tu as écoutée cette semaine (Deezer donne seulement 30 secondes gratuitement)
+- **Mes chansons** : une chanson complète, au hasard parmi les fichiers MP3 ou M4A que tu ajoutes.
+- **Aucune** : Pablo parle tout de suite, sans musique
+
+Pour l'arrêter :
+
+- **« Hey Google, stop »** : la chanson s'arrête et Pablo parle tout de suite.
+- **« Hey Pablo, arrête le réveil »**, ou **Arrêter** dans Réglages > Réveil : tout s'arrête.
 
 ## Bon à savoir
 
-- **Rappel** (snooze) ne réveille pas Pablo : seulement **Arrêter**.
+- Si tu mets **Rappel** (snooze), la lumière et la chanson repartent quand l'alarme resonne.
+- La lumière se règle dans **Réglages > Réveil > Allumer la lumière à fond**.
 - Le volume est celui du Google Home : ne le laisse pas trop bas le soir.
 - Si le Google Home joue déjà autre chose ou est débranché, c'est la tablette qui parle, sans chanson.
-- Tes rendez-vous vont de l'iPhone au panneau par ton Wi-Fi. Ils sont dits, puis oubliés.
 
 ## Si ça ne marche pas
 
 Regarde **Réglages > Réveil** sur le panneau : la ligne **Dernier réveil** dit l'heure et le problème.
 
 - L'heure n'a pas changé : l'iPhone n'a pas appelé. Vérifie **Exécuter immédiatement**, le Wi-Fi et l'adresse.
-- « il manque la ligne --- » : refais le **Texte** de l'étape 2.
+
+---
+
+## Plus tard, si tu veux tes rendez-vous
+
+Dans la même automatisation, avant **Obtenir le contenu de l'URL** :
+
+1. Ajoute l'action **Rechercher des événements de calendrier**
+2. Touche **Ajouter un filtre** et mets : **Date de début** · **est aujourd'hui**
+3. Ajoute l'action **Texte**. Dedans, mets trois lignes :
+   - ligne 1 : la variable **Événements de calendrier**. Touche-la ensuite et choisis **Date de début**
+   - ligne 2 : trois tirets `---`
+   - ligne 3 : encore la variable **Événements de calendrier**. Touche-la et choisis **Titre**
+4. Dans **Obtenir le contenu de l'URL** : **Ajouter un champ** > **Texte**. Clé : `rdv`. Valeur : la variable **Texte**
+
+Ils vont de l'iPhone au panneau par ton Wi-Fi. Pablo les dit après la météo, puis ils sont oubliés.
+Si le panneau dit « il manque la ligne --- », refais le **Texte**.

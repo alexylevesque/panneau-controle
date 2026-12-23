@@ -2292,9 +2292,11 @@
       <div class="rg-page" id="rg-reveil"><h1>Réveil</h1>
         <div class="rg-grp">
           <div class="rg-row"><div><span id="rvEtat">…</span><small id="rvDernier"></small></div></div>
-          <a class="rg-row" id="rvEssai"><div>Essayer maintenant<small>L'heure, la météo et une chanson. Les rendez-vous arrivent seulement avec l'iPhone.</small></div><span class="chev" style="margin-left:auto">›</span></a>
-          <a class="rg-row" id="rvArreter"><div>Arrêter<small>Tu peux aussi dire « Hey Pablo, arrête la chanson »</small></div><span class="chev" style="margin-left:auto">›</span></a>
+          <a class="rg-row" id="rvEssai"><div>Essayer maintenant<small>La lumière, la chanson, puis Pablo dit l'heure et la météo.</small></div><span class="chev" style="margin-left:auto">›</span></a>
+          <a class="rg-row" id="rvArreter"><div>Arrêter<small>Tu peux aussi dire « Hey Pablo, arrête le réveil »</small></div><span class="chev" style="margin-left:auto">›</span></a>
         </div>
+        <div class="rg-lbl">Lumière</div>
+        <div class="rg-grp"><a class="rg-row" id="rvLum"><div>Allumer la lumière à fond<small>Dès que l'alarme sonne, en même temps que la chanson</small></div><span class="rg-sw" id="rvLumSw"></span></a></div>
         <div class="rg-lbl">Chanson</div>
         <div class="rg-grp">
           <div class="rg-row"><div>Laquelle<small id="rvSourceTxt"></small></div><div class="rg-seg" id="rvSource"><a data-v="top">Mon top</a><a data-v="fichiers">Mes chansons</a><a data-v="aucune">Aucune</a></div></div>
@@ -6509,7 +6511,8 @@
   coCharger(); setInterval(coCharger, 60 * 1000);
 
   // ---- Réveil Pablo (plugin reveil) ----
-  var RV_TXT = { top: 'Un extrait de 30 secondes d\'une chanson que tu as écoutée cette semaine', fichiers: 'Une chanson complète, au hasard dans ta liste', aucune: 'Pablo parle, sans musique après' };
+  var RV_TXT = { top: 'Un extrait de 30 secondes d\'une chanson que tu as écoutée cette semaine', fichiers: 'Une chanson complète, au hasard dans ta liste', aucune: 'Pablo parle tout de suite, sans musique' };
+  var RV_LUM = true;
   function rvDernier(d) {
     if (!d) return 'Aucun réveil encore';
     var q = new Date(d.quand), t = (d.essai ? 'Dernier essai' : 'Dernier réveil') + ' : ' + q.getDate() + '/' + (q.getMonth() + 1) + ' à ' + q.getHours() + ':' + two(q.getMinutes());
@@ -6522,6 +6525,7 @@
       if (!r || !r.source) return;
       $('rvEtat').textContent = r.enCours ? 'Pablo te réveille…' : r.hautParleur ? 'Prêt dans « ' + r.hautParleur + ' »' : 'Choisis d\'abord ton Google Home dans Réglages > Tablette';
       $('rvDernier').textContent = rvDernier(r.dernier);
+      RV_LUM = r.lumiere; $('rvLumSw').className = 'rg-sw' + (RV_LUM ? ' on' : '');
       $('rvSourceTxt').textContent = RV_TXT[r.source];
       var a = $('rvSource').getElementsByTagName('a');
       for (var i = 0; i < a.length; i++) a[i].className = a[i].getAttribute('data-v') === r.source ? 'on' : '';
@@ -6540,6 +6544,7 @@
   $('rvEssai').onclick = function () { rvFaire('reveil', { essai: true }, 'Écoute ton Google Home…'); };
   $('rvArreter').onclick = function () { rvFaire('arreter', {}, 'Arrêté'); };
   $('rvSource').onclick = function (e) { var a = e.target.closest('[data-v]'); if (a) rvFaire('reglages', { source: a.getAttribute('data-v') }); };
+  $('rvLum').onclick = function () { rvFaire('reglages', { lumiere: !RV_LUM }); };
   $('rvListe').onclick = function (e) { var b = e.target.closest('[data-nom]'); if (b) rvFaire('supprimer', { nom: b.getAttribute('data-nom') }, 'Chanson enlevée'); };
   $('rvAjouter').onclick = function () { $('rvFichier').click(); };
   $('rvFichier').onchange = function () {
