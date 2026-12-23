@@ -7,7 +7,7 @@ const { EventEmitter } = require('events');
 const NS = 'urn:x-cast:com.google.cast.';
 const RECEPTEUR = 'receiver-0', MOI = 'panneau';
 const LECTEUR = 'CC1AD845';            // le lecteur de base de Google, présent sur tous les appareils
-const DELAI = 8000, DELAI_CONNEXION = 3000, BATTEMENT = 5000, SILENCE_MAX = 16000;
+const DELAI = 8000, DELAI_CONNEXION = 3000, DELAI_NOUVELLES = 1500, DELAI_SON = 3500, BATTEMENT = 5000, SILENCE_MAX = 16000;
 
 // ---- Protobuf, juste ce qu'il faut (message CastMessage) ----
 function varint(n) {
@@ -44,6 +44,8 @@ function decoder(b) {
   }
   return { de: r[2], ns: r[4], texte: r[6] || '' };
 }
+
+class Occupe extends Error {}
 
 class Cast extends EventEmitter {
   constructor() {
@@ -96,16 +98,21 @@ class Cast extends EventEmitter {
     a.forEach(x => x.reject(new Error('Connexion perdue avec le haut-parleur')));
     this.emit('media', null);
   }
-  fermer() { if (this.prise) this.prise.destroy(); }
+  fermer() {
+    const s = this.prise;
+    if (!s) return;
+    this.oublier();                // tout de suite : le prochain son ouvre une connexion neuve
+    s.destroy();
+  }
 
   envoyer(vers, ns, obj) {
     if (this.prise) this.prise.write(encoder(MOI, vers, NS + ns, obj));
   }
-  demander(vers, ns, obj) {
+  demander(vers, ns, obj, delai) {
     return new Promise((resolve, reject) => {
       if (!this.prise) return reject(new Error('Pas connecté au haut-parleur'));
       const id = ++this.numero;
-      const t = setTimeout(() => { delete this.attentes[id]; reject(new Error('Le haut-parleur ne répond pas')); }, DELAI);
+      const t = setTimeout(() => { delete this.attentes[id]; reject(new Error('Le haut-parleur ne répond pas')); }, delai || DELAI);
       const fin = f => v => { clearTimeout(t); f(v); };
       this.attentes[id] = { resolve: fin(resolve), reject: fin(reject) };
       this.envoyer(vers, ns, Object.assign({ requestId: id }, obj));
@@ -138,11 +145,12 @@ class Cast extends EventEmitter {
   }
 
   // Ouvre le lecteur de base. Si une autre appli joue déjà (Spotify…), on ne la coupe pas.
+  // Le lecteur se ferme parfois sans prévenir : on demande des nouvelles avant chaque son (la réponse met à jour this.app).
   async preparer() {
-    if (this.app) return;
     const trouver = r => ((r.status && r.status.applications) || [])[0];
-    let a = trouver(await this.demander(RECEPTEUR, 'receiver', { type: 'GET_STATUS' }));
-    if (a && a.appId !== LECTEUR && !a.isIdleScreen) throw new Error('Le haut-parleur joue déjà autre chose (' + (a.displayName || 'une autre appli') + ')');
+    let a = trouver(await this.demander(RECEPTEUR, 'receiver', { type: 'GET_STATUS' }, DELAI_NOUVELLES));
+    if (this.app) return;
+    if (a && a.appId !== LECTEUR && !a.isIdleScreen) throw new Occupe('Le haut-parleur joue déjà autre chose (' + (a.displayName || 'une autre appli') + ')');
     if (!a || a.appId !== LECTEUR) a = trouver(await this.demander(RECEPTEUR, 'receiver', { type: 'LAUNCH', appId: LECTEUR }));
     if (!a || a.appId !== LECTEUR) throw new Error('Le haut-parleur n\'a pas ouvert son lecteur');
     this.app = a.transportId;
@@ -153,7 +161,7 @@ class Cast extends EventEmitter {
   async charger(url, type, titre, depart) {
     await this.preparer();
     const r = await this.demander(this.app, 'media', { type: 'LOAD', autoplay: true, currentTime: depart || 0,
-      media: { contentId: url, contentType: type, streamType: 'BUFFERED', metadata: { metadataType: 0, title: titre } } });
+      media: { contentId: url, contentType: type, streamType: 'BUFFERED', metadata: { metadataType: 0, title: titre } } }, DELAI_SON);
     return this.attendreLecture(r);
   }
   async allerA(t) {
@@ -201,4 +209,4 @@ class Cast extends EventEmitter {
   }
 }
 
-module.exports = { Cast, encoder, decoder };
+module.exports = { Cast, Occupe, encoder, decoder };

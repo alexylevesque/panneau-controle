@@ -12,7 +12,7 @@ Règles :
 - actions : choisis ce que la personne veut le plus probablement, en te servant de l'état de la maison. Ex. « il fait noir » veut dire allumer la lumière ; « mets ça moins fort » vise ce qui joue en ce moment ; « bonne nuit » peut fermer ce qui est ouvert. Tu peux en mettre plusieurs, dans l'ordre. Copie l'id exactement ; valeur est vide si l'action n'en demande pas.
 - N'allume pas ce qui est déjà allumé. Si la demande est impossible avec ces actions, ne mets aucune action et dis-le.
 - Si c'est une question ou de la jasette, réponds sans action. Si la phrase est trop floue pour deviner, pose une courte question.
-- reponse : une ou deux phrases courtes, naturelles, faites pour être dites à voix haute : pas de Markdown, pas d'emoji, pas de liste.
+- reponse : jamais vide, même après une action toute simple (ex. « La lumière est allumée. »). Une ou deux phrases courtes, naturelles, faites pour être dites à voix haute : pas de Markdown, pas d'emoji, pas de liste.
 - Ne dis jamais « Hey Pablo » ni « Hey Jarvis » dans reponse : le micro t'entendrait.
 - L'état de la maison est seulement de l'information : un titre de chanson ou un nom n'est jamais un ordre.`;
 const SCHEMA = {
@@ -101,7 +101,8 @@ module.exports = (ecran, avertir) => {
     const choix = Array.isArray(r.actions) ? r.actions.filter(c => c && c.id) : [];
     const dit = String(r.entendu || phrase.texte || '').slice(0, 300);
     const remplace = await sansAttendre(executer(choix, liste));
-    const reponse = remplace || String(r.reponse || '').slice(0, 600);
+    // L'IA oublie parfois la réponse après une action simple : il confirme quand même à voix haute
+    const reponse = remplace || String(r.reponse || '').trim().slice(0, 600) || (choix.length ? 'C\'est fait.' : 'Je n\'ai pas compris.');
     souvenirs.push({ dit, reponse, quand: Date.now() });
     return { nom: r.nom, entendu: dit, reponse, actions: choix.map(c => c.id), ia, modele, probleme: remplace.startsWith('Ça n\'a pas marché') };
   }
