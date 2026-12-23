@@ -1,7 +1,7 @@
 // Réveil Pablo : quand l'alarme de l'iPhone sonne (ou est arrêtée), l'appli Raccourcis appelle « reveil » (voir GUIDE-REVEIL.md).
 // La lumière s'allume à fond et une chanson part dans le Google Home. Quand elle finit, Pablo dit l'heure, la météo et les rendez-vous.
 // Les rendez-vous arrivent de l'iPhone avec l'appel : ils sont dits, jamais gardés, et ne sortent pas de la maison.
-// Réglages gardés dans reveil.json : { source, derniere, lumiere }.
+// Réglages gardés dans reveil.json : { source, derniere, lumiere, volume }.
 const fs = require('fs');
 const path = require('path');
 const textes = require('./textes');
@@ -9,12 +9,13 @@ const chansons = require('./chansons');
 
 const FICHIER = path.join(__dirname, '..', '..', 'reveil.json');
 const PATIENCE = 60000;            // une phrase attend que celle d'avant soit finie
+const VOLUME_MAX = 50;             // % : le réveil ne joue jamais plus fort que ça
 const SOURCES = ['top', 'fichiers', 'aucune'];
 
 module.exports = () => {
   if (process.platform !== 'linux' || process.arch !== 'x64') return null;   // comme la voix : seulement sur le serveur (Z200)
 
-  let reg = { source: 'top', derniere: '', lumiere: true };
+  let reg = { source: 'top', derniere: '', lumiere: true, volume: VOLUME_MAX };
   try { reg = Object.assign(reg, JSON.parse(fs.readFileSync(FICHIER, 'utf8'))); } catch (e) { /* premier démarrage */ }
   const sauver = () => fs.writeFileSync(FICHIER, JSON.stringify(reg));
   const plugin = id => (global.panneauPlugins || {})[id];
@@ -57,6 +58,22 @@ module.exports = () => {
     }
   }
 
+  // Le Google Home passe au volume du réveil, puis revient à celui d'avant (sauf si quelqu'un l'a changé entre les deux)
+  let volumeAvant = null;
+  async function volumeReveil() {
+    const s = plugin('sortie'), v = await s.volume();
+    if (volumeAvant === null) volumeAvant = v;
+    if (v !== reg.volume) await s.volume(reg.volume);
+  }
+  async function remettreVolume() {
+    const s = plugin('sortie');
+    await s.silencieux();          // la dernière phrase est encore en train de jouer
+    if (enCours || volumeAvant === null) return;
+    const avant = volumeAvant;
+    volumeAvant = null;
+    if (await s.volume() === reg.volume && avant !== reg.volume) await s.volume(avant);
+  }
+
   // Lumière et chanson en même temps, puis Pablo. Un problème n'empêche pas la suite.
   async function derouler(moi, rdv) {
     const encore = () => enCours === moi;
@@ -66,9 +83,11 @@ module.exports = () => {
       console.error('[reveil] ' + e.message);
     };
     if (reg.lumiere) allumer().catch(noter);
+    await volumeReveil().catch(noter);
     await chanter(moi, encore).catch(noter);
     if (encore()) await parler(rdv, encore).catch(noter);
     if (encore()) enCours = null;
+    await remettreVolume();
   }
 
   function lancer(rdv, essai, probleme) {
@@ -94,9 +113,10 @@ module.exports = () => {
         await plugin('sortie').arreter();
         return 'OK';
       } },
-      reglages: { label: 'Réglages', run: async ({ source, lumiere }) => {
+      reglages: { label: 'Réglages', run: async ({ source, lumiere, volume }) => {
         if (SOURCES.includes(source)) reg.source = source;
         if (typeof lumiere === 'boolean') reg.lumiere = lumiere;
+        if (Number.isFinite(volume)) reg.volume = Math.max(10, Math.min(VOLUME_MAX, Math.round(volume)));
         sauver();
         return 'OK';
       } },
@@ -110,7 +130,7 @@ module.exports = () => {
     },
     async status() {
       const s = plugin('sortie');
-      return { source: reg.source, lumiere: reg.lumiere, chansons: chansons.lister(), enCours: !!enCours, dernier, hautParleur: s ? s.nom() : '' };
+      return { source: reg.source, lumiere: reg.lumiere, volume: reg.volume, chansons: chansons.lister(), enCours: !!enCours, dernier, hautParleur: s ? s.nom() : '' };
     },
   };
 };

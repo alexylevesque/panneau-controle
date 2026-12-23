@@ -18,6 +18,8 @@ const MORCEAU = 60;              // caractères : on ne coupe pas plus petit que
 const APRES_SON = 600;           // silence à la fin de chaque son (parleur.js) : pas besoin de l'attendre
 const DOUBLON = 8000;            // la même alerte envoyée par plusieurs écrans ouverts
 const REPOS = 5 * 60000;         // connexion gardée un peu, pour répondre plus vite la fois d'après
+const CHANSON_BASSE = 0.08;      // pendant que quelqu'un parle à Pablo
+const ATTENTION_MAX = 60000;     // au cas où on ne saurait jamais que la personne a fini
 const CHANSON_MAX = 10 * 60000;  // réveil : après ça, Pablo parle même si la chanson n'est pas finie
 const PAGE_PERDUE = 20000;       // la page de la vidéo ne donne plus de nouvelles : on arrête le son
 
@@ -54,7 +56,8 @@ module.exports = () => {
   }
 
   // ---- Connexion ----
-  let connexion = null, repos = null, panneJusqua = 0, chanson = false;
+  let connexion = null, repos = null, panneJusqua = 0;
+  let chanson = null;              // réveil : { url, type, titre, encore, depuis, position, coupee, finie }
   async function ouvrir() {
     try { await cast.connecter(reg.ip, reg.port); }
     catch (e) {
@@ -119,16 +122,20 @@ module.exports = () => {
         if (!encore()) throw new Error('Arrêté');
         const oreille = global.panneauPlugins && global.panneauPlugins.voix;
         if (oreille && oreille.silence) oreille.silence(v.duree * 1000 + 2500 + (suit ? PATIENCE : 0));   // Pablo ne s'écoute pas parler
+        couperChanson();
         await lancer(() => cast.charger(offrir({ data: v.son }, 'audio/wav', 5), 'audio/wav', 'Panneau'), () => Date.now() < limite);
         clearTimeout(tard);
+        await regler(1);
         resolve('OK');
         const debut = Date.now(), fin = debut + v.duree * 1000;
         await cast.finir(v.duree * 1000 + 3000);
         noterParole(texte, v.duree, (Date.now() - debut) / 1000);
         // Des nouvelles vides du lecteur ressemblent à une fin : la phrase suivante ne doit jamais couper celle-ci
         await new Promise(r => setTimeout(r, Math.max(0, fin - APRES_SON - Date.now())));
-        if (!suit && oreille && oreille.parlee) oreille.parlee();   // la conversation peut continuer
-      }).catch(e => { clearTimeout(tard); reject(e); });
+        if (suit) return;
+        await reprendreChanson();
+        if (oreille && oreille.parlee) oreille.parlee();   // la conversation peut continuer
+      }).catch(e => { clearTimeout(tard); reject(e); return reprendreChanson(); });
     });
   }
 
@@ -170,18 +177,81 @@ module.exports = () => {
   }
 
   // ---- Chansons (réveil) ----
-  // Résout quand la chanson commence, avec { fin } : une promesse pour la fin (finie, arrêtée ou coupée).
-  // La file n'attend pas la fin : si Pablo parle pendant la chanson, il prend sa place.
+  // Résout quand la chanson commence, avec { fin } : une promesse pour la fin (finie ou arrêtée).
+  // Si Pablo parle pendant la chanson, elle s'arrête, puis reprend où elle était.
   async function jouer(son, type, titre, encore) {
     await connecter();
     return enfiler(async () => {
       if (video) throw new Error('Une vidéo joue déjà dans le haut-parleur');
       if (!encore()) throw new Error('Arrêté');
-      await lancer(() => cast.charger(offrir(son, type, 60), type, titre), encore);
-      chanson = true;              // la connexion reste ouverte jusqu'au bout, pour savoir quand c'est fini
-      return { fin: cast.finir(CHANSON_MAX).then(() => { chanson = false; }) };
+      const c = { url: offrir(son, type, 60), type, titre, encore, depuis: Date.now(), position: 0, coupee: false };
+      const fin = new Promise(r => { c.finie = r; });
+      await lancer(() => cast.charger(c.url, type, titre), encore);
+      chanson = c;                 // la connexion reste ouverte jusqu'au bout, pour savoir quand c'est fini
+      suivreChanson(c);
+      await appliquerVolume();
+      return { fin };
     });
   }
+  function suivreChanson(c) {
+    cast.finir(CHANSON_MAX).catch(noter).then(() => { if (!c.coupee) finirChanson(c); }).catch(noter);
+  }
+  function finirChanson(c) {
+    if (chanson === c) chanson = null;
+    c.finie();
+  }
+  function couperChanson() {
+    const c = chanson;
+    if (!c || c.coupee) return;
+    c.position = cast.position();
+    c.coupee = true;
+  }
+  async function reprendreChanson() {
+    const c = chanson;
+    if (!c || !c.coupee) return;
+    try {
+      if (!c.encore() || Date.now() - c.depuis > CHANSON_MAX) throw new Error('Arrêté');
+      await cast.charger(c.url, c.type, c.titre, Math.max(0, c.position - 1));
+      c.coupee = false;
+      suivreChanson(c);
+      await appliquerVolume();
+    } catch (e) { noter(e); finirChanson(c); }
+  }
+
+  // Quelqu'un parle à Pablo : la chanson baisse presque au silence, puis remonte
+  let attention = 0;
+  function ecouter(oui) {
+    attention = oui ? Date.now() : 0;
+    appliquerVolume().catch(noter);
+    if (oui) setTimeout(() => appliquerVolume().catch(noter), ATTENTION_MAX + 100).unref();
+  }
+  function appliquerVolume() {
+    const c = chanson;
+    if (!c || c.coupee) return Promise.resolve();
+    return regler(Date.now() - attention < ATTENTION_MAX ? CHANSON_BASSE : 1);
+  }
+  let regle = 1;                   // dernier volume demandé pour le son en cours
+  async function regler(v) {
+    if (v === 1 && regle === 1) return;
+    regle = v;
+    await cast.volumeSon(v).catch(noter);
+  }
+
+  // Volume du Google Home, en pourcentage
+  async function volume(pour) {
+    await connecter();
+    if (pour !== undefined) await cast.reglerVolume(Math.max(0, Math.min(100, Math.round(Number(pour) || 0))) / 100);
+    else await cast.lireVolume();
+    return enPourcent();
+  }
+  const enPourcent = () => (cast.volume === null ? null : Math.round(cast.volume * 100));
+  let volumeLu = 0;
+  function lireVolumeUneFois() {
+    if (!reg.actif || cast.volume !== null || Date.now() - volumeLu < 60000) return;
+    volumeLu = Date.now();
+    volume().catch(noter);
+  }
+
   async function arreterSon() {
     await connecter();             // la connexion a pu se fermer pendant une longue chanson
     await cast.preparer();
@@ -266,6 +336,7 @@ module.exports = () => {
         if (id && !x) throw new Error('Refais la recherche des haut-parleurs');
         if (video) arreterVideo();
         cast.fermer();
+        cast.volume = null; volumeLu = 0;
         Object.assign(reg, x || {}, { actif: !!x });
         dernierProbleme = ''; panneJusqua = 0;
         sauver();
@@ -285,6 +356,8 @@ module.exports = () => {
         sauver();
         return reg.decalage;
       } },
+      // pour : un pourcentage ; plus : de combien monter (ou baisser, si négatif)
+      volume: { label: 'Volume du Google Home', run: async ({ pour, plus }) => volume(plus ? (await volume()) + Number(plus) : pour) },
       dire: { label: 'Dire une phrase', run: ({ texte, reponse }) => direUneFois(texte, reponse === true) },
       video: { label: 'Son d\'une vidéo', run: async (p) => {
         p.page = String(p.page || '');
@@ -305,6 +378,8 @@ module.exports = () => {
     annoncer: async (texte, patience, encore) => dire(voixfr.nettoyer(texte), patience, encore),
     jouer,
     arreter: arreterSon,
+    ecouter, volume,
+    silencieux: () => file,        // résout quand plus rien n'est en train d'être dit
     nom: () => (reg.actif ? reg.nom : ''),
     fichier(req, res, url) {
       const s = sons[url.pathname.split('/')[3]];
@@ -312,7 +387,8 @@ module.exports = () => {
       servir(req, res, s);
     },
     async status() {
-      return { actif: reg.actif, id: reg.id, nom: reg.nom, modele: reg.modele, decalage: reg.decalage, voix: voixfr.etat(), probleme: dernierProbleme, incidents, paroles };
+      lireVolumeUneFois();
+      return { actif: reg.actif, id: reg.id, nom: reg.nom, modele: reg.modele, decalage: reg.decalage, volume: enPourcent(), chanson: chanson ? chanson.titre : '', voix: voixfr.etat(), probleme: dernierProbleme, incidents, paroles };
     },
   };
 };

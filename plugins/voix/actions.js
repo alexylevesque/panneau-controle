@@ -35,7 +35,7 @@ function souvenir(id, v) {
 }
 
 async function lireEtats() {
-  const ids = ['meteo', 'infrarouge', 'prises', 'imprimante', 'appareils', 'colis', 'essence', 'box'];
+  const ids = ['meteo', 'infrarouge', 'prises', 'imprimante', 'appareils', 'colis', 'essence', 'box', 'sortie'];
   const tele = plugins().firetv ? avecDelai(lancer('firetv', 'encours')).then(v => souvenir('tele', v)) : null;
   const lus = await Promise.all(ids.map(etat).concat([tele]));
   const r = {};
@@ -118,20 +118,20 @@ function boutonIr(t, b) {
 function actionsMusique(ajouter, e) {
   const a = musicien(e);
   if (!a) return;
-  const cmd = (id, c, texte, crans) => ajouter(id, texte + ' (' + a.nom + ')' + (crans ? ' ; valeur : crans sur 16 (2 si rien n\'est dit)' : ''),
-    v => lancer('appareils', 'media', { id: a.id, cmd: c, n: crans ? nombre(v, 1, 16, 2) : 1 }));
+  const cmd = (id, c, texte) => ajouter(id, texte + ' (' + a.nom + ')', () => lancer('appareils', 'media', { id: a.id, cmd: c, n: 1 }));
   cmd('musique.lecture', 'lecture', 'Faire jouer la musique');
   cmd('musique.pause', 'pause', 'Mettre la musique en pause');
   cmd('musique.suivante', 'suivant', 'Chanson suivante');
   cmd('musique.precedente', 'precedent', 'Chanson précédente');
-  cmd('musique.volume_plus', 'volPlus', 'Monter le son du cell', true);
-  cmd('musique.volume_moins', 'volMoins', 'Baisser le son du cell', true);
-  // Le cell ne connaît que « plus fort » et « moins fort » : on envoie le nombre de crans qu'il manque
+  const { calme } = plugins().voix;   // la musique est baissée pendant qu'on parle : il connaît le vrai volume
+  const changer = (id, sens, texte) => ajouter(id, texte + ' (' + a.nom + ') ; valeur : crans sur 16 (2 si rien n\'est dit)',
+    v => calme.regler(a, calme.crans(a) + sens * nombre(v, 1, 16, 2)));
+  changer('musique.volume_plus', 1, 'Monter le son du cell');
+  changer('musique.volume_moins', -1, 'Baisser le son du cell');
   if (typeof a.musique.volume === 'number') ajouter('musique.volume', 'Mettre le son du cell (' + a.nom + ') à un pourcentage exact ; valeur : 0 à 100', v => {
     const n = nombre(v, 0, 100, null);
     if (n === null) throw new Error('je n\'ai pas compris le pourcentage');
-    const crans = Math.round(n * CRANS_CELL / 100) - Math.round(a.musique.volume * CRANS_CELL);
-    return crans && lancer('appareils', 'media', { id: a.id, cmd: crans > 0 ? 'volPlus' : 'volMoins', n: Math.abs(crans) });
+    return calme.regler(a, Math.round(n * CRANS_CELL / 100));
   });
 }
 
@@ -153,6 +153,21 @@ function actionsAppareils(ajouter, e) {
   if (e.box && e.box.configure) ajouter('box.redemarrer', 'Redémarrer la box Internet', () => lancer('box', 'redemarrer'), () => 'redémarrer Internet');
 }
 
+function actionsGoogle(ajouter, e) {
+  const g = e.sortie;
+  if (!g || !g.actif) return;
+  const qui = 'du Google Home (la voix de Pablo et la chanson du réveil)';
+  ajouter('google.volume', 'Mettre le son ' + qui + ' à un pourcentage exact ; valeur : 0 à 100', v => {
+    const n = nombre(v, 0, 100, null);
+    if (n === null) throw new Error('je n\'ai pas compris le pourcentage');
+    return lancer('sortie', 'volume', { pour: n });
+  });
+  const changer = (id, sens, texte) => ajouter(id, texte + ' le son ' + qui + ' ; valeur : de combien de points de pourcentage (15 si rien n\'est dit)',
+    v => lancer('sortie', 'volume', { plus: sens * nombre(v, 1, 100, 15) }));
+  changer('google.volume_plus', 1, 'Monter');
+  changer('google.volume_moins', -1, 'Baisser');
+}
+
 // ecran(evenement) : ce que la page de la tablette fait elle-même (changer de page, écran noir)
 function catalogue(e, ecran) {
   const liste = {};
@@ -161,6 +176,7 @@ function catalogue(e, ecran) {
   actionsMaison(ajouter, e);
   actionsMusique(ajouter, e);
   actionsAppareils(ajouter, e);
+  actionsGoogle(ajouter, e);
   Object.keys(PAGES).forEach(p => ajouter('page.' + p, 'Montrer la page ' + PAGES[p] + ' sur l\'écran', () => ecran({ page: p })));
   ajouter('ecran.eteindre', 'Mettre l\'écran du panneau en noir (bonne nuit, éteins l\'écran)', () => ecran({ noir: true }));
   return liste;
@@ -174,6 +190,10 @@ function texteMaison(e) {
   (p.barres || []).forEach(b => l.push('Barre « ' + b.nom + ' » : ' + (b.enLigne ? b.sorties.map(s => s.nom + ' ' + (s.on ? 'allumée' : 'éteinte')).join(', ') : 'injoignable')));
   (ir.telecommandes || []).forEach(t => l.push('« ' + t.nom + ' » : on ne sait pas s\'il est allumé ni à quel volume (télécommande à sens unique)'));
   return l;
+}
+function texteGoogle(g) {
+  if (!g || !g.actif) return [];
+  return ['Google Home « ' + g.nom + ' » (ta voix sort de là)' + (g.volume === null ? '' : ' : volume ' + g.volume + ' %') + (g.chanson ? ', la chanson du réveil joue : « ' + g.chanson + ' »' : '')];
 }
 function texteTele(t) {
   if (!t) return [];
@@ -190,7 +210,7 @@ function texteImprimante(i) {
 function texteAppareils(e) {
   const l = [], m = musicien(e);
   if (m) l.push('Musique sur ' + m.nom + ' : « ' + m.musique.titre + ' » de ' + (m.musique.artiste || '?') + (m.musique.etat === 1 ? ' (joue)' : ' (en pause)') +
-    (typeof m.musique.volume === 'number' ? ', son du cell à ' + Math.round(m.musique.volume * 100) + ' %' : ''));
+    (typeof m.musique.volume === 'number' ? ', son du cell à ' + Math.round(plugins().voix.calme.crans(m) * 100 / CRANS_CELL) + ' %' : ''));
   ((e.appareils && e.appareils.appareils) || []).filter(a => !a.cache).forEach(a => {
     // Le texte des messages reste à la maison : l'IA sait seulement de qui ils viennent
     const n = (a.notifs || []).slice(0, 8).map(x => (x.nomApp || 'appli') + (x.titre ? ' de ' + x.titre : ''));
@@ -208,7 +228,7 @@ function texteDehors(e) {
 }
 function contexte(e) {
   const quand = new Date().toLocaleString('fr-CA', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: false });
-  return ['Date et heure : ' + quand].concat(texteDehors(e), texteMaison(e), texteTele(e.tele), texteAppareils(e), texteImprimante(e.imprimante)).join('\n');
+  return ['Date et heure : ' + quand].concat(texteDehors(e), texteMaison(e), texteGoogle(e.sortie), texteTele(e.tele), texteAppareils(e), texteImprimante(e.imprimante)).join('\n');
 }
 
 module.exports = { lireEtats, catalogue, contexte };

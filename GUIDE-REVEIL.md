@@ -64,7 +64,8 @@ Pour l'arrêter :
 
 - Si tu mets **Rappel** (snooze), la lumière et la chanson repartent quand l'alarme resonne.
 - La lumière se règle dans **Réglages > Réveil > Allumer la lumière à fond**.
-- Le volume est celui du Google Home : ne le laisse pas trop bas le soir.
+- Le réveil met le Google Home à 50 %, jamais plus, puis remet le volume d'avant. Pour moins fort : **Réglages > Réveil > Volume du réveil**.
+- La chanson baisse quand tu dis « Hey Pablo », puis reprend.
 - Si le Google Home joue déjà autre chose ou est débranché, c'est la tablette qui parle, sans chanson.
 
 ## Si ça ne marche pas
