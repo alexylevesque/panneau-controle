@@ -9,6 +9,7 @@ const chansons = require('./chansons');
 
 const FICHIER = path.join(__dirname, '..', '..', 'reveil.json');
 const PATIENCE = 60000;            // une phrase attend que celle d'avant soit finie
+const APRES_ARRET = 1500;          // Pablo confirme d'abord que l'alarme est arrêtée, puis il dit bonjour
 const VOLUME_MAX = 50;             // % : le réveil ne joue jamais plus fort que ça
 const SOURCES = ['top', 'fichiers', 'aucune'];
 
@@ -37,7 +38,7 @@ module.exports = () => {
   async function chanter(moi, encore) {
     if (reg.source === 'aucune') return;
     const c = await chansons.choisir(reg.source, reg.derniere);
-    const { fin } = await plugin('sortie').jouer(c.son, c.type, c.titre, encore);
+    const { fin } = await plugin('sortie').jouer(c.son, c.type, c.titre, () => encore() && !moi.sauter);
     moi.chanson = c.titre;
     reg.derniere = c.cle;
     sauver();
@@ -84,7 +85,9 @@ module.exports = () => {
     };
     if (reg.lumiere) allumer().catch(noter);
     await volumeReveil().catch(noter);
-    await chanter(moi, encore).catch(noter);
+    await chanter(moi, encore).catch(e => { if (!moi.sauter) noter(e); });
+    moi.parle = true;
+    if (moi.sauter) await new Promise(r => setTimeout(r, APRES_ARRET));
     if (encore()) await parler(rdv, encore).catch(noter);
     if (encore()) enCours = null;
     await remettreVolume();
@@ -108,8 +111,10 @@ module.exports = () => {
         lancer(l, essai === true, probleme);
         return probleme || 'Pablo te réveille';
       } },
-      arreter: { label: 'Arrêter', run: async () => {
-        enCours = null;
+      // bonjour : on arrête la chanson, mais Pablo dit quand même l'heure, la météo et les rendez-vous
+      arreter: { label: 'Arrêter', run: async ({ bonjour } = {}) => {
+        if (bonjour === true && enCours && !enCours.parle) enCours.sauter = true;
+        else enCours = null;
         await plugin('sortie').arreter();
         return 'OK';
       } },

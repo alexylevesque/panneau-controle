@@ -127,8 +127,15 @@ module.exports = () => {
         clearTimeout(tard);
         await regler(1);
         resolve('OK');
-        const debut = Date.now(), fin = debut + v.duree * 1000;
+        let debut = Date.now();
         await cast.finir(v.duree * 1000 + 3000);
+        if (Date.now() - debut < v.duree * 500 && await arrete()) {   // coupée presque tout de suite : on la redit une fois
+          noter(new Error('Phrase coupée au début, redite'));
+          await cast.charger(offrir({ data: v.son }, 'audio/wav', 5), 'audio/wav', 'Panneau');
+          debut = Date.now();
+          await cast.finir(v.duree * 1000 + 3000);
+        }
+        const fin = debut + v.duree * 1000;
         noterParole(texte, v.duree, (Date.now() - debut) / 1000);
         // Des nouvelles vides du lecteur ressemblent à une fin : la phrase suivante ne doit jamais couper celle-ci
         await new Promise(r => setTimeout(r, Math.max(0, fin - APRES_SON - Date.now())));
@@ -137,6 +144,13 @@ module.exports = () => {
         if (oreille && oreille.parlee) oreille.parlee();   // la conversation peut continuer
       }).catch(e => { clearTimeout(tard); reject(e); return reprendreChanson(); });
     });
+  }
+
+  // Le lecteur est-il vraiment arrêté ? On le lui demande : ses nouvelles arrivent parfois en désordre.
+  async function arrete() {
+    await cast.preparer();
+    await cast.actualiser();
+    return !cast.media || cast.media.playerState === 'IDLE';
   }
 
   // Une réponse de Pablo. Longue, elle est dite phrase par phrase : la première sort sans attendre que tout soit fabriqué.
@@ -209,8 +223,8 @@ module.exports = () => {
   async function reprendreChanson() {
     const c = chanson;
     if (!c || !c.coupee) return;
+    if (!c.encore() || Date.now() - c.depuis > CHANSON_MAX) return finirChanson(c);
     try {
-      if (!c.encore() || Date.now() - c.depuis > CHANSON_MAX) throw new Error('Arrêté');
       await cast.charger(c.url, c.type, c.titre, Math.max(0, c.position - 1));
       c.coupee = false;
       suivreChanson(c);

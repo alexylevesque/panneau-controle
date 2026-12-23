@@ -8,6 +8,7 @@ const fs = require('fs');
 const path = require('path');
 const broadlink = require('./broadlink');
 const led = require('./led');
+const { creerVolume, sens } = require('./volume');
 
 const FILE = path.join(__dirname, '..', '..', 'infrarouge.json');
 const JOUR = 24 * 3600e3, PAS_HIST = 10 * 60000, DUREE_APPRENTISSAGE = 30000;
@@ -46,6 +47,16 @@ module.exports = () => {
     if (!objet) objet = broadlink.appareil(data.appareil);
     return objet;
   }
+
+  // Un appui à la fois, même si une longue série est en cours
+  let file = Promise.resolve();
+  function appuyer(b) {
+    const code = Buffer.from(b.code, 'base64');
+    const p = file.then(() => client().envoyer(code));
+    file = p.then(() => new Promise(r => setTimeout(r, broadlink.duree(code) + ENTRE_APPUIS)), () => null);
+    return p;
+  }
+  const volume = creerVolume(appuyer, save);
 
   async function lire() {
     derniereLecture = Date.now();
@@ -154,7 +165,7 @@ module.exports = () => {
         appareil: a ? { ip: a.ip, nom: a.nom, modele: a.modele } : null,
         recherche: !!recherche, etat, hist: data.hist,
         // Les codes restent au serveur : la page a juste besoin de savoir si le bouton est appris
-        telecommandes: data.telecommandes.map(t => ({ id: t.id, nom: t.nom, genre: t.genre, boutons: t.boutons.map(b => ({ id: b.id, nom: b.nom, couleur: b.couleur || '', appris: !!b.code })) })),
+        telecommandes: data.telecommandes.map(t => ({ id: t.id, nom: t.nom, genre: t.genre, ...volume.etat(t), boutons: t.boutons.map(b => ({ id: b.id, nom: b.nom, couleur: b.couleur || '', appris: !!b.code })) })),
         apprentissage: app,
         ledModeles: Object.keys(led.MODELES).map(id => ({ id, nom: led.MODELES[id].nom })),
       };
@@ -270,11 +281,31 @@ module.exports = () => {
         run: async ({ tel, bouton: id, fois }) => {
           const b = bouton(tel, id), n = Math.max(1, Math.min(30, Math.round(Number(fois)) || 1));
           if (!b.code) throw new Error('Ce bouton n\'est pas encore appris');
-          const code = Buffer.from(b.code, 'base64');
-          for (let i = 0; i < n; i++) {
-            if (i) await new Promise(r => setTimeout(r, broadlink.duree(code) + ENTRE_APPUIS));
-            await client().envoyer(code);
-          }
+          const t = telecommande(tel), son = sens(b) !== 0;
+          if (son) volume.arreter(t);
+          for (let i = 0; i < n; i++) { await appuyer(b); volume.compter(t, b); }
+          if (son) save();
+          return 'OK';
+        },
+      },
+      // Répond tout de suite : ça peut prendre une vingtaine de secondes la première fois
+      volume: {
+        label: 'Mettre le volume à un pourcentage',
+        run: async ({ tel, niveau }) => {
+          const t = telecommande(tel), v = Number(niveau);
+          if (!Number.isFinite(v)) throw new Error('Pourcentage invalide');
+          client();
+          if (!volume.etat(t).volumeReglable) throw new Error('Apprends d\'abord les boutons Volume + et Volume −');
+          volume.mettre(t, Math.max(0, Math.min(100, Math.round(v)))).catch(e => { etat.erreur = e.message; console.error('[infrarouge] ' + e.message); });
+          return 'OK';
+        },
+      },
+      crans: {
+        label: 'Chiffre affiché au plus fort',
+        run: async ({ tel, crans }) => {
+          const t = telecommande(tel);
+          t.crans = Math.max(5, Math.min(100, Math.round(Number(crans)) || 32));
+          t.niveau = null; save();
           return 'OK';
         },
       },

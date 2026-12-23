@@ -126,7 +126,7 @@ class Cast extends EventEmitter {
     if (o.type === 'PING') return this.envoyer(m.de, 'tp.heartbeat', { type: 'PONG' });
     if (o.type === 'CLOSE' && m.de === this.app) this.perdreApp();
     if (o.type === 'RECEIVER_STATUS') this.verifierApp(o.status);
-    if (o.type === 'MEDIA_STATUS' && m.de === this.app) this.noterMedia(o.status && o.status[0]);
+    if (o.type === 'MEDIA_STATUS' && m.de === this.app) this.noterMedia((o.status || []).slice().sort((a, b) => b.mediaSessionId - a.mediaSessionId)[0]);
     const a = this.attentes[o.requestId];
     if (!a) return;
     delete this.attentes[o.requestId];
@@ -141,6 +141,7 @@ class Cast extends EventEmitter {
   }
   noterMedia(s) {
     if (!s) { this.media = null; return this.emit('media', null); }
+    if (this.media && s.mediaSessionId < this.media.mediaSessionId) return;   // la fin du son d'avant arrive parfois après le début du nouveau
     this.media = Object.assign({}, this.media && this.media.mediaSessionId === s.mediaSessionId ? this.media : {}, s);
     this.mediaLe = Date.now();
     this.emit('media', this.media);
