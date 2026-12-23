@@ -2260,7 +2260,7 @@
           <div class="rg-grp">
             <div class="rg-row"><div><span id="soNom">Le son sort de la tablette</span><small id="soEtat"></small></div><button class="rg-btn" id="soChercher" style="margin-left:auto">Chercher</button></div>
             <div id="soListe"></div>
-            <div class="rg-row rg-dep" id="soVoixRow"><div>Voix<small>Pablo : un vrai Mexicain qui lit du français. La première fois, elle s'installe en une minute ou deux.</small></div><div class="rg-seg" id="soVoix"><a data-v="pablo">Pablo</a><a data-v="femme">Femme</a></div></div>
+            <div class="rg-row rg-dep" id="soVoixRow"><div>Voix<small>Pablo parle français avec un accent mexicain. La première fois, la voix s'installe en quelques minutes.</small></div><div class="rg-seg" id="soVoix"><a data-v="pablo">Pablo</a><a data-v="femme">Femme</a></div></div>
             <a class="rg-row rg-dep" id="soEssai"><div>Essayer la voix<small>Dit une phrase dans le Google Home</small></div><span class="chev" style="margin-left:auto">›</span></a>
             <div class="rg-row rg-dep" id="soDecRow"><div>Son des vidéos<small>Si le son arrive après l'image, touche +. S'il arrive avant, touche −.</small></div><div class="rg-seg" id="soDec"><a data-d="-50">−</a><a id="soDecV">0 ms</a><a data-d="50">+</a></div></div>
             <a class="rg-row rg-dep" id="soFermer">Revenir au son de la tablette<span class="chev" style="margin-left:auto">›</span></a>
@@ -3178,7 +3178,7 @@
       $('soNom').textContent = r.actif ? 'Le son sort de « ' + r.nom + ' »' : 'Le son sort de la tablette';
       var voix = { installation: 'Installation de la voix (une seule fois, quelques minutes)…', demarrage: 'La voix démarre…', erreur: 'Voix impossible : ' + r.voix.erreur }[r.voix.etat];
       $('soEtat').textContent = !r.actif ? 'Cherche ton Google Home pour que le panneau parle dedans'
-        : voix || (r.probleme ? 'Dernier essai : ' + r.probleme : 'Prêt' + (r.modele ? ' · ' + r.modele : ''));
+        : voix || (r.probleme ? 'Dernier essai : ' + r.probleme : 'Prêt' + (r.modele ? ' · ' + r.modele : '') + (r.voix.calcul ? ' · dernière phrase préparée en ' + (r.voix.calcul / 1000).toFixed(1).replace('.', ',') + ' s' : ''));
       ['soVoixRow', 'soEssai', 'soDecRow', 'soFermer'].forEach(function (id) { $(id).style.display = r.actif ? '' : 'none'; });
       ['pablo', 'femme'].forEach(function (v) { $('soVoix').querySelector('[data-v=' + v + ']').className = v === r.voix.choix ? 'on' : ''; });
       $('soDecV').textContent = (r.decalage > 0 ? '+' : '') + r.decalage + ' ms';
