@@ -215,3 +215,9 @@ Ce que le panneau dit (alertes, appels, réponses de Pablo) et le son des vidéo
 - Le panneau vérifie la connexion avant chaque phrase et se reconnecte tout seul. Les 10 derniers problèmes sont dans `http://192.168.2.99:8080/api/sortie/status`.
 - La voix est fabriquée sur la Z200 : le texte de tes alertes ne sort pas de la maison.
 - « Il manque bzip2 » : sur la Z200, tape `sudo apt install bzip2`, puis choisis le haut-parleur à nouveau.
+
+---
+
+## Réveil Pablo
+
+Quand tu arrêtes l'alarme de ton iPhone, Pablo dit la météo et tes rendez-vous, puis met une chanson. Voir **GUIDE-REVEIL.md**.
