@@ -766,6 +766,22 @@
                    padding: 0 16px; font: inherit; font-size: 17px; outline: none; -webkit-user-select: text; user-select: text; }
   .pr-ed-t { font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin-top: 18px; }
   .pr-ed-aide { color: var(--muted); font-size: 13px; margin-top: 14px; line-height: 1.5; }
+  /* ---- Maison > Température et Télécommandes (BroadLink RM4 mini) ---- */
+  .ir-t { display: flex; padding: 28px 32px; margin-bottom: 18px; }
+  .ir-t > div { flex: 1; }
+  .ir-t b { display: block; font-size: 72px; font-weight: 200; line-height: 1.1; margin-top: 8px; font-variant-numeric: tabular-nums; }
+  .ir-t small { color: var(--muted); font-size: 15px; }
+  .ir-g { padding: 22px 28px; margin-bottom: 18px; }
+  .ir-g svg { width: 100%; height: 150px; display: block; margin: 16px 0 8px; }
+  .ir-gl { display: flex; justify-content: space-between; color: var(--muted); font-size: 13px; }
+  .ir-bs { display: flex; flex-wrap: wrap; margin: 0 -6px -12px; }
+  .ir-b { width: calc(25% - 12px); height: 84px; margin: 0 6px 12px; padding: 0 10px; border-radius: 20px; border: 1px solid var(--glass-b); background: var(--glass-on); color: var(--txt);
+          font: inherit; font-size: 17px; font-weight: 500; }
+  .ir-b small { display: block; margin-top: 4px; font-size: 13px; font-weight: 400; color: var(--muted); }
+  .ir-b.vide { background: none; border-style: dashed; color: var(--muted); }
+  .ir-b:active, .ir-b.envoi { background: rgba(95,211,154,.3); border-color: rgba(95,211,154,.5); }
+  .ir-genres { flex-wrap: wrap; margin: 16px 0 0; border-radius: 20px; }
+  .ir-rouge { display: block; margin-top: 16px; color: var(--bad, #ff6b6b); font-size: 14px; cursor: pointer; }
   /* ---- Temps d'écran télé ---- */
   .te-btn { margin-top: 18px; width: 340px; height: 58px; border-radius: 18px; background: var(--glass); border: 1px solid var(--glass-b);
             color: var(--txt); font: inherit; font-size: 15px; display: flex; align-items: center; padding: 0 18px; }
@@ -1560,6 +1576,8 @@
     /* Maison, Commissions, Photos */
     #v-maison, #v-commissions { padding-top: 12px; }
     .m-tuile { width: calc(50% - 16px); height: 150px; padding: 16px 18px; }
+    .ir-t { padding: 20px; } .ir-t b { font-size: 46px; } .ir-g { padding: 18px; }
+    .ir-b { width: calc(50% - 12px); height: 72px; font-size: 16px; }
     .cm-top { flex-wrap: wrap; gap: 10px; }
     .cm-rech { flex: 1 1 100%; margin: 0; order: 3; }
     .tp-liste { grid-template-columns: 1fr; grid-auto-flow: row; grid-template-rows: none; }
@@ -1923,8 +1941,9 @@
       <div class="ph-card m-tuile" id="mWifi"><div class="m-ic"><svg viewBox="0 0 24 24"><path d="M12 18.5a1.75 1.75 0 1 0 0 3.5 1.75 1.75 0 0 0 0-3.5zM12 13c-2.1 0-4 .8-5.4 2.2l1.6 1.6A5.4 5.4 0 0 1 12 15.3c1.5 0 2.8.6 3.8 1.5l1.6-1.6A7.6 7.6 0 0 0 12 13zm0-4.6c-3.4 0-6.5 1.4-8.7 3.6l1.6 1.6A10 10 0 0 1 12 10.7c2.8 0 5.3 1.1 7.1 2.9l1.6-1.6A12.3 12.3 0 0 0 12 8.4zm0-4.6C7.3 3.8 3 5.7 0 8.8l1.6 1.6A14.6 14.6 0 0 1 12 6.1c4.1 0 7.8 1.6 10.4 4.3L24 8.8c-3-3.1-7.3-5-12-5z"/></svg></div><span class="m-live" id="mWifiEtat"></span><b>Wi-Fi</b><small id="mWifiSous">…</small></div>
       <div class="ph-card m-tuile" id="mImp"><div class="m-ic"><svg viewBox="0 0 24 24"><path d="M3 2h18a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zm1 2v16h16V4zm2 2h12v2h-5v1.5h1.5L12 12l-2.5-2.5H11V8H6zm1 10h10v2H7z"/></svg></div><span class="m-live" id="mImpEtat"></span><b>Imprimante 3D</b><small id="mImpSous">…</small></div>
       <div class="ph-card m-tuile" id="mLum"><div class="m-ic"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-4 12.74V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.26A7 7 0 0 0 12 2zM9 20h6v1a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1z"/></svg></div><span class="m-live" id="mLumEtat"></span><b>Lumières</b><small id="mLumSous">…</small></div>
-      <div class="ph-card m-tuile m-bientot"><div class="m-ic"><svg viewBox="0 0 24 24"><path d="M14 14.8V5a2 2 0 1 0-4 0v9.8a4 4 0 1 0 4 0zM12 20a2 2 0 0 1-1-3.73V9h2v7.27A2 2 0 0 1 12 20z"/></svg></div><b>Température</b><small>Bientôt</small></div>
+      <div class="ph-card m-tuile" id="mTemp"><div class="m-ic"><svg viewBox="0 0 24 24"><path d="M14 14.8V5a2 2 0 1 0-4 0v9.8a4 4 0 1 0 4 0zM12 20a2 2 0 0 1-1-3.73V9h2v7.27A2 2 0 0 1 12 20z"/></svg></div><span class="m-live" id="mTempEtat"></span><b>Température</b><small id="mTempSous">…</small></div>
       <div class="ph-card m-tuile" id="mPrises"><div class="m-ic"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M16 7V3h-2v4h-4V3H8v4a2 2 0 0 0-2 2v4a6 6 0 0 0 5 5.91V22h2v-3.09A6 6 0 0 0 18 13V9a2 2 0 0 0-2-2z"/></svg></div><span class="m-live" id="mPrisesEtat"></span><b>Prises</b><small id="mPrisesSous">À connecter</small></div>
+      <div class="ph-card m-tuile" id="mTel"><div class="m-ic"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 2h6a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm3 2.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM9.5 11v2h2v-2zm3 0v2h2v-2zm-3 3.5v2h2v-2zm3 0v2h2v-2z"/></svg></div><span class="m-live" id="mTelEtat"></span><b>Télécommandes</b><small id="mTelSous">…</small></div>
     </div>
     <div id="mWifiPage" style="display:none; flex: 1; min-height: 0; flex-direction: column">
       <a class="m-retour" id="mRetour">‹ <b>Maison</b> / Wi-Fi</a>
@@ -1954,6 +1973,38 @@
     <div id="mPrisesPage" style="display:none; flex: 1; min-height: 0; flex-direction: column">
       <div class="pr-haut"><a class="m-retour" id="prRetour">‹ <b>Maison</b> / <span id="prTitre">Prises</span></a><span><a class="pr-lien" id="prKasaLien" style="margin-right:6px; display:none">Ajouter / Kasa</a><a class="pr-lien" id="prReglages">Réglages</a></span></div>
       <div class="pr-grille" id="prGrille"></div>
+    </div>
+    <div id="mIrPage" style="display:none; flex: 1; min-height: 0; flex-direction: column">
+      <div class="pr-haut"><a class="m-retour" id="irRetour">‹ <b>Maison</b> / <span id="irTitre"></span></a><span><a class="pr-lien" id="irAjouter" style="margin-right:20px">Ajouter</a><a class="pr-lien" id="irReglages">Réglages</a></span></div>
+      <div class="pr-grille" id="irGrille"></div>
+    </div>
+    <div class="sheet" id="irCfg">
+      <div class="sheet-box">
+        <div class="sheet-top"><div class="sheet-meta"><b>BroadLink RM4 mini</b><small>Température, humidité et télécommandes infrarouges</small></div><button class="x" id="irCfgX">✕</button></div>
+        <div class="bx-txt" id="irCfgTxt"></div>
+        <div class="bx-bas"><button class="pw on" id="irChercher">Chercher sur le Wi-Fi</button></div>
+        <div class="bx-txt" style="margin-top:14px"><small>Il n'apparaît pas? Entre son adresse IP (Maison › Wi-Fi, ou les infos du RM4 dans l'appli BroadLink).</small></div>
+        <div class="po-f"><input id="irIp" aria-label="Adresse IP du RM4 mini" inputmode="decimal" placeholder="Adresse IP (ex. 192.168.2.45)" autocomplete="off" spellcheck="false"></div>
+        <button class="pw off po-ok" id="irIpOk">Connecter par adresse IP</button>
+        <a class="ir-rouge" id="irOublier">Retirer le RM4 du panneau</a>
+      </div>
+    </div>
+    <div class="sheet" id="irEd">
+      <div class="sheet-box">
+        <div class="sheet-top"><div class="sheet-meta"><b id="irEdT"></b><small id="irEdS"></small></div><button class="x" id="irEdX">✕</button></div>
+        <div class="po-f"><input id="irNom" aria-label="Nom" autocomplete="off" spellcheck="false"></div>
+        <div class="rg-seg ir-genres" id="irGenres"><a data-g="son">Barre de son</a><a data-g="tele">Télé</a><a data-g="clim">Climatiseur</a><a data-g="ventilo">Ventilateur</a><a data-g="autre">Autre</a></div>
+        <button class="pw on po-ok" id="irEdOk">Enregistrer</button>
+        <button class="pw off po-ok" id="irReapprendre">Réapprendre ce bouton</button>
+        <a class="ir-rouge" id="irSuppr">Supprimer</a>
+      </div>
+    </div>
+    <div class="sheet" id="irApp">
+      <div class="sheet-box">
+        <div class="sheet-top"><div class="sheet-meta"><b id="irAppT"></b><small>Apprendre un bouton</small></div><button class="x" id="irAppX">✕</button></div>
+        <div class="bx-txt" id="irAppTxt"></div>
+        <button class="pw on po-ok" id="irAppRe">Réessayer</button>
+      </div>
     </div>
     <div class="sheet" id="bxSheet">
       <div class="sheet-box">
@@ -2217,9 +2268,7 @@
         <div class="rg-grp">
           <div class="rg-row"><div>Contrôler le panneau depuis l'iPhone, même hors de la maison<small>Avec Tailscale (gratuit) : ouvrir le panneau dans Safari de n'importe où. Mis de côté le 8 déc. 2026.</small></div></div>
           <div class="rg-row"><div>Bouton pour changer le thème à la main<small>Forcer le jour ou le soir ici, dans Réglages > Écran. Mis de côté le 3 déc. 2026.</small></div></div>
-          <div class="rg-row"><div>Maison : lumières et température<small>Les prises sont faites (Maison › Prises).</small></div></div>
           <div class="rg-row"><div>Prises : consommation et coût par mois<small>Watts et $ par mois pour chaque prise (Mac mini, imprimante…), au tarif Hydro-Québec. Mesurés si la barre le permet, sinon estimés. Déjà préparé, mis de côté le 8 déc. 2026.</small></div></div>
-          <div class="rg-row"><div>Maison : télécommande infrarouge Broadlink RM4 mini<small>Volume et basses de la barre de son JBL, autres télécommandes, température et humidité. En attente de l'achat.</small></div></div>
           <div class="rg-row"><div>Support mural pour la tablette<small>À imprimer sur la P1S, avec un passage pour le chargeur.</small></div></div>
         </div>
         <div class="rg-row" style="color:var(--muted);font-size:14px;min-height:0">Demande à Claude quand tu veux en faire une.</div>
@@ -4669,16 +4718,15 @@
   var wf = null, wfOuvert = false;
   function msTxt(x) { return x === null || x === undefined ? '–' : x + ' ms'; }
   function wfCouleur(ms) { return ms === null ? '#ff6b6b' : ms < 40 ? '#5fd39a' : ms < 100 ? '#ffb86b' : '#ff6b6b'; }
-  var prOuvert = false;
+  var prOuvert = false, irMode = '';   // irMode : '', 'temp' ou 'tel'
   function maisonVue() {
-    $('mAccueil').style.display = wfOuvert || prOuvert ? 'none' : '';
+    $('mAccueil').style.display = wfOuvert || prOuvert || irMode ? 'none' : '';
     $('mWifiPage').style.display = wfOuvert ? 'flex' : 'none';
     $('mPrisesPage').style.display = prOuvert ? 'flex' : 'none';
+    $('mIrPage').style.display = irMode ? 'flex' : 'none';
   }
   $('mWifi').onclick = function () { wfOuvert = true; prOuvert = false; maisonVue(); renderWifi(); };
   $('mRetour').onclick = function () { wfOuvert = false; maisonVue(); };
-  var mBientots = document.querySelectorAll('.m-tuile.m-bientot');
-  for (var mb = 0; mb < mBientots.length; mb++) mBientots[mb].onclick = function () { toast('Bientôt disponible'); };
 
   function iconeAppareil(a) {
     var n = (a.nom || '').toLowerCase();
@@ -5181,6 +5229,191 @@
   setInterval(function () {
     var vu = $('v-maison').className.indexOf('on') > -1;
     if (++prTic % (vu && prOuvert ? 4 : vu ? 10 : 60) === 0) refreshPrises();
+  }, 1000);
+
+  // ---- Maison > Température et Télécommandes (BroadLink RM4 mini) ----
+  var ir = null, irModif = '', irSig = '';
+  function irOuvrir(mode) {
+    irMode = mode; irModif = ''; irSig = '';
+    $('irTitre').textContent = mode === 'temp' ? 'Température' : 'Télécommandes';
+    $('irAjouter').style.display = mode === 'tel' ? '' : 'none';
+    maisonVue(); irRendre(); irRefresh();
+  }
+  $('mTemp').onclick = function () { irOuvrir('temp'); };
+  $('mTel').onclick = function () { irOuvrir('tel'); };
+  $('irRetour').onclick = function () { irMode = ''; maisonVue(); };
+  $('irReglages').onclick = irFeuille;
+  $('irAjouter').onclick = function () { irEditer(null, null); };
+  function irNb(x, dec) { return x.toFixed(dec).replace('.', ','); }
+  function irDegre(x) { return irNb(x, 1) + ' °C'; }
+  function irFermer(id) { $(id).className = 'sheet'; }
+  function irAction(action, corps, ok) {
+    api('POST', '/api/infrarouge/action/' + action, corps, function (x) {
+      if (!x || !x.ok) return toast((x && x.error) || 'Erreur', true);
+      if (ok) ok(x.result);
+      irRefresh();
+    });
+  }
+  function irTuiles() {
+    var e = ir.etat, a = ir.appareil, n = ir.telecommandes.length, mesure = a && e.temp !== null;
+    var pastille = a && e.enLigne !== null ? prEtatHtml(e.enLigne, e.enLigne ? 'En ligne' : 'Hors ligne') : '';
+    var attente = ir.recherche ? 'Recherche…' : 'À connecter';
+    $('mTempEtat').innerHTML = pastille; $('mTelEtat').innerHTML = pastille;
+    if (mesure) $('mTempSous').textContent = irDegre(e.temp) + ' · ' + Math.round(e.hum) + ' % d\'humidité';
+    else $('mTempSous').textContent = a ? 'Aucune mesure' : attente;
+    if (n) $('mTelSous').textContent = prPluriel(n, 'télécommande');
+    else $('mTelSous').textContent = a ? 'Ajoute ta première' : attente;
+  }
+  function irGraphHtml(h) {
+    if (h.length < 2) return '<div class="ph-card pr-vide">Le graphique des 24 dernières heures se remplit tout seul (une mesure aux 10 minutes).</div>';
+    var ts = h.map(function (x) { return x[1]; }), bas = Math.min.apply(null, ts), haut = Math.max.apply(null, ts);
+    var lo = Math.floor(bas - 0.5), hi = Math.ceil(haut + 0.5), t0 = h[0][0], t1 = h[h.length - 1][0];
+    var pts = h.map(function (x) { return (600 * (x[0] - t0) / (t1 - t0)).toFixed(1) + ',' + (145 - 140 * (x[1] - lo) / (hi - lo)).toFixed(1); }).join(' ');
+    function heure(t) { var d = new Date(t); return d.getHours() + ':' + two(d.getMinutes()); }
+    return '<div class="ph-card ir-g"><div class="ir-gl"><span class="te-k">24 dernières heures</span><span>Min ' + irDegre(bas) + ' · Max ' + irDegre(haut) + '</span></div>' +
+      '<svg viewBox="0 0 600 150" preserveAspectRatio="none" aria-hidden="true"><polyline points="0,150 ' + pts + ' 600,150" fill="rgba(255,184,107,.16)" stroke="none"/>' +
+      '<polyline points="' + pts + '" fill="none" stroke="#ffb86b" stroke-width="2.5" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>' +
+      '<div class="ir-gl"><span>' + heure(t0) + '</span><span>' + heure(t1) + '</span></div></div>';
+  }
+  function irVideHtml(txt, bouton) { return '<div class="ph-card pr-vide">' + txt + (bouton ? '<button class="pw on" id="irGo">' + bouton + '</button>' : '') + '</div>'; }
+  function irTempHtml() {
+    var e = ir.etat;
+    if (e.temp === null) return irVideHtml(e.capteur === false ? '<b>Le RM4 répond, mais pas son capteur.</b><br>Branche-le avec le câble USB à capteur fourni avec lui.' : 'Lecture du capteur…');
+    return '<div class="ph-card ir-t"><div><span class="te-k">Température</span><b>' + irDegre(e.temp) + '</b><small>Mesure ' + ago(Math.floor((Date.now() - e.maj) / 60000)) + '</small></div>' +
+      '<div><span class="te-k">Humidité</span><b>' + Math.round(e.hum) + ' %</b></div></div>' + irGraphHtml(ir.hist);
+  }
+  function irTelHtml(t, i) {
+    var modif = irModif === t.id, h = '';
+    t.boutons.forEach(function (b, j) {
+      var sous = modif ? '<small>Modifier</small>' : b.appris ? '' : '<small>À apprendre</small>';
+      h += '<button class="ir-b' + (b.appris ? '' : ' vide') + '" data-t="' + i + '" data-j="' + j + '">' + esc(b.nom) + sous + '</button>';
+    });
+    if (modif) h += '<button class="ir-b vide" data-t="' + i + '" data-j="-1">+ Bouton</button>';
+    return '<div class="ph-card pr-barre"><div class="pr-bt"><div class="n"><b>' + esc(t.nom) + '</b></div>' + (modif ? '<button class="pr-mod" data-nom="' + i + '">Nom</button>' : '') +
+      '<button class="pr-mod" data-modif="' + i + '">' + (modif ? 'Terminé' : PR_CRAYON + 'Modifier') + '</button></div><div class="ir-bs">' + h + '</div></div>';
+  }
+  function irPageHtml() {
+    if (!ir.appareil) return ir.recherche ? irVideHtml('Recherche du RM4 mini sur le Wi-Fi…') : irVideHtml((ir.etat.erreur ? '⚠️ ' + esc(ir.etat.erreur) + '<br>' : '') + '<b>Aucun RM4 mini connecté.</b><br>Ajoute-le d\'abord dans l\'appli BroadLink, sur le même Wi-Fi que le panneau.', 'Connecter');
+    var h = ir.etat.enLigne === false ? irVideHtml('⚠️ ' + esc(ir.etat.erreur)) : '';
+    if (irMode === 'temp') return h + irTempHtml();
+    if (!ir.telecommandes.length) return h + irVideHtml('<b>Aucune télécommande.</b><br>Ajoute ta barre de son, ta télé, ton climatiseur… puis apprends chaque bouton une fois avec la vraie télécommande.', 'Ajouter une télécommande');
+    return h + ir.telecommandes.map(irTelHtml).join('');
+  }
+  function irRendre() {
+    if (!ir) return;
+    irTuiles();
+    if (!irMode) return;
+    // On redessine seulement si quelque chose a changé : sinon un toucher en cours serait perdu
+    var h = irPageHtml();
+    if (h === irSig) return;
+    irSig = h;
+    $('irGrille').innerHTML = h;
+    if ($('irGo')) $('irGo').onclick = function () { if (ir.appareil) irEditer(null, null); else irFeuille(); };
+    irBrancher('.ir-b', irClic);
+    irBrancher('[data-modif]', function () { var t = ir.telecommandes[+this.dataset.modif]; irModif = irModif === t.id ? '' : t.id; irRendre(); });
+    irBrancher('[data-nom]', function () { irEditer(ir.telecommandes[+this.dataset.nom], null); });
+  }
+  function irBrancher(sel, fn) {
+    var el = $('irGrille').querySelectorAll(sel);
+    for (var i = 0; i < el.length; i++) el[i].onclick = fn;
+  }
+  function irClic() {
+    var t = ir.telecommandes[+this.dataset.t], b = t.boutons[+this.dataset.j], el = this;
+    if (irModif === t.id) return irEditer(t, b || { nom: '' });
+    if (!b.appris) return irApprendre(t, b);
+    el.classList.add('envoi');
+    api('POST', '/api/infrarouge/action/envoyer', { tel: t.id, bouton: b.id }, function (x) {
+      setTimeout(function () { el.classList.remove('envoi'); }, 150);
+      if (!x || !x.ok) toast((x && x.error) || 'Le RM4 ne répond pas', true);
+    });
+  }
+  // Une seule fenêtre pour ajouter ou modifier une télécommande (b = null) ou un bouton
+  var irEdT = null, irEdB = null, irGenre = 'son';
+  function irEditer(t, b) {
+    irEdT = t; irEdB = b;
+    var neuf = b ? !b.id : !t;
+    $('irEdT').textContent = b ? (neuf ? 'Ajouter un bouton' : 'Modifier le bouton') : (neuf ? 'Ajouter une télécommande' : 'Modifier la télécommande');
+    $('irEdS').textContent = b ? t.nom : 'Les boutons habituels sont proposés, tu peux en ajouter';
+    $('irNom').value = b ? b.nom : (t ? t.nom : '');
+    $('irNom').placeholder = b ? 'Nom du bouton (ex. Basses +)' : 'Nom (ex. Barre de son JBL)';
+    $('irGenres').style.display = neuf && !b ? '' : 'none';
+    $('irReapprendre').style.display = b && !neuf ? '' : 'none';
+    $('irSuppr').style.display = neuf ? 'none' : '';
+    irChoisirGenre(irGenre);
+    $('irEd').className = 'sheet show';
+  }
+  function irChoisirGenre(g) {
+    irGenre = g;
+    var l = $('irGenres').getElementsByTagName('a');
+    for (var i = 0; i < l.length; i++) { l[i].className = l[i].dataset.g === g ? 'on' : ''; l[i].onclick = function () { irChoisirGenre(this.dataset.g); }; }
+  }
+  $('irEdX').onclick = function () { irFermer('irEd'); };
+  $('irEdOk').onclick = function () {
+    var nom = $('irNom').value.trim(), t = irEdT, b = irEdB;
+    if (!nom) return toast('Écris un nom', true);
+    if (!t) return irAction('telAjouter', { nom: nom, genre: irGenre }, function () { irFermer('irEd'); toast('Touche un bouton pour l\'apprendre'); });
+    if (!b) return irAction('telNommer', { tel: t.id, nom: nom }, function () { irFermer('irEd'); });
+    if (b.id) return irAction('boutonNommer', { tel: t.id, bouton: b.id, nom: nom }, function () { irFermer('irEd'); });
+    irAction('boutonAjouter', { tel: t.id, nom: nom }, function (id) { irFermer('irEd'); irApprendre(t, { id: id, nom: nom }); });
+  };
+  $('irReapprendre').onclick = function () { irFermer('irEd'); irApprendre(irEdT, irEdB); };
+  $('irSuppr').onclick = function () {
+    var t = irEdT, b = irEdB;
+    if (!confirm('Supprimer « ' + (b || t).nom + ' »?')) return;
+    irAction(b ? 'boutonSupprimer' : 'telSupprimer', { tel: t.id, bouton: b ? b.id : '' }, function (m) { irFermer('irEd'); toast(m); });
+  };
+  // Apprentissage : le RM4 écoute, on appuie sur la vraie télécommande
+  var irAppTic = null, irAppQuoi = null;
+  function irAppFin() { clearInterval(irAppTic); irAppTic = null; }
+  function irAppErreur(m) { irAppFin(); $('irAppTxt').innerHTML = '⚠️ ' + esc(m); $('irAppRe').style.display = ''; }
+  function irApprendre(t, b) {
+    irAppFin(); irAppQuoi = [t, b];
+    $('irAppT').textContent = t.nom + ' : ' + b.nom;
+    $('irAppTxt').textContent = 'Connexion au RM4…'; $('irAppRe').style.display = 'none';
+    $('irApp').className = 'sheet show';
+    api('POST', '/api/infrarouge/action/apprendre', { tel: t.id, bouton: b.id }, function (x) {
+      if (irAppQuoi === null || irAppQuoi[1] !== b) return;
+      if (!x || !x.ok) return irAppErreur((x && x.error) || 'Erreur');
+      $('irAppTxt').innerHTML = 'Pointe ta vraie télécommande vers le RM4, à <b>environ 5 cm</b>, et appuie <b>une fois</b> sur « ' + esc(b.nom) + ' ».<small>Le RM4 écoute pendant 30 secondes…</small>';
+      irAppFin();
+      irAppTic = setInterval(irAppSuivre, 1000);
+    });
+  }
+  function irAppSuivre() {
+    api('GET', '/api/infrarouge/status', null, function (r) {
+      if (!r || r.error || !irAppTic) return;
+      ir = r; irRendre();
+      var a = r.apprentissage;
+      if (!a || !a.fini) return;
+      if (!a.ok) return irAppErreur(a.erreur);
+      irAppFin(); irFermer('irApp'); toast('Bouton appris ✓ Touche-le pour l\'essayer');
+    });
+  }
+  $('irAppRe').onclick = function () { irApprendre(irAppQuoi[0], irAppQuoi[1]); };
+  $('irAppX').onclick = function () { irAppFin(); irAppQuoi = null; irFermer('irApp'); irAction('annuler', {}); };
+  // Fenêtre Réglages : trouver ou retirer le RM4
+  function irFeuille() {
+    var a = ir && ir.appareil;
+    $('irCfgTxt').innerHTML = a ? 'Connecté : <b>' + esc(a.modele) + '</b> (' + esc(a.ip) + ')<small>Le panneau lui parle directement sur ton Wi-Fi, sans passer par Internet.</small>' :
+      'Le RM4 doit déjà être ajouté dans l\'appli <b>BroadLink</b>, sur le même Wi-Fi que le panneau.<small>Dans l\'appli, laisse le verrouillage de l\'appareil (« Lock device ») désactivé.</small>';
+    $('irOublier').style.display = a ? '' : 'none';
+    $('irCfg').className = 'sheet show';
+  }
+  $('irCfgX').onclick = function () { irFermer('irCfg'); };
+  function irConnecter(ip) { toast('Recherche du RM4…'); irAction('chercher', { ip: ip }, function (m) { irFermer('irCfg'); toast(m); }); }
+  $('irChercher').onclick = function () { irConnecter(''); };
+  $('irIpOk').onclick = function () {
+    var ip = $('irIp').value.trim();
+    if (!ip) return toast('Entre l\'adresse IP du RM4', true);
+    irConnecter(ip);
+  };
+  $('irOublier').onclick = function () { if (confirm('Retirer le RM4 du panneau? Tes télécommandes apprises sont gardées.')) irAction('oublier', {}, function (m) { irFermer('irCfg'); toast(m); }); };
+  function irRefresh() { api('GET', '/api/infrarouge/status', null, function (r) { if (r && !r.error) { ir = r; irRendre(); } }); }
+  irRefresh();
+  var irTic = 0;
+  setInterval(function () {
+    var vu = $('v-maison').className.indexOf('on') > -1;
+    if (++irTic % (vu ? 10 : 60) === 0) irRefresh();
   }, 1000);
 
   function refreshWifi() { api('GET', '/api/wifi/status', null, function (r) { if (r && !r.error) { wf = r; renderWifi(); } }); }

@@ -25,9 +25,9 @@ Idées notées pour le panneau, à faire quand Alexy le demande.
 - [x] Imprimante : % de bobine utilisé par impression (poids lu dans le .3mf sur la carte SD par FTPS ; sinon bobines Bambu RFID), stats du mois, historique des impressions et des vérifications de l'IA (imprimante-filament.json)
 - [x] Maison : page avec des tuiles. Wi-Fi fait (Internet en direct, appareils branchés, QR pour partager ; test de vitesse retiré à sa demande)
 - [x] Maison : Prises — barres Geeni via Smart Life (connexion par code QR, voir GUIDE-PRISES.md), allumer/éteindre chaque prise, noms, rappel avant de couper le Mac mini
-- [ ] Maison : Lumières, Température
+- [x] Maison : Lumières (Kasa HS220) et Température (câble capteur du RM4 mini, graphique 24 h)
 - [ ] Prises : consommation (W) et coût par mois de chaque prise, tarif Hydro-Québec D 2026 (11,142 ¢/kWh + taxes). Mesuré si la barre envoie cur_power, sinon estimé selon le nom; heures allumées comptées sur 30 jours. Code prêt : plus-tard/prises-consommation.patch dans les fichiers du projet.
-- [ ] Maison : télécommande infrarouge Broadlink RM4 mini (avec câble capteur HTS2) — basses/volume de la barre de son JBL Bar 2.1 Deep Bass, autres télécommandes, température + humidité. En attente de l'achat.
+- [x] Maison : télécommandes infrarouges et température/humidité avec le BroadLink RM4 mini (câble capteur HTS2), en local sur le Wi-Fi. Voir GUIDE-RM4.md.
 - [x] Section IA : vrai chat avec Gemini (API gratuite) dans le panneau. Conversations créées automatiquement et gardées sur la tablette (ia-convos.json), clé dans ia.json. Le modèle « flash » le plus récent est choisi tout seul. (Avant : boutons qui ouvraient les sites dans Firefox, abandonné car les réponses sortaient du panneau.)
 
 ## Objets à imprimer
