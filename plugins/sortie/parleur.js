@@ -3,7 +3,7 @@ const os = require('os');
 const path = require('path');
 
 const [dossierMoteur, voix, modele] = process.argv.slice(2);
-const AVANT = 0.35;   // un peu de silence au début : le haut-parleur se réveille et mange les premières syllabes
+const AVANT = 0.5;   // un peu de silence au début : le haut-parleur se réveille et mange les premières syllabes
 const APRES = 0.6;    // et à la fin : il ferme trop vite et mange les dernières
 
 const moteur = require(path.join(dossierMoteur, 'sherpa-onnx.node'));

@@ -64,7 +64,7 @@ module.exports = (cfg) => {
   async function meteo() {
     if (cache && Date.now() - cacheAt < 10 * 60 * 1000) return cache; // 10 min
     const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
-      '&current=temperature_2m,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min' +
+      '&current=temperature_2m,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min,weather_code,precipitation_probability_max' +
       '&timezone=America%2FToronto&forecast_days=1';
     const j = await getJSON(url);
     const c = CODES[j.current.weather_code] || ['🌡️', ''];
@@ -72,6 +72,7 @@ module.exports = (cfg) => {
       ville, icone: c[0], description: c[1],
       temp: Math.round(j.current.temperature_2m),
       max: Math.round(j.daily.temperature_2m_max[0]), min: Math.round(j.daily.temperature_2m_min[0]),
+      jour: (CODES[j.daily.weather_code[0]] || ['', ''])[1], precip: j.daily.precipitation_probability_max[0] || 0,
       vent: Math.round(j.current.wind_speed_10m),
     };
     cacheAt = Date.now();

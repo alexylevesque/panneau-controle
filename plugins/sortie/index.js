@@ -36,6 +36,13 @@ module.exports = () => {
     console.error('[sortie] ' + e.message);
   };
 
+  // Les 10 dernières phrases, avec leur durée et le temps qu'elles ont vraiment joué : montre si le haut-parleur en a coupé une
+  const paroles = [];
+  function noterParole(texte, duree, joue) {
+    paroles.push({ quand: new Date().toLocaleString('fr-CA'), texte, duree: Math.round(duree * 10) / 10, joue: Math.round(joue * 10) / 10 });
+    if (paroles.length > 10) paroles.shift();
+  }
+
   // ---- Sons offerts au haut-parleur : une adresse impossible à deviner, qui disparaît après ----
   const sons = {};
   function offrir(son, type, minutes) {
@@ -96,9 +103,9 @@ module.exports = () => {
   let video = null;
   const recents = {};              // texte -> { quand, promesse }
 
-  // encore : une autre phrase suit, donc Pablo n'a pas fini de parler
-  function dire(texte, encore, patience) {
-    patience = patience || PATIENCE;
+  // encore() : faux si on n'en veut plus quand son tour arrive (réveil arrêté)
+  // suit : une autre phrase vient après, donc Pablo n'a pas fini de parler
+  function dire(texte, patience = PATIENCE, encore = () => true, suit = false) {
     const limite = Date.now() + patience;
     const prete = Promise.all([voixfr.fabriquer(texte), connecter()]);
     prete.catch(() => {});         // l'erreur est lue plus bas, quand son tour arrive
@@ -108,16 +115,18 @@ module.exports = () => {
         const [v] = await prete;
         if (video) throw new Error('Une vidéo joue déjà dans le haut-parleur');
         if (Date.now() > limite) return;
+        if (!encore()) throw new Error('Arrêté');
         const oreille = global.panneauPlugins && global.panneauPlugins.voix;
-        if (oreille && oreille.silence) oreille.silence(v.duree * 1000 + 2500 + (encore ? PATIENCE : 0));   // Pablo ne s'écoute pas parler
+        if (oreille && oreille.silence) oreille.silence(v.duree * 1000 + 2500 + (suit ? PATIENCE : 0));   // Pablo ne s'écoute pas parler
         await lancer(() => cast.charger(offrir({ data: v.son }, 'audio/wav', 5), 'audio/wav', 'Panneau'), () => Date.now() < limite);
         clearTimeout(tard);
         resolve('OK');
-        const fin = Date.now() + v.duree * 1000;
+        const debut = Date.now(), fin = debut + v.duree * 1000;
         await cast.finir(v.duree * 1000 + 3000);
+        noterParole(texte, v.duree, (Date.now() - debut) / 1000);
         // Des nouvelles vides du lecteur ressemblent à une fin : la phrase suivante ne doit jamais couper celle-ci
         await new Promise(r => setTimeout(r, Math.max(0, fin - APRES_SON - Date.now())));
-        if (!encore && oreille && oreille.parlee) oreille.parlee();   // la conversation peut continuer
+        if (!suit && oreille && oreille.parlee) oreille.parlee();   // la conversation peut continuer
       }).catch(e => { clearTimeout(tard); reject(e); });
     });
   }
@@ -139,7 +148,7 @@ module.exports = () => {
     for (let i = 0; i < l.length; i++) {
       try {
         if (video) throw new Error('Une vidéo joue déjà dans le haut-parleur');
-        await dire(l[i], i < l.length - 1, i ? PATIENCE_SUITE : PATIENCE);
+        await dire(l[i], i ? PATIENCE_SUITE : PATIENCE, undefined, i < l.length - 1);
       } catch (e) { noter(e); e.reste = l.slice(i).join(' '); throw e; }
     }
     dernierProbleme = '';
@@ -157,6 +166,23 @@ module.exports = () => {
     Object.keys(recents).forEach(k => { if (Date.now() - recents[k].quand > DOUBLON) delete recents[k]; });
     recents[net] = { quand: Date.now(), promesse };
     return promesse;
+  }
+
+  // ---- Chansons (réveil) ----
+  // Résout quand la chanson commence. La file n'attend pas la fin : si Pablo parle pendant la chanson, il prend sa place.
+  async function jouer(son, type, titre, encore) {
+    await connecter();
+    return enfiler(async () => {
+      if (video) throw new Error('Une vidéo joue déjà dans le haut-parleur');
+      if (!encore()) return;
+      await lancer(() => cast.charger(offrir(son, type, 60), type, titre), encore);
+    });
+  }
+  async function arreterSon() {
+    await connecter();             // la connexion a pu se fermer pendant une longue chanson
+    await cast.preparer();
+    await cast.actualiser();
+    await cast.commande('STOP');
   }
 
   // ---- Vidéos ----
@@ -271,13 +297,18 @@ module.exports = () => {
     preparer, repondre,
     // Pablo vient d'entendre son nom : la connexion est prête quand sa réponse arrive
     reveiller() { if (reg.actif) connecter().catch(noter); },
+    // Pour le plugin réveil
+    annoncer: async (texte, patience, encore) => dire(voixfr.nettoyer(texte), patience, encore),
+    jouer,
+    arreter: arreterSon,
+    nom: () => (reg.actif ? reg.nom : ''),
     fichier(req, res, url) {
       const s = sons[url.pathname.split('/')[3]];
       if (!s || !/^(GET|HEAD)$/.test(req.method)) { res.writeHead(404); return res.end(); }
       servir(req, res, s);
     },
     async status() {
-      return { actif: reg.actif, id: reg.id, nom: reg.nom, modele: reg.modele, decalage: reg.decalage, voix: voixfr.etat(), probleme: dernierProbleme, incidents };
+      return { actif: reg.actif, id: reg.id, nom: reg.nom, modele: reg.modele, decalage: reg.decalage, voix: voixfr.etat(), probleme: dernierProbleme, incidents, paroles };
     },
   };
 };

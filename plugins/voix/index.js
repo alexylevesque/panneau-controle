@@ -281,6 +281,8 @@ module.exports = () => {
       if (url.pathname !== '/f/voix/micro' || req.method !== 'POST' || !source) { res.writeHead(404); res.end(); return; }
       micro(req, res, source);
     },
+    // Fait dire une phrase par la tablette, même la nuit (réveil, quand le Google Home ne répond pas)
+    annoncer(texte) { repondre(TABLETTE, { reponse: texte, entendu: '' }); },
     // Le Google Home parle : aucun micro n'écoute « Hey Pablo » pendant ce temps
     silence(ms) { if (worker) Object.keys(micros).forEach(source => worker.postMessage({ type: 'repos', source, ms })); },
     // Il a fini de parler : on peut lui répondre tout de suite
