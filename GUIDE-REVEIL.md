@@ -65,6 +65,8 @@ Pour l'arrêter :
 - Dis « Hey Pablo, arrête l'alarme » : la chanson s'arrête et Pablo dit quand même l'heure, la météo et tes rendez-vous. « Hey Pablo, tais-toi » arrête tout.
 - Si tu mets **Rappel** (snooze), la lumière et la chanson repartent quand l'alarme resonne.
 - La lumière se règle dans **Réglages > Réveil > Allumer la lumière à fond**.
+- Pendant 15 minutes, la lumière ne peut pas être éteinte : si tu la fermes, le panneau la rallume. Après, c'est toi qui
+  l'éteins. Ça s'enlève dans **Réglages > Réveil > Empêcher de l'éteindre**. Avec un essai, c'est une minute.
 - Le réveil met le Google Home à 75 %, jamais plus, puis remet le volume d'avant. Pour moins fort : **Réglages > Réveil > Volume du réveil**.
 - La chanson baisse quand tu dis « Hey Pablo », puis reprend.
 - Si le Google Home joue déjà autre chose ou est débranché, c'est la tablette qui parle, sans chanson.

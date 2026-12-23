@@ -9,9 +9,14 @@ function heure(h, m) {
   return m ? t + ' ' + m : t;
 }
 
+// L'heure est à part : le reste est fabriqué d'avance, pendant la chanson
+function ilEst(d) {
+  return 'Il est ' + heure(d.getHours(), d.getMinutes()) + '.';
+}
+
 function bonjour(d) {
   const jour = d.toLocaleDateString('fr-CA', { weekday: 'long', day: 'numeric', month: 'long' });
-  return (d.getHours() < 12 ? 'Bon matin' : 'Salut') + ' Alexy! Il est ' + heure(d.getHours(), d.getMinutes()) + ', on est ' + jour + '.';
+  return (d.getHours() < 12 ? 'Bon matin' : 'Salut') + ' Alexy! On est ' + jour + '.';
 }
 
 function meteo(w) {
@@ -56,4 +61,4 @@ function rendezVous(l) {
     l.slice(0, MAX_RDV).map(un).join(' ') + (reste > 0 ? ' Et ' + reste + ' de plus.' : '');
 }
 
-module.exports = { bonjour, meteo, lireRdv, rendezVous };
+module.exports = { bonjour, ilEst, meteo, lireRdv, rendezVous };

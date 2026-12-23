@@ -157,7 +157,7 @@ function actionsAppareils(ajouter, e) {
     ajouter('imprimante.lumiere', 'Lumière dans l\'imprimante 3D ; ' + ONOFF, v => lancer('imprimante', 'lumiere', { on: estOn(v) }));
   }
   if (plugins().reveil) {
-    ajouter('reveil.arreter', 'Arrêter l\'alarme du réveil (sa chanson) ; ensuite tu diras tout seul l\'heure, la météo et les rendez-vous', () => lancer('reveil', 'arreter', { bonjour: true }));
+    ajouter('reveil.arreter', 'Arrêter l\'alarme du réveil (sa chanson) ; le panneau dit ensuite l\'heure, la météo et les rendez-vous tout seul, alors ne les dis pas : réponds seulement « L\'alarme est arrêtée. »', () => lancer('reveil', 'arreter', { bonjour: true }));
     ajouter('reveil.silence', 'Arrêter le réveil au complet, sans dire la météo ni les rendez-vous (« tais-toi », « laisse-moi dormir »)', () => lancer('reveil', 'arreter'));
   }
   if (e.box && e.box.configure) ajouter('box.redemarrer', 'Redémarrer la box Internet', () => lancer('box', 'redemarrer'), () => 'redémarrer Internet');
@@ -166,7 +166,7 @@ function actionsAppareils(ajouter, e) {
 function actionsGoogle(ajouter, e) {
   const g = e.sortie;
   if (!g || !g.actif) return;
-  const qui = 'du Google Home (la voix de Pablo et la chanson du réveil)';
+  const qui = 'du Google Home, seulement si la personne parle du Google Home, de la voix de Pablo ou de la chanson du réveil (« le son » tout court, c\'est l\'iPhone),';
   ajouter('google.volume', 'Mettre le son ' + qui + ' à un pourcentage exact ; valeur : 0 à 100', v => {
     const n = nombre(v, 0, 100, null);
     if (n === null) throw new Error('je n\'ai pas compris le pourcentage');
