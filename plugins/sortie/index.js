@@ -194,7 +194,7 @@ module.exports = () => {
     });
   }
   function suivreChanson(c) {
-    cast.finir(CHANSON_MAX).then(() => { if (!c.coupee) finirChanson(c); });
+    cast.finir(CHANSON_MAX).catch(noter).then(() => { if (!c.coupee) finirChanson(c); }).catch(noter);
   }
   function finirChanson(c) {
     if (chanson === c) chanson = null;
@@ -215,15 +215,15 @@ module.exports = () => {
       c.coupee = false;
       suivreChanson(c);
       await appliquerVolume();
-    } catch (e) { finirChanson(c); }
+    } catch (e) { noter(e); finirChanson(c); }
   }
 
   // Quelqu'un parle à Pablo : la chanson baisse presque au silence, puis remonte
   let attention = 0;
   function ecouter(oui) {
     attention = oui ? Date.now() : 0;
-    appliquerVolume();
-    if (oui) setTimeout(appliquerVolume, ATTENTION_MAX + 100).unref();
+    appliquerVolume().catch(noter);
+    if (oui) setTimeout(() => appliquerVolume().catch(noter), ATTENTION_MAX + 100).unref();
   }
   function appliquerVolume() {
     const c = chanson;
