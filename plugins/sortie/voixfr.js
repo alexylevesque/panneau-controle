@@ -127,7 +127,9 @@ function fabriquer(texte) {
     gardees.set(texte, fabriquerVraiment(texte).catch(e => { gardees.delete(texte); throw e; }));
     if (gardees.size > GARDES) gardees.delete(gardees.keys().next().value);
   }
-  return gardees.get(texte);
+  const p = gardees.get(texte);
+  gardees.delete(texte); gardees.set(texte, p);   // la dernière servie est la dernière à partir
+  return p;
 }
 async function fabriquerVraiment(texte) {
   if (!enfant) {

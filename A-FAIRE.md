@@ -42,7 +42,7 @@ Idées notées pour le panneau, à faire quand Alexy le demande.
 - [x] Nouveau design (23 déc. 2026) : menu à gauche, accueil en grosses tuiles fixes (remplace les widgets), pages et écran de veille assortis, plus de glissement entre les pages.
 - [x] « Hey Pablo » : la tablette envoie le son, la Z200 reconnaît le mot (openWakeWord), Gemini choisit l'action avec l'état du panneau. Remplace « Hé iPad ».
 - [x] Google Home : la voix du panneau, les réponses de Pablo et le son des vidéos sortent du haut-parleur choisi dans Réglages > Tablette.
-- [x] Pablo : plusieurs ordres dans une phrase, conversation sans redire son nom (« bye » pour finir), et mémoire (« souviens-toi que… »).
+- [x] Pablo : plusieurs ordres dans une phrase, et mémoire (« souviens-toi que… »).
 - [x] Imprimante qui parle : Pablo annonce dans le Google Home quand l'impression est finie, et quand il y a un problème (avec la cause), même si aucune page n'est ouverte. Pas la nuit.
 - [ ] « Hey Pablo » depuis les autres appareils (iPhone, ordi) : le serveur accepte déjà plusieurs micros, mais un navigateur exige HTTPS pour ouvrir le sien.
 - [ ] Plus tard : bouton dans Réglages pour changer le thème à la main.

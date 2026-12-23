@@ -9,6 +9,7 @@ const path = require('path');
 const { Cast, Occupe } = require('./cast');
 const { chercher } = require('./decouverte');
 const voixfr = require('./voixfr');
+const PHRASES = require('./phrases');
 
 const FICHIER = path.join(__dirname, '..', '..', 'sortie.json');
 const PATIENCE = 15000;          // au-delà, la phrase n'est plus d'actualité : la tablette la dit
@@ -16,12 +17,23 @@ const PANNE = 20000;             // haut-parleur débranché : pendant ce temps,
 const PATIENCE_SUITE = 40000;    // les phrases suivantes d'une longue réponse : la précédente finit d'abord de jouer
 const MORCEAU = 60;              // caractères : on ne coupe pas plus petit que ça
 const APRES_SON = 600;           // silence à la fin de chaque son (parleur.js) : pas besoin de l'attendre
+const DEBUT_SON = 700;           // un son qui s'arrête avant ça n'a pas vraiment joué
+const ENDORMI = 20000;           // sans son depuis ce temps, le haut-parleur rate souvent le premier
 const DOUBLON = 8000;            // la même alerte envoyée par plusieurs écrans ouverts
 const REPOS = 5 * 60000;         // connexion gardée un peu, pour répondre plus vite la fois d'après
 const CHANSON_BASSE = 0.08;      // pendant que quelqu'un parle à Pablo
 const ATTENTION_MAX = 60000;     // au cas où on ne saurait jamais que la personne a fini
 const CHANSON_MAX = 10 * 60000;  // réveil : après ça, Pablo parle même si la chanson n'est pas finie
 const PAGE_PERDUE = 20000;       // la page de la vidéo ne donne plus de nouvelles : on arrête le son
+
+// 12 secondes de silence en WAV (8 kHz, 16 bits)
+const SILENCE = (() => {
+  const hz = 8000, n = hz * 2 * 12, b = Buffer.alloc(44 + n);
+  b.write('RIFF', 0); b.writeUInt32LE(36 + n, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22);
+  b.writeUInt32LE(hz, 24); b.writeUInt32LE(hz * 2, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(n, 40);
+  return b;
+})();
+const pause = ms => new Promise(r => setTimeout(r, ms));
 
 module.exports = () => {
   if (process.platform !== 'linux' || process.arch !== 'x64') return null;   // la voix est faite pour le serveur (Z200)
@@ -32,6 +44,16 @@ module.exports = () => {
   let trouves = [], dernierProbleme = '';
   const incidents = [];            // les 10 derniers problèmes, avec l'heure : pour comprendre pourquoi il s'est tu
   const cast = new Cast();
+  // Les dernières nouvelles du haut-parleur (action « journal ») : pour comprendre une phrase qui n'est pas sortie
+  const journal = [];
+  function noterRecu(quoi, m = {}) {
+    journal.push([new Date().toISOString().slice(11, 23), quoi, m.mediaSessionId, m.playerState, m.idleReason, m.extendedStatus && m.extendedStatus.playerState, m.currentTime, m.detail]);
+    if (journal.length > 120) journal.shift();
+  }
+  cast.on('recu', o => {
+    if (Array.isArray(o.status) && o.status.length) o.status.forEach(m => noterRecu(o.type, m));
+    else noterRecu(o.type + (o.status && o.status.applications ? ' ' + o.status.applications.map(a => a.appId).join(',') : ' vide'), { detail: o.detailedErrorCode || o.reason });
+  });
   const noter = e => {
     dernierProbleme = e.message;
     incidents.push({ quand: new Date().toLocaleString('fr-CA'), message: e.message });
@@ -123,19 +145,21 @@ module.exports = () => {
         const oreille = global.panneauPlugins && global.panneauPlugins.voix;
         if (oreille && oreille.silence) oreille.silence(v.duree * 1000 + 2500 + (suit ? PATIENCE : 0));   // Pablo ne s'écoute pas parler
         couperChanson();
-        await lancer(() => cast.charger(offrir({ data: v.son }, 'audio/wav', 5), 'audio/wav', 'Panneau'), () => Date.now() < limite);
+        const charger = () => cast.charger(offrir({ data: v.son }, 'audio/wav', 5), 'audio/wav', 'Panneau');
+        await lancer(charger, () => Date.now() < limite);
         clearTimeout(tard);
         await regler(1);
-        resolve('OK');
         let debut = Date.now();
-        await cast.finir(v.duree * 1000 + 3000);
-        if (Date.now() - debut < v.duree * 500 && await arrete()) {   // coupée presque tout de suite : on la redit une fois
+        if (!await joueVraiment()) {
           noter(new Error('Phrase coupée au début, redite'));
-          await cast.charger(offrir({ data: v.son }, 'audio/wav', 5), 'audio/wav', 'Panneau');
+          await charger();
           debut = Date.now();
-          await cast.finir(v.duree * 1000 + 3000);
+          if (!await joueVraiment()) throw new Error('Le haut-parleur n\'a pas joué la phrase');   // la tablette la dit
         }
+        resolve('OK');
+        await cast.finir(v.duree * 1000 + 3000);
         const fin = debut + v.duree * 1000;
+        dernierSon = Date.now();
         noterParole(texte, v.duree, (Date.now() - debut) / 1000);
         // Des nouvelles vides du lecteur ressemblent à une fin : la phrase suivante ne doit jamais couper celle-ci
         await new Promise(r => setTimeout(r, Math.max(0, fin - APRES_SON - Date.now())));
@@ -146,11 +170,30 @@ module.exports = () => {
     });
   }
 
-  // Le lecteur est-il vraiment arrêté ? On le lui demande : ses nouvelles arrivent parfois en désordre.
-  async function arrete() {
-    await cast.preparer();
-    await cast.actualiser();
-    return !cast.media || cast.media.playerState === 'IDLE';
+  // Endormi, le haut-parleur s'arrête sur une erreur au début du premier son. On lui joue donc un silence pendant que
+  // la personne parle : c'est lui qui est raté, pas la réponse. La réponse le remplace dès qu'elle est prête.
+  let dernierSon = 0;
+  async function echauffer() {
+    await connecter();
+    await enfiler(async () => {
+      if (video || chanson || Date.now() - dernierSon < ENDORMI) return;
+      const charger = () => cast.charger(offrir({ data: SILENCE }, 'audio/wav', 1), 'audio/wav', 'Panneau');
+      await charger();
+      if (!await joueVraiment()) await charger();
+      dernierSon = Date.now();
+    });
+  }
+
+  // Le son vient de partir : joue-t-il pour vrai ? Ses nouvelles arrivent parfois en désordre, alors s'il a l'air arrêté
+  // on le lui redemande quelques fois avant de le croire.
+  async function joueVraiment() {
+    await Promise.race([cast.finir(DEBUT_SON), pause(DEBUT_SON)]);
+    for (let i = 0; cast.arrete && i < 3; i++) {
+      await pause(300);
+      await cast.preparer();
+      await cast.actualiser();
+    }
+    return !cast.arrete;
   }
 
   // Une réponse de Pablo. Longue, elle est dite phrase par phrase : la première sort sans attendre que tout soit fabriqué.
@@ -332,7 +375,11 @@ module.exports = () => {
   }
 
   // La voix choisie est installée ou démarrée d'avance, pour que la première phrase n'attende pas
-  const preparerVoix = () => { voixfr.choisir(reg.voix).then(() => voixfr.preparer()).catch(noter); };
+  // Puis les phrases courantes, une à la fois : une vraie réponse n'attend jamais plus qu'une phrase
+  async function phrasesCourantes() {
+    for (const p of PHRASES) await voixfr.fabriquer(p);
+  }
+  const preparerVoix = () => { voixfr.choisir(reg.voix).then(() => voixfr.preparer()).then(phrasesCourantes).catch(noter); };
   if (reg.actif) preparerVoix();
 
   return {
@@ -344,6 +391,7 @@ module.exports = () => {
         trouves = await chercher();
         return trouves.map(({ id, nom, modele }) => ({ id, nom, modele }));
       } },
+      journal: { label: 'Dernières nouvelles du haut-parleur', run: async () => journal },
       // id vide : le son revient sur la tablette
       choisir: { label: 'Choisir le haut-parleur', run: async ({ id }) => {
         const x = trouves.find(a => a.id === id);
@@ -387,7 +435,7 @@ module.exports = () => {
     active: () => reg.actif,
     preparer, repondre,
     // Pablo vient d'entendre son nom : la connexion est prête quand sa réponse arrive
-    reveiller() { if (reg.actif) connecter().catch(noter); },
+    reveiller() { if (reg.actif) echauffer().catch(e => { if (!(e instanceof Occupe)) noter(e); }); },
     // Pour le plugin réveil
     annoncer: async (texte, patience, encore) => dire(voixfr.nettoyer(texte), patience, encore),
     jouer,

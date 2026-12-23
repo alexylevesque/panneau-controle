@@ -2,7 +2,7 @@
 // Après, tout revient au volume d'avant. Un iPhone ne connaît que « plus fort » et « moins fort » (16 crans) :
 // on compte les crans enlevés, on remet les mêmes, puis on vérifie avec le volume que l'iPhone annonce.
 const CRANS = 16;
-const SECURITE = 60000;            // au cas où on ne saurait jamais que la conversation est finie
+const SECURITE = 60000;            // au cas où on ne saurait jamais que la réponse est finie
 const VERIFIER = 4000;             // le temps que l'iPhone reçoive les crans et donne son nouveau volume
 
 const plugin = id => (global.panneauPlugins || {})[id];
@@ -59,7 +59,7 @@ module.exports = (garder, anciennes) => {
     enfiler(baisserCells);
     remonter(SECURITE);
   }
-  // Remonte après « ms », sauf si la conversation continue d'ici là
+  // Remonte après « ms », sauf si on lui reparle d'ici là
   function remonter(ms) {
     if (!calme) return;
     clearTimeout(minuterie);

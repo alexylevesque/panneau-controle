@@ -123,6 +123,7 @@ class Cast extends EventEmitter {
   recevoir(m) {
     let o;
     try { o = JSON.parse(m.texte); } catch (e) { return; }
+    if (o.type !== 'PING' && o.type !== 'PONG') this.emit('recu', o);
     if (o.type === 'PING') return this.envoyer(m.de, 'tp.heartbeat', { type: 'PONG' });
     if (o.type === 'CLOSE' && m.de === this.app) this.perdreApp();
     if (o.type === 'RECEIVER_STATUS') this.verifierApp(o.status);
@@ -142,7 +143,8 @@ class Cast extends EventEmitter {
   noterMedia(s) {
     if (!s) { this.media = null; return this.emit('media', null); }
     if (this.media && s.mediaSessionId < this.media.mediaSessionId) return;   // la fin du son d'avant arrive parfois après le début du nouveau
-    this.media = Object.assign({}, this.media && this.media.mediaSessionId === s.mediaSessionId ? this.media : {}, s);
+    // idleReason et extendedStatus sont seulement là quand ils sont vrais : ceux d'avant ne comptent plus
+    this.media = Object.assign({}, this.media && this.media.mediaSessionId === s.mediaSessionId ? this.media : {}, { idleReason: null, extendedStatus: null }, s);
     this.mediaLe = Date.now();
     this.emit('media', this.media);
   }
@@ -179,6 +181,8 @@ class Cast extends EventEmitter {
       return m.playerState === 'PLAYING' || m.idleReason === 'FINISHED';
     }, DELAI);
   }
+  // « IDLE » avec extendedStatus veut dire qu'il est en train de charger le son, pas qu'il a fini
+  get arrete() { return !this.media || (this.media.playerState === 'IDLE' && !this.media.extendedStatus); }
   // Attend que « verif » soit vrai pour l'état du lecteur ; une erreur dans verif arrête l'attente
   attendre(verif, delai) {
     return new Promise((resolve, reject) => {
@@ -194,7 +198,7 @@ class Cast extends EventEmitter {
   // Fin du son en cours, peu importe la raison
   finir(delai) {
     const id = this.media && this.media.mediaSessionId;
-    return this.attendre(m => !m || m.mediaSessionId !== id || m.playerState === 'IDLE', delai).catch(() => {});
+    return this.attendre(m => !m || m.mediaSessionId !== id || this.arrete, delai).catch(() => {});
   }
 
   // Volume de l'appareil (celui des boutons du Google Home)
