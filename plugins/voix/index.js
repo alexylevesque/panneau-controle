@@ -94,6 +94,8 @@ module.exports = () => {
     if (m.type === 'eveil') {
       etatsEnCours[m.source] = jarvis.lireEtats();
       if (global.panneauGeminiReveil) global.panneauGeminiReveil();   // ouvre la connexion pendant que la personne parle
+      const sortie = (global.panneauPlugins || {}).sortie;
+      if (sortie) sortie.reveiller();   // le Google Home se prépare à répondre
       evenement(m.source, { type: 'ecoute' });
     } else if (m.type === 'rien') evenement(m.source, { type: 'rien' });
     else if (m.type === 'phrase') traiter(m.source, { son: Buffer.from(m.son), modele: m.modele }).catch(noter);
@@ -215,6 +217,8 @@ module.exports = () => {
       if (url.pathname !== '/f/voix/micro' || req.method !== 'POST' || !source) { res.writeHead(404); res.end(); return; }
       micro(req, res, source);
     },
+    // Le Google Home parle : aucun micro n'écoute « Hey Jarvis » pendant ce temps
+    silence(ms) { if (worker) Object.keys(micros).forEach(source => worker.postMessage({ type: 'repos', source, ms })); },
     async status() {
       const m = micros[TABLETTE];
       return { actif: reg.actif, sensibilite: reg.sensibilite, etat: etatTexte(), version: pont.version,

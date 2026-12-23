@@ -196,3 +196,21 @@ Tu peux aussi dire « Hey Jarvis » tout seul, attendre la bulle « Je t'écoute
    Le panneau garde seulement des chiffres qui décrivent le mot, jamais le son.
 
 Pour arrêter d'écouter : décoche **Écouter « Hey Jarvis »**. Le micro se ferme tout de suite.
+
+---
+
+## Le son dans le Google Home
+
+Ce que le panneau dit (alertes, appels, réponses de Jarvis) et le son des vidéos de la section **Photos** peuvent sortir de ton Google Home.
+
+1. Branche le Google Home sur le **même Wi-Fi** que la Z200.
+2. Panneau > Réglages > Système > **Mettre à jour**.
+3. Réglages > Tablette > **Haut-parleur Google Home** > **Chercher**, puis touche le tien.
+4. La première fois, la Z200 télécharge la voix (environ 80 Mo). Quand c'est écrit **Prêt**, touche **Essayer la voix**.
+
+- Le volume se règle sur le Google Home (« Hey Google, volume 5 »).
+- S'il joue déjà de la musique ou s'il est débranché, c'est la tablette qui parle : ta musique n'est jamais coupée.
+- **Vidéos** : l'image reste sur la tablette et suit le son. S'il reste un petit décalage, ajuste **Son des vidéos** avec + et −.
+- La musique de ton iPhone ne passe pas par le panneau : elle continue de sortir d'où tu l'as choisie sur l'iPhone.
+- La voix est fabriquée sur la Z200 : le texte de tes alertes ne sort pas de la maison.
+- « Il manque bzip2 » : sur la Z200, tape `sudo apt install bzip2`, puis choisis le haut-parleur à nouveau.

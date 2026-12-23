@@ -219,6 +219,23 @@ module.exports = (cfg) => {
         return true;
       } },
     },
+    // Pour le plugin sortie : le son seul de la version légère d'une vidéo ('' si la vidéo est muette)
+    async sonVideo(jeton, chemin) {
+      exiger(jeton);
+      const src = reel(chemin);
+      if (!VIDEOS.test(src) || !fs.existsSync(src)) throw new Error('Vidéo introuvable');
+      const v = videoLegere(src, true);
+      if (!v.pret) throw new Error('La vidéo n\'est pas prête');
+      const dest = v.dest.replace(/\.mp4$/, '.m4a');
+      if (fs.existsSync(dest)) return dest;
+      const tmp = dest + '.' + crypto.randomBytes(4).toString('hex') + '.m4a';
+      const err = await new Promise(r => execFile(commande('ffmpeg'), ['-hide_banner', '-nostdin', '-y', '-i', v.dest, '-vn', '-c:a', 'copy', '-movflags', '+faststart', tmp],
+        { timeout: 60000 }, (e, sortie, journal) => r(e ? String(journal) : null)));
+      if (err === null) { fs.renameSync(tmp, dest); return dest; }
+      try { fs.unlinkSync(tmp); } catch (e) { /* ffmpeg n'a rien écrit */ }
+      if (/does not contain any stream/.test(err)) return '';
+      throw new Error('Impossible de sortir le son de la vidéo');
+    },
     async status() {
       return { mdpChoisi: !!reg.mdp, dossier: DOSSIER };
     },

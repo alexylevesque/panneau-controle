@@ -31,6 +31,7 @@ for (const dir of fs.readdirSync(pluginsDir)) {
   }
 }
 
+global.panneauPort = PORT;           // le plugin sortie donne l'adresse des sons au Google Home
 global.panneauPlugins = plugins;   // Jarvis (plugin voix) se sert des autres plugins
 
 function describe() {
@@ -93,7 +94,7 @@ const serveur = http.createServer(async (req, res) => {
   // Fichiers servis par un plugin (ex. /f/photos/vignette?…) : le plugin vérifie lui-même son mot de passe
   const fm = url.pathname.match(/^\/f\/([\w-]+)\//);
   if (fm && plugins[fm[1]] && typeof plugins[fm[1]].fichier === 'function') {
-    if (config.token && url.searchParams.get('token') !== config.token && req.headers['x-token'] !== config.token) return send(res, 401, { error: 'Jeton invalide' });
+    if (config.token && !plugins[fm[1]].fichierLibre && url.searchParams.get('token') !== config.token && req.headers['x-token'] !== config.token) return send(res, 401, { error: 'Jeton invalide' });
     try { return await plugins[fm[1]].fichier(req, res, url); }
     catch (e) { if (!res.headersSent) return send(res, 500, { error: e.message }); return; }
   }

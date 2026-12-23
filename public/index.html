@@ -2255,6 +2255,16 @@
           <a class="rg-row rg-dep" id="fkCache">Vider le cache et recharger<span class="chev" style="margin-left:auto">›</span></a>
           <a class="rg-row rg-dep" id="fkRedemarrer">Redémarrer Fully Kiosk<span class="chev" style="margin-left:auto">›</span></a>
         </div>
+        <div id="soSection" style="display:none">
+          <div class="rg-lbl">Haut-parleur Google Home</div>
+          <div class="rg-grp">
+            <div class="rg-row"><div><span id="soNom">Le son sort de la tablette</span><small id="soEtat"></small></div><button class="rg-btn" id="soChercher" style="margin-left:auto">Chercher</button></div>
+            <div id="soListe"></div>
+            <a class="rg-row rg-dep" id="soEssai"><div>Essayer la voix<small>Dit une phrase dans le Google Home</small></div><span class="chev" style="margin-left:auto">›</span></a>
+            <div class="rg-row rg-dep" id="soDecRow"><div>Son des vidéos<small>Si le son arrive après l'image, touche +. S'il arrive avant, touche −.</small></div><div class="rg-seg" id="soDec"><a data-d="-50">−</a><a id="soDecV">0 ms</a><a data-d="50">+</a></div></div>
+            <a class="rg-row rg-dep" id="soFermer">Revenir au son de la tablette<span class="chev" style="margin-left:auto">›</span></a>
+          </div>
+        </div>
         <div class="rg-lbl">Commande vocale « Hey Jarvis »</div>
         <div class="rg-grp">
           <a class="rg-row" id="vxRow"><div>Écouter « Hey Jarvis »<small>Dis « Hey Jarvis », puis ce que tu veux dans tes mots. L'IA regarde l'état du panneau et fait le plus probable. Le son va à Gemini seulement quand « Hey Jarvis » est entendu (ta phrase et les 2 secondes d'avant), avec l'état du panneau.</small></div><span class="rg-sw" id="vxSw"></span></a>
@@ -3153,9 +3163,65 @@
     if (!window.speechSynthesis) return;
     var u = new SpeechSynthesisUtterance(texte); u.lang = 'fr-CA'; speechSynthesis.speak(u);
   }
+  // ---- Haut-parleur Google Home (plugin sortie) : la voix et le son des vidéos sortent de là ----
+  // S'il ne répond pas ou s'il joue déjà de la musique, « secours » fait sortir le son d'ici, comme avant.
+  var SO = { actif: false, decalage: 0 };
+  function soDire(texte, reponse, secours) {
+    api('POST', '/api/sortie/action/dire', { texte: texte, reponse: !!reponse }, function (r) { if (!r || !r.ok) secours(r); });
+  }
+  function soCharger() {
+    api('GET', '/api/sortie/status', null, function (r) {
+      if (!r || !r.voix) return;   // panneau pas sur le serveur : pas de Google Home
+      SO = r;
+      $('soSection').style.display = '';
+      $('soNom').textContent = r.actif ? 'Le son sort de « ' + r.nom + ' »' : 'Le son sort de la tablette';
+      var voix = { installation: 'Installation de la voix (une seule fois, quelques minutes)…', demarrage: 'La voix démarre…', erreur: 'Voix impossible : ' + r.voix.erreur }[r.voix.etat];
+      $('soEtat').textContent = !r.actif ? 'Cherche ton Google Home pour que le panneau parle dedans'
+        : voix || (r.probleme ? 'Dernier essai : ' + r.probleme : 'Prêt' + (r.modele ? ' · ' + r.modele : ''));
+      ['soEssai', 'soDecRow', 'soFermer'].forEach(function (id) { $(id).style.display = r.actif ? '' : 'none'; });
+      $('soDecV').textContent = (r.decalage > 0 ? '+' : '') + r.decalage + ' ms';
+    });
+  }
+  function soChoisir(id) {
+    api('POST', '/api/sortie/action/choisir', { id: id }, function (r) {
+      if (!r || !r.ok) return toast((r && r.error) || 'Erreur', true);
+      $('soListe').innerHTML = '';
+      soCharger();
+    });
+  }
+  $('soChercher').onclick = function () {
+    var b = this; b.disabled = true; b.textContent = 'Recherche…';
+    api('POST', '/api/sortie/action/chercher', {}, function (r) {
+      b.disabled = false; b.textContent = 'Chercher';
+      var l = (r && r.result) || [];
+      $('soListe').innerHTML = l.map(function (x) {
+        return '<a class="rg-row" data-id="' + esc(x.id) + '"><div>' + esc(x.nom) + '<small>' + esc(x.modele) + '</small></div><span class="v">Choisir</span><span class="chev">›</span></a>';
+      }).join('') || '<div class="rg-row"><div>Aucun haut-parleur trouvé<small>Il doit être branché, et sur le même Wi-Fi que la Z200.</small></div></div>';
+    });
+  };
+  $('soListe').onclick = function (e) { var a = e.target.closest('[data-id]'); if (a) soChoisir(a.getAttribute('data-id')); };
+  $('soFermer').onclick = function () { soChoisir(''); };
+  $('soEssai').onclick = function () {
+    toast('Écoute ton Google Home…');
+    soDire('Bonjour! Maintenant, le panneau parle dans le Google Home.', true, function (r) { toast((r && r.error) || 'Erreur', true); soCharger(); });
+  };
+  $('soDec').onclick = function (e) {
+    var d = e.target.getAttribute('data-d'); if (!d) return;
+    api('POST', '/api/sortie/action/decalage', { ms: SO.decalage + +d }, soCharger);
+  };
+  soCharger();
+  setInterval(function () {
+    var ouvert = $('v-reglages').className.indexOf('on') > -1 && $('rg-tablette').className.indexOf('on') > -1;
+    if (ouvert || Date.now() - SO_VU > 60000) { SO_VU = Date.now(); soCharger(); }
+  }, 3000);
+  var SO_VU = Date.now();
   // reponse : Jarvis répond à quelqu'un qui vient de lui parler, donc même la nuit
   function parler(texte, essai, reponse) {
     if (!essai && (!TB.voix || (tbDansNuit() && !reponse))) return;
+    if (SO.actif && !essai) return soDire(texte, reponse, function () { parlerIci(texte); });
+    parlerIci(texte, essai);
+  }
+  function parlerIci(texte, essai) {
     if (!FULLY || !FULLY.textToSpeech) return parlerNavigateur(texte);
     if (essai) return parlerEssai(texte);
     sur(function () { ttsDire(texte, ttsLangue === null ? 'fr_CA' : ttsLangue); });
@@ -3477,7 +3543,7 @@
     if (n < 0 || n >= PT.liste.length) return;
     PT.i = n; var p = PT.liste[n];
     $('ptPlein').className = 'pt-plein on';
-    $('ptVid').pause();
+    svFermer(); $('ptVid').pause();
     $('ptImg').style.display = p.video ? 'none' : ''; $('ptVid').style.display = p.video ? '' : 'none';
     clearTimeout(PT.attVid);
     $('ptNom').textContent = p.nom + ' · ' + (n + 1) + ' / ' + PT.liste.length;
@@ -3492,13 +3558,86 @@
       var x = r && r.result;
       if (!r || !r.ok) { $('ptNom').textContent = (r && r.error) || 'Erreur'; return; }
       if (x.erreur) { $('ptNom').textContent = p.nom + ' · ' + x.erreur; return; }
-      if (x.pret) { $('ptNom').textContent = p.nom + ' · ' + (n + 1) + ' / ' + PT.liste.length; $('ptVid').src = ptUrl('video', p.chemin); $('ptVid').play(); return; }
+      if (x.pret) { $('ptNom').textContent = p.nom + ' · ' + (n + 1) + ' / ' + PT.liste.length; svOuvrir(p); return; }
       $('ptNom').textContent = 'La Z200 prépare la vidéo pour la tablette… ' + (x.attente ? '(en attente)' : (x.pct || 0) + ' %');
       PT.attVid = setTimeout(function () { ptVideo(p, n); }, 2000);
     });
   }
+  // ---- Vidéo sur la tablette, son dans le Google Home ----
+  // La vidéo est muette ici et suit la position du son : elle part quand le son part, puis elle accélère ou
+  // ralentit un tout petit peu pour rester collée dessus. Pause, lecture et avance marchent comme d'habitude.
+  var SV = { on: false, etat: '', tour: 0, page: 'p' + Math.random().toString(36).slice(2), minuterie: null, saut: 0, avance: null };
+  function svApi(quoi, extra, cb) {
+    var c = { quoi: quoi, page: SV.page, jeton: PT.jeton, chemin: SV.chemin };
+    if (extra !== undefined) c.t = extra;
+    api('POST', '/api/sortie/action/video', c, cb);
+  }
+  function svOuvrir(p) {
+    var v = $('ptVid');
+    v.src = ptUrl('video', p.chemin); v.muted = false; v.playbackRate = 1;
+    // Seulement sur la tablette : une vidéo ouverte sur l'iPhone garde son propre son
+    if (!FULLY || !SO.actif) { v.play(); return; }
+    SV.on = true; SV.chemin = p.chemin; SV.nom = $('ptNom').textContent; v.muted = true;
+    svJouer(0);
+  }
+  function svFermer() {
+    if (!SV.on) return;
+    SV.on = false; SV.tour++;
+    clearInterval(SV.minuterie); clearTimeout(SV.avance);
+    svApi('fin');
+  }
+  function svAller(t) { SV.saut = Date.now(); $('ptVid').currentTime = Math.max(0, t); }
+  function svJouer(t) {
+    var v = $('ptVid'), tour = ++SV.tour;
+    clearInterval(SV.minuterie);
+    SV.etat = 'attente'; v.pause();
+    $('ptNom').textContent = 'Le son part dans le Google Home…';
+    svApi('jouer', t, function (r) {
+      if (tour !== SV.tour) return;
+      $('ptNom').textContent = SV.nom;
+      var x = r && r.result;
+      if (!r || !r.ok || x.muet) {   // pas de Google Home cette fois : le son joue ici
+        SV.on = false; v.muted = false;
+        if (!x) toast('Le son joue ici : ' + ((r && r.error) || 'le Google Home ne répond pas'), true);
+        v.play(); return;
+      }
+      SV.etat = 'joue'; v.playbackRate = 1;
+      svAller(x.t - x.decalage / 1000);
+      v.play();
+      setTimeout(function () { if (tour === SV.tour) svSuivre(tour); }, 1000);
+      SV.minuterie = setInterval(function () { svSuivre(tour); }, 4000);
+    });
+  }
+  function svSuivre(tour) {
+    var v = $('ptVid');
+    if (SV.etat !== 'joue' || v.ended) return;
+    svApi('etat', undefined, function (r) {
+      if (tour !== SV.tour || SV.etat !== 'joue' || v.ended || !r || !r.ok) return;
+      var x = r.result;
+      // « Hey Google, pause » : la vidéo s'arrête aussi
+      if (x.etat === 'PAUSED' || (x.etat === 'IDLE' && v.duration - v.currentTime > 2)) { SV.etat = 'pause'; v.pause(); return; }
+      if (x.etat !== 'PLAYING') return;
+      var ecart = v.currentTime - (x.t - x.decalage / 1000);
+      if (Math.abs(ecart) > 1) { v.playbackRate = 1; svAller(v.currentTime - ecart + 0.15); }
+      else v.playbackRate = Math.abs(ecart) < 0.04 ? 1 : 1 - Math.max(-0.12, Math.min(0.12, ecart / 4));
+    });
+  }
+  $('ptVid').addEventListener('pause', function () {
+    if (!SV.on || SV.etat !== 'joue' || this.ended) return;
+    SV.etat = 'pause'; svApi('pause');
+  });
+  $('ptVid').addEventListener('play', function () {
+    if (!SV.on || SV.etat === 'joue') return;
+    if (SV.etat === 'attente') this.pause(); else svJouer(this.currentTime);
+  });
+  $('ptVid').addEventListener('ended', function () { if (SV.on) SV.etat = 'pause'; });
+  $('ptVid').addEventListener('seeked', function () {
+    if (!SV.on || SV.etat !== 'joue' || Date.now() - SV.saut < 1500) return;
+    clearTimeout(SV.avance);   // le doigt glisse encore sur la barre
+    SV.avance = setTimeout(function () { if (SV.on && SV.etat === 'joue') svJouer($('ptVid').currentTime); }, 300);
+  });
   $('ptX').onclick = function () {
-    clearTimeout(PT.attVid); $('ptVid').pause(); $('ptVid').removeAttribute('src'); $('ptPlein').className = 'pt-plein'; };
+    clearTimeout(PT.attVid); svFermer(); $('ptVid').pause(); $('ptVid').removeAttribute('src'); $('ptPlein').className = 'pt-plein'; };
   $('ptPrec').onclick = function () { ptVoir(PT.i - 1); };
   $('ptSuiv').onclick = function () { ptVoir(PT.i + 1); };
   (function () {   // glisser dans la photo en grand
