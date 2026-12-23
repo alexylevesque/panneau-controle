@@ -46,8 +46,9 @@ class Ecouteur {
     this.h = zero(); this.c = zero();
   }
 
-  apprendre(oui) {
-    this.mot = oui ? { parole: 0, silence: 0 } : null;
+  // quoi : 'mot' (« Hey Pablo »), 'hey' (« Hey » tout seul, à refuser) ou rien pour arrêter
+  apprendre(quoi) {
+    this.mot = quoi ? { quoi, parole: 0, silence: 0 } : null;
     this.phrase = null;
     this.vadZero();
   }
@@ -105,7 +106,7 @@ class Ecouteur {
     decaler(this.mels, spectre.map(v => v / 10 + 2));
     decaler(this.empreintes, await un(empreinte, this.mels, [1, MEL_LONG, MEL, 1]));
     const general = !this.jarvis ? 0 : (await un(jarvis, this.empreintes, [1, EMP_LONG, EMP]))[0];
-    return Math.max(general, this.voix.score(this.empreintes));
+    return Math.max(general, this.voix.score(this.empreintes, !this.jarvis));   // les refus sont ceux de « Hey Pablo »
   }
 
   // Probabilité que quelqu'un parle (marche aussi avec de la musique derrière)
@@ -140,6 +141,11 @@ class Ecouteur {
   // Apprentissage : un mot court entouré de silence devient un modèle de la voix
   async suivreMot(bloc) {
     const m = this.mot;
+    // « Hey » tout seul : on garde le moment où il ressemble le plus à « Hey Pablo », celui qui réveillait pour rien
+    if (m.quoi === 'hey' && m.parole) {
+      const r = this.voix.brut(this.empreintes);
+      if (!(m.pire > r)) { m.pire = r; m.piege = Voix.extraire(this.empreintes); }
+    }
     if (await this.probParole(bloc) > 0.5) {
       m.parole += MS_BLOC;
       m.silence = 0;
@@ -149,9 +155,11 @@ class Ecouteur {
     if (!m.parole) return;
     m.silence += MS_BLOC;
     if (m.silence < 400) return;
-    const bon = m.parole >= 240 && m.parole <= 1600;
-    this.mot = { parole: 0, silence: 0 };
-    if (bon) this.signaler({ type: 'mot', modele: Array.from(m.fin) });
+    // « Hey… Pablo » avec une pause : un bout bien plus court que les autres exemples n'en devient pas un
+    const hey = m.quoi === 'hey', long = Math.max(m.long || 0, m.parole <= 1600 ? m.parole : 0);
+    const bon = m.parole >= (hey ? 160 : Math.max(240, long * 0.6)) && m.parole <= 1600;
+    this.mot = { quoi: m.quoi, parole: 0, silence: 0, long };
+    if (bon) this.signaler({ type: 'mot', modele: Array.from(hey ? m.piege : m.fin) });
   }
 
   finir(evenement) {

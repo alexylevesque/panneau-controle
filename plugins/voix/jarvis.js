@@ -6,7 +6,8 @@ const SOUVENIR = 5 * 60000, CONFIRMATION = 45000, MAX_ACTIONS = 8, PATIENCE = 15
 const CONSIGNE = `Tu es Pablo, l'assistant vocal d'un panneau de contrôle dans une maison au Québec. On te parle en français québécois familier.
 Tu reçois l'état de la maison, les actions possibles et ce que la personne vient de dire.
 Règles :
-- Le son commence un peu avant « Hey Pablo » (ou « Hey Jarvis », l'ancien nom, encore accepté). Si personne ne dit un de ces deux noms ou un mot presque pareil (ex. c'est la télé, une chanson ou une conversation), mets pour_moi à false et ne fais rien d'autre.
+- Le son commence un peu avant « Hey Pablo » (ou « Hey Jarvis », l'ancien nom, encore accepté). Si personne ne dit un de ces deux noms ou un mot presque pareil (« Hey » tout seul ne compte pas ; ex. c'est la télé, une chanson ou une conversation), mets pour_moi à false et ne fais rien d'autre.
+- nom : pablo ou jarvis si tu entends vraiment ce nom dans le son, sinon aucun.
 - entendu : ce que la personne a dit après « Hey Pablo », mot pour mot.
 - actions : choisis ce que la personne veut le plus probablement, en te servant de l'état de la maison. Ex. « il fait noir » veut dire allumer la lumière ; « mets ça moins fort » vise ce qui joue en ce moment ; « bonne nuit » peut fermer ce qui est ouvert. Tu peux en mettre plusieurs, dans l'ordre. Copie l'id exactement ; valeur est vide si l'action n'en demande pas.
 - N'allume pas ce qui est déjà allumé. Si la demande est impossible avec ces actions, ne mets aucune action et dis-le.
@@ -18,12 +19,13 @@ const SCHEMA = {
   type: 'OBJECT',
   properties: {
     pour_moi: { type: 'BOOLEAN' },
+    nom: { type: 'STRING', enum: ['pablo', 'jarvis', 'aucun'] },
     entendu: { type: 'STRING' },
     actions: { type: 'ARRAY', items: { type: 'OBJECT', properties: { id: { type: 'STRING' }, valeur: { type: 'STRING' } }, required: ['id'] } },
     reponse: { type: 'STRING' },
   },
-  required: ['pour_moi', 'entendu', 'actions', 'reponse'],
-  propertyOrdering: ['pour_moi', 'entendu', 'actions', 'reponse'],
+  required: ['pour_moi', 'nom', 'entendu', 'actions', 'reponse'],
+  propertyOrdering: ['pour_moi', 'nom', 'entendu', 'actions', 'reponse'],
 };
 
 // Son brut du micro -> fichier WAV, le format que Gemini accepte
@@ -95,13 +97,13 @@ module.exports = (ecran, avertir) => {
     const debut = Date.now();
     const { json: r, modele } = await global.panneauGeminiJson(parts, CONSIGNE, SCHEMA);
     const ia = Date.now() - debut;
-    if (phrase.son && !r.pour_moi) return null;
+    if (phrase.son && !r.pour_moi) return { ignore: true, nom: r.nom };
     const choix = Array.isArray(r.actions) ? r.actions.filter(c => c && c.id) : [];
     const dit = String(r.entendu || phrase.texte || '').slice(0, 300);
     const remplace = await sansAttendre(executer(choix, liste));
     const reponse = remplace || String(r.reponse || '').slice(0, 600);
     souvenirs.push({ dit, reponse, quand: Date.now() });
-    return { entendu: dit, reponse, actions: choix.map(c => c.id), ia, modele, probleme: remplace.startsWith('Ça n\'a pas marché') };
+    return { nom: r.nom, entendu: dit, reponse, actions: choix.map(c => c.id), ia, modele, probleme: remplace.startsWith('Ça n\'a pas marché') };
   }
 
   return { repondre, lireEtats };

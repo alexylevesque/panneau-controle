@@ -1,6 +1,8 @@
 // Voix apprise : on compare ce qu'on entend à quelques « Hey Pablo » enregistrés par la personne, chez elle.
 // Un modèle = les 7 dernières empreintes (560 ms) du mot, tirées d'openWakeWord. Ce ne sont pas des enregistrements.
 const EMP = 96, PAS = 7;
+const HEY = require('./hey.json');       // « Hey » tout seul, dit par 3 voix de synthèse, de près et de loin
+const MARGE = 0.05;                      // il faut ressembler à « Hey Pablo » plus qu'à « Hey » tout seul, d'au moins ça
 // Empreinte moyenne d'une voix qui parle français : on l'enlève pour ne comparer que les différences
 const MOYENNE = [-6.68, 14.19, 4.70, -0.86, 7.84, 22.93, 8.98, -5.80, -0.08, 14.15, -18.88, -4.71, 7.95, -3.78, -6.05, 0.82, 3.74, -0.21, 2.75, -13.66, 6.55, 18.02, -12.59, 1.45, -5.84, 15.64, -15.58, 4.01, 5.56, 3.13, -16.90, 13.28, -24.93, -2.45, -13.36, 5.97, 29.86, 16.28, 0.94, 27.15, -4.65, 2.48, 42.98, -15.74, -9.91, -9.28, -16.48, 4.05, 12.03, 3.50, -12.96, 9.09, 12.45, -1.07, -13.22, -15.22, -6.36, 25.28, -18.50, -3.50, 8.54, 5.78, 4.59, -7.21, 22.63, 14.64, -0.14, -12.30, -2.39, -4.45, -0.39, 14.22, 8.23, -7.64, 18.14, 4.74, 2.15, -0.34, -22.15, -30.29, 8.23, 14.28, 15.55, -11.92, 12.89, 1.47, 5.29, -7.50, 3.51, 34.17, 5.49, 22.45, 20.88, -24.01, -0.41, 17.47];
 
@@ -21,9 +23,13 @@ function ressemblance(a, b) {
   return s / PAS;
 }
 
+const valides = liste => liste.filter(m => m.length === EMP * PAS).map(m => Float32Array.from(m));
+
 class Voix {
-  constructor(modeles) {
-    this.modeles = modeles.filter(m => m.length === EMP * PAS).map(m => Float32Array.from(m));
+  // modeles : le mot appris ; refus : ce qui ne doit pas réveiller (« Hey » de la personne, faux réveils)
+  constructor(modeles, refus = []) {
+    this.modeles = valides(modeles);
+    this.refus = valides(HEY.concat(refus));
     this.repere = Voix.repere(this.modeles);
   }
 
@@ -37,16 +43,18 @@ class Voix {
     return meilleurs.reduce((a, b) => a + b, 0) / meilleurs.length;
   }
 
-  brut(empreintes) {
+  brut(empreintes, liste = this.modeles) {
     const e = Voix.extraire(empreintes);
-    return Math.max(...this.modeles.map(m => ressemblance(e, m)));
+    return Math.max(...liste.map(m => ressemblance(e, m)));
   }
 
   // Score sur la même échelle que le modèle général (0 à 1, normal = 0,3)
-  score(empreintes) {
+  score(empreintes, avecRefus = true) {
     if (!this.modeles.length) return 0;
+    const mot = this.brut(empreintes);
+    if (avecRefus && mot - this.brut(empreintes, this.refus) < MARGE) return 0;
     const exige = Math.max(0.66, Math.min(0.78, this.repere - 0.08));   // ressemblance qui donne 0,3
-    return Math.max(0, Math.min(1, 0.3 + (this.brut(empreintes) - exige) * 2.5));
+    return Math.max(0, Math.min(1, 0.3 + (mot - exige) * 2.5));
   }
 }
 

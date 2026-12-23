@@ -189,7 +189,7 @@ Tu peux aussi dire « Hey Pablo » tout seul, attendre la bulle « Je t'écoute�
 1. Panneau > Réglages > Système > **Mettre à jour**.
 2. Sur la tablette, ouvre **Pont iPhone** et touche **Mettre à jour** (version 3.7). Réponds **Autoriser** pour le micro s'il le demande.
 3. La première fois, la Z200 télécharge ce qu'il faut (environ 25 Mo).
-4. Panneau > Réglages > Tablette > **Commande vocale « Hey Pablo »** > **Apprendre** (Ma voix) : dis « Hey Pablo » 5 fois, de ta place habituelle et à ta vitesse.
+4. Panneau > Réglages > Tablette > **Commande vocale « Hey Pablo »** > **Apprendre** (Ma voix) : dis « Hey Pablo » 5 fois, de ta place habituelle et à ta vitesse, puis « Hey » tout seul 3 fois (pour qu'il l'ignore).
    C'est obligatoire : tant que ce n'est pas fait, seul « Hey Jarvis » marche. Ensuite, il s'améliore chaque fois qu'il te comprend bien.
    Le panneau garde seulement des chiffres qui décrivent le mot, jamais le son.
 5. L'**État** doit dire « J'écoute « Hey Pablo » ». Fais le **Test d'écoute** ; s'il ne t'entend pas, mets la **Sensibilité** à Haute.
