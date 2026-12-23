@@ -228,7 +228,7 @@ module.exports = () => {
           bouton(tel, id);
           await client().apprendre();
           app = { tel, bouton: id, debut: Date.now(), fini: false, ok: false, erreur: '' };
-          suivreApprentissage(app);
+          suivreApprentissage(app).catch(() => null);
           return 'OK';
         },
       },

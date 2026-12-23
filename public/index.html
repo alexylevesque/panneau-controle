@@ -1941,7 +1941,7 @@
       <div class="ph-card m-tuile" id="mWifi"><div class="m-ic"><svg viewBox="0 0 24 24"><path d="M12 18.5a1.75 1.75 0 1 0 0 3.5 1.75 1.75 0 0 0 0-3.5zM12 13c-2.1 0-4 .8-5.4 2.2l1.6 1.6A5.4 5.4 0 0 1 12 15.3c1.5 0 2.8.6 3.8 1.5l1.6-1.6A7.6 7.6 0 0 0 12 13zm0-4.6c-3.4 0-6.5 1.4-8.7 3.6l1.6 1.6A10 10 0 0 1 12 10.7c2.8 0 5.3 1.1 7.1 2.9l1.6-1.6A12.3 12.3 0 0 0 12 8.4zm0-4.6C7.3 3.8 3 5.7 0 8.8l1.6 1.6A14.6 14.6 0 0 1 12 6.1c4.1 0 7.8 1.6 10.4 4.3L24 8.8c-3-3.1-7.3-5-12-5z"/></svg></div><span class="m-live" id="mWifiEtat"></span><b>Wi-Fi</b><small id="mWifiSous">…</small></div>
       <div class="ph-card m-tuile" id="mImp"><div class="m-ic"><svg viewBox="0 0 24 24"><path d="M3 2h18a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zm1 2v16h16V4zm2 2h12v2h-5v1.5h1.5L12 12l-2.5-2.5H11V8H6zm1 10h10v2H7z"/></svg></div><span class="m-live" id="mImpEtat"></span><b>Imprimante 3D</b><small id="mImpSous">…</small></div>
       <div class="ph-card m-tuile" id="mLum"><div class="m-ic"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-4 12.74V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.26A7 7 0 0 0 12 2zM9 20h6v1a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1z"/></svg></div><span class="m-live" id="mLumEtat"></span><b>Lumières</b><small id="mLumSous">…</small></div>
-      <div class="ph-card m-tuile" id="mTemp"><div class="m-ic"><svg viewBox="0 0 24 24"><path d="M14 14.8V5a2 2 0 1 0-4 0v9.8a4 4 0 1 0 4 0zM12 20a2 2 0 0 1-1-3.73V9h2v7.27A2 2 0 0 1 12 20z"/></svg></div><span class="m-live" id="mTempEtat"></span><b>Température</b><small id="mTempSous">…</small></div>
+      <div class="ph-card m-tuile" id="mTemp"><div class="m-ic"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M14 14.8V5a2 2 0 1 0-4 0v9.8a4 4 0 1 0 4 0zM12 20a2 2 0 0 1-1-3.73V9h2v7.27A2 2 0 0 1 12 20z"/></svg></div><span class="m-live" id="mTempEtat"></span><b>Température</b><small id="mTempSous">…</small></div>
       <div class="ph-card m-tuile" id="mPrises"><div class="m-ic"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M16 7V3h-2v4h-4V3H8v4a2 2 0 0 0-2 2v4a6 6 0 0 0 5 5.91V22h2v-3.09A6 6 0 0 0 18 13V9a2 2 0 0 0-2-2z"/></svg></div><span class="m-live" id="mPrisesEtat"></span><b>Prises</b><small id="mPrisesSous">À connecter</small></div>
       <div class="ph-card m-tuile" id="mTel"><div class="m-ic"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 2h6a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm3 2.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM9.5 11v2h2v-2zm3 0v2h2v-2zm-3 3.5v2h2v-2zm3 0v2h2v-2z"/></svg></div><span class="m-live" id="mTelEtat"></span><b>Télécommandes</b><small id="mTelSous">…</small></div>
     </div>
@@ -5256,7 +5256,8 @@
   }
   function irTuiles() {
     var e = ir.etat, a = ir.appareil, n = ir.telecommandes.length, mesure = a && e.temp !== null;
-    var pastille = a && e.enLigne !== null ? prEtatHtml(e.enLigne, e.enLigne ? 'En ligne' : 'Hors ligne') : '';
+    var pastille = '';
+    if (a && e.enLigne !== null) pastille = prEtatHtml(e.enLigne, e.enLigne ? 'En ligne' : 'Hors ligne');
     var attente = ir.recherche ? 'Recherche…' : 'À connecter';
     $('mTempEtat').innerHTML = pastille; $('mTelEtat').innerHTML = pastille;
     if (mesure) $('mTempSous').textContent = irDegre(e.temp) + ' · ' + Math.round(e.hum) + ' % d\'humidité';
@@ -5264,16 +5265,16 @@
     if (n) $('mTelSous').textContent = prPluriel(n, 'télécommande');
     else $('mTelSous').textContent = a ? 'Ajoute ta première' : attente;
   }
+  function irHeure(t) { var d = new Date(t); return d.getHours() + ':' + two(d.getMinutes()); }
   function irGraphHtml(h) {
     if (h.length < 2) return '<div class="ph-card pr-vide">Le graphique des 24 dernières heures se remplit tout seul (une mesure aux 10 minutes).</div>';
     var ts = h.map(function (x) { return x[1]; }), bas = Math.min.apply(null, ts), haut = Math.max.apply(null, ts);
     var lo = Math.floor(bas - 0.5), hi = Math.ceil(haut + 0.5), t0 = h[0][0], t1 = h[h.length - 1][0];
     var pts = h.map(function (x) { return (600 * (x[0] - t0) / (t1 - t0)).toFixed(1) + ',' + (145 - 140 * (x[1] - lo) / (hi - lo)).toFixed(1); }).join(' ');
-    function heure(t) { var d = new Date(t); return d.getHours() + ':' + two(d.getMinutes()); }
     return '<div class="ph-card ir-g"><div class="ir-gl"><span class="te-k">24 dernières heures</span><span>Min ' + irDegre(bas) + ' · Max ' + irDegre(haut) + '</span></div>' +
       '<svg viewBox="0 0 600 150" preserveAspectRatio="none" aria-hidden="true"><polyline points="0,150 ' + pts + ' 600,150" fill="rgba(255,184,107,.16)" stroke="none"/>' +
       '<polyline points="' + pts + '" fill="none" stroke="#ffb86b" stroke-width="2.5" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>' +
-      '<div class="ir-gl"><span>' + heure(t0) + '</span><span>' + heure(t1) + '</span></div></div>';
+      '<div class="ir-gl"><span>' + irHeure(t0) + '</span><span>' + irHeure(t1) + '</span></div></div>';
   }
   function irVideHtml(txt, bouton) { return '<div class="ph-card pr-vide">' + txt + (bouton ? '<button class="pw on" id="irGo">' + bouton + '</button>' : '') + '</div>'; }
   function irTempHtml() {
@@ -5285,7 +5286,9 @@
   function irTelHtml(t, i) {
     var modif = irModif === t.id, h = '';
     t.boutons.forEach(function (b, j) {
-      var sous = modif ? '<small>Modifier</small>' : b.appris ? '' : '<small>À apprendre</small>';
+      var sous = '';
+      if (modif) sous = '<small>Modifier</small>';
+      else if (!b.appris) sous = '<small>À apprendre</small>';
       h += '<button class="ir-b' + (b.appris ? '' : ' vide') + '" data-t="' + i + '" data-j="' + j + '">' + esc(b.nom) + sous + '</button>';
     });
     if (modif) h += '<button class="ir-b vide" data-t="' + i + '" data-j="-1">+ Bouton</button>';
@@ -5293,7 +5296,8 @@
       '<button class="pr-mod" data-modif="' + i + '">' + (modif ? 'Terminé' : PR_CRAYON + 'Modifier') + '</button></div><div class="ir-bs">' + h + '</div></div>';
   }
   function irPageHtml() {
-    if (!ir.appareil) return ir.recherche ? irVideHtml('Recherche du RM4 mini sur le Wi-Fi…') : irVideHtml((ir.etat.erreur ? '⚠️ ' + esc(ir.etat.erreur) + '<br>' : '') + '<b>Aucun RM4 mini connecté.</b><br>Ajoute-le d\'abord dans l\'appli BroadLink, sur le même Wi-Fi que le panneau.', 'Connecter');
+    if (!ir.appareil && ir.recherche) return irVideHtml('Recherche du RM4 mini sur le Wi-Fi…');
+    if (!ir.appareil) return irVideHtml((ir.etat.erreur ? '⚠️ ' + esc(ir.etat.erreur) + '<br>' : '') + '<b>Aucun RM4 mini connecté.</b><br>Ajoute-le d\'abord dans l\'appli BroadLink, sur le même Wi-Fi que le panneau.', 'Connecter');
     var h = ir.etat.enLigne === false ? irVideHtml('⚠️ ' + esc(ir.etat.erreur)) : '';
     if (irMode === 'temp') return h + irTempHtml();
     if (!ir.telecommandes.length) return h + irVideHtml('<b>Aucune télécommande.</b><br>Ajoute ta barre de son, ta télé, ton climatiseur… puis apprends chaque bouton une fois avec la vraie télécommande.', 'Ajouter une télécommande');
@@ -5317,8 +5321,8 @@
     var el = $('irGrille').querySelectorAll(sel);
     for (var i = 0; i < el.length; i++) el[i].onclick = fn;
   }
-  function irClic() {
-    var t = ir.telecommandes[+this.dataset.t], b = t.boutons[+this.dataset.j], el = this;
+  function irClic(ev) {
+    var el = ev.currentTarget, t = ir.telecommandes[+el.dataset.t], b = t.boutons[+el.dataset.j];
     if (irModif === t.id) return irEditer(t, b || { nom: '' });
     if (!b.appris) return irApprendre(t, b);
     el.classList.add('envoi');
@@ -5329,23 +5333,33 @@
   }
   // Une seule fenêtre pour ajouter ou modifier une télécommande (b = null) ou un bouton
   var irEdT = null, irEdB = null, irGenre = 'son';
+  function irRemplir(titre, sous, nom, exemple, neuf) {
+    $('irEdT').textContent = titre; $('irEdS').textContent = sous;
+    $('irNom').value = nom; $('irNom').placeholder = exemple;
+    $('irSuppr').style.display = neuf ? 'none' : '';
+  }
+  function irRemplirBouton(t, b) {
+    irRemplir(b.id ? 'Modifier le bouton' : 'Ajouter un bouton', t.nom, b.nom, 'Nom du bouton (ex. Basses)', !b.id);
+    $('irGenres').style.display = 'none';
+    $('irReapprendre').style.display = b.id ? '' : 'none';
+  }
+  function irRemplirTel(t) {
+    if (t) irRemplir('Modifier la télécommande', '', t.nom, t.nom, false);
+    else irRemplir('Ajouter une télécommande', 'Les boutons habituels sont proposés, tu peux en ajouter', '', 'Nom (ex. Barre de son JBL)', true);
+    $('irGenres').style.display = t ? 'none' : '';
+    $('irReapprendre').style.display = 'none';
+  }
   function irEditer(t, b) {
     irEdT = t; irEdB = b;
-    var neuf = b ? !b.id : !t;
-    $('irEdT').textContent = b ? (neuf ? 'Ajouter un bouton' : 'Modifier le bouton') : (neuf ? 'Ajouter une télécommande' : 'Modifier la télécommande');
-    $('irEdS').textContent = b ? t.nom : 'Les boutons habituels sont proposés, tu peux en ajouter';
-    $('irNom').value = b ? b.nom : (t ? t.nom : '');
-    $('irNom').placeholder = b ? 'Nom du bouton (ex. Basses +)' : 'Nom (ex. Barre de son JBL)';
-    $('irGenres').style.display = neuf && !b ? '' : 'none';
-    $('irReapprendre').style.display = b && !neuf ? '' : 'none';
-    $('irSuppr').style.display = neuf ? 'none' : '';
+    if (b) irRemplirBouton(t, b); else irRemplirTel(t);
     irChoisirGenre(irGenre);
     $('irEd').className = 'sheet show';
   }
+  function irClicGenre() { irChoisirGenre(this.dataset.g); }
   function irChoisirGenre(g) {
     irGenre = g;
     var l = $('irGenres').getElementsByTagName('a');
-    for (var i = 0; i < l.length; i++) { l[i].className = l[i].dataset.g === g ? 'on' : ''; l[i].onclick = function () { irChoisirGenre(this.dataset.g); }; }
+    for (var i = 0; i < l.length; i++) { l[i].className = l[i].dataset.g === g ? 'on' : ''; l[i].onclick = irClicGenre; }
   }
   $('irEdX').onclick = function () { irFermer('irEd'); };
   $('irEdOk').onclick = function () {
