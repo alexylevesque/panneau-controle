@@ -780,6 +780,11 @@
   .ir-b small { display: block; margin-top: 4px; font-size: 13px; font-weight: 400; color: var(--muted); }
   .ir-b.vide { background: none; border-style: dashed; color: var(--muted); }
   .ir-b:active, .ir-b.envoi { background: rgba(95,211,154,.3); border-color: rgba(95,211,154,.5); }
+  .pr-mod.ir-sup { color: #fff; background: rgba(224,72,72,.85); border-color: transparent; }
+  .ir-b.coul { background: var(--c); color: #0b1020; border-color: rgba(255,255,255,.35); }
+  .ir-b.coul:active, .ir-b.coul.envoi { background: var(--c); opacity: .6; }
+  .ir-b.coul small { color: #0b1020; }
+  .ir-aide { margin: 0 0 16px; font-size: 16px; line-height: 1.5; color: var(--muted); }
   .ir-genres { flex-wrap: wrap; margin: 16px 0 0; border-radius: 20px; }
   .ir-rouge { display: block; margin-top: 16px; color: var(--bad, #ff6b6b); font-size: 14px; cursor: pointer; }
   /* ---- Temps d'écran télé ---- */
@@ -1577,6 +1582,7 @@
     #v-maison, #v-commissions { padding-top: 12px; }
     .m-tuile { width: calc(50% - 16px); height: 150px; padding: 16px 18px; }
     .ir-t { padding: 20px; } .ir-t b { font-size: 46px; } .ir-g { padding: 18px; }
+    #irGrille .pr-bt { flex-wrap: wrap; gap: 10px; } #irGrille .pr-bt .n { flex: 1 1 auto; } #irGrille .pr-mod { margin-left: 0; }
     .ir-b { width: calc(50% - 12px); height: 72px; font-size: 16px; }
     .cm-top { flex-wrap: wrap; gap: 10px; }
     .cm-rech { flex: 1 1 100%; margin: 0; order: 3; }
@@ -1597,6 +1603,7 @@
 
     /* Fenêtres : presque plein écran */
     .sheet { align-items: flex-end; }
+    .sheet, .call { z-index: 55; }   /* par-dessus la barre du bas (50) */
     .sheet-box, .hist-box, .bob-box, .cap-box, #how .sheet-box, .imp-cfg {
       width: 100% !important; max-width: none !important; max-height: 88vh; overflow-y: auto;
       border-radius: 24px 24px 0 0; padding: 20px 16px calc(20px + env(safe-area-inset-bottom)); }
@@ -1993,7 +2000,7 @@
       <div class="sheet-box">
         <div class="sheet-top"><div class="sheet-meta"><b id="irEdT"></b><small id="irEdS"></small></div><button class="x" id="irEdX">✕</button></div>
         <div class="po-f"><input id="irNom" aria-label="Nom" autocomplete="off" spellcheck="false"></div>
-        <div class="rg-seg ir-genres" id="irGenres"><a data-g="son">Barre de son</a><a data-g="tele">Télé</a><a data-g="clim">Climatiseur</a><a data-g="ventilo">Ventilateur</a><a data-g="autre">Autre</a></div>
+        <div class="rg-seg ir-genres" id="irGenres"><a data-g="son">Barre de son</a><a data-g="tele">Télé</a><a data-g="clim">Climatiseur</a><a data-g="ventilo">Ventilateur</a><a data-g="led">Bande LED</a><a data-g="autre">Autre</a></div>
         <button class="pw on po-ok" id="irEdOk">Enregistrer</button>
         <button class="pw off po-ok" id="irReapprendre">Réapprendre ce bouton</button>
         <a class="ir-rouge" id="irSuppr">Supprimer</a>
@@ -5283,16 +5290,40 @@
     return '<div class="ph-card ir-t"><div><span class="te-k">Température</span><b>' + irDegre(e.temp) + '</b><small>Mesure ' + ago(Math.floor((Date.now() - e.maj) / 60000)) + '</small></div>' +
       '<div><span class="te-k">Humidité</span><b>' + Math.round(e.hum) + ' %</b></div></div>' + irGraphHtml(ir.hist);
   }
+  function irSupHtml(i) { return '<button class="pr-mod ir-sup" data-sup="' + i + '">Supprimer</button>'; }
+  function irDemanderSuppr(t, b) {
+    if (!confirm('Supprimer « ' + (b || t).nom + ' »?' + (b ? '' : ' Ses boutons appris seront perdus.'))) return;
+    irAction(b ? 'boutonSupprimer' : 'telSupprimer', { tel: t.id, bouton: b ? b.id : '' }, function (m) { irFermer('irEd'); toast(m); });
+  }
+  // Bande LED sans télécommande : on essaie les modèles connus et on garde celui qui la met en rouge
+  var irLedEssai = '';
+  function irLedHtml(t, i) {
+    var h = ir.ledModeles.map(function (m) { return '<button class="ir-b" data-t="' + i + '" data-essai="' + m.id + '">' + esc(m.nom) + '<small>Essayer</small></button>'; }).join('');
+    if (irLedEssai) h += '<button class="ir-b vide" data-t="' + i + '" data-garder="' + irLedEssai + '">Elle est rouge!<small>Garder ce modèle</small></button>';
+    return '<div class="ph-card pr-barre"><div class="pr-bt"><div class="n"><b>' + esc(t.nom) + '</b></div><button class="pr-mod" data-nom="' + i + '">Nom</button>' + irSupHtml(i) + '</div>' +
+      '<div class="ir-aide">Essaie les modèles un par un en regardant ta bande. Le bon la met en <b>rouge</b>. Si elle s\'éteint, touche le même modèle une deuxième fois.</div><div class="ir-bs">' + h + '</div></div>';
+  }
+  function irClicEssai() {
+    var m = this.dataset.essai;
+    api('POST', '/api/infrarouge/action/ledEssayer', { modele: m }, function (x) {
+      if (!x || !x.ok) return toast((x && x.error) || 'Le RM4 ne répond pas', true);
+      irLedEssai = m; irRendre(); toast('Signal envoyé. Est-ce que la bande est rouge?');
+    });
+  }
+  function irClicGarder() {
+    irAction('ledChoisir', { tel: ir.telecommandes[+this.dataset.t].id, modele: this.dataset.garder }, function (m) { irLedEssai = ''; toast(m); });
+  }
   function irTelHtml(t, i) {
+    if (t.genre === 'led' && !t.boutons.length) return irLedHtml(t, i);
     var modif = irModif === t.id, h = '';
     t.boutons.forEach(function (b, j) {
       var sous = '';
       if (modif) sous = '<small>Modifier</small>';
       else if (!b.appris) sous = '<small>À apprendre</small>';
-      h += '<button class="ir-b' + (b.appris ? '' : ' vide') + '" data-t="' + i + '" data-j="' + j + '">' + esc(b.nom) + sous + '</button>';
+      h += '<button class="ir-b' + (b.appris ? '' : ' vide') + (b.couleur ? ' coul" style="--c:' + esc(b.couleur) : '') + '" data-t="' + i + '" data-j="' + j + '">' + esc(b.nom) + sous + '</button>';
     });
     if (modif) h += '<button class="ir-b vide" data-t="' + i + '" data-j="-1">+ Bouton</button>';
-    return '<div class="ph-card pr-barre"><div class="pr-bt"><div class="n"><b>' + esc(t.nom) + '</b></div>' + (modif ? '<button class="pr-mod" data-nom="' + i + '">Nom</button>' : '') +
+    return '<div class="ph-card pr-barre"><div class="pr-bt"><div class="n"><b>' + esc(t.nom) + '</b></div>' + (modif ? '<button class="pr-mod" data-nom="' + i + '">Nom</button>' + irSupHtml(i) : '') +
       '<button class="pr-mod" data-modif="' + i + '">' + (modif ? 'Terminé' : PR_CRAYON + 'Modifier') + '</button></div><div class="ir-bs">' + h + '</div></div>';
   }
   function irPageHtml() {
@@ -5313,7 +5344,10 @@
     irSig = h;
     $('irGrille').innerHTML = h;
     if ($('irGo')) $('irGo').onclick = function () { if (ir.appareil) irEditer(null, null); else irFeuille(); };
-    irBrancher('.ir-b', irClic);
+    irBrancher('.ir-b[data-j]', irClic);
+    irBrancher('[data-sup]', function () { irDemanderSuppr(ir.telecommandes[+this.dataset.sup], null); });
+    irBrancher('[data-essai]', irClicEssai);
+    irBrancher('[data-garder]', irClicGarder);
     irBrancher('[data-modif]', function () { var t = ir.telecommandes[+this.dataset.modif]; irModif = irModif === t.id ? '' : t.id; irRendre(); });
     irBrancher('[data-nom]', function () { irEditer(ir.telecommandes[+this.dataset.nom], null); });
   }
@@ -5365,17 +5399,13 @@
   $('irEdOk').onclick = function () {
     var nom = $('irNom').value.trim(), t = irEdT, b = irEdB;
     if (!nom) return toast('Écris un nom', true);
-    if (!t) return irAction('telAjouter', { nom: nom, genre: irGenre }, function () { irFermer('irEd'); toast('Touche un bouton pour l\'apprendre'); });
+    if (!t) return irAction('telAjouter', { nom: nom, genre: irGenre }, function () { irFermer('irEd'); toast(irGenre === 'led' ? 'Essaie maintenant les modèles' : 'Touche un bouton pour l\'apprendre'); });
     if (!b) return irAction('telNommer', { tel: t.id, nom: nom }, function () { irFermer('irEd'); });
     if (b.id) return irAction('boutonNommer', { tel: t.id, bouton: b.id, nom: nom }, function () { irFermer('irEd'); });
     irAction('boutonAjouter', { tel: t.id, nom: nom }, function (id) { irFermer('irEd'); irApprendre(t, { id: id, nom: nom }); });
   };
   $('irReapprendre').onclick = function () { irFermer('irEd'); irApprendre(irEdT, irEdB); };
-  $('irSuppr').onclick = function () {
-    var t = irEdT, b = irEdB;
-    if (!confirm('Supprimer « ' + (b || t).nom + ' »?')) return;
-    irAction(b ? 'boutonSupprimer' : 'telSupprimer', { tel: t.id, bouton: b ? b.id : '' }, function (m) { irFermer('irEd'); toast(m); });
-  };
+  $('irSuppr').onclick = function () { irDemanderSuppr(irEdT, irEdB); };
   // Apprentissage : le RM4 écoute, on appuie sur la vraie télécommande
   var irAppTic = null, irAppQuoi = null;
   function irAppFin() { clearInterval(irAppTic); irAppTic = null; }

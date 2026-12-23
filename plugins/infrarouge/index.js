@@ -7,6 +7,7 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const broadlink = require('./broadlink');
+const led = require('./led');
 
 const FILE = path.join(__dirname, '..', '..', 'infrarouge.json');
 const JOUR = 24 * 3600e3, PAS_HIST = 10 * 60000, DUREE_APPRENTISSAGE = 30000;
@@ -20,6 +21,7 @@ const GENRES = {
   clim: ['Froid 21°', 'Froid 23°', 'Ventilateur', 'Éteindre'],
   ventilo: ['Marche / Arrêt', 'Vitesse', 'Rotation', 'Minuterie'],
   autre: ['Marche / Arrêt'],
+  led: [],   // on choisit d'abord le modèle (ledEssayer, puis ledChoisir)
 };
 
 const nouvelId = () => crypto.randomBytes(5).toString('hex');
@@ -118,6 +120,11 @@ module.exports = () => {
     return b;
   }
 
+  function modeleLed(id) {
+    if (!Object.keys(led.MODELES).includes(id)) throw new Error('Modèle de bande LED inconnu');
+    return led.MODELES[id].boutons;
+  }
+
   async function suivreApprentissage(a) {
     try {
       while (app === a && Date.now() - a.debut < DUREE_APPRENTISSAGE) {
@@ -145,8 +152,9 @@ module.exports = () => {
         appareil: a ? { ip: a.ip, nom: a.nom, modele: a.modele } : null,
         recherche: !!recherche, etat, hist: data.hist,
         // Les codes restent au serveur : la page a juste besoin de savoir si le bouton est appris
-        telecommandes: data.telecommandes.map(t => ({ id: t.id, nom: t.nom, genre: t.genre, boutons: t.boutons.map(b => ({ id: b.id, nom: b.nom, appris: !!b.code })) })),
+        telecommandes: data.telecommandes.map(t => ({ id: t.id, nom: t.nom, genre: t.genre, boutons: t.boutons.map(b => ({ id: b.id, nom: b.nom, couleur: b.couleur || '', appris: !!b.code })) })),
         apprentissage: app,
+        ledModeles: Object.keys(led.MODELES).map(id => ({ id, nom: led.MODELES[id].nom })),
       };
     },
     actions: {
@@ -235,6 +243,26 @@ module.exports = () => {
         },
       },
       annuler: { label: 'Annuler l\'apprentissage', run: async () => { app = null; return 'OK'; } },
+      ledEssayer: {
+        label: 'Essayer un modèle de bande LED',
+        // Allume, puis met en rouge : la bonne bande devient rouge
+        run: async ({ modele }) => {
+          const l = modeleLed(modele), rouge = l.find(x => x[0] === 'Rouge');
+          await client().envoyer(led.necVersBroadlink(l[0][1]));
+          await new Promise(r => setTimeout(r, 600));
+          await client().envoyer(led.necVersBroadlink(rouge[1]));
+          return 'OK';
+        },
+      },
+      ledChoisir: {
+        label: 'Garder un modèle de bande LED',
+        run: async ({ tel, modele }) => {
+          const t = telecommande(tel);
+          t.boutons = modeleLed(modele).map(([nom, code, couleur]) => ({ id: nouvelId(), nom, couleur: couleur || '', code: led.necVersBroadlink(code).toString('base64') }));
+          save();
+          return 'Bande LED prête ✓';
+        },
+      },
       envoyer: {
         label: 'Appuyer sur un bouton',
         run: async ({ tel, bouton: id }) => {
