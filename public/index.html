@@ -2269,6 +2269,7 @@
         <div class="rg-lbl">Commande vocale « Hey Pablo »</div>
         <div class="rg-grp">
           <a class="rg-row" id="vxRow"><div>Écouter « Hey Pablo »<small>Dis « Hey Pablo », puis ce que tu veux dans tes mots. L'IA regarde l'état du panneau et fait le plus probable. Le son va à Gemini seulement quand « Hey Pablo » est entendu (ta phrase et les 2 secondes d'avant), avec l'état du panneau.</small></div><span class="rg-sw" id="vxSw"></span></a>
+          <a class="rg-row" id="vxConv"><div>Conversation<small>Après sa réponse, il t'écoute encore 8 secondes sans que tu redises « Hey Pablo ». Dis « bye » pour finir tout de suite. Pendant ces 8 secondes, ce qui se dit dans la pièce va à Gemini.</small></div><span class="rg-sw" id="vxConvSw"></span></a>
           <div class="rg-row"><div>État<small id="vxDiag">…</small></div></div>
           <div class="rg-row"><div>Test d'écoute<small>Dis « Hey Pablo » de ta place habituelle et regarde la ressemblance monter.</small><small id="vxMicro">…</small></div></div>
           <div class="rg-row"><div style="flex:1">Ma voix<small>Place-toi où tu parles d'habitude, touche Apprendre et dis « Hey Pablo » 5 fois, à ta vitesse, puis « Hey » tout seul 3 fois. Ensuite il s'améliore chaque fois qu'il te comprend. Si tu touches Oublier, il revient à « Hey Jarvis ».</small><small id="vxVoixEtat">…</small></div>
@@ -2277,6 +2278,8 @@
           <div class="rg-row"><div>Dernière demande<small id="vxDernier">…</small></div></div>
           <div class="rg-row"><div style="flex:1">Essayer sans parler<small>Écris une phrase comme si tu la disais</small>
             <div class="vx-essai" style="margin-top:8px"><input id="vxEssaiT" aria-label="Phrase à essayer" placeholder="Il fait noir ici"><button class="rg-btn" id="vxEssai">Essayer</button></div></div></div>
+          <div class="rg-row"><div>Mémoire<small>« Hey Pablo, souviens-toi que mes clés sont dans le tiroir », puis « où sont mes clés ? ». Ses souvenirs vont à Gemini avec chaque demande.</small></div></div>
+          <div id="vxMem"></div>
           <div class="rg-row"><div>Ce qu'il peut faire<small>Télé et ses applis · lumières, prises et télécommandes · musique de l'iPhone · imprimante 3D · faire sonner un appareil ·
             changer de page · éteindre l'écran · répondre à tes questions. Il demande une confirmation avant de redémarrer Internet, d'éteindre un Mac,
             de couper une prise importante ou d'annuler une impression. Il n'envoie pas de messages.</small></div></div>
@@ -6516,11 +6519,15 @@
     VX.noir = false;
     var texte = e.reponse || 'OK';
     vxBulle(e.probleme ? 'non' : 'ok', texte, e.entendu ? '« ' + e.entendu + ' »' : '', Math.max(4000, texte.length * 75));
-    if (e.reponse) parler(e.reponse, false, true);
+    if (!e.reponse) return;
+    parler(e.reponse, false, true);
+    if (!TB.voix) api('POST', '/api/voix/action/muet', { source: VX.source }, function () {});
   }
   function vxEvenement(e) {
     if (e.source !== VX.source) return;
     if (e.type === 'ecoute') { VX.noir = false; vxBulle('ecoute', "Je t'écoute…", '', 16000); }
+    else if (e.type === 'suite') vxBulle('ecoute', "Je t'écoute encore…", 'Dis « bye » pour finir', 16000);
+    else if (e.type === 'fin') vxBulle('ok', 'Bye !', '', 1500);
     else if (e.type === 'apprend') vxBulle('ecoute', e.hey ? 'Maintenant, dis juste « Hey »' : 'Dis « Hey Pablo »', 'Encore ' + e.reste + ' fois, ' + (e.hey ? 'pour que Pablo l\'ignore' : 'comme tu le dirais d\'habitude'), 90000);
     else if (e.type === 'reflechit') vxBulle('ecoute', 'Je réfléchis…', '', 60000);
     else if (e.type === 'rien') { clearTimeout(VX.bulleT); $('vxBulle').className = ''; }
@@ -6552,7 +6559,16 @@
     $('vxMicro').textContent = m ? 'Volume du micro : ' + (m.db === null ? '…' : m.db + ' dB') + ' · ressemblance : ' + m.score + ' % (il faut ' + m.seuil + ' %)'
       : 'Le micro ne donne pas de son pour l\'instant';
     $('vxDernier').textContent = r.dernier ? '« ' + r.dernier.entendu + ' » → ' + r.dernier.reponse + (r.dernier.ia ? ' (IA : ' + (r.dernier.ia / 1000).toFixed(1).replace('.', ',') + ' s, ' + r.dernier.modele + ')' : '') : 'Rien encore';
+    $('vxConvSw').className = 'rg-sw' + (r.conversation ? ' on' : '');
+    vxMemoire(r.memoire);
     vxVoix(r.voix);
+  }
+  function vxMemoire(l) {
+    var cle = JSON.stringify(l); if (cle === VX.mem) return;
+    VX.mem = cle;
+    $('vxMem').innerHTML = l.map(function (x) {
+      return '<div class="rg-row"><div style="flex:1">' + esc(x.texte) + '<small>' + new Date(x.quand).toLocaleDateString('fr-CA') + '</small></div><button class="rg-btn" data-id="' + x.id + '">Oublier</button></div>';
+    }).join('');
   }
   function vxVoix(v) {
     var t = v.pablo ? '« Hey Pablo » appris ✓' : '« Hey Pablo » pas encore appris : en attendant, dis « Hey Jarvis »';
@@ -6569,6 +6585,8 @@
   vxCharger();
   if (FULLY) vxAttendre();
   $('vxRow').onclick = function () { if (VX.r) vxReglage({ actif: !VX.r.actif }); };
+  $('vxConv').onclick = function () { if (VX.r) vxReglage({ conversation: !VX.r.conversation }); };
+  $('vxMem').onclick = function (e) { var b = e.target.closest('[data-id]'); if (b) api('POST', '/api/voix/action/oublierSouvenir', { id: b.getAttribute('data-id') }, vxCharger); };
   $('vxSens').onclick = function (e) { var a = e.target.closest('[data-v]'); if (a) vxReglage({ sensibilite: a.getAttribute('data-v') }); };
   $('vxApprendre').onclick = function () { api('POST', '/api/voix/action/apprendre', {}, function (r) { if (r && r.ok) vxCharger(); else toast((r && r.error) || 'Erreur', true); }); };
   $('vxOublier').onclick = function () { api('POST', '/api/voix/action/oublierVoix', {}, vxCharger); };

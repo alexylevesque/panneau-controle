@@ -109,6 +109,7 @@ module.exports = () => {
         clearTimeout(tard);
         resolve('OK');
         await cast.finir(v.duree * 1000 + 3000);
+        if (oreille && oreille.parlee) oreille.parlee();   // la conversation peut continuer
       }).catch(e => { clearTimeout(tard); reject(e); });
     });
   }
@@ -235,6 +236,7 @@ module.exports = () => {
         return lecture();
       } },
     },
+    active: () => reg.actif,
     // Pablo vient d'entendre son nom : la connexion est prête quand sa réponse arrive
     reveiller() { if (reg.actif) connecter().catch(noter); },
     fichier(req, res, url) {

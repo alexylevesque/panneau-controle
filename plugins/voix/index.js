@@ -4,7 +4,7 @@
 // 2. « Hey Pablo » est reconnu ici, sur le serveur (ecouteur.js, dans un worker). Rien ne sort de la maison avant.
 // 3. La phrase qui suit part à Gemini avec l'état du panneau (jarvis.js), qui choisit quoi faire et quoi répondre.
 // 4. La page de l'appareil qui a parlé reçoit la suite (« attendre ») : bulle, réponse à voix haute, changement de page.
-// Réglages gardés dans voix.json : { actif, sensibilite, modeles, refus, mot }. « modeles » : la voix apprise (voix.js), jamais du son.
+// Réglages gardés dans voix.json : { actif, sensibilite, conversation, modeles, refus, mot }. « modeles » : la voix apprise (voix.js), jamais du son.
 // « refus » : pareil, pour ce qui ne doit pas le réveiller (« Hey » tout seul, faux réveils).
 // « mot » : ce qui le réveille. « jarvis » au départ (il marche sans apprentissage), « pablo » dès que « Hey Pablo » est appris.
 const fs = require('fs');
@@ -12,15 +12,17 @@ const path = require('path');
 const { Worker } = require('worker_threads');
 const modeles = require('./modeles');
 const creerJarvis = require('./jarvis');
+const memoire = require('./memoire');
 
 const FICHIER = path.join(__dirname, '..', '..', 'voix.json');
 const SEUILS = { basse: 0.6, normale: 0.3, haute: 0.12 };
 const TABLETTE = 'tablette';
-const REESSAI = 60000, ATTENTE_MAX = 25000, PAR_MINUTE = 10;
+const REESSAI = 60000, ATTENTE_MAX = 25000, PAR_MINUTE = 10, ATTENTE_SORTIE = 15000;
+const APRES_PAROLE = 600;        // ms : l'écho de la pièce, après la voix de Pablo
 const EXEMPLES = 5, HEYS = 3, REFUS_MAX = 10, AUTO_MAX = 10, APPRENTISSAGE_MAX = 90000;
 
 module.exports = () => {
-  let reg = { actif: true, sensibilite: 'normale', modeles: [], mot: 'jarvis' };
+  let reg = { actif: true, sensibilite: 'normale', conversation: true, modeles: [], mot: 'jarvis' };
   try { reg = Object.assign(reg, JSON.parse(fs.readFileSync(FICHIER, 'utf8'))); } catch (e) { /* premier démarrage */ }
   if (!reg.refus) {                // avant : un « Hey » tout seul pouvait être appris par erreur, on repart des exemples dits exprès
     reg.refus = [];
@@ -122,14 +124,14 @@ module.exports = () => {
     if (m.type === 'niveau') { noterNiveau(m); return; }
     if (!reg.actif) return;
     if (m.type === 'mot') { motAppris(m); return; }
-    if (m.type === 'eveil') {
+    if (m.type === 'eveil' || m.type === 'suite') {
       etatsEnCours[m.source] = jarvis.lireEtats();
       if (global.panneauGeminiReveil) global.panneauGeminiReveil();   // ouvre la connexion pendant que la personne parle
       const sortie = (global.panneauPlugins || {}).sortie;
       if (sortie) sortie.reveiller();   // le Google Home se prépare à répondre
-      evenement(m.source, { type: 'ecoute' });
+      evenement(m.source, { type: m.type === 'suite' ? 'suite' : 'ecoute' });
     } else if (m.type === 'rien') evenement(m.source, { type: 'rien' });
-    else if (m.type === 'phrase') traiter(m.source, { son: Buffer.from(m.son), modele: m.modele, score: m.score }).catch(noter);
+    else if (m.type === 'phrase') traiter(m.source, { son: Buffer.from(m.son), modele: m.modele, score: m.score, suite: m.suite, conversation: reg.conversation }).catch(noter);
   }
 
   function noterNiveau(m) {
@@ -143,9 +145,16 @@ module.exports = () => {
   const jarvis = creerJarvis(e => evenement(jarvis.source, Object.assign({ type: 'ecran' }, e)),
     message => repondre(jarvis.source, { reponse: message, entendu: '', probleme: true }));
 
-  // Pendant que Pablo parle, le micro l'entend aussi : on ignore « Hey Pablo » le temps de la réponse
-  function repondre(source, r) {
-    if (worker && r.reponse) worker.postMessage({ type: 'repos', source, ms: 1500 + r.reponse.length * 75 });
+  // Pendant que Pablo parle, le micro l'entend aussi : on n'écoute pas le temps de la réponse.
+  // La durée est estimée. Avec le Google Home, on attend qu'il commence (silence), puis qu'il finisse (parlee).
+  // ATTENTE_SORTIE : le temps que le Google Home prend au pire pour commencer (PATIENCE, dans sortie).
+  // suite : ensuite, il écoute encore sans « Hey Pablo » (conversation).
+  function repondre(source, r, suite) {
+    if (worker && r.reponse) {
+      const sortie = (global.panneauPlugins || {}).sortie;
+      worker.postMessage({ type: 'repos', source, ms: 1500 + r.reponse.length * 75 + (sortie && sortie.active() ? ATTENTE_SORTIE : 0) });
+      if (suite) worker.postMessage({ type: 'suite', source, oui: true });
+    }
     evenement(source, Object.assign({ type: 'reponse' }, r));
   }
 
@@ -165,8 +174,9 @@ module.exports = () => {
         return evenement(source, { type: 'rien' });
       }
       if (phrase.modele && r.nom === (avecJarvis() ? 'jarvis' : 'pablo')) apprendreTout(phrase.modele);   // l'IA confirme que c'était « Hey Pablo »
+      if (r.fin && !r.reponse) return evenement(source, { type: 'fin' });   // « bye » : il se tait tout de suite
       dernier = Object.assign({ quand: Date.now() }, r);
-      repondre(source, r);
+      repondre(source, r, !!phrase.son && reg.conversation && !r.fin);
     } catch (e) {
       repondre(source, { reponse: e.message, entendu: '', probleme: true });
     }
@@ -238,13 +248,20 @@ module.exports = () => {
         evenement(TABLETTE, { type: 'apprend', reste: EXEMPLES });
         return 'OK';
       } },
+      // La page ne dit pas la réponse (voix coupée) : pas besoin d'attendre la fin
+      muet: { label: 'Réponse affichée seulement', run: async ({ source }) => {
+        if (worker) worker.postMessage({ type: 'repos', source: String(source || TABLETTE), ms: APRES_PAROLE });
+        return 'OK';
+      } },
+      oublierSouvenir: { label: 'Oublier un souvenir', run: async ({ id }) => { memoire.oublier(id); return 'OK'; } },
       oublierVoix: { label: 'Oublier ma voix', run: async () => { finApprentissage(); reg.mot = 'jarvis'; reg.refus = []; garderVoix([]); return 'OK'; } },
       reglages: { label: 'Réglages', run: async (p) => {
         if (typeof p.actif === 'boolean') reg.actif = p.actif;
+        if (typeof p.conversation === 'boolean') reg.conversation = p.conversation;
         if (SEUILS[p.sensibilite]) reg.sensibilite = p.sensibilite;
         sauver();
         if (worker) worker.postMessage({ type: 'seuil', seuil: SEUILS[reg.sensibilite] });
-        return { actif: reg.actif, sensibilite: reg.sensibilite };
+        return { actif: reg.actif, sensibilite: reg.sensibilite, conversation: reg.conversation };
       } },
     },
     fichier(req, res, url) {
@@ -254,9 +271,11 @@ module.exports = () => {
     },
     // Le Google Home parle : aucun micro n'écoute « Hey Pablo » pendant ce temps
     silence(ms) { if (worker) Object.keys(micros).forEach(source => worker.postMessage({ type: 'repos', source, ms })); },
+    // Il a fini de parler : on peut lui répondre tout de suite
+    parlee() { this.silence(APRES_PAROLE); },
     async status() {
       const m = micros[TABLETTE];
-      return { actif: reg.actif, sensibilite: reg.sensibilite, etat: etatTexte(), version: pont.version,
+      return { actif: reg.actif, sensibilite: reg.sensibilite, conversation: reg.conversation, memoire: memoire.liste(), etat: etatTexte(), version: pont.version,
         voix: { pablo: !avecJarvis(), exemples: reg.modeles.filter(m => !m.auto).length, auto: reg.modeles.filter(m => m.auto).length, cours: resteApprendre(), hey: !!(cours && cours.heys) },
         cle: !!(global.panneauGeminiPret && global.panneauGeminiPret()), dernier,
         micro: m && pret ? { db: m.db, score: Math.round((m.meilleur || 0) * 100), seuil: Math.round(SEUILS[reg.sensibilite] * 100) } : null };

@@ -36,7 +36,11 @@ async function demarrer() {
     if (m.type === 'voix') { voix = new Voix(m.modeles, m.refus); avecJarvis = m.jarvis; return; }
     if (m.type === 'apprendre') { micro(m.source).apprendre(m.quoi); return; }
     if (m.type === 'repos') {
-      if (micros[m.source]) micros[m.source].repos = m.ms;
+      if (micros[m.source]) micros[m.source].taire(m.ms);
+      return;
+    }
+    if (m.type === 'suite') {
+      if (micros[m.source]) micros[m.source].suite = m.oui;
       return;
     }
     if (m.type === 'fin') { delete micros[m.source]; return; }
