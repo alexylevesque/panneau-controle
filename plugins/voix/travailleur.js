@@ -19,7 +19,7 @@ async function demarrer() {
     parole: await charger('silero_vad.onnx'),
   };
   const micros = {};
-  let voix = new Voix(workerData.modeles);
+  let voix = new Voix(workerData.modeles, workerData.refus);
   let avecJarvis = workerData.jarvis;
   let seuil = workerData.seuil, file = Promise.resolve(), attente = 0;
 
@@ -33,8 +33,8 @@ async function demarrer() {
 
   parentPort.on('message', m => {
     if (m.type === 'seuil') { seuil = m.seuil; return; }
-    if (m.type === 'voix') { voix = new Voix(m.modeles); avecJarvis = m.jarvis; return; }
-    if (m.type === 'apprendre') { micro(m.source).apprendre(m.oui); return; }
+    if (m.type === 'voix') { voix = new Voix(m.modeles, m.refus); avecJarvis = m.jarvis; return; }
+    if (m.type === 'apprendre') { micro(m.source).apprendre(m.quoi); return; }
     if (m.type === 'repos') {
       if (micros[m.source]) micros[m.source].repos = m.ms;
       return;
