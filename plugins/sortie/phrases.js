@@ -1,0 +1,4 @@
+// Les réponses les plus courantes de Pablo : leur voix est fabriquée d'avance, donc elles sortent tout de suite.
+// L'IA reçoit la même liste et les dit mot pour mot quand elles conviennent (plugins/voix/jarvis.js).
+module.exports = ['C\'est fait.', 'Salut! Ça va super bien.', 'La lumière est allumée.', 'La lumière est éteinte.', 'J\'ai changé le son.',
+  'La barre de son est allumée.', 'La barre de son est éteinte.', 'La musique est en pause.', 'C\'est parti pour la musique.', 'De rien!'];
