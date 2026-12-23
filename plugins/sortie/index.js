@@ -15,6 +15,7 @@ const PATIENCE = 15000;          // au-delà, la phrase n'est plus d'actualité 
 const PANNE = 20000;             // haut-parleur débranché : pendant ce temps, la tablette parle tout de suite sans l'attendre
 const DOUBLON = 8000;            // la même alerte envoyée par plusieurs écrans ouverts
 const REPOS = 5 * 60000;         // connexion gardée un peu, pour répondre plus vite la fois d'après
+const CHANSON_MAX = 10 * 60000;  // réveil : après ça, Pablo parle même si la chanson n'est pas finie
 const PAGE_PERDUE = 20000;       // la page de la vidéo ne donne plus de nouvelles : on arrête le son
 
 module.exports = () => {
@@ -43,7 +44,7 @@ module.exports = () => {
   }
 
   // ---- Connexion ----
-  let connexion = null, repos = null, panneJusqua = 0;
+  let connexion = null, repos = null, panneJusqua = 0, chanson = false;
   async function ouvrir() {
     try { await cast.connecter(reg.ip, reg.port); }
     catch (e) {
@@ -58,7 +59,7 @@ module.exports = () => {
   async function connecter() {
     if (!reg.actif) throw new Error('Aucun haut-parleur choisi');
     clearTimeout(repos);
-    repos = setTimeout(() => { if (!video) cast.fermer(); }, REPOS);
+    repos = setTimeout(() => { if (!video && !chanson) cast.fermer(); }, REPOS);
     repos.unref();
     if (cast.ouvert) return;
     if (Date.now() < panneJusqua) throw new Error(reg.nom + ' ne répond pas');
@@ -131,13 +132,16 @@ module.exports = () => {
   }
 
   // ---- Chansons (réveil) ----
-  // Résout quand la chanson commence. La file n'attend pas la fin : si Pablo parle pendant la chanson, il prend sa place.
+  // Résout quand la chanson commence, avec { fin } : une promesse pour la fin (finie, arrêtée ou coupée).
+  // La file n'attend pas la fin : si Pablo parle pendant la chanson, il prend sa place.
   async function jouer(son, type, titre, encore) {
     await connecter();
     return enfiler(async () => {
       if (video) throw new Error('Une vidéo joue déjà dans le haut-parleur');
-      if (!encore()) return;
+      if (!encore()) throw new Error('Arrêté');
       await lancer(() => cast.charger(offrir(son, type, 60), type, titre), encore);
+      chanson = true;              // la connexion reste ouverte jusqu'au bout, pour savoir quand c'est fini
+      return { fin: cast.finir(CHANSON_MAX).then(() => { chanson = false; }) };
     });
   }
   async function arreterSon() {

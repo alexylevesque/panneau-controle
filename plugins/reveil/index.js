@@ -1,7 +1,7 @@
-// Réveil Pablo : quand l'alarme de l'iPhone est arrêtée, l'appli Raccourcis appelle « reveil » (voir GUIDE-REVEIL.md).
-// Pablo dit l'heure, la météo et les rendez-vous dans le Google Home, puis met une chanson.
+// Réveil Pablo : quand l'alarme de l'iPhone sonne (ou est arrêtée), l'appli Raccourcis appelle « reveil » (voir GUIDE-REVEIL.md).
+// La lumière s'allume à fond et une chanson part dans le Google Home. Quand elle finit, Pablo dit l'heure, la météo et les rendez-vous.
 // Les rendez-vous arrivent de l'iPhone avec l'appel : ils sont dits, jamais gardés, et ne sortent pas de la maison.
-// Réglages gardés dans reveil.json : { source, derniere }.
+// Réglages gardés dans reveil.json : { source, derniere, lumiere }.
 const fs = require('fs');
 const path = require('path');
 const textes = require('./textes');
@@ -14,7 +14,7 @@ const SOURCES = ['top', 'fichiers', 'aucune'];
 module.exports = () => {
   if (process.platform !== 'linux' || process.arch !== 'x64') return null;   // comme la voix : seulement sur le serveur (Z200)
 
-  let reg = { source: 'top', derniere: '' };
+  let reg = { source: 'top', derniere: '', lumiere: true };
   try { reg = Object.assign(reg, JSON.parse(fs.readFileSync(FICHIER, 'utf8'))); } catch (e) { /* premier démarrage */ }
   const sauver = () => fs.writeFileSync(FICHIER, JSON.stringify(reg));
   const plugin = id => (global.panneauPlugins || {})[id];
@@ -25,39 +25,56 @@ module.exports = () => {
     return textes.meteo(p ? (await p.status()).meteo : null);
   }
 
-  async function derouler(moi, rdv) {
-    const sortie = plugin('sortie');
-    const encore = () => enCours === moi;
-    // Tout se prépare pendant que Pablo dit bonjour
-    const chanson = reg.source === 'aucune' ? Promise.resolve(null) : chansons.choisir(reg.source, reg.derniere);
-    chanson.catch(() => {});       // l'erreur est lue plus bas
-    const phrases = [textes.bonjour(new Date()), texteMeteo()];
-    if (rdv) phrases.push(textes.rendezVous(rdv));
-    for (let i = 0; i < phrases.length; i++) {
-      try { await sortie.annoncer(await phrases[i], PATIENCE, encore); }
-      catch (e) {
-        if (!encore()) return;
-        // Google Home débranché ou occupé : la tablette dit ce qui reste, sans chanson
-        const voix = plugin('voix');
-        if (voix) voix.annoncer((await Promise.all(phrases.slice(i))).join(' '));
-        throw e;
-      }
-    }
-    const c = await chanson;
-    if (!c || !encore()) return;
-    await sortie.annoncer('Et voici ' + c.titre + '.', PATIENCE, encore);
-    await sortie.jouer(c.son, c.type, c.titre, encore);
+  // Les lumières Kasa, à 100 % si elles ont un gradateur
+  async function allumer() {
+    const p = plugin('prises');
+    const l = p ? (await p.status()).kasa || [] : [];
+    await Promise.all(l.map(k => (k.gradateur ? p.actions.kasaLum.run({ id: k.id, lum: 100 }) : p.actions.kasaBasculer.run({ id: k.id, on: true }))));
+  }
+
+  // Résout quand la chanson est finie (ou tout de suite s'il n'y en a pas)
+  async function chanter(moi, encore) {
+    if (reg.source === 'aucune') return;
+    const c = await chansons.choisir(reg.source, reg.derniere);
+    const { fin } = await plugin('sortie').jouer(c.son, c.type, c.titre, encore);
     moi.chanson = c.titre;
     reg.derniere = c.cle;
     sauver();
+    await fin;
   }
 
-  function lancer(rdv, essai) {
-    const moi = enCours = { quand: Date.now(), essai, rdv: rdv ? rdv.length : null, chanson: '', probleme: '' };
+  async function parler(rdv, encore) {
+    const phrases = [textes.bonjour(new Date()), texteMeteo()];
+    if (rdv) phrases.push(textes.rendezVous(rdv));
+    for (let i = 0; i < phrases.length; i++) {
+      try { await plugin('sortie').annoncer(await phrases[i], PATIENCE, encore); }
+      catch (e) {
+        // Google Home débranché ou occupé : la tablette dit ce qui reste
+        const voix = plugin('voix');
+        if (encore() && voix) voix.annoncer((await Promise.all(phrases.slice(i))).join(' '));
+        throw e;
+      }
+    }
+  }
+
+  // Lumière et chanson en même temps, puis Pablo. Un problème n'empêche pas la suite.
+  async function derouler(moi, rdv) {
+    const encore = () => enCours === moi;
+    const noter = e => {
+      if (!encore()) return;       // arrêté exprès
+      moi.probleme = [moi.probleme, e.message].filter(Boolean).join(' ; ');
+      console.error('[reveil] ' + e.message);
+    };
+    if (reg.lumiere) allumer().catch(noter);
+    await chanter(moi, encore).catch(noter);
+    if (encore()) await parler(rdv, encore).catch(noter);
+    if (encore()) enCours = null;
+  }
+
+  function lancer(rdv, essai, probleme) {
+    const moi = enCours = { quand: Date.now(), essai, rdv: rdv ? rdv.length : null, chanson: '', probleme };
     dernier = moi;
-    derouler(moi, rdv)
-      .catch(e => { if (enCours === moi) { moi.probleme = e.message; console.error('[reveil] ' + e.message); } })
-      .finally(() => { if (enCours === moi) enCours = null; });
+    derouler(moi, rdv);
   }
 
   return {
@@ -66,11 +83,10 @@ module.exports = () => {
     actions: {
       // Appelé par l'iPhone. rdv : le texte des rendez-vous du jour (facultatif). Répond tout de suite, Pablo parle ensuite.
       reveil: { label: 'Réveiller', run: async ({ rdv, essai }) => {
-        if (enCours) return 'Pablo parle déjà';
+        if (enCours) return 'Le réveil est déjà parti';
         let l = null, probleme = '';
         if (typeof rdv === 'string') { try { l = textes.lireRdv(rdv); } catch (e) { probleme = e.message; } }
-        lancer(l, essai === true);
-        dernier.probleme = probleme;
+        lancer(l, essai === true, probleme);
         return probleme || 'Pablo te réveille';
       } },
       arreter: { label: 'Arrêter', run: async () => {
@@ -78,9 +94,9 @@ module.exports = () => {
         await plugin('sortie').arreter();
         return 'OK';
       } },
-      reglages: { label: 'Réglages', run: async ({ source }) => {
-        if (!SOURCES.includes(source)) throw new Error('Choix inconnu');
-        reg.source = source;
+      reglages: { label: 'Réglages', run: async ({ source, lumiere }) => {
+        if (SOURCES.includes(source)) reg.source = source;
+        if (typeof lumiere === 'boolean') reg.lumiere = lumiere;
         sauver();
         return 'OK';
       } },
@@ -94,7 +110,7 @@ module.exports = () => {
     },
     async status() {
       const s = plugin('sortie');
-      return { source: reg.source, chansons: chansons.lister(), enCours: !!enCours, dernier, hautParleur: s ? s.nom() : '' };
+      return { source: reg.source, lumiere: reg.lumiere, chansons: chansons.lister(), enCours: !!enCours, dernier, hautParleur: s ? s.nom() : '' };
     },
   };
 };

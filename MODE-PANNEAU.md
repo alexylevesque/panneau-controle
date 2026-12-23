@@ -229,4 +229,4 @@ Ce que le panneau dit (alertes, appels, réponses de Pablo) et le son des vidéo
 
 ## Réveil Pablo
 
-Quand tu arrêtes l'alarme de ton iPhone, Pablo dit la météo et tes rendez-vous, puis met une chanson. Voir **GUIDE-REVEIL.md**.
+Quand l'alarme de ton iPhone sonne, la lumière s'allume à fond et une chanson part. Ensuite, Pablo dit l'heure et la météo. Voir **GUIDE-REVEIL.md**.
