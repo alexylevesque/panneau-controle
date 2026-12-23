@@ -4,6 +4,7 @@ const path = require('path');
 
 const [dossierMoteur, voix, modele] = process.argv.slice(2);
 const AVANT = 0.35;   // un peu de silence au début : le haut-parleur se réveille et mange les premières syllabes
+const APRES = 0.6;    // et à la fin : il ferme trop vite et mange les dernières
 
 const moteur = require(path.join(dossierMoteur, 'sherpa-onnx.node'));
 const fichiers = { model: path.join(voix, modele), tokens: path.join(voix, 'tokens.txt'), dataDir: path.join(voix, 'espeak-ng-data') };
@@ -16,7 +17,7 @@ const handle = moteur.createOfflineTts({
 });
 
 function wav(samples, hz) {
-  const vide = Math.round(AVANT * hz), n = vide + samples.length;
+  const vide = Math.round(AVANT * hz), n = vide + samples.length + Math.round(APRES * hz);
   const b = Buffer.alloc(44 + n * 2);
   b.write('RIFF', 0); b.writeUInt32LE(36 + n * 2, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16);
   b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(hz, 24); b.writeUInt32LE(hz * 2, 28);

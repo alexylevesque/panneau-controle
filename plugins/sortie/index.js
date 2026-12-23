@@ -15,6 +15,7 @@ const PATIENCE = 15000;          // au-delà, la phrase n'est plus d'actualité 
 const PANNE = 20000;             // haut-parleur débranché : pendant ce temps, la tablette parle tout de suite sans l'attendre
 const PATIENCE_SUITE = 40000;    // les phrases suivantes d'une longue réponse : la précédente finit d'abord de jouer
 const MORCEAU = 60;              // caractères : on ne coupe pas plus petit que ça
+const APRES_SON = 600;           // silence à la fin de chaque son (parleur.js) : pas besoin de l'attendre
 const DOUBLON = 8000;            // la même alerte envoyée par plusieurs écrans ouverts
 const REPOS = 5 * 60000;         // connexion gardée un peu, pour répondre plus vite la fois d'après
 const PAGE_PERDUE = 20000;       // la page de la vidéo ne donne plus de nouvelles : on arrête le son
@@ -112,7 +113,10 @@ module.exports = () => {
         await lancer(() => cast.charger(offrir({ data: v.son }, 'audio/wav', 5), 'audio/wav', 'Panneau'), () => Date.now() < limite);
         clearTimeout(tard);
         resolve('OK');
+        const fin = Date.now() + v.duree * 1000;
         await cast.finir(v.duree * 1000 + 3000);
+        // Des nouvelles vides du lecteur ressemblent à une fin : la phrase suivante ne doit jamais couper celle-ci
+        await new Promise(r => setTimeout(r, Math.max(0, fin - APRES_SON - Date.now())));
         if (!encore && oreille && oreille.parlee) oreille.parlee();   // la conversation peut continuer
       }).catch(e => { clearTimeout(tard); reject(e); });
     });

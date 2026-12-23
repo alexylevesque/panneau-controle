@@ -115,7 +115,8 @@ function nettoyer(texte) {
     .replace(/[*_`#«»"]/g, ' ')
     .replace(/[-−](?=\d+([.,]\d+)?\s*°)/g, 'moins ')
     .replace(/°\s*C\b|°/g, ' degrés').replaceAll('%', ' pour cent').replace(/\bkm\/h\b/g, 'kilomètres heure')
-    .replace(/(\d)\s*h\s*(?=\d)/g, '$1 heures ')
+    .replace(/(\d)\s*h\s*(?=\d)/g, '$1 heures ').replace(/\b([01]) heures/g, '$1 heure').replace(/(\d)\s*min\b/g, '$1 minutes')
+    .replaceAll('¢', 'cents').replaceAll('&', 'et').replaceAll('/', ', ')
     .replace(/\s+/g, ' ').trim().slice(0, 700);
 }
 
