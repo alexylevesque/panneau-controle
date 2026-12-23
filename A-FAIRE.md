@@ -48,3 +48,5 @@ Idées notées pour le panneau, à faire quand Alexy le demande.
 - [ ] Contrôler le panneau depuis l'iPhone, même hors de la maison (Tailscale, gratuit, panneau dans Safari). Mis de côté le 8 déc. 2026 : « pour l'instant je ne vois pas le but ».
 - [ ] Bouton pour forcer le thème jour ou soir dans Réglages. Mis de côté le 3 déc. 2026.
 - [ ] Entrée de boss : en arrivant à la maison, sa chanson part et les LED s'allument. Mis de côté le 23 déc. 2026.
+- [ ] Tes propres phrases pour Pablo : une phrase dite à Pablo lance tout ce qu'Alexy a décidé (phrases à définir plus tard). Mis de côté le 23 déc. 2026.
+- [ ] Mode film : la lumière s'éteint, les LED se tamisent et la télé s'allume. Mis de côté le 23 déc. 2026.
