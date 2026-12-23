@@ -44,8 +44,8 @@ module.exports = () => {
   }
 
   async function parler(rdv, encore) {
-    const phrases = [textes.bonjour(new Date()), texteMeteo()];
-    if (rdv) phrases.push(textes.rendezVous(rdv));
+    const phrases = [Promise.resolve(textes.bonjour(new Date())), texteMeteo()];
+    if (rdv) phrases.push(Promise.resolve(textes.rendezVous(rdv)));
     for (let i = 0; i < phrases.length; i++) {
       try { await plugin('sortie').annoncer(await phrases[i], PATIENCE, encore); }
       catch (e) {
@@ -74,7 +74,7 @@ module.exports = () => {
   function lancer(rdv, essai, probleme) {
     const moi = enCours = { quand: Date.now(), essai, rdv: rdv ? rdv.length : null, chanson: '', probleme };
     dernier = moi;
-    derouler(moi, rdv);
+    derouler(moi, rdv).catch(e => console.error('[reveil] ' + e.message));
   }
 
   return {
