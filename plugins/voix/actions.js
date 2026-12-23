@@ -1,0 +1,184 @@
+// Ce que Jarvis peut faire et ce qu'il sait : tout vient des autres sections du panneau.
+// Chaque action a un nom court que l'IA choisit ; rien d'autre que cette liste ne peut être exécuté.
+// « danger » : Jarvis demande une confirmation avant (couper Internet, arrêter une impression…).
+const PAGES = { accueil: 'Accueil', tele: 'Télé', appareils: 'Appareils et musique', imprimante: 'Imprimante 3D', maison: 'Maison',
+  essence: 'Essence', colis: 'Colis', commissions: 'Commissions', ia: 'IA', photos: 'Photos', reglages: 'Réglages' };
+const PRISE_IMPORTANTE = /mac|box|modem|rout|serveur|z200|wi-?fi|internet|imprimante|p1s|bambu/i;
+const DELAI_ETAT = 3000;
+
+const plugins = () => global.panneauPlugins || {};
+
+function lancer(plugin, action, params) {
+  const p = plugins()[plugin], a = p && p.actions && p.actions[action];
+  if (!a) throw new Error('Cette fonction n\'est pas disponible');
+  return a.run(params || {});
+}
+
+// L'état d'une section, sans jamais bloquer la réponse de Jarvis si un appareil ne répond pas
+function avecDelai(promesse) {
+  let t;
+  const delai = new Promise(r => { t = setTimeout(() => r(null), DELAI_ETAT); });
+  return Promise.race([Promise.resolve(promesse).catch(() => null), delai]).then(v => { clearTimeout(t); return v; });
+}
+function etat(id) {
+  const p = plugins()[id];
+  return p && p.status ? avecDelai(p.status()) : Promise.resolve(null);
+}
+
+async function lireEtats() {
+  const ids = ['meteo', 'infrarouge', 'prises', 'imprimante', 'appareils', 'colis', 'essence', 'box'];
+  const tele = plugins().firetv ? avecDelai(lancer('firetv', 'encours')) : null;
+  const lus = await Promise.all(ids.map(etat).concat([tele]));
+  const r = {};
+  ids.concat(['tele']).forEach((id, i) => { r[id] = lus[i]; });
+  return r;
+}
+
+const nombre = (v, min, max, defaut) => {
+  const n = Math.round(Number.parseFloat(v));
+  return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : defaut;
+};
+const estOn = v => !/^(off|false|0|non|ferm|[ée]tein)/i.test(String(v));
+const ONOFF = 'valeur : on ou off';
+
+async function repeter(n, pause, faire) {
+  for (let i = 0; i < n; i++) {
+    if (i) await new Promise(r => setTimeout(r, pause));
+    await faire();
+  }
+}
+
+function musicien(e) {
+  const l = ((e.appareils && e.appareils.appareils) || []).filter(a => a.musique && a.musique.titre && a.bluetooth);
+  return l.find(a => a.musique.etat === 1) || l[0];
+}
+
+function actionsTele(ajouter) {
+  const tv = plugins().firetv;
+  if (!tv) return;
+  const touche = (id, action, texte) => ajouter(id, texte, () => lancer('firetv', action));
+  touche('tele.allumer', 'on', 'Allumer la télé');
+  touche('tele.eteindre', 'off', 'Éteindre la télé');
+  touche('tele.lecture_pause', 'play', 'Télé : bascule lecture / pause');
+  touche('tele.accueil', 'home', 'Télé : menu principal, quitter l\'appli');
+  touche('tele.retour', 'back', 'Télé : retour');
+  touche('tele.avancer', 'ff', 'Télé : avancer');
+  touche('tele.reculer', 'rew', 'Télé : reculer');
+  touche('tele.muet', 'mute', 'Télé : couper ou remettre le son');
+  touche('tele.karaoke', 'karaoke', 'Karaoké sur la télé avec la chanson de l\'iPhone');
+  const volume = (id, action, texte) => ajouter(id, texte + ' ; valeur : nombre de crans, 1 à 15 (3 si rien n\'est dit)',
+    v => repeter(nombre(v, 1, 15, 3), 300, () => lancer('firetv', action)));
+  volume('tele.volume_plus', 'vup', 'Monter le son de la télé');
+  volume('tele.volume_moins', 'vdown', 'Baisser le son de la télé');
+  Object.keys(tv.actions).filter(k => /^app\d+$/.test(k)).forEach(k => touche('tele.' + k, k, 'Ouvrir ' + tv.actions[k].label + ' sur la télé'));
+}
+
+function actionsMaison(ajouter, e) {
+  const p = e.prises || {};
+  (p.barres || []).forEach((b, i) => {
+    b.sorties.filter(s => s.code !== 'switch' || b.sorties.length === 1).forEach(s => {
+      ajouter('prise.' + i + '.' + s.code, 'Prise « ' + s.nom + ' » (' + b.nom + ') ; ' + ONOFF,
+        v => lancer('prises', 'basculer', { id: b.id, code: s.code, on: estOn(v) }),
+        v => !estOn(v) && PRISE_IMPORTANTE.test(s.nom) && 'couper la prise ' + s.nom);
+    });
+  });
+  (p.kasa || []).forEach((k, i) => {
+    ajouter('lumiere.' + i, 'Lumière « ' + k.nom + ' » ; ' + ONOFF + (k.gradateur ? ', ou intensité de 1 à 100' : ''), v => {
+      const n = /^\s*\d+/.test(String(v)) ? nombre(v, 0, 100, 0) : null;
+      return n && k.gradateur ? lancer('prises', 'kasaLum', { id: k.id, lum: n }) : lancer('prises', 'kasaBasculer', { id: k.id, on: estOn(v) });
+    });
+  });
+  ((e.infrarouge && e.infrarouge.telecommandes) || []).forEach((t, i) => t.boutons.forEach((b, j) => {
+    if (!b.appris) return;
+    ajouter('ir.' + i + '.' + j, 'Télécommande « ' + t.nom + ' » : ' + b.nom + ' ; valeur : combien de fois (1 à 10, 1 si rien n\'est dit)',
+      v => repeter(nombre(v, 1, 10, 1), 350, () => lancer('infrarouge', 'envoyer', { tel: t.id, bouton: b.id })));
+  }));
+}
+
+function actionsMusique(ajouter, e) {
+  const a = musicien(e);
+  if (!a) return;
+  const cmd = (id, c, texte, crans) => ajouter(id, texte + ' (' + a.nom + ')' + (crans ? ' ; valeur : crans sur 16 (2 si rien n\'est dit)' : ''),
+    v => lancer('appareils', 'media', { id: a.id, cmd: c, n: crans ? nombre(v, 1, 16, 2) : 1 }));
+  cmd('musique.lecture', 'lecture', 'Faire jouer la musique');
+  cmd('musique.pause', 'pause', 'Mettre la musique en pause');
+  cmd('musique.suivante', 'suivant', 'Chanson suivante');
+  cmd('musique.precedente', 'precedent', 'Chanson précédente');
+  cmd('musique.volume_plus', 'volPlus', 'Monter la musique', true);
+  cmd('musique.volume_moins', 'volMoins', 'Baisser la musique', true);
+}
+
+function actionsAppareils(ajouter, e) {
+  const s = e.appareils || {};
+  (s.appareils || []).forEach((a, i) => {
+    if (s.sonnerie && s.sonnerie.configure) ajouter('sonner.' + i, 'Faire sonner « ' + a.nom + ' » pour le trouver', () => lancer('appareils', 'sonner', { id: a.id }));
+    if (a.alim === 'allume') ajouter('eteindre_mac.' + i, 'Éteindre le Mac « ' + a.nom + ' »', () => lancer('appareils', 'eteindre', { id: a.id }), () => 'éteindre ' + a.nom);
+  });
+  if (s.sonnerie && s.sonnerie.active) ajouter('arreter_sonnerie', 'Arrêter la sonnerie', () => lancer('appareils', 'arreter'));
+  if (e.imprimante && e.imprimante.connecte) {
+    const imp = (id, action, texte, danger) => ajouter('imprimante.' + id, texte, () => lancer('imprimante', action), danger);
+    imp('pause', 'pause', 'Mettre l\'impression 3D sur pause');
+    imp('reprendre', 'reprendre', 'Reprendre l\'impression 3D');
+    imp('arreter', 'arreter', 'Annuler l\'impression 3D pour de bon', () => 'annuler l\'impression pour de bon');
+    ajouter('imprimante.lumiere', 'Lumière dans l\'imprimante 3D ; ' + ONOFF, v => lancer('imprimante', 'lumiere', { on: estOn(v) }));
+  }
+  if (e.box && e.box.configure) ajouter('box.redemarrer', 'Redémarrer la box Internet', () => lancer('box', 'redemarrer'), () => 'redémarrer Internet');
+}
+
+// ecran(evenement) : ce que la page de la tablette fait elle-même (changer de page, écran noir)
+function catalogue(e, ecran) {
+  const liste = {};
+  const ajouter = (id, texte, faire, danger) => { liste[id] = { texte, faire, danger: danger || (() => false) }; };
+  actionsTele(ajouter);
+  actionsMaison(ajouter, e);
+  actionsMusique(ajouter, e);
+  actionsAppareils(ajouter, e);
+  Object.keys(PAGES).forEach(p => ajouter('page.' + p, 'Montrer la page ' + PAGES[p] + ' sur l\'écran', () => ecran({ page: p })));
+  ajouter('ecran.eteindre', 'Mettre l\'écran du panneau en noir (bonne nuit, éteins l\'écran)', () => ecran({ noir: true }));
+  return liste;
+}
+
+// ---- Ce qui se passe en ce moment, en texte, pour l'IA ----
+function texteMaison(e) {
+  const l = [], p = e.prises || {}, ir = e.infrarouge || {};
+  if (ir.etat && ir.etat.enLigne && ir.etat.temp !== null) l.push('Dans la maison : ' + ir.etat.temp + ' °C, humidité ' + ir.etat.hum + ' %');
+  (p.kasa || []).forEach(k => l.push('Lumière « ' + k.nom + ' » : ' + (k.enLigne ? (k.on ? 'allumée' : 'éteinte') + (k.lum === null ? '' : ', intensité ' + k.lum + ' %') : 'injoignable')));
+  (p.barres || []).forEach(b => l.push('Barre « ' + b.nom + ' » : ' + (b.enLigne ? b.sorties.map(s => s.nom + ' ' + (s.on ? 'allumée' : 'éteinte')).join(', ') : 'injoignable')));
+  return l;
+}
+function texteTele(t) {
+  if (!t) return [];
+  if (t.accueil) return ['Télé : au menu principal'];
+  const nom = t.appNom || t.bouton;
+  return nom ? ['Télé : ' + nom + (t.titre ? ', « ' + t.titre + ' »' : '')] : [];
+}
+function texteImprimante(i) {
+  if (!i || !i.configure) return [];
+  if (!i.connecte) return ['Imprimante 3D : éteinte ou injoignable'];
+  if (i.etat !== 'RUNNING' && i.etat !== 'PAUSE') return ['Imprimante 3D : n\'imprime rien'];
+  return ['Imprimante 3D : ' + (i.etat === 'PAUSE' ? 'sur pause' : 'imprime') + ' « ' + i.fichier + ' », ' + (i.pourcent || 0) + ' %, il reste ' + (i.restant || 0) + ' minutes'];
+}
+function texteAppareils(e) {
+  const l = [], m = musicien(e);
+  if (m) l.push('Musique sur ' + m.nom + ' : « ' + m.musique.titre + ' » de ' + (m.musique.artiste || '?') + (m.musique.etat === 1 ? ' (joue)' : ' (en pause)'));
+  ((e.appareils && e.appareils.appareils) || []).filter(a => !a.cache).forEach(a => {
+    // Le texte des messages reste à la maison : l'IA sait seulement de qui ils viennent
+    const n = (a.notifs || []).slice(0, 8).map(x => (x.nomApp || 'appli') + (x.titre ? ' de ' + x.titre : ''));
+    l.push('Appareil « ' + a.nom + ' » : ' + (a.bluetooth ? 'connecté' : 'pas connecté') + (a.batterie > 0 ? ', pile ' + a.batterie + ' %' : '') +
+      (n.length ? ', notifications : ' + n.join(' ; ') : ''));
+  });
+  return l;
+}
+function texteDehors(e) {
+  const l = [], w = e.meteo && e.meteo.meteo, es = e.essence && e.essence.meilleur;
+  if (w) l.push('Météo à ' + w.ville + ' : ' + w.temp + ' °C, ' + w.description + ', maximum ' + w.max + ', minimum ' + w.min + ', vent ' + w.vent + ' km/h');
+  if (es) l.push('Essence la moins chère : ' + es.prix + ' ¢ le litre, ' + (es.marque || es.nom) + ', ' + es.rue);
+  ((e.colis && e.colis.colis) || []).slice(0, 8).forEach(c => l.push('Colis « ' + c.nom + ' » (' + c.transporteurNom + ')' + (c.prevu ? ', prévu le ' + c.prevu : '')));
+  return l;
+}
+function contexte(e) {
+  const quand = new Date().toLocaleString('fr-CA', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: false });
+  return ['Date et heure : ' + quand].concat(texteDehors(e), texteMaison(e), texteTele(e.tele), texteAppareils(e), texteImprimante(e.imprimante)).join('\n');
+}
+
+module.exports = { lireEtats, catalogue, contexte };

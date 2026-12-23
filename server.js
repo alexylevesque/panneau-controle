@@ -31,6 +31,8 @@ for (const dir of fs.readdirSync(pluginsDir)) {
   }
 }
 
+global.panneauPlugins = plugins;   // Jarvis (plugin voix) se sert des autres plugins
+
 function describe() {
   return Object.values(plugins).map(p => ({
     id: p.id,
@@ -60,7 +62,7 @@ function readBody(req) {
 
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.sh': 'text/plain; charset=utf-8' };
 
-http.createServer(async (req, res) => {
+const serveur = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
 
   if (url.pathname.startsWith('/api/')) {
@@ -107,7 +109,10 @@ http.createServer(async (req, res) => {
     if (path.extname(file) === '.sh') data = String(data).replace(/__PANNEAU__/g, 'http://' + String(req.headers.host || '').replace(/[^A-Za-z0-9.:-]/g, '')); // NOSONAR
     res.end(data);
   });
-}).listen(PORT, '0.0.0.0', () => {
+});
+// Le micro de la tablette envoie du son sans arrêt : Node couperait la connexion après 5 minutes
+serveur.requestTimeout = 0;
+serveur.listen(PORT, '0.0.0.0', () => {
   let nets = {};
   try { nets = require('os').networkInterfaces(); } catch (e) {}
   const ips = [].concat(...Object.values(nets)).filter(n => n.family === 'IPv4' && !n.internal).map(n => n.address);

@@ -175,21 +175,21 @@ Dans le panneau : Réglages > Tablette > **Tester le mouvement**. La ligne sous 
 
 ---
 
-## Commande vocale « Hé iPad »
+## Commande vocale « Hey Jarvis »
 
-Dis **« Hé iPad »** suivi de la commande, sans toucher l'écran. Par exemple : « Hé iPad, mets Netflix »,
-« Hé iPad, monte le son », « Hé iPad, chanson suivante », « Hé iPad, quel temps il fait ».
-Tu peux aussi dire « Hé iPad » tout seul, attendre la bulle « Je t'écoute… », puis la commande.
+Dis **« Hey Jarvis »**, puis ce que tu veux, dans tes mots : « Hey Jarvis, il fait noir ici », « Hey Jarvis, mets ça moins fort »,
+« Hey Jarvis, combien de temps il reste à l'impression ? ». L'IA (Gemini) regarde l'état du panneau et fait le plus probable.
+Tu peux aussi dire « Hey Jarvis » tout seul, attendre la bulle « Je t'écoute… », puis parler.
 
-C'est l'appli **Pont iPhone** (version 3.4 ou plus) qui écoute le micro de la tablette. Tout se passe dans la tablette :
-pas besoin de l'appli Google ni d'Internet. Si « Hé iPad » est mal compris, dis plutôt **« Hé tablette »**.
+- La tablette envoie seulement le son : c'est la **Z200** qui reconnaît « Hey Jarvis ». Rien ne sort de la maison avant.
+- Une fois « Hey Jarvis » entendu, ta phrase (avec les 2 secondes d'avant) et l'état du panneau vont à Gemini (gratuit, avec la clé de la section IA). Le texte de tes messages n'est jamais envoyé.
+- Il demande une confirmation avant de redémarrer Internet, d'éteindre un Mac, de couper une prise importante ou d'annuler une impression.
+  Réponds « Hey Jarvis, oui ».
 
-1. Réglages > **Mettre à jour** (le panneau), puis mets à jour **Pont iPhone** (ou télécharge-la avec Chrome :
-   `github.com/alexylevesque/panneau-controle/releases/download/pont/pont-iphone.apk`).
-2. Ouvre **Pont iPhone** une fois et réponds **Autoriser** quand il demande le micro.
-3. La première fois, Pont iPhone installe la voix française (environ 1 minute).
-4. Panneau > Réglages > Tablette > **Commande vocale « Hé iPad »** : la ligne **État** doit dire « J'écoute « Hé iPad » ».
-   Elle montre aussi la dernière phrase entendue : pratique pour voir comment la tablette t'a compris.
-   La liste de tout ce que tu peux dire est juste en dessous, et tu peux essayer une phrase en l'écrivant.
+1. Panneau > Réglages > Système > **Mettre à jour**.
+2. Sur la tablette, ouvre **Pont iPhone** et touche **Mettre à jour** (version 3.7). Réponds **Autoriser** pour le micro s'il le demande.
+3. La première fois, la Z200 télécharge ce qu'il faut (environ 25 Mo).
+4. Panneau > Réglages > Tablette > **Commande vocale « Hey Jarvis »** : l'**État** doit dire « J'écoute « Hey Jarvis » ».
+5. Fais le **Test d'écoute** : dis « Hey Jarvis » de ta place habituelle. S'il ne t'entend pas, mets la **Sensibilité** à Haute.
 
-Pour arrêter d'écouter : Réglages > Tablette > décoche **Écouter « Hé iPad »**. Le micro se ferme tout de suite.
+Pour arrêter d'écouter : décoche **Écouter « Hey Jarvis »**. Le micro se ferme tout de suite.
