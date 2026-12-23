@@ -41,6 +41,7 @@ Idées notées pour le panneau, à faire quand Alexy le demande.
 - [x] Accueil en widgets : appui long ou Réglages > Modifier les widgets. 3 tailles, glisser pour déplacer.
 - [x] « Hey Pablo » : la tablette envoie le son, la Z200 reconnaît le mot (openWakeWord), Gemini choisit l'action avec l'état du panneau. Remplace « Hé iPad ».
 - [x] Google Home : la voix du panneau, les réponses de Pablo et le son des vidéos sortent du haut-parleur choisi dans Réglages > Tablette.
+- [x] Pablo : plusieurs ordres dans une phrase, conversation sans redire son nom (« bye » pour finir), et mémoire (« souviens-toi que… »).
 - [ ] « Hey Pablo » depuis les autres appareils (iPhone, ordi) : le serveur accepte déjà plusieurs micros, mais un navigateur exige HTTPS pour ouvrir le sien.
 - [ ] Plus tard : bouton dans Réglages pour changer le thème à la main.
 
