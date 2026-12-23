@@ -129,6 +129,7 @@ function actionsAppareils(ajouter, e) {
     imp('arreter', 'arreter', 'Annuler l\'impression 3D pour de bon', () => 'annuler l\'impression pour de bon');
     ajouter('imprimante.lumiere', 'Lumière dans l\'imprimante 3D ; ' + ONOFF, v => lancer('imprimante', 'lumiere', { on: estOn(v) }));
   }
+  if (plugins().reveil) ajouter('reveil.arreter', 'Arrêter le réveil ou sa chanson', () => lancer('reveil', 'arreter'));
   if (e.box && e.box.configure) ajouter('box.redemarrer', 'Redémarrer la box Internet', () => lancer('box', 'redemarrer'), () => 'redémarrer Internet');
 }
 
