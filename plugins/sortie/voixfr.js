@@ -76,10 +76,10 @@ function preparer() {
 function nettoyer(texte) {
   return String(texte || '')
     .replace(/https?:\/\/\S+/g, 'un lien')
-    .replace(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}\u{1F3FB}-\u{1F3FF}]/gu, ' ')
+    .replace(/\p{Extended_Pictographic}|\p{Emoji_Modifier}|\u{FE0F}|\u{200D}/gu, ' ')
     .replace(/[*_`#«»"]/g, ' ')
     .replace(/[-−](?=\d+([.,]\d+)?\s*°)/g, 'moins ')
-    .replace(/°\s*C\b|°/g, ' degrés').replace(/%/g, ' pour cent').replace(/\bkm\/h\b/g, 'kilomètres heure')
+    .replace(/°\s*C\b|°/g, ' degrés').replaceAll('%', ' pour cent').replace(/\bkm\/h\b/g, 'kilomètres heure')
     .replace(/(\d)\s*h\s*(?=\d)/g, '$1 heures ')
     .replace(/\s+/g, ' ').trim().slice(0, 700);
 }

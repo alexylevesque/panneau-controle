@@ -62,7 +62,7 @@ function lireReponse(b) {
   }
   return r;
 }
-const nettoyerId = id => String(id || '').replace(/^uuid:/, '').replace(/-/g, '').toLowerCase();
+const nettoyerId = id => String(id || '').replace(/^uuid:/, '').replaceAll('-', '').toLowerCase();
 
 function appeler() {
   const trouves = {};

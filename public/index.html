@@ -3566,7 +3566,7 @@
   // ---- Vidéo sur la tablette, son dans le Google Home ----
   // La vidéo est muette ici et suit la position du son : elle part quand le son part, puis elle accélère ou
   // ralentit un tout petit peu pour rester collée dessus. Pause, lecture et avance marchent comme d'habitude.
-  var SV = { on: false, etat: '', tour: 0, page: 'p' + Math.random().toString(36).slice(2), minuterie: null, saut: 0, avance: null };
+  var SV = { on: false, etat: '', tour: 0, page: 'p' + Date.now().toString(36), minuterie: null, saut: 0, avance: null };
   function svApi(quoi, extra, cb) {
     var c = { quoi: quoi, page: SV.page, jeton: PT.jeton, chemin: SV.chemin };
     if (extra !== undefined) c.t = extra;
