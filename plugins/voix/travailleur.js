@@ -3,6 +3,7 @@ const { parentPort, workerData } = require('worker_threads');
 const fs = require('fs');
 const path = require('path');
 const Ecouteur = require('./ecouteur');
+const Voix = require('./voix');
 
 const RETARD_MAX = 50;   // morceaux en attente : au-delà, l'ordi ne suit pas, on saute du son
 
@@ -18,16 +19,20 @@ async function demarrer() {
     parole: await charger('silero_vad.onnx'),
   };
   const micros = {};
+  let voix = new Voix(workerData.modeles);
   let seuil = workerData.seuil, file = Promise.resolve(), attente = 0;
 
   function micro(source) {
     if (!micros[source]) micros[source] = new Ecouteur(moteur, e => parentPort.postMessage(Object.assign({ source }, e)));
     micros[source].seuil = seuil;
+    micros[source].voix = voix;
     return micros[source];
   }
 
   parentPort.on('message', m => {
     if (m.type === 'seuil') { seuil = m.seuil; return; }
+    if (m.type === 'voix') { voix = new Voix(m.modeles); return; }
+    if (m.type === 'apprendre') { micro(m.source).apprendre(m.oui); return; }
     if (m.type === 'repos') {
       if (micros[m.source]) micros[m.source].repos = m.ms;
       return;

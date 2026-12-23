@@ -192,4 +192,7 @@ Tu peux aussi dire « Hey Jarvis » tout seul, attendre la bulle « Je t'écoute
 4. Panneau > Réglages > Tablette > **Commande vocale « Hey Jarvis »** : l'**État** doit dire « J'écoute « Hey Jarvis » ».
 5. Fais le **Test d'écoute** : dis « Hey Jarvis » de ta place habituelle. S'il ne t'entend pas, mets la **Sensibilité** à Haute.
 
+6. Touche **Apprendre** (Ma voix) et dis « Hey Jarvis » 5 fois, de ta place et à ta vitesse. Ensuite, il s'améliore chaque fois qu'il te comprend bien.
+   Le panneau garde seulement des chiffres qui décrivent le mot, jamais le son.
+
 Pour arrêter d'écouter : décoche **Écouter « Hey Jarvis »**. Le micro se ferme tout de suite.

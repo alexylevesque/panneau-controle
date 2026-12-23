@@ -2,7 +2,7 @@
 // puis fait ce que l'IA a choisi.
 const { lireEtats, catalogue, contexte } = require('./actions');
 
-const SOUVENIR = 5 * 60000, CONFIRMATION = 45000, MAX_ACTIONS = 8;
+const SOUVENIR = 5 * 60000, CONFIRMATION = 45000, MAX_ACTIONS = 8, PATIENCE = 1500;
 const CONSIGNE = `Tu es Jarvis, l'assistant vocal d'un panneau de contrôle dans une maison au Québec. On te parle en français québécois familier.
 Tu reçois l'état de la maison, les actions possibles et ce que la personne vient de dire.
 Règles :
@@ -36,7 +36,7 @@ function wav(son) {
   return Buffer.concat([t, son]);
 }
 
-module.exports = (ecran) => {
+module.exports = (ecran, avertir) => {
   let souvenirs = [];        // les derniers échanges, pour « encore », « baisse-la un peu plus »…
   let aConfirmer = null;     // { texte, faire, quand }
 
@@ -77,6 +77,13 @@ module.exports = (ecran) => {
     return question;
   }
 
+  // Un appareil lent ne retarde pas la réponse : après 1,5 s on répond, et on avertit si ça finit par rater
+  function sansAttendre(travail) {
+    let t;
+    const delai = new Promise(r => { t = setTimeout(() => { travail.then(m => { if (m) avertir(m); }).catch(e => avertir(e.message)); r(''); }, PATIENCE); });
+    return Promise.race([travail, delai]).then(m => { clearTimeout(t); return m; });
+  }
+
   // phrase : { son } ou { texte } ; etats : promesse déjà partie pendant que la personne parlait
   async function repondre(phrase, etats) {
     if (!global.panneauGeminiJson || !global.panneauGeminiPret()) throw new Error('Ajoute ta clé Gemini dans la section IA');
@@ -85,14 +92,16 @@ module.exports = (ecran) => {
     const parts = [{ text: demande(e, liste) }];
     if (phrase.son) parts.push({ text: 'CE QUE LA PERSONNE VIENT DE DIRE (son)' }, { inlineData: { mimeType: 'audio/wav', data: wav(phrase.son).toString('base64') } });
     else parts.push({ text: 'CE QUE LA PERSONNE VIENT DE DIRE (écrit, c\'est bien pour toi)\n' + phrase.texte });
-    const r = await global.panneauGeminiJson(parts, CONSIGNE, SCHEMA);
+    const debut = Date.now();
+    const { json: r, modele } = await global.panneauGeminiJson(parts, CONSIGNE, SCHEMA);
+    const ia = Date.now() - debut;
     if (phrase.son && !r.pour_moi) return null;
     const choix = Array.isArray(r.actions) ? r.actions.filter(c => c && c.id) : [];
     const dit = String(r.entendu || phrase.texte || '').slice(0, 300);
-    const remplace = await executer(choix, liste);
+    const remplace = await sansAttendre(executer(choix, liste));
     const reponse = remplace || String(r.reponse || '').slice(0, 600);
     souvenirs.push({ dit, reponse, quand: Date.now() });
-    return { entendu: dit, reponse, actions: choix.map(c => c.id), probleme: remplace.startsWith('Ça n\'a pas marché') };
+    return { entendu: dit, reponse, actions: choix.map(c => c.id), ia, modele, probleme: remplace.startsWith('Ça n\'a pas marché') };
   }
 
   return { repondre, lireEtats };

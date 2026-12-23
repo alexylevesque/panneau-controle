@@ -2260,6 +2260,8 @@
           <a class="rg-row" id="vxRow"><div>Écouter « Hey Jarvis »<small>Dis « Hey Jarvis », puis ce que tu veux dans tes mots. L'IA regarde l'état du panneau et fait le plus probable. Le son va à Gemini seulement quand « Hey Jarvis » est entendu (ta phrase et les 2 secondes d'avant), avec l'état du panneau.</small></div><span class="rg-sw" id="vxSw"></span></a>
           <div class="rg-row"><div>État<small id="vxDiag">…</small></div></div>
           <div class="rg-row"><div>Test d'écoute<small>Dis « Hey Jarvis » de ta place habituelle et regarde la ressemblance monter.</small><small id="vxMicro">…</small></div></div>
+          <div class="rg-row"><div style="flex:1">Ma voix<small>Place-toi où tu parles d'habitude, touche Apprendre et dis « Hey Jarvis » 5 fois, à ta vitesse. Ensuite il s'améliore chaque fois qu'il te comprend.</small><small id="vxVoixEtat">…</small></div>
+            <button class="rg-btn" id="vxOublier" style="display:none;margin-right:8px">Oublier</button><button class="rg-btn" id="vxApprendre">Apprendre</button></div>
           <div class="rg-row"><div>Sensibilité<small>Haute s'il ne t'entend pas, basse s'il se réveille pour rien</small></div><div class="rg-seg" id="vxSens"><a data-v="basse">Basse</a><a data-v="normale">Normale</a><a data-v="haute">Haute</a></div></div>
           <div class="rg-row"><div>Dernière demande<small id="vxDernier">…</small></div></div>
           <div class="rg-row"><div style="flex:1">Essayer sans parler<small>Écris une phrase comme si tu la disais</small>
@@ -6373,6 +6375,7 @@
   function vxEvenement(e) {
     if (e.source !== VX.source) return;
     if (e.type === 'ecoute') { VX.noir = false; vxBulle('ecoute', "Je t'écoute…", '', 16000); }
+    else if (e.type === 'apprend') vxBulle('ecoute', 'Dis « Hey Jarvis »', 'Encore ' + e.reste + ' fois, comme tu le dirais d\'habitude', 90000);
     else if (e.type === 'reflechit') vxBulle('ecoute', 'Je réfléchis…', '', 60000);
     else if (e.type === 'rien') { clearTimeout(VX.bulleT); $('vxBulle').className = ''; }
     else if (e.type === 'ecran') {
@@ -6402,7 +6405,17 @@
     var m = r.micro;
     $('vxMicro').textContent = m ? 'Volume du micro : ' + (m.db === null ? '…' : m.db + ' dB') + ' · ressemblance : ' + m.score + ' % (il faut ' + m.seuil + ' %)'
       : 'Le micro ne donne pas de son pour l\'instant';
-    $('vxDernier').textContent = r.dernier ? '« ' + r.dernier.entendu + ' » → ' + r.dernier.reponse : 'Rien encore';
+    $('vxDernier').textContent = r.dernier ? '« ' + r.dernier.entendu + ' » → ' + r.dernier.reponse + (r.dernier.ia ? ' (IA : ' + (r.dernier.ia / 1000).toFixed(1).replace('.', ',') + ' s, ' + r.dernier.modele + ')' : '') : 'Rien encore';
+    vxVoix(r.voix);
+  }
+  function vxVoix(v) {
+    var t = 'Pas encore apprise';
+    if (v.exemples) t = 'Apprise ✓';
+    else if (v.auto) t = 'S\'améliore toute seule';
+    if (v.auto) t += ' · ' + v.auto + ' phrase' + (v.auto > 1 ? 's' : '') + ' bien comprise' + (v.auto > 1 ? 's' : '');
+    if (v.cours) t = 'Dis « Hey Jarvis » encore ' + v.cours + ' fois…';
+    $('vxVoixEtat').textContent = t;
+    $('vxOublier').style.display = v.exemples || v.auto ? '' : 'none';
   }
   function vxCharger() { api('GET', '/api/voix/status', null, function (r) { if (r && r.etat) vxDiag(r); }); }
   function vxReglage(p) { api('POST', '/api/voix/action/reglages', p, function (r) { if (r && r.ok) vxCharger(); }); }
@@ -6413,6 +6426,8 @@
   if (FULLY) vxAttendre();
   $('vxRow').onclick = function () { if (VX.r) vxReglage({ actif: !VX.r.actif }); };
   $('vxSens').onclick = function (e) { var a = e.target.closest('[data-v]'); if (a) vxReglage({ sensibilite: a.getAttribute('data-v') }); };
+  $('vxApprendre').onclick = function () { api('POST', '/api/voix/action/apprendre', {}, function (r) { if (r && r.ok) vxCharger(); else toast((r && r.error) || 'Erreur', true); }); };
+  $('vxOublier').onclick = function () { api('POST', '/api/voix/action/oublierVoix', {}, vxCharger); };
   $('vxEssai').onclick = function () {
     var t = $('vxEssaiT').value.trim(); if (!t) return;
     if (!VX.tour) vxAttendre();
