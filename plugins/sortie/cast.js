@@ -51,6 +51,7 @@ class Cast extends EventEmitter {
   constructor() {
     super();
     this.prise = null; this.numero = 0; this.attentes = {}; this.app = null; this.media = null; this.mediaLe = 0;
+    this.volume = null;            // celui de l'appareil, de 0 à 1 (null : pas encore lu)
   }
 
   get ouvert() { return !!this.prise; }
@@ -134,6 +135,7 @@ class Cast extends EventEmitter {
   }
   perdreApp() { this.app = null; this.media = null; this.emit('media', null); }
   verifierApp(status) {
+    if (status && status.volume && typeof status.volume.level === 'number') this.volume = status.volume.level;
     const apps = (status && status.applications) || [];
     if (this.app && !apps.some(x => x.transportId === this.app)) this.perdreApp();
   }
@@ -192,6 +194,15 @@ class Cast extends EventEmitter {
   finir(delai) {
     const id = this.media && this.media.mediaSessionId;
     return this.attendre(m => !m || m.mediaSessionId !== id || m.playerState === 'IDLE', delai).catch(() => {});
+  }
+
+  // Volume de l'appareil (celui des boutons du Google Home)
+  async lireVolume() { await this.demander(RECEPTEUR, 'receiver', { type: 'GET_STATUS' }); return this.volume; }
+  async reglerVolume(level) { await this.demander(RECEPTEUR, 'receiver', { type: 'SET_VOLUME', volume: { level } }); this.volume = level; }
+  // Volume du son en cours seulement, par rapport à celui de l'appareil
+  async volumeSon(level) {
+    if (!this.app || !this.media || this.media.playerState === 'IDLE') return;
+    await this.demander(this.app, 'media', { type: 'SET_VOLUME', mediaSessionId: this.media.mediaSessionId, volume: { level } });
   }
 
   async actualiser() {

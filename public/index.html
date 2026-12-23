@@ -2262,6 +2262,7 @@
             <div id="soListe"></div>
             <div class="rg-row rg-dep" id="soVoixRow"><div>Voix<small>Pablo parle français avec un accent mexicain. La première fois, la voix s'installe en quelques minutes.</small></div><div class="rg-seg" id="soVoix"><a data-v="pablo">Pablo</a><a data-v="femme">Femme</a></div></div>
             <a class="rg-row rg-dep" id="soEssai"><div>Essayer la voix<small>Dit une phrase dans le Google Home</small></div><span class="chev" style="margin-left:auto">›</span></a>
+            <div class="rg-row rg-dep" id="soVolRow"><div>Volume du Google Home<small>Tu peux aussi dire « Hey Pablo, mets ton son à 40 % »</small></div><div class="rg-seg" id="soVol"><a data-d="-10">−</a><a id="soVolV">…</a><a data-d="10">+</a></div></div>
             <div class="rg-row rg-dep" id="soDecRow"><div>Son des vidéos<small>Si le son arrive après l'image, touche +. S'il arrive avant, touche −.</small></div><div class="rg-seg" id="soDec"><a data-d="-50">−</a><a id="soDecV">0 ms</a><a data-d="50">+</a></div></div>
             <a class="rg-row rg-dep" id="soFermer">Revenir au son de la tablette<span class="chev" style="margin-left:auto">›</span></a>
           </div>
@@ -2269,7 +2270,7 @@
         <div class="rg-lbl">Commande vocale « Hey Pablo »</div>
         <div class="rg-grp">
           <a class="rg-row" id="vxRow"><div>Écouter « Hey Pablo »<small>Dis « Hey Pablo », puis ce que tu veux dans tes mots. L'IA regarde l'état du panneau et fait le plus probable. Le son va à Gemini seulement quand « Hey Pablo » est entendu (ta phrase et les 2 secondes d'avant), avec l'état du panneau.</small></div><span class="rg-sw" id="vxSw"></span></a>
-          <a class="rg-row" id="vxConv"><div>Conversation<small>Après sa réponse, il t'écoute encore 8 secondes sans que tu redises « Hey Pablo ». Dis « bye » pour finir tout de suite. Pendant ces 8 secondes, ce qui se dit dans la pièce va à Gemini.</small></div><span class="rg-sw" id="vxConvSw"></span></a>
+          <a class="rg-row" id="vxConv"><div>Conversation<small>Après sa réponse, il t'écoute encore 8 secondes sans que tu redises « Hey Pablo ». Dis « bye » pour finir tout de suite. Pendant ces 8 secondes, ce qui se dit dans la pièce va à Gemini. La musique du cell baisse quand tu lui parles, puis remonte.</small></div><span class="rg-sw" id="vxConvSw"></span></a>
           <div class="rg-row"><div>État<small id="vxDiag">…</small></div></div>
           <div class="rg-row"><div>Test d'écoute<small>Dis « Hey Pablo » de ta place habituelle et regarde la ressemblance monter.</small><small id="vxMicro">…</small></div></div>
           <div class="rg-row"><div style="flex:1">Ma voix<small>Place-toi où tu parles d'habitude, touche Apprendre et dis « Hey Pablo » 5 fois, à ta vitesse, puis « Hey » tout seul 3 fois. Ensuite il s'améliore chaque fois qu'il te comprend. Si tu touches Oublier, il revient à « Hey Jarvis ».</small><small id="vxVoixEtat">…</small></div>
@@ -2300,6 +2301,7 @@
         <div class="rg-lbl">Chanson</div>
         <div class="rg-grp">
           <div class="rg-row"><div>Laquelle<small id="rvSourceTxt"></small></div><div class="rg-seg" id="rvSource"><a data-v="top">Mon top</a><a data-v="fichiers">Mes chansons</a><a data-v="aucune">Aucune</a></div></div>
+          <div class="rg-row"><div>Volume du réveil<small>Le Google Home se met à ce volume le matin (50 % au plus), puis revient à celui d'avant. Quand tu dis « Hey Pablo », la chanson baisse le temps que tu parles.</small></div><div class="rg-seg" id="rvVol"><a data-d="-10">−</a><a id="rvVolV">…</a><a data-d="10">+</a></div></div>
           <div id="rvListe"></div>
           <a class="rg-row" id="rvAjouter"><div><span id="rvAjouterT">Ajouter une chanson</span><small>Un fichier MP3 ou M4A. Plus facile en ouvrant le panneau sur ton Mac ou ton iPhone.</small></div><span class="chev" style="margin-left:auto">›</span></a>
           <input type="file" id="rvFichier" accept="audio/*,.mp3,.m4a,.aac,.flac,.wav,.ogg" aria-label="Chanson à ajouter" style="display:none">
@@ -3202,8 +3204,9 @@
       var voix = { installation: 'Installation de la voix (une seule fois, quelques minutes)…', demarrage: 'La voix démarre…', erreur: 'Voix impossible : ' + r.voix.erreur }[r.voix.etat];
       $('soEtat').textContent = !r.actif ? 'Cherche ton Google Home pour que le panneau parle dedans'
         : voix || (r.probleme ? 'Dernier essai : ' + r.probleme : 'Prêt' + (r.modele ? ' · ' + r.modele : '') + (r.voix.calcul ? ' · dernière phrase préparée en ' + (r.voix.calcul / 1000).toFixed(1).replace('.', ',') + ' s' : ''));
-      ['soVoixRow', 'soEssai', 'soDecRow', 'soFermer'].forEach(function (id) { $(id).style.display = r.actif ? '' : 'none'; });
+      ['soVoixRow', 'soEssai', 'soVolRow', 'soDecRow', 'soFermer'].forEach(function (id) { $(id).style.display = r.actif ? '' : 'none'; });
       ['pablo', 'femme'].forEach(function (v) { $('soVoix').querySelector('[data-v=' + v + ']').className = v === r.voix.choix ? 'on' : ''; });
+      $('soVolV').textContent = r.volume === null ? '…' : r.volume + ' %';
       $('soDecV').textContent = (r.decalage > 0 ? '+' : '') + r.decalage + ' ms';
     });
   }
@@ -3236,6 +3239,13 @@
   $('soEssai').onclick = function () {
     toast('Écoute ton Google Home…');
     soDire('Bonjour! Maintenant, le panneau parle dans le Google Home.', true, function (r) { toast((r && r.error) || 'Erreur', true); soCharger(); });
+  };
+  $('soVol').onclick = function (e) {
+    var d = e.target.dataset.d; if (!d) return;
+    api('POST', '/api/sortie/action/volume', { plus: +d }, function (r) {
+      if (!r || !r.ok) toast((r && r.error) || 'Erreur', true);
+      soCharger();
+    });
   };
   $('soDec').onclick = function (e) {
     var d = e.target.getAttribute('data-d'); if (!d) return;
@@ -6512,7 +6522,7 @@
 
   // ---- Réveil Pablo (plugin reveil) ----
   var RV_TXT = { top: 'Un extrait de 30 secondes d\'une chanson que tu as écoutée cette semaine', fichiers: 'Une chanson complète, au hasard dans ta liste', aucune: 'Pablo parle tout de suite, sans musique' };
-  var RV_LUM = true;
+  var RV_LUM = true, RV_VOL = 50;
   function rvDernier(d) {
     if (!d) return 'Aucun réveil encore';
     var q = new Date(d.quand), t = (d.essai ? 'Dernier essai' : 'Dernier réveil') + ' : ' + q.getDate() + '/' + (q.getMonth() + 1) + ' à ' + q.getHours() + ':' + two(q.getMinutes());
@@ -6526,6 +6536,7 @@
       $('rvEtat').textContent = r.enCours ? 'Pablo te réveille…' : r.hautParleur ? 'Prêt dans « ' + r.hautParleur + ' »' : 'Choisis d\'abord ton Google Home dans Réglages > Tablette';
       $('rvDernier').textContent = rvDernier(r.dernier);
       RV_LUM = r.lumiere; $('rvLumSw').className = 'rg-sw' + (RV_LUM ? ' on' : '');
+      RV_VOL = r.volume; $('rvVolV').textContent = RV_VOL + ' %';
       $('rvSourceTxt').textContent = RV_TXT[r.source];
       var a = $('rvSource').getElementsByTagName('a');
       for (var i = 0; i < a.length; i++) a[i].className = a[i].getAttribute('data-v') === r.source ? 'on' : '';
@@ -6542,6 +6553,7 @@
   }
   $('rvAdresse').textContent = location.protocol + '//' + location.host + '/api/reveil/action/reveil' + (TOKEN ? '?token=' + encodeURIComponent(TOKEN) : '');
   $('rvEssai').onclick = function () { rvFaire('reveil', { essai: true }, 'Écoute ton Google Home…'); };
+  $('rvVol').onclick = function (e) { var d = e.target.dataset.d; if (d) rvFaire('reglages', { volume: RV_VOL + +d }); };
   $('rvArreter').onclick = function () { rvFaire('arreter', {}, 'Arrêté'); };
   $('rvSource').onclick = function (e) { var a = e.target.closest('[data-v]'); if (a) rvFaire('reglages', { source: a.getAttribute('data-v') }); };
   $('rvLum').onclick = function () { rvFaire('reglages', { lumiere: !RV_LUM }); };
