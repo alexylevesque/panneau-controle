@@ -44,3 +44,4 @@ Idées notées pour le panneau, à faire quand Alexy le demande.
 ## Mis de côté (visible dans Réglages > À faire plus tard)
 - [ ] Contrôler le panneau depuis l'iPhone, même hors de la maison (Tailscale, gratuit, panneau dans Safari). Mis de côté le 8 déc. 2026 : « pour l'instant je ne vois pas le but ».
 - [ ] Bouton pour forcer le thème jour ou soir dans Réglages. Mis de côté le 3 déc. 2026.
+- [ ] Entrée de boss : en arrivant à la maison, sa chanson part et les LED s'allument. Mis de côté le 23 déc. 2026.
