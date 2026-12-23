@@ -12,10 +12,10 @@ const CONSIGNE = 'Tu es l\'assistant IA d\'un panneau de contrôle à la maison,
 
 function lire(f, def) { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { return def; } }
 
-function requete(methode, chemin, cle, corps) {
+function requete(methode, chemin, cle, corps, delai) {
   return new Promise((resolve, reject) => {
     const data = corps ? Buffer.from(JSON.stringify(corps)) : null;
-    const req = https.request({ host: HOTE, port: +PORT || 443, method: methode, path: chemin, timeout: 90000,
+    const req = https.request({ host: HOTE, port: +PORT || 443, method: methode, path: chemin, timeout: delai || 90000,
       headers: Object.assign({ 'x-goog-api-key': cle, 'User-Agent': 'panneau' }, data ? { 'Content-Type': 'application/json', 'Content-Length': data.length } : {}) }, r => {
       let d = ''; r.setEncoding('utf8'); r.on('data', c => (d += c));
       r.on('end', () => {
@@ -161,6 +161,30 @@ module.exports = () => {
   // Pour les autres sections (ex. réponses proposées aux messages de l'iPhone) : une question, une réponse
   global.panneauGemini = (texte, consigne) => demander([{ r: 'user', t: String(texte) }], () => {}, {}, consigne).then(r => r.texte);
   global.panneauGeminiPret = () => !!cfg.cle;
+
+  // Réponse en JSON d'après un schéma, avec du texte et du son (Jarvis, plugin voix). On passe au modèle suivant s'il échoue.
+  global.panneauGeminiJson = async (parts, consigne, schema) => {
+    if (!cfg.cle) throw new Error('Ajoute d\'abord ta clé Gemini');
+    let derniere = new Error('Gemini n\'a rien répondu');
+    const recent = m => (echecs[m] || 0) > Date.now() - 3600e3;
+    const liste = (await choisirModeles(cfg.cle).catch(e => { throw new Error(messageClair(e)); })).slice(0, 6);
+    for (const m of liste.filter(x => !recent(x)).concat(liste.filter(recent)).slice(0, 4)) {
+      const corps = { systemInstruction: { parts: [{ text: consigne }] }, contents: [{ role: 'user', parts }],
+        generationConfig: { responseMimeType: 'application/json', responseSchema: schema, temperature: 0.2 } };
+      const t = reflexion(m); if (t) corps.generationConfig.thinkingConfig = t;
+      try {
+        const j = await requete('POST', '/v1beta/models/' + encodeURIComponent(m) + ':generateContent', cfg.cle, corps, 15000);
+        const c = (j.candidates || [])[0];
+        return JSON.parse(((c && c.content && c.content.parts) || []).filter(p => !p.thought && p.text).map(p => p.text).join(''));
+      } catch (e) {
+        derniere = e;
+        if (e.code === 400 && t && /think/i.test(e.message)) sansReglage[m] = true;
+        else echecs[m] = Date.now();
+        if (e.code === 401 || /API key/i.test(e.message)) break;   // clé refusée : inutile d'essayer les autres
+      }
+    }
+    throw new Error(derniere instanceof SyntaxError ? 'Gemini a mal répondu, réessaie' : messageClair(derniere));
+  };
 
   const flux = {};   // réponses en cours, par conversation
   const resumeConv = c => ({ id: c.id, titre: c.titre, maj: c.maj, n: c.messages.length });

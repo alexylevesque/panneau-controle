@@ -183,7 +183,7 @@ public class PontService extends Service {
     private void initialiser() {
         prefs = getSharedPreferences("pont", MODE_PRIVATE);
         Adresse.base(this);   // charge l'adresse du panneau choisie dans l'appli
-        ecoute = new Ecoute(this);   // commande vocale « Hé iPad » (marche même sans Bluetooth)
+        ecoute = new Ecoute(this);   // micro de « Hey Jarvis » (marche même sans Bluetooth)
         ecoute.demarrer();
         bm = (BluetoothManager) getSystemService(BLUETOOTH_SERVICE);
         ba = bm == null ? null : bm.getAdapter();

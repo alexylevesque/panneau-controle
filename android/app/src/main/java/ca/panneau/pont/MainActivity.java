@@ -112,7 +112,7 @@ public class MainActivity extends Activity {
         BluetoothAdapter ba = BluetoothAdapter.getDefaultAdapter();
         if (ba != null && !ba.isEnabled()) startActivity(new Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE));
         // Android 6 : la recherche des AirPods demande la permission de localisation,
-        // et la commande vocale « Hé iPad » demande le micro
+        // et la commande vocale « Hey Jarvis » demande le micro
         if (android.os.Build.VERSION.SDK_INT >= 23) {
             java.util.ArrayList<String> manque = new java.util.ArrayList<>();
             for (String p : new String[] { android.Manifest.permission.ACCESS_COARSE_LOCATION, android.Manifest.permission.RECORD_AUDIO })
