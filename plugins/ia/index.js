@@ -163,7 +163,7 @@ module.exports = () => {
   global.panneauGemini = (texte, consigne) => demander([{ r: 'user', t: String(texte) }], () => {}, {}, consigne).then(r => r.texte);
   global.panneauGeminiPret = () => !!cfg.cle;
 
-  // ---- Jarvis (plugin voix) : réponse en JSON d'après un schéma, avec du texte et du son, le plus vite possible ----
+  // ---- Pablo (plugin voix) : réponse en JSON d'après un schéma, avec du texte et du son, le plus vite possible ----
   // Les modèles « lite » répondent le plus vite. Si le premier traîne, un autre part en parallèle : le premier qui répond gagne.
   const RELAIS = 2000, DELAI_JSON = 12000;
   let rapide = '';                 // le dernier modèle qui a gagné

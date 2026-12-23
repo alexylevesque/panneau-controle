@@ -20,18 +20,20 @@ async function demarrer() {
   };
   const micros = {};
   let voix = new Voix(workerData.modeles);
+  let avecJarvis = workerData.jarvis;
   let seuil = workerData.seuil, file = Promise.resolve(), attente = 0;
 
   function micro(source) {
     if (!micros[source]) micros[source] = new Ecouteur(moteur, e => parentPort.postMessage(Object.assign({ source }, e)));
     micros[source].seuil = seuil;
     micros[source].voix = voix;
+    micros[source].jarvis = avecJarvis;
     return micros[source];
   }
 
   parentPort.on('message', m => {
     if (m.type === 'seuil') { seuil = m.seuil; return; }
-    if (m.type === 'voix') { voix = new Voix(m.modeles); return; }
+    if (m.type === 'voix') { voix = new Voix(m.modeles); avecJarvis = m.jarvis; return; }
     if (m.type === 'apprendre') { micro(m.source).apprendre(m.oui); return; }
     if (m.type === 'repos') {
       if (micros[m.source]) micros[m.source].repos = m.ms;

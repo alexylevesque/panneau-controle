@@ -1,14 +1,15 @@
-// Écoute un micro (son 16 kHz, 16 bits, mono) : attend « Hey Jarvis », puis garde la phrase jusqu'au silence.
+// Écoute un micro (son 16 kHz, 16 bits, mono) : attend « Hey Pablo », puis garde la phrase jusqu'au silence.
 // La suite de calculs vient d'openWakeWord : son -> spectre (mel) -> empreintes -> score de « hey jarvis » (0 à 1).
-// En plus, « Hey Jarvis » peut être comparé à la voix apprise de la maison (voix.js) : bien meilleur avec un accent ou dit vite.
+// openWakeWord n'a pas de modèle « Hey Pablo » : il est reconnu en comparant à la voix apprise de la maison (voix.js).
+// « Hey Jarvis » (modèle général) sert seulement tant que « Hey Pablo » n'est pas appris.
 const Voix = require('./voix');
 
 const BLOC = 1280;                       // 80 ms de son à la fois
 const HZ = 16000;
 const MEL = 32, MEL_LONG = 76, EMP = 96, EMP_LONG = 16;
-const AVANT = 1.8 * HZ;                  // son gardé avant la détection, pour que l'IA entende « Hey Jarvis » aussi
+const AVANT = 1.8 * HZ;                  // son gardé avant la détection, pour que l'IA entende « Hey Pablo » aussi
 const MS_BLOC = BLOC / HZ * 1000;
-const IGNORER = 240;                     // ms : la fin du mot « Jarvis » ne compte pas comme une phrase
+const IGNORER = 240;                     // ms : la fin du mot « Pablo » ne compte pas comme une phrase
 const SILENCE = 720, ATTENTE = 6000, MAXIMUM = 14000, REPOS = 1500;
 const VOLUME = 2600, GAIN_MAX = 30;      // volume visé pour la voix, et amplification maximale (quelqu'un loin du micro)
 
@@ -24,6 +25,7 @@ class Ecouteur {
     this.signaler = signaler;
     this.seuil = 0.3;
     this.voix = new Voix([]);
+    this.jarvis = true;                  // le modèle général « Hey Jarvis » compte aussi
     this.contexte = new Float32Array(BLOC + 480);
     this.mels = new Float32Array(MEL_LONG * MEL);
     this.empreintes = new Float32Array(EMP_LONG * EMP);
@@ -102,7 +104,7 @@ class Ecouteur {
     const spectre = await un(mel, this.contexte, [1, this.contexte.length]);
     decaler(this.mels, spectre.map(v => v / 10 + 2));
     decaler(this.empreintes, await un(empreinte, this.mels, [1, MEL_LONG, MEL, 1]));
-    const general = (await un(jarvis, this.empreintes, [1, EMP_LONG, EMP]))[0];
+    const general = !this.jarvis ? 0 : (await un(jarvis, this.empreintes, [1, EMP_LONG, EMP]))[0];
     return Math.max(general, this.voix.score(this.empreintes));
   }
 
