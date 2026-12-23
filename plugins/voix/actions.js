@@ -4,7 +4,7 @@
 const PAGES = { accueil: 'Accueil', tele: 'Télé', appareils: 'Appareils et musique', imprimante: 'Imprimante 3D', maison: 'Maison',
   essence: 'Essence', colis: 'Colis', commissions: 'Commissions', ia: 'IA', photos: 'Photos', reglages: 'Réglages' };
 const PRISE_IMPORTANTE = /mac|box|modem|rout|serveur|z200|wi-?fi|internet|imprimante|p1s|bambu/i;
-const DELAI_ETAT = 3000;
+const DELAI_ETAT = 1200;
 
 const plugins = () => global.panneauPlugins || {};
 
@@ -22,12 +22,19 @@ function avecDelai(promesse) {
 }
 function etat(id) {
   const p = plugins()[id];
-  return p && p.status ? avecDelai(p.status()) : Promise.resolve(null);
+  return p && p.status ? avecDelai(p.status()).then(v => souvenir(id, v)) : Promise.resolve(null);
+}
+// Une section trop lente à répondre : on prend son dernier état connu (10 minutes au plus)
+const connus = {};
+function souvenir(id, v) {
+  if (v) connus[id] = { v, quand: Date.now() };
+  const c = connus[id];
+  return c && Date.now() - c.quand < 10 * 60000 ? c.v : null;
 }
 
 async function lireEtats() {
   const ids = ['meteo', 'infrarouge', 'prises', 'imprimante', 'appareils', 'colis', 'essence', 'box'];
-  const tele = plugins().firetv ? avecDelai(lancer('firetv', 'encours')) : null;
+  const tele = plugins().firetv ? avecDelai(lancer('firetv', 'encours')).then(v => souvenir('tele', v)) : null;
   const lus = await Promise.all(ids.map(etat).concat([tele]));
   const r = {};
   ids.concat(['tele']).forEach((id, i) => { r[id] = lus[i]; });

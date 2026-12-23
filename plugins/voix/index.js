@@ -4,7 +4,7 @@
 // 2. « Hey Jarvis » est reconnu ici, sur le serveur (ecouteur.js, dans un worker). Rien ne sort de la maison avant.
 // 3. La phrase qui suit part à Gemini avec l'état du panneau (jarvis.js), qui choisit quoi faire et quoi répondre.
 // 4. La page de l'appareil qui a parlé reçoit la suite (« attendre ») : bulle, réponse à voix haute, changement de page.
-// Réglages gardés dans voix.json : { actif, sensibilite }.
+// Réglages gardés dans voix.json : { actif, sensibilite, modeles }. « modeles » : la voix apprise (voix.js), jamais du son.
 const fs = require('fs');
 const path = require('path');
 const { Worker } = require('worker_threads');
@@ -15,9 +15,10 @@ const FICHIER = path.join(__dirname, '..', '..', 'voix.json');
 const SEUILS = { basse: 0.6, normale: 0.3, haute: 0.12 };
 const TABLETTE = 'tablette';
 const REESSAI = 60000, ATTENTE_MAX = 25000, PAR_MINUTE = 10;
+const EXEMPLES = 5, AUTO_MAX = 10, APPRENTISSAGE_MAX = 90000;
 
 module.exports = () => {
-  let reg = { actif: true, sensibilite: 'normale' };
+  let reg = { actif: true, sensibilite: 'normale', modeles: [] };
   try { reg = Object.assign(reg, JSON.parse(fs.readFileSync(FICHIER, 'utf8'))); } catch (e) { /* premier démarrage */ }
   if (!SEUILS[reg.sensibilite]) reg.sensibilite = 'normale';
   const noter = e => console.error('[voix] ' + e.message);
@@ -27,6 +28,35 @@ module.exports = () => {
   const micros = {};              // source -> { vu, db, score, meilleur, meilleurA }
   const etatsEnCours = {};        // source -> état du panneau, lu pendant que la personne parle
   let worker = null, pret = false, lancement = false, erreur = '', dernier = null, demandes = [];
+
+  // ---- La voix de la maison : 5 exemples dits exprès, plus ceux que Jarvis a bien compris (les 10 derniers) ----
+  let cours = null;               // apprentissage en cours : { source, exemples, minuterie }
+  const vecteurs = () => reg.modeles.map(m => m.v);
+  function garderVoix(liste) {
+    reg.modeles = liste;
+    sauver();
+    if (worker) worker.postMessage({ type: 'voix', modeles: vecteurs() });
+  }
+  const arrondir = v => v.map(x => Math.round(x * 1000) / 1000);
+  function apprendreTout(modele) {
+    const auto = reg.modeles.filter(m => m.auto).concat([{ auto: true, v: arrondir(modele) }]).slice(-AUTO_MAX);
+    garderVoix(reg.modeles.filter(m => !m.auto).concat(auto));
+  }
+  function finApprentissage() {
+    if (!cours) return;
+    clearTimeout(cours.minuterie);
+    if (worker) worker.postMessage({ type: 'apprendre', source: cours.source, oui: false });
+    cours = null;
+  }
+  function motAppris(m) {
+    if (!cours || cours.source !== m.source) return;
+    cours.exemples.push({ v: arrondir(m.modele) });
+    const n = cours.exemples.length;
+    if (n < EXEMPLES) return evenement(m.source, { type: 'apprend', reste: EXEMPLES - n });
+    garderVoix(cours.exemples);
+    finApprentissage();
+    evenement(m.source, { type: 'reponse', reponse: 'C\'est bon, je connais ta voix.', entendu: '' });
+  }
 
   // ---- Événements pour les pages ----
   let n = Date.now(), attentes = [];   // part de l'heure : jamais plus petit qu'avant un redémarrage
@@ -43,7 +73,7 @@ module.exports = () => {
     lancement = true;
     try {
       const dossier = await modeles.preparer();
-      const w = new Worker(path.join(__dirname, 'travailleur.js'), { workerData: { dossier, seuil: SEUILS[reg.sensibilite] } });
+      const w = new Worker(path.join(__dirname, 'travailleur.js'), { workerData: { dossier, seuil: SEUILS[reg.sensibilite], modeles: vecteurs() } });
       worker = w;
       w.on('message', recevoir);
       w.on('error', e => { erreur = e.message; });
@@ -60,11 +90,13 @@ module.exports = () => {
     if (m.type === 'erreur') { erreur = m.message; console.error('[voix] ' + m.message); return; }
     if (m.type === 'niveau') { noterNiveau(m); return; }
     if (!reg.actif) return;
+    if (m.type === 'mot') { motAppris(m); return; }
     if (m.type === 'eveil') {
       etatsEnCours[m.source] = jarvis.lireEtats();
+      if (global.panneauGeminiReveil) global.panneauGeminiReveil();   // ouvre la connexion pendant que la personne parle
       evenement(m.source, { type: 'ecoute' });
     } else if (m.type === 'rien') evenement(m.source, { type: 'rien' });
-    else if (m.type === 'phrase') traiter(m.source, { son: Buffer.from(m.son) }).catch(noter);
+    else if (m.type === 'phrase') traiter(m.source, { son: Buffer.from(m.son), modele: m.modele }).catch(noter);
   }
 
   function noterNiveau(m) {
@@ -75,7 +107,8 @@ module.exports = () => {
     if (m.score >= (x.meilleur || 0) || Date.now() - x.meilleurA > 15000) { x.meilleur = m.score; x.meilleurA = Date.now(); }
   }
 
-  const jarvis = creerJarvis(e => evenement(jarvis.source, Object.assign({ type: 'ecran' }, e)));
+  const jarvis = creerJarvis(e => evenement(jarvis.source, Object.assign({ type: 'ecran' }, e)),
+    message => repondre(jarvis.source, { reponse: message, entendu: '', probleme: true }));
 
   // Pendant que Jarvis parle, le micro l'entend aussi : on ignore « Hey Jarvis » le temps de la réponse
   function repondre(source, r) {
@@ -94,6 +127,7 @@ module.exports = () => {
     try {
       const r = await jarvis.repondre(phrase, etats);
       if (!r) return evenement(source, { type: 'rien' });
+      if (phrase.modele) apprendreTout(phrase.modele);   // l'IA confirme que c'était « Hey Jarvis »
       dernier = Object.assign({ quand: Date.now() }, r);
       repondre(source, r);
     } catch (e) {
@@ -158,12 +192,22 @@ module.exports = () => {
         }
         return { n, evenements: evenements.filter(e => e.n > depuis) };
       } },
+      // Dire « Hey Jarvis » 5 fois : le micro de la tablette apprend la voix (ou l'oublie)
+      apprendre: { label: 'Apprendre ma voix', run: async () => {
+        if (!micros[TABLETTE] || !pret) throw new Error('Le micro de la tablette n\'écoute pas en ce moment');
+        finApprentissage();
+        worker.postMessage({ type: 'apprendre', source: TABLETTE, oui: true });
+        cours = { source: TABLETTE, exemples: [], minuterie: setTimeout(() => { finApprentissage(); evenement(TABLETTE, { type: 'rien' }); }, APPRENTISSAGE_MAX) };
+        evenement(TABLETTE, { type: 'apprend', reste: EXEMPLES });
+        return 'OK';
+      } },
+      oublierVoix: { label: 'Oublier ma voix', run: async () => { finApprentissage(); garderVoix([]); return 'OK'; } },
       reglages: { label: 'Réglages', run: async (p) => {
         if (typeof p.actif === 'boolean') reg.actif = p.actif;
         if (SEUILS[p.sensibilite]) reg.sensibilite = p.sensibilite;
         sauver();
         if (worker) worker.postMessage({ type: 'seuil', seuil: SEUILS[reg.sensibilite] });
-        return reg;
+        return { actif: reg.actif, sensibilite: reg.sensibilite };
       } },
     },
     fichier(req, res, url) {
@@ -174,6 +218,7 @@ module.exports = () => {
     async status() {
       const m = micros[TABLETTE];
       return { actif: reg.actif, sensibilite: reg.sensibilite, etat: etatTexte(), version: pont.version,
+        voix: { exemples: reg.modeles.filter(m => !m.auto).length, auto: reg.modeles.filter(m => m.auto).length, cours: cours ? EXEMPLES - cours.exemples.length : 0 },
         cle: !!(global.panneauGeminiPret && global.panneauGeminiPret()), dernier,
         micro: m && pret ? { db: m.db, score: Math.round((m.meilleur || 0) * 100), seuil: Math.round(SEUILS[reg.sensibilite] * 100) } : null };
     },
