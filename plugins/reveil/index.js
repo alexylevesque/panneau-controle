@@ -10,7 +10,7 @@ const chansons = require('./chansons');
 const FICHIER = path.join(__dirname, '..', '..', 'reveil.json');
 const PATIENCE = 60000;            // une phrase attend que celle d'avant soit finie
 const APRES_ARRET = 1500;          // Pablo confirme d'abord que l'alarme est arrêtée, puis il dit bonjour
-const VOLUME_MAX = 50;             // % : le réveil ne joue jamais plus fort que ça
+const VOLUME_MAX = 75;             // % : le réveil ne joue jamais plus fort que ça
 const SOURCES = ['top', 'fichiers', 'aucune'];
 
 module.exports = () => {
@@ -18,6 +18,7 @@ module.exports = () => {
 
   let reg = { source: 'top', derniere: '', lumiere: true, volume: VOLUME_MAX };
   try { reg = Object.assign(reg, JSON.parse(fs.readFileSync(FICHIER, 'utf8'))); } catch (e) { /* premier démarrage */ }
+  if (!reg.jusqua75) Object.assign(reg, { volume: VOLUME_MAX, jusqua75: true });   // l'ancien maximum, 50 %, était gardé dans le fichier
   const sauver = () => fs.writeFileSync(FICHIER, JSON.stringify(reg));
   const plugin = id => (global.panneauPlugins || {})[id];
   let enCours = null, dernier = null;

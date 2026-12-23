@@ -8,6 +8,7 @@ const path = require('path');
 const { execFile, fork } = require('child_process');
 const commande = require('../../outils/commande');
 const { prendre } = require('../voix/modeles');
+const reserve = require('./reserve');
 
 const DOSSIER = path.join(__dirname, '..', '..', 'sortie-voix');
 const PUBLIE = 'https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/';
@@ -121,15 +122,24 @@ function nettoyer(texte) {
 }
 
 // Garde la promesse, pas le son : une phrase demandée pendant qu'elle se fabrique n'est pas refaite
-function fabriquer(texte) {
+// garder : sur le disque aussi. Seulement pour les réponses de Pablo : les messages et les rendez-vous ne sont jamais gardés.
+function fabriquer(texte, garder) {
   const gardees = pretes;
   if (!gardees.has(texte)) {
-    gardees.set(texte, fabriquerVraiment(texte).catch(e => { gardees.delete(texte); throw e; }));
+    gardees.set(texte, (garder ? fabriquerEtGarder(texte) : fabriquerVraiment(texte)).catch(e => { gardees.delete(texte); throw e; }));
     if (gardees.size > GARDES) gardees.delete(gardees.keys().next().value);
   }
   const p = gardees.get(texte);
   gardees.delete(texte); gardees.set(texte, p);   // la dernière servie est la dernière à partir
   return p;
+}
+async function fabriquerEtGarder(texte) {
+  const dossier = path.join(DOSSIER, 'phrases-' + VOIX[choix].dossier);
+  const gardee = await reserve.lire(dossier, texte);
+  if (gardee) return gardee;
+  const v = await fabriquerVraiment(texte);
+  reserve.ecrire(dossier, texte, v.son).catch(e => console.error('[sortie] ' + e.message));   // disque plein : il parle quand même
+  return v;
 }
 async function fabriquerVraiment(texte) {
   if (!enfant) {

@@ -204,7 +204,7 @@ module.exports = () => {
     });
     return l;
   }
-  const preparer = texte => couper(voixfr.nettoyer(texte)).forEach(p => voixfr.fabriquer(p).catch(() => {}));   // l'erreur est lue au moment de parler
+  const preparer = texte => couper(voixfr.nettoyer(texte)).forEach(p => voixfr.fabriquer(p, true).catch(() => {}));   // l'erreur est lue au moment de parler
   async function repondre(texte) {
     const net = voixfr.nettoyer(texte), l = couper(net);
     if (!net) return;
@@ -377,7 +377,7 @@ module.exports = () => {
   // La voix choisie est installée ou démarrée d'avance, pour que la première phrase n'attende pas
   // Puis les phrases courantes, une à la fois : une vraie réponse n'attend jamais plus qu'une phrase
   async function phrasesCourantes() {
-    for (const p of PHRASES) await voixfr.fabriquer(p);
+    for (const p of PHRASES) await voixfr.fabriquer(p, true);
   }
   const preparerVoix = () => { voixfr.choisir(reg.voix).then(() => voixfr.preparer()).then(phrasesCourantes).catch(noter); };
   if (reg.actif) preparerVoix();
