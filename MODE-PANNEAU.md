@@ -195,3 +195,21 @@ Tu peux aussi dire « Hey Pablo » tout seul, attendre la bulle « Je t'écoute�
 5. L'**État** doit dire « J'écoute « Hey Pablo » ». Fais le **Test d'écoute** ; s'il ne t'entend pas, mets la **Sensibilité** à Haute.
 
 Pour arrêter d'écouter : décoche **Écouter « Hey Pablo »**. Le micro se ferme tout de suite.
+
+---
+
+## Le son dans le Google Home
+
+Ce que le panneau dit (alertes, appels, réponses de Pablo) et le son des vidéos de la section **Photos** peuvent sortir de ton Google Home.
+
+1. Branche le Google Home sur le **même Wi-Fi** que la Z200.
+2. Panneau > Réglages > Système > **Mettre à jour**.
+3. Réglages > Tablette > **Haut-parleur Google Home** > **Chercher**, puis touche le tien.
+4. La première fois, la Z200 télécharge la voix (environ 80 Mo). Quand c'est écrit **Prêt**, touche **Essayer la voix**.
+
+- Le volume se règle sur le Google Home (« Hey Google, volume 5 »).
+- S'il joue déjà de la musique ou s'il est débranché, c'est la tablette qui parle : ta musique n'est jamais coupée.
+- **Vidéos** : l'image reste sur la tablette et suit le son. S'il reste un petit décalage, ajuste **Son des vidéos** avec + et −.
+- La musique de ton iPhone ne passe pas par le panneau : elle continue de sortir d'où tu l'as choisie sur l'iPhone.
+- La voix est fabriquée sur la Z200 : le texte de tes alertes ne sort pas de la maison.
+- « Il manque bzip2 » : sur la Z200, tape `sudo apt install bzip2`, puis choisis le haut-parleur à nouveau.

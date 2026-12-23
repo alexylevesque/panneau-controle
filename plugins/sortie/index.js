@@ -1,0 +1,220 @@
+// Sortie du son : tout ce que le panneau dit ou joue sort du Google Home au lieu de la tablette.
+// - La voix (alertes, appels, réponses de Pablo) : fabriquée ici (voixfr.js), puis jouée par le haut-parleur (cast.js).
+// - Les vidéos de la section Photos : l'image reste sur la tablette, le son part au haut-parleur, et la page suit sa position.
+// Si le haut-parleur est débranché ou joue déjà de la musique, on renvoie une erreur : la page joue le son elle-même, comme avant.
+// Réglages gardés dans sortie.json : { actif, id, nom, modele, ip, port, decalage }.
+const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
+const { Cast } = require('./cast');
+const { chercher } = require('./decouverte');
+const voixfr = require('./voixfr');
+
+const FICHIER = path.join(__dirname, '..', '..', 'sortie.json');
+const PATIENCE = 8000;           // au-delà, la phrase n'est plus d'actualité : la tablette la dit
+const PANNE = 60000;             // haut-parleur débranché : pendant ce temps, la tablette parle tout de suite sans l'attendre
+const DOUBLON = 8000;            // la même alerte envoyée par plusieurs écrans ouverts
+const REPOS = 5 * 60000;         // connexion gardée un peu, pour répondre plus vite la fois d'après
+const PAGE_PERDUE = 20000;       // la page de la vidéo ne donne plus de nouvelles : on arrête le son
+
+module.exports = () => {
+  if (process.platform !== 'linux' || process.arch !== 'x64') return null;   // la voix est faite pour le serveur (Z200)
+
+  let reg = { actif: false, id: '', nom: '', modele: '', ip: '', port: 0, decalage: 0 };
+  try { reg = Object.assign(reg, JSON.parse(fs.readFileSync(FICHIER, 'utf8'))); } catch (e) { /* premier démarrage */ }
+  const sauver = () => fs.writeFileSync(FICHIER, JSON.stringify(reg));
+  let trouves = [], dernierProbleme = '';
+  const cast = new Cast();
+  const noter = e => { dernierProbleme = e.message; console.error('[sortie] ' + e.message); };
+
+  // ---- Sons offerts au haut-parleur : une adresse impossible à deviner, qui disparaît après ----
+  const sons = {};
+  function offrir(son, type, minutes) {
+    const id = crypto.randomBytes(16).toString('hex');
+    sons[id] = Object.assign({ type }, son);
+    setTimeout(() => { delete sons[id]; }, minutes * 60000).unref();
+    return 'http://' + cast.monAdresse + ':' + global.panneauPort + '/f/sortie/' + id; // NOSONAR : réseau de la maison, le panneau n'a pas de https
+  }
+
+  // ---- Connexion ----
+  let connexion = null, repos = null, panneJusqua = 0;
+  async function ouvrir() {
+    try { await cast.connecter(reg.ip, reg.port); }
+    catch (e) {
+      // La box lui a peut-être donné une autre adresse : on le cherche par son identité
+      const x = (await chercher()).find(a => a.id === reg.id);
+      if (!x) throw new Error(reg.nom + ' est introuvable sur le Wi-Fi');
+      Object.assign(reg, { ip: x.ip, port: x.port, nom: x.nom });
+      sauver();
+      await cast.connecter(reg.ip, reg.port);
+    }
+  }
+  async function connecter() {
+    if (!reg.actif) throw new Error('Aucun haut-parleur choisi');
+    clearTimeout(repos);
+    repos = setTimeout(() => { if (!video) cast.fermer(); }, REPOS);
+    repos.unref();
+    if (cast.ouvert) return;
+    if (Date.now() < panneJusqua) throw new Error(reg.nom + ' ne répond pas');
+    if (!connexion) {
+      connexion = ouvrir().catch(e => { panneJusqua = Date.now() + PANNE; throw e; }).finally(() => { connexion = null; });
+    }
+    await connexion;
+  }
+
+  // Un son à la fois
+  let file = Promise.resolve();
+  function enfiler(f) {
+    const p = file.then(f);
+    file = p.catch(() => {});
+    return p;
+  }
+
+  // ---- Voix ----
+  let video = null;
+  const recents = {};              // texte -> { quand, promesse }
+
+  function dire(texte) {
+    const limite = Date.now() + PATIENCE;
+    const prete = Promise.all([voixfr.fabriquer(texte), connecter()]);
+    prete.catch(() => {});         // l'erreur est lue plus bas, quand son tour arrive
+    return new Promise((resolve, reject) => {
+      const tard = setTimeout(() => reject(new Error('Le haut-parleur est trop lent')), PATIENCE);
+      enfiler(async () => {
+        const [v] = await prete;
+        if (video) throw new Error('Une vidéo joue déjà dans le haut-parleur');
+        if (Date.now() > limite) return;
+        const oreille = global.panneauPlugins && global.panneauPlugins.voix;
+        if (oreille && oreille.silence) oreille.silence(v.duree * 1000 + 2500);   // Pablo ne s'écoute pas parler
+        await cast.charger(offrir({ data: v.son }, 'audio/wav', 5), 'audio/wav', 'Panneau');
+        clearTimeout(tard);
+        resolve('OK');
+        await cast.finir(v.duree * 1000 + 3000);
+      }).catch(e => { clearTimeout(tard); reject(e); });
+    });
+  }
+
+  async function direUneFois(texte, reponse) {
+    const net = voixfr.nettoyer(texte);
+    if (!net) return 'OK';
+    if (!reg.actif) throw new Error('Aucun haut-parleur choisi');
+    if (video) throw new Error('Une vidéo joue déjà dans le haut-parleur');
+    const r = recents[net];
+    if (r && !reponse && Date.now() - r.quand < DOUBLON) return r.promesse;
+    const promesse = dire(net);
+    promesse.then(() => { dernierProbleme = ''; }, noter);
+    Object.keys(recents).forEach(k => { if (Date.now() - recents[k].quand > DOUBLON) delete recents[k]; });
+    recents[net] = { quand: Date.now(), promesse };
+    return promesse;
+  }
+
+  // ---- Vidéos ----
+  const surveillance = setInterval(() => { if (video && Date.now() - video.vu > PAGE_PERDUE) arreterVideo(); }, 5000);
+  surveillance.unref();
+  function arreterVideo() {
+    video = null;
+    cast.commande('STOP').catch(noter);
+  }
+  const lecture = () => ({ etat: (cast.media && cast.media.playerState) || 'IDLE', t: cast.position(), decalage: reg.decalage });
+
+  async function jouerVideo({ page, jeton, chemin, t }) {
+    const photos = global.panneauPlugins.photos;
+    if (!photos || !photos.sonVideo) throw new Error('La section Photos n\'est pas là');
+    const fichier = await photos.sonVideo(jeton, chemin);
+    if (!fichier) return { muet: true };
+    const depart = Math.max(0, Number(t) || 0);
+    const moi = { page, fichier, vu: Date.now() };
+    await connecter();
+    return enfiler(async () => {
+      const meme = video && video.page === page && video.fichier === fichier && cast.media && cast.media.playerState !== 'IDLE';
+      video = moi;
+      try {
+        if (meme) await cast.allerA(depart);
+        else await cast.charger(offrir({ fichier }, 'audio/mp4', 6 * 60), 'audio/mp4', 'Vidéo du panneau', depart);
+      } catch (e) {
+        if (video === moi) { video = null; noter(e); }   // sinon : fermée exprès pendant que le son se préparait
+        throw e;
+      }
+      if (video !== moi) {   // vidéo fermée pendant que le son se préparait
+        cast.commande('STOP').catch(noter);
+        throw new Error('Vidéo fermée');
+      }
+      moi.vu = Date.now();
+      dernierProbleme = '';
+      return lecture();
+    });
+  }
+
+  // ---- Le haut-parleur vient chercher le son ici (par morceaux, pour pouvoir avancer dans une vidéo) ----
+  function servir(req, res, s) {
+    const taille = s.data ? s.data.length : fs.statSync(s.fichier).size;
+    const plage = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+    let debut = 0, fin = taille - 1;
+    if (plage && (plage[1] || plage[2])) {
+      debut = plage[1] ? +plage[1] : Math.max(0, taille - plage[2]);
+      if (plage[1] && plage[2]) fin = Math.min(+plage[2], fin);
+      if (debut > fin) { res.writeHead(416, { 'Content-Range': 'bytes */' + taille }); return res.end(); }
+    }
+    const entetes = { 'Content-Type': s.type, 'Content-Length': fin - debut + 1, 'Accept-Ranges': 'bytes' };
+    if (plage) entetes['Content-Range'] = 'bytes ' + debut + '-' + fin + '/' + taille;
+    res.writeHead(plage ? 206 : 200, entetes);
+    if (req.method === 'HEAD') return res.end();
+    if (s.data) return res.end(s.data.subarray(debut, fin + 1));
+    const f = fs.createReadStream(s.fichier, { start: debut, end: fin });
+    f.on('error', () => res.destroy());
+    res.on('close', () => f.destroy());
+    f.pipe(res);
+  }
+
+  if (reg.actif) voixfr.preparer().catch(noter);
+
+  return {
+    name: 'Sortie du son',
+    icon: '🔊',
+    fichierLibre: true,   // le haut-parleur n'a pas le jeton du panneau ; chaque adresse est secrète et temporaire
+    actions: {
+      chercher: { label: 'Chercher les haut-parleurs', run: async () => {
+        trouves = await chercher();
+        return trouves.map(({ id, nom, modele }) => ({ id, nom, modele }));
+      } },
+      // id vide : le son revient sur la tablette
+      choisir: { label: 'Choisir le haut-parleur', run: async ({ id }) => {
+        const x = trouves.find(a => a.id === id);
+        if (id && !x) throw new Error('Refais la recherche des haut-parleurs');
+        if (video) arreterVideo();
+        cast.fermer();
+        Object.assign(reg, x || {}, { actif: !!x });
+        dernierProbleme = ''; panneJusqua = 0;
+        sauver();
+        if (x) voixfr.preparer().catch(noter);
+        return 'OK';
+      } },
+      decalage: { label: 'Décalage des vidéos', run: async ({ ms }) => {
+        reg.decalage = Math.max(-1000, Math.min(1000, Math.round(Number(ms) || 0)));
+        sauver();
+        return reg.decalage;
+      } },
+      dire: { label: 'Dire une phrase', run: ({ texte, reponse }) => direUneFois(texte, reponse === true) },
+      video: { label: 'Son d\'une vidéo', run: async (p) => {
+        p.page = String(p.page || '');
+        if (p.quoi === 'jouer') return jouerVideo(p);
+        if (!video || video.page !== p.page) return { etat: 'IDLE', t: 0, decalage: reg.decalage };
+        video.vu = Date.now();
+        if (p.quoi === 'pause') await cast.commande('PAUSE');
+        else if (p.quoi === 'fin') arreterVideo();
+        else await cast.actualiser();
+        return lecture();
+      } },
+    },
+    // Pablo vient d'entendre son nom : la connexion est prête quand sa réponse arrive
+    reveiller() { if (reg.actif) connecter().catch(noter); },
+    fichier(req, res, url) {
+      const s = sons[url.pathname.split('/')[3]];
+      if (!s || !/^(GET|HEAD)$/.test(req.method)) { res.writeHead(404); return res.end(); }
+      servir(req, res, s);
+    },
+    async status() {
+      return { actif: reg.actif, id: reg.id, nom: reg.nom, modele: reg.modele, decalage: reg.decalage, voix: voixfr.etat(), probleme: dernierProbleme };
+    },
+  };
+};

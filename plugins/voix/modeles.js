@@ -80,4 +80,4 @@ async function preparer() {
   return DOSSIER;
 }
 
-module.exports = { preparer };
+module.exports = { preparer, prendre };
