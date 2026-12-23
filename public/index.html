@@ -2246,7 +2246,7 @@
         <div class="rg-lbl">Fully Kiosk</div>
         <div class="rg-grp" id="fkGrp">
           <div class="rg-row"><div><span id="fkTxt">…</span><small id="fkSous"></small></div></div>
-          <a class="rg-row rg-dep" id="fkVoixRow"><div>Voix<small>Dit tout haut : impression terminée, appel entrant, tablette chaude, débranchée. Muette la nuit.</small></div><span class="rg-sw" id="fkVoix"></span></a>
+          <a class="rg-row rg-dep" id="fkVoixRow"><div>Voix<small>Dit tout haut : impression finie ou en problème, appel entrant, tablette chaude, débranchée. Muette la nuit.</small></div><span class="rg-sw" id="fkVoix"></span></a>
           <a class="rg-row rg-dep" id="fkEssaiVoix"><div>Essayer la voix<small id="fkVoixDiag"></small></div><span class="chev" style="margin-left:auto">›</span></a>
           <a class="rg-row rg-dep" id="fkMouvRow"><div>Se réveille quand tu t'approches<small>La caméra avant voit le mouvement et ferme l'écran de veille. Peut ralentir la tablette.</small></div><span class="rg-sw" id="fkMouv"></span></a>
           <a class="rg-row rg-dep" id="fkMouvTest"><div>Tester le mouvement<small id="fkMouvDiag"></small></div><span class="chev" style="margin-left:auto">›</span></a>
@@ -2260,7 +2260,7 @@
           <div class="rg-grp">
             <div class="rg-row"><div><span id="soNom">Le son sort de la tablette</span><small id="soEtat"></small></div><button class="rg-btn" id="soChercher" style="margin-left:auto">Chercher</button></div>
             <div id="soListe"></div>
-            <div class="rg-row rg-dep" id="soVoixRow"><div>Voix<small>Pablo : un vrai Mexicain qui lit du français. La première fois, elle s'installe en une minute ou deux.</small></div><div class="rg-seg" id="soVoix"><a data-v="pablo">Pablo</a><a data-v="femme">Femme</a></div></div>
+            <div class="rg-row rg-dep" id="soVoixRow"><div>Voix<small>Pablo parle français avec un accent mexicain. La première fois, la voix s'installe en quelques minutes.</small></div><div class="rg-seg" id="soVoix"><a data-v="pablo">Pablo</a><a data-v="femme">Femme</a></div></div>
             <a class="rg-row rg-dep" id="soEssai"><div>Essayer la voix<small>Dit une phrase dans le Google Home</small></div><span class="chev" style="margin-left:auto">›</span></a>
             <div class="rg-row rg-dep" id="soDecRow"><div>Son des vidéos<small>Si le son arrive après l'image, touche +. S'il arrive avant, touche −.</small></div><div class="rg-seg" id="soDec"><a data-d="-50">−</a><a id="soDecV">0 ms</a><a data-d="50">+</a></div></div>
             <a class="rg-row rg-dep" id="soFermer">Revenir au son de la tablette<span class="chev" style="margin-left:auto">›</span></a>
@@ -2297,6 +2297,8 @@
           <div class="rg-row"><div>Prises : consommation et coût par mois<small>Watts et $ par mois pour chaque prise (Mac mini, imprimante…), au tarif Hydro-Québec. Mesurés si la barre le permet, sinon estimés. Déjà préparé, mis de côté le 8 déc. 2026.</small></div></div>
           <div class="rg-row"><div>Support mural pour la tablette<small>À imprimer sur la P1S, avec un passage pour le chargeur.</small></div></div>
           <div class="rg-row"><div>Entrée de boss<small>Quand tu arrives à la maison, ta chanson part et les LED s'allument. Mis de côté le 23 déc. 2026.</small></div></div>
+          <div class="rg-row"><div>Tes propres phrases pour Pablo<small>Une phrase comme « Pablo, je vais me coucher » lance tout ce que tu as choisi. Les phrases sont à décider. Mis de côté le 23 déc. 2026.</small></div></div>
+          <div class="rg-row"><div>Mode film<small>La lumière s'éteint, les LED se tamisent et la télé s'allume. Mis de côté le 23 déc. 2026.</small></div></div>
         </div>
         <div class="rg-row" style="color:var(--muted);font-size:14px;min-height:0">Demande à Claude quand tu veux en faire une.</div>
       </div>
@@ -3181,7 +3183,7 @@
       $('soNom').textContent = r.actif ? 'Le son sort de « ' + r.nom + ' »' : 'Le son sort de la tablette';
       var voix = { installation: 'Installation de la voix (une seule fois, quelques minutes)…', demarrage: 'La voix démarre…', erreur: 'Voix impossible : ' + r.voix.erreur }[r.voix.etat];
       $('soEtat').textContent = !r.actif ? 'Cherche ton Google Home pour que le panneau parle dedans'
-        : voix || (r.probleme ? 'Dernier essai : ' + r.probleme : 'Prêt' + (r.modele ? ' · ' + r.modele : ''));
+        : voix || (r.probleme ? 'Dernier essai : ' + r.probleme : 'Prêt' + (r.modele ? ' · ' + r.modele : '') + (r.voix.calcul ? ' · dernière phrase préparée en ' + (r.voix.calcul / 1000).toFixed(1).replace('.', ',') + ' s' : ''));
       ['soVoixRow', 'soEssai', 'soDecRow', 'soFermer'].forEach(function (id) { $(id).style.display = r.actif ? '' : 'none'; });
       ['pablo', 'femme'].forEach(function (v) { $('soVoix').querySelector('[data-v=' + v + ']').className = v === r.voix.choix ? 'on' : ''; });
       $('soDecV').textContent = (r.decalage > 0 ? '+' : '') + r.decalage + ' ms';
@@ -3354,16 +3356,12 @@
   setTimeout(function () { fullyAppliquer(false); fullyInfo(); }, 4000);
   setInterval(fullyInfo, 30 * 1000);
 
-  // Voix : impression terminée ou arrêtée
-  var impEtatAvant = null;
+  // Imprimante : le serveur parle lui-même au Google Home. S'il n'a pas pu, il laisse la phrase ici et on la dit.
+  var impDit = 0;
   function impParler(r) {
-    var e = r && r.connecte ? r.etat : null;
-    if (impEtatAvant && e && e !== impEtatAvant) {
-      if (e === 'FINISH' && impEtatAvant === 'RUNNING') parler("L'impression 3D est terminée.");
-      else if (e === 'FAILED') parler("Attention, l'impression 3D s'est arrêtée.");
-      else if (e === 'PAUSE' && impEtatAvant === 'RUNNING') parler("L'imprimante 3D est en pause.");
-    }
-    if (e) impEtatAvant = e;
+    if (!r.annonce || r.annonce.id === impDit) return;
+    impDit = r.annonce.id;
+    parlerIci(r.annonce.texte);
   }
   function heureCourte(t) { var d = new Date(t); return d.getHours() + ' h ' + two(d.getMinutes()); }
   setInterval(function () { if (SOLEIL && SOLEIL.lever) $('rgSoleil').textContent = 'lever ' + heureCourte(SOLEIL.lever) + ' · coucher ' + heureCourte(SOLEIL.coucher); }, 2000);

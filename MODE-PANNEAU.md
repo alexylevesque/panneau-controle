@@ -213,10 +213,11 @@ Ce que le panneau dit (alertes, appels, réponses de Pablo) et le son des vidéo
 1. Branche le Google Home sur le **même Wi-Fi** que la Z200.
 2. Panneau > Réglages > Système > **Mettre à jour**.
 3. Réglages > Tablette > **Haut-parleur Google Home** > **Chercher**, puis touche le tien.
-4. La première fois, la Z200 télécharge la voix (environ 80 Mo). Quand c'est écrit **Prêt**, touche **Essayer la voix**.
+4. La première fois, la Z200 télécharge la voix (environ 350 Mo pour Pablo). Quand c'est écrit **Prêt**, touche **Essayer la voix**.
 
-- **Voix** : Pablo (un Mexicain qui lit du français) ou Femme. Chaque voix s'installe toute seule la première fois (environ 80 Mo).
+- **Voix** : Pablo (français avec un accent mexicain, environ 350 Mo) ou Femme (environ 80 Mo, plus rapide). Chaque voix s'installe toute seule la première fois. La ligne sous le haut-parleur dit en combien de temps la dernière phrase a été préparée.
 - Le volume se règle sur le Google Home (« Hey Google, volume 5 »).
+- **Imprimante 3D** : Pablo dit quand l'impression est finie, arrêtée ou en pause (avec la cause), quand il va manquer de filament et quand l'IA voit un raté. Il se tait pendant les heures de l'écran noir.
 - S'il joue déjà de la musique ou s'il est débranché, c'est la tablette qui parle : ta musique n'est jamais coupée.
 - **Vidéos** : l'image reste sur la tablette et suit le son. S'il reste un petit décalage, ajuste **Son des vidéos** avec + et −.
 - La musique de ton iPhone ne passe pas par le panneau : elle continue de sortir d'où tu l'as choisie sur l'iPhone.

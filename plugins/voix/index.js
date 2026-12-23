@@ -17,7 +17,7 @@ const memoire = require('./memoire');
 const FICHIER = path.join(__dirname, '..', '..', 'voix.json');
 const SEUILS = { basse: 0.6, normale: 0.3, haute: 0.12 };
 const TABLETTE = 'tablette';
-const REESSAI = 60000, ATTENTE_MAX = 25000, PAR_MINUTE = 10, ATTENTE_SORTIE = 8000;
+const REESSAI = 60000, ATTENTE_MAX = 25000, PAR_MINUTE = 10, ATTENTE_SORTIE = 15000;
 const APRES_PAROLE = 600;        // ms : l'écho de la pièce, après la voix de Pablo
 const EXEMPLES = 5, HEYS = 3, REFUS_MAX = 10, AUTO_MAX = 10, APPRENTISSAGE_MAX = 90000;
 
@@ -147,6 +147,7 @@ module.exports = () => {
 
   // Pendant que Pablo parle, le micro l'entend aussi : on n'écoute pas le temps de la réponse.
   // La durée est estimée. Avec le Google Home, on attend qu'il commence (silence), puis qu'il finisse (parlee).
+  // ATTENTE_SORTIE : le temps que le Google Home prend au pire pour commencer (PATIENCE, dans sortie).
   // suite : ensuite, il écoute encore sans « Hey Pablo » (conversation).
   function repondre(source, r, suite) {
     if (worker && r.reponse) {

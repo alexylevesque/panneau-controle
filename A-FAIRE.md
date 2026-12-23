@@ -42,6 +42,7 @@ Idées notées pour le panneau, à faire quand Alexy le demande.
 - [x] « Hey Pablo » : la tablette envoie le son, la Z200 reconnaît le mot (openWakeWord), Gemini choisit l'action avec l'état du panneau. Remplace « Hé iPad ».
 - [x] Google Home : la voix du panneau, les réponses de Pablo et le son des vidéos sortent du haut-parleur choisi dans Réglages > Tablette.
 - [x] Pablo : plusieurs ordres dans une phrase, conversation sans redire son nom (« bye » pour finir), et mémoire (« souviens-toi que… »).
+- [x] Imprimante qui parle : Pablo annonce dans le Google Home quand l'impression est finie, et quand il y a un problème (avec la cause), même si aucune page n'est ouverte. Pas la nuit.
 - [ ] « Hey Pablo » depuis les autres appareils (iPhone, ordi) : le serveur accepte déjà plusieurs micros, mais un navigateur exige HTTPS pour ouvrir le sien.
 - [ ] Plus tard : bouton dans Réglages pour changer le thème à la main.
 
@@ -49,3 +50,5 @@ Idées notées pour le panneau, à faire quand Alexy le demande.
 - [ ] Contrôler le panneau depuis l'iPhone, même hors de la maison (Tailscale, gratuit, panneau dans Safari). Mis de côté le 8 déc. 2026 : « pour l'instant je ne vois pas le but ».
 - [ ] Bouton pour forcer le thème jour ou soir dans Réglages. Mis de côté le 3 déc. 2026.
 - [ ] Entrée de boss : en arrivant à la maison, sa chanson part et les LED s'allument. Mis de côté le 23 déc. 2026.
+- [ ] Tes propres phrases pour Pablo : une phrase dite à Pablo lance tout ce qu'Alexy a décidé (phrases à définir plus tard). Mis de côté le 23 déc. 2026.
+- [ ] Mode film : la lumière s'éteint, les LED se tamisent et la télé s'allume. Mis de côté le 23 déc. 2026.

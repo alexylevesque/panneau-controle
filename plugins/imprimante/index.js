@@ -12,6 +12,7 @@ const SURV_FILE = path.join(__dirname, '..', '..', 'imprimante-ia.json');
 const CONSO_FILE = path.join(__dirname, '..', '..', 'imprimante-filament.json');
 const { analyser, expliquer } = require('./spaghetti');
 const { filamentPrevu } = require('./fichier');
+const annonce = require('./annonce');
 const PRIX_FILE = path.join(__dirname, '..', '..', 'imprimante-prix.json');
 const PO_FILE = path.join(__dirname, '..', '..', 'pushover.json');
 const BOBINES_FILE = path.join(__dirname, '..', '..', 'imprimante-bobines.json');
@@ -59,6 +60,7 @@ module.exports = () => {
     suivreFilament(avant, etat.gcode_state);
     if (etat.ams && etat.ams.ams) inv.synchroniser(fentes());
     alerte(avant, etat.gcode_state);
+    parler(avant, etat.gcode_state);
     alerteFilament();
   }
 
@@ -327,7 +329,7 @@ module.exports = () => {
     const ordre = ['non', 'juste', 'inconnu', 'ok'];
     return { lignes, etat: ordre.filter(e => lignes.some(l => l.etat === e))[0] || 'ok' };
   }
-  function alerteFilament() {   // une seule alerte iPhone par impression
+  function alerteFilament() {   // une seule alerte par impression
     const c = fil.enCours;
     if (!c || c.alerteFil || etat.gcode_state !== 'RUNNING') return;
     const a = assezFilament();
@@ -335,6 +337,7 @@ module.exports = () => {
     c.alerteFil = true; sauverFil();
     const l = a.lignes.filter(x => x.etat === 'non')[0];
     pushover('🧵 Pas assez de filament pour finir ' + (etat.subtask_name || 'ton impression') + ' : il manque environ ' + l.manque + ' g sur la bobine ' + l.fente + '. Prépare une autre bobine.');
+    annonce.annoncer('Attention, il va manquer environ ' + l.manque + ' grammes de filament pour finir ton impression 3D. Prépare une autre bobine.');
   }
 
   function texteConso() {
@@ -351,6 +354,17 @@ module.exports = () => {
     else if (apres === 'FAILED') texte = '❌ Impression arrêtée : ' + nom;
     else if (apres === 'PAUSE' && avant === 'RUNNING' && etat.print_error) texte = '⏸️ L\'imprimante s\'est mise en pause (' + nom + ')';
     if (texte) pushover(texte);
+  }
+  // ---- Pablo le dit tout haut ----
+  // Le code d'erreur arrive parfois juste après le changement d'état : on attend un peu pour dire la bonne cause.
+  const ATTENDRE_CAUSE = 3000, COMMANDE_RECENTE = 30000;
+  let commandeA = 0;   // dernière pause ou dernier arrêt demandé par le panneau
+  function parler(avant, apres) {
+    if (avant === apres || !['PREPARE', 'RUNNING', 'PAUSE'].includes(avant) || !['FINISH', 'FAILED', 'PAUSE'].includes(apres)) return;
+    const voulu = Date.now() - commandeA < COMMANDE_RECENTE;
+    setTimeout(() => {
+      if (etat.gcode_state === apres) annonce.annoncer(annonce.phrase(apres, etat.print_error ? code32(etat.print_error) : '', voulu));
+    }, ATTENDRE_CAUSE);
   }
   function pushover(texte) {
     let po = {}; try { po = JSON.parse(fs.readFileSync(PO_FILE, 'utf8')); } catch (e) {}
@@ -375,7 +389,10 @@ module.exports = () => {
       } });
     });
   }
-  const action = cmd => commande({ print: { sequence_id: String(seq++), command: cmd, param: '' } }, cmd);
+  const action = cmd => {
+    if (cmd !== 'resume') commandeA = Date.now();
+    return commande({ print: { sequence_id: String(seq++), command: cmd, param: '' } }, cmd);
+  };
 
   connecter();
 
@@ -464,7 +481,9 @@ module.exports = () => {
       const pauser = r.etat === 'echec' && r.confiance >= SEUIL && !manuel && etat.gcode_state === 'RUNNING';
       const entree = noter(derniere, img, manuel, pauser);
       if (pauser) {
-        try { await action('pause'); } catch (e) { survErreur = 'Pause refusée : ' + e.message; }
+        let suite = 'Je l\'ai mise en pause.';
+        try { await action('pause'); } catch (e) { survErreur = 'Pause refusée : ' + e.message; suite = 'Je n\'ai pas réussi à la mettre en pause.'; }
+        annonce.annoncer('Attention, ton impression 3D a l\'air ratée. ' + (r.raison ? r.raison.trim().replace(/\.$/, '') + '. ' : '') + suite);
         pauseIA = { heure: derniere.heure, raison: r.raison, confiance: r.confiance, image: img, fichier: etat.subtask_name || '' };
         pushover('🍝 L\'IA a mis ton impression en pause : ' + r.raison + ' (' + (etat.subtask_name || 'impression') + '). Va voir la caméra.');
       }
@@ -568,7 +587,7 @@ module.exports = () => {
       // La bobine externe (Ext) : l'imprimante garde un type par défaut même vide, alors on la montre seulement quand elle sert
       if (e.vt_tray && e.vt_tray.tray_type && e.ams && e.ams.tray_now === '254') ams.push({ fente: 'Ext', type: e.vt_tray.tray_type, couleur: couleur(e.vt_tray.tray_color), actif: e.ams && e.ams.tray_now === '254' });
       return {
-        configure: true, ip: cfg.ip, connecte: connecte && Date.now() - vuA < 120000, erreur: connecte ? '' : erreur,
+        configure: true, annonce: annonce.enAttente(), ip: cfg.ip, connecte: connecte && Date.now() - vuA < 120000, erreur: connecte ? '' : erreur,
         etat: e.gcode_state || '', fichier: e.subtask_name || '', pourcent: e.mc_percent, restant: e.mc_remaining_time,
         couche: e.layer_num, couches: e.total_layer_num,
         buse: e.nozzle_temper, buseCible: e.nozzle_target_temper, plateau: e.bed_temper, plateauCible: e.bed_target_temper,

@@ -55,7 +55,15 @@ setInterval(noter, 10 * 60 * 1000);
 
 function entier(v, min, max) { v = Math.round(+v); return Number.isFinite(v) && v >= min && v <= max ? v : null; }
 
+// Le panneau a-t-il le droit de parler tout seul ? Pas si la voix est fermée, ni la nuit (mêmes heures que l'écran noir)
+function peutParler() {
+  const h = new Date().getHours(), de = reg.noirDe, a = reg.noirA;
+  const nuit = de < a ? h >= de && h < a : de !== a && (h >= de || h < a);
+  return reg.voix && !nuit;
+}
+
 module.exports = () => ({
+  peutParler,
   name: 'Tablette',
   icon: '🔋',
   actions: {

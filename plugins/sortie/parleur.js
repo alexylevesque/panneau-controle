@@ -1,13 +1,17 @@
 // Roule à part du panneau : transforme un texte français en son (WAV). La voix reste en mémoire pour répondre vite.
+const os = require('os');
 const path = require('path');
 
 const [dossierMoteur, voix, modele] = process.argv.slice(2);
 const AVANT = 0.35;   // un peu de silence au début : le haut-parleur se réveille et mange les premières syllabes
 
 const moteur = require(path.join(dossierMoteur, 'sherpa-onnx.node'));
+const fichiers = { model: path.join(voix, modele), tokens: path.join(voix, 'tokens.txt'), dataDir: path.join(voix, 'espeak-ng-data') };
+const kokoro = modele === 'model.onnx';   // Kokoro contient plusieurs personnes : la 29 est un homme qui parle espagnol
+const sid = kokoro ? 29 : 0;
 const handle = moteur.createOfflineTts({
-  model: { vits: { model: path.join(voix, modele), tokens: path.join(voix, 'tokens.txt'), dataDir: path.join(voix, 'espeak-ng-data') },
-    numThreads: 2, provider: 'cpu', debug: 0 },
+  model: { ...(kokoro ? { kokoro: { ...fichiers, voices: path.join(voix, 'voices.bin'), lang: 'fr' } } : { vits: fichiers }),
+    numThreads: Math.min(4, os.cpus().length), provider: 'cpu', debug: 0 },
   maxNumSentences: 1,
 });
 
@@ -27,7 +31,7 @@ function wav(samples, hz) {
 
 process.on('message', m => {
   try {
-    const r = moteur.offlineTtsGenerate(handle, { text: m.texte, sid: 0, speed: 1, enableExternalBuffer: false });
+    const r = moteur.offlineTtsGenerate(handle, { text: m.texte, sid, speed: 1, enableExternalBuffer: false });
     process.send(Object.assign({ id: m.id }, wav(r.samples, r.sampleRate)));
   } catch (e) { process.send({ id: m.id, erreur: e.message }); }
 });
