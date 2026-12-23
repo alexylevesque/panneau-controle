@@ -3180,8 +3180,7 @@
       $('soEtat').textContent = !r.actif ? 'Cherche ton Google Home pour que le panneau parle dedans'
         : voix || (r.probleme ? 'Dernier essai : ' + r.probleme : 'Prêt' + (r.modele ? ' · ' + r.modele : ''));
       ['soVoixRow', 'soEssai', 'soDecRow', 'soFermer'].forEach(function (id) { $(id).style.display = r.actif ? '' : 'none'; });
-      var vs = $('soVoix').getElementsByTagName('a');
-      for (var i = 0; i < vs.length; i++) vs[i].className = vs[i].getAttribute('data-v') === r.voix.choix ? 'on' : '';
+      ['pablo', 'femme'].forEach(function (v) { $('soVoix').querySelector('[data-v=' + v + ']').className = v === r.voix.choix ? 'on' : ''; });
       $('soDecV').textContent = (r.decalage > 0 ? '+' : '') + r.decalage + ' ms';
     });
   }
@@ -3205,7 +3204,10 @@
   $('soListe').onclick = function (e) { var a = e.target.closest('[data-id]'); if (a) soChoisir(a.getAttribute('data-id')); };
   $('soVoix').onclick = function (e) {
     var a = e.target.closest('[data-v]'); if (!a) return;
-    api('POST', '/api/sortie/action/voix', { nom: a.getAttribute('data-v') }, function (r) { if (!r || !r.ok) toast((r && r.error) || 'Erreur', true); soCharger(); });
+    api('POST', '/api/sortie/action/voix', { nom: a.dataset.v }, function (r) {
+      if (!r || !r.ok) toast((r && r.error) || 'Erreur', true);
+      soCharger();
+    });
   };
   $('soFermer').onclick = function () { soChoisir(''); };
   $('soEssai').onclick = function () {

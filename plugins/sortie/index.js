@@ -186,7 +186,7 @@ module.exports = () => {
   }
 
   // La voix choisie est installée ou démarrée d'avance, pour que la première phrase n'attende pas
-  const preparerVoix = () => voixfr.choisir(reg.voix).then(() => voixfr.preparer()).catch(noter);
+  const preparerVoix = () => { voixfr.choisir(reg.voix).then(() => voixfr.preparer()).catch(noter); };
   if (reg.actif) preparerVoix();
 
   return {
