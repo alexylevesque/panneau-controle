@@ -5,6 +5,8 @@ const PAGES = { accueil: 'Accueil', tele: 'Télé', appareils: 'Appareils et mus
   essence: 'Essence', colis: 'Colis', commissions: 'Commissions', ia: 'IA', photos: 'Photos', reglages: 'Réglages' };
 const PRISE_IMPORTANTE = /mac|box|modem|rout|serveur|z200|wi-?fi|internet|imprimante|p1s|bambu/i;
 const DELAI_ETAT = 1200;
+const CRANS_CELL = 16;
+const APPAREILS_IR = { son: 'la barre de son', tele: 'la télé', clim: 'le climatiseur', ventilo: 'le ventilateur', led: 'la bande de lumière' };
 
 const plugins = () => global.panneauPlugins || {};
 
@@ -84,7 +86,7 @@ function actionsMaison(ajouter, e) {
   const p = e.prises || {};
   (p.barres || []).forEach((b, i) => {
     b.sorties.filter(s => s.code !== 'switch' || b.sorties.length === 1).forEach(s => {
-      ajouter('prise.' + i + '.' + s.code, 'Prise « ' + s.nom + ' » (' + b.nom + ') ; ' + ONOFF,
+      ajouter('prise.' + i + '.' + s.code, 'Courant de la prise « ' + s.nom + ' » (' + b.nom + ') ; ' + ONOFF,
         v => lancer('prises', 'basculer', { id: b.id, code: s.code, on: estOn(v) }),
         v => !estOn(v) && PRISE_IMPORTANTE.test(s.nom) && 'couper la prise ' + s.nom);
     });
@@ -97,9 +99,20 @@ function actionsMaison(ajouter, e) {
   });
   ((e.infrarouge && e.infrarouge.telecommandes) || []).forEach((t, i) => t.boutons.forEach((b, j) => {
     if (!b.appris) return;
-    ajouter('ir.' + i + '.' + j, 'Télécommande « ' + t.nom + ' » : ' + b.nom + ' ; valeur : combien de fois (1 à 10, 1 si rien n\'est dit)',
-      v => repeter(nombre(v, 1, 10, 1), 350, () => lancer('infrarouge', 'envoyer', { tel: t.id, bouton: b.id })));
+    const { texte, max, defaut } = boutonIr(t, b);
+    ajouter('ir.' + i + '.' + j, texte, v => lancer('infrarouge', 'envoyer', { tel: t.id, bouton: b.id, fois: nombre(v, 1, max, defaut) }));
   }));
+}
+
+// « Power » ou « Volume + » tout seuls ne suffisent pas à l'IA : on dit à quoi sert le bouton, et pour quel appareil
+function boutonIr(t, b) {
+  const qui = (APPAREILS_IR[t.genre] || 'l\'appareil') + ' « ' + t.nom + ' »', nom = b.nom.trim();
+  if (/^(power|marche|on\s*\/|alimentation)/i.test(nom))
+    return { texte: 'Allumer, rallumer, éteindre ou fermer ' + qui + ' (bouton ' + nom + ', le même pour allumer et éteindre)', max: 1, defaut: 1 };
+  const volume = /^vol(ume)?\.?\s*([+−-])/i.exec(nom);
+  if (volume)
+    return { texte: (volume[2] === '+' ? 'Monter' : 'Baisser') + ' le son de ' + qui + ' ; valeur : combien de fois (1 à 30, 3 si rien n\'est dit) ; un pourcentage exact est impossible', max: 30, defaut: 3 };
+  return { texte: 'Télécommande de ' + qui + ' : ' + nom + ' ; valeur : combien de fois (1 à 10, 1 si rien n\'est dit)', max: 10, defaut: 1 };
 }
 
 function actionsMusique(ajouter, e) {
@@ -111,8 +124,15 @@ function actionsMusique(ajouter, e) {
   cmd('musique.pause', 'pause', 'Mettre la musique en pause');
   cmd('musique.suivante', 'suivant', 'Chanson suivante');
   cmd('musique.precedente', 'precedent', 'Chanson précédente');
-  cmd('musique.volume_plus', 'volPlus', 'Monter la musique', true);
-  cmd('musique.volume_moins', 'volMoins', 'Baisser la musique', true);
+  cmd('musique.volume_plus', 'volPlus', 'Monter le son du cell', true);
+  cmd('musique.volume_moins', 'volMoins', 'Baisser le son du cell', true);
+  // Le cell ne connaît que « plus fort » et « moins fort » : on envoie le nombre de crans qu'il manque
+  if (typeof a.musique.volume === 'number') ajouter('musique.volume', 'Mettre le son du cell (' + a.nom + ') à un pourcentage exact ; valeur : 0 à 100', v => {
+    const n = nombre(v, 0, 100, null);
+    if (n === null) throw new Error('je n\'ai pas compris le pourcentage');
+    const crans = Math.round(n * CRANS_CELL / 100) - Math.round(a.musique.volume * CRANS_CELL);
+    return crans && lancer('appareils', 'media', { id: a.id, cmd: crans > 0 ? 'volPlus' : 'volMoins', n: Math.abs(crans) });
+  });
 }
 
 function actionsAppareils(ajouter, e) {
@@ -152,6 +172,7 @@ function texteMaison(e) {
   if (ir.etat && ir.etat.enLigne && ir.etat.temp !== null) l.push('Dans la maison : ' + ir.etat.temp + ' °C, humidité ' + ir.etat.hum + ' %');
   (p.kasa || []).forEach(k => l.push('Lumière « ' + k.nom + ' » : ' + (k.enLigne ? (k.on ? 'allumée' : 'éteinte') + (k.lum === null ? '' : ', intensité ' + k.lum + ' %') : 'injoignable')));
   (p.barres || []).forEach(b => l.push('Barre « ' + b.nom + ' » : ' + (b.enLigne ? b.sorties.map(s => s.nom + ' ' + (s.on ? 'allumée' : 'éteinte')).join(', ') : 'injoignable')));
+  (ir.telecommandes || []).forEach(t => l.push('« ' + t.nom + ' » : on ne sait pas s\'il est allumé ni à quel volume (télécommande à sens unique)'));
   return l;
 }
 function texteTele(t) {
@@ -168,7 +189,8 @@ function texteImprimante(i) {
 }
 function texteAppareils(e) {
   const l = [], m = musicien(e);
-  if (m) l.push('Musique sur ' + m.nom + ' : « ' + m.musique.titre + ' » de ' + (m.musique.artiste || '?') + (m.musique.etat === 1 ? ' (joue)' : ' (en pause)'));
+  if (m) l.push('Musique sur ' + m.nom + ' : « ' + m.musique.titre + ' » de ' + (m.musique.artiste || '?') + (m.musique.etat === 1 ? ' (joue)' : ' (en pause)') +
+    (typeof m.musique.volume === 'number' ? ', son du cell à ' + Math.round(m.musique.volume * 100) + ' %' : ''));
   ((e.appareils && e.appareils.appareils) || []).filter(a => !a.cache).forEach(a => {
     // Le texte des messages reste à la maison : l'IA sait seulement de qui ils viennent
     const n = (a.notifs || []).slice(0, 8).map(x => (x.nomApp || 'appli') + (x.titre ? ' de ' + x.titre : ''));

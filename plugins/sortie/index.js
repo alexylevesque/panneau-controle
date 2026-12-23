@@ -13,6 +13,9 @@ const voixfr = require('./voixfr');
 const FICHIER = path.join(__dirname, '..', '..', 'sortie.json');
 const PATIENCE = 15000;          // au-delà, la phrase n'est plus d'actualité : la tablette la dit
 const PANNE = 20000;             // haut-parleur débranché : pendant ce temps, la tablette parle tout de suite sans l'attendre
+const PATIENCE_SUITE = 40000;    // les phrases suivantes d'une longue réponse : la précédente finit d'abord de jouer
+const MORCEAU = 60;              // caractères : on ne coupe pas plus petit que ça
+const APRES_SON = 600;           // silence à la fin de chaque son (parleur.js) : pas besoin de l'attendre
 const DOUBLON = 8000;            // la même alerte envoyée par plusieurs écrans ouverts
 const REPOS = 5 * 60000;         // connexion gardée un peu, pour répondre plus vite la fois d'après
 const PAGE_PERDUE = 20000;       // la page de la vidéo ne donne plus de nouvelles : on arrête le son
@@ -32,6 +35,13 @@ module.exports = () => {
     if (incidents.length > 10) incidents.shift();
     console.error('[sortie] ' + e.message);
   };
+
+  // Les 10 dernières phrases, avec leur durée et le temps qu'elles ont vraiment joué : montre si le haut-parleur en a coupé une
+  const paroles = [];
+  function noterParole(texte, duree, joue) {
+    paroles.push({ quand: new Date().toLocaleString('fr-CA'), texte, duree: Math.round(duree * 10) / 10, joue: Math.round(joue * 10) / 10 });
+    if (paroles.length > 10) paroles.shift();
+  }
 
   // ---- Sons offerts au haut-parleur : une adresse impossible à deviner, qui disparaît après ----
   const sons = {};
@@ -94,7 +104,8 @@ module.exports = () => {
   const recents = {};              // texte -> { quand, promesse }
 
   // encore() : faux si on n'en veut plus quand son tour arrive (réveil arrêté)
-  function dire(texte, patience = PATIENCE, encore = () => true) {
+  // suit : une autre phrase vient après, donc Pablo n'a pas fini de parler
+  function dire(texte, patience = PATIENCE, encore = () => true, suit = false) {
     const limite = Date.now() + patience;
     const prete = Promise.all([voixfr.fabriquer(texte), connecter()]);
     prete.catch(() => {});         // l'erreur est lue plus bas, quand son tour arrive
@@ -106,14 +117,41 @@ module.exports = () => {
         if (Date.now() > limite) return;
         if (!encore()) throw new Error('Arrêté');
         const oreille = global.panneauPlugins && global.panneauPlugins.voix;
-        if (oreille && oreille.silence) oreille.silence(v.duree * 1000 + 2500);   // Pablo ne s'écoute pas parler
+        if (oreille && oreille.silence) oreille.silence(v.duree * 1000 + 2500 + (suit ? PATIENCE : 0));   // Pablo ne s'écoute pas parler
         await lancer(() => cast.charger(offrir({ data: v.son }, 'audio/wav', 5), 'audio/wav', 'Panneau'), () => Date.now() < limite);
         clearTimeout(tard);
         resolve('OK');
+        const debut = Date.now(), fin = debut + v.duree * 1000;
         await cast.finir(v.duree * 1000 + 3000);
-        if (oreille && oreille.parlee) oreille.parlee();   // la conversation peut continuer
+        noterParole(texte, v.duree, (Date.now() - debut) / 1000);
+        // Des nouvelles vides du lecteur ressemblent à une fin : la phrase suivante ne doit jamais couper celle-ci
+        await new Promise(r => setTimeout(r, Math.max(0, fin - APRES_SON - Date.now())));
+        if (!suit && oreille && oreille.parlee) oreille.parlee();   // la conversation peut continuer
       }).catch(e => { clearTimeout(tard); reject(e); });
     });
+  }
+
+  // Une réponse de Pablo. Longue, elle est dite phrase par phrase : la première sort sans attendre que tout soit fabriqué.
+  function couper(net) {
+    const l = [];
+    net.split(/(?<=[.!?…])\s+/).forEach(p => {
+      if (l.length && l[l.length - 1].length < MORCEAU) l[l.length - 1] += ' ' + p; else l.push(p);
+    });
+    return l;
+  }
+  const preparer = texte => couper(voixfr.nettoyer(texte)).forEach(p => voixfr.fabriquer(p).catch(() => {}));   // l'erreur est lue au moment de parler
+  async function repondre(texte) {
+    const net = voixfr.nettoyer(texte), l = couper(net);
+    if (!net) return;
+    recents[net] = { quand: Date.now(), promesse: Promise.resolve('OK'), serveur: true };
+    preparer(texte);
+    for (let i = 0; i < l.length; i++) {
+      try {
+        if (video) throw new Error('Une vidéo joue déjà dans le haut-parleur');
+        await dire(l[i], i ? PATIENCE_SUITE : PATIENCE, undefined, i < l.length - 1);
+      } catch (e) { noter(e); e.reste = l.slice(i).join(' '); throw e; }
+    }
+    dernierProbleme = '';
   }
 
   async function direUneFois(texte, reponse) {
@@ -122,7 +160,7 @@ module.exports = () => {
     if (!reg.actif) throw new Error('Aucun haut-parleur choisi');
     if (video) throw new Error('Une vidéo joue déjà dans le haut-parleur');
     const r = recents[net];
-    if (r && !reponse && Date.now() - r.quand < DOUBLON) return r.promesse;
+    if (r && (r.serveur || !reponse) && Date.now() - r.quand < DOUBLON) return r.promesse;
     const promesse = dire(net);
     promesse.then(() => { dernierProbleme = ''; }, noter);
     Object.keys(recents).forEach(k => { if (Date.now() - recents[k].quand > DOUBLON) delete recents[k]; });
@@ -256,6 +294,7 @@ module.exports = () => {
       } },
     },
     active: () => reg.actif,
+    preparer, repondre,
     // Pablo vient d'entendre son nom : la connexion est prête quand sa réponse arrive
     reveiller() { if (reg.actif) connecter().catch(noter); },
     // Pour le plugin réveil
@@ -269,7 +308,7 @@ module.exports = () => {
       servir(req, res, s);
     },
     async status() {
-      return { actif: reg.actif, id: reg.id, nom: reg.nom, modele: reg.modele, decalage: reg.decalage, voix: voixfr.etat(), probleme: dernierProbleme, incidents };
+      return { actif: reg.actif, id: reg.id, nom: reg.nom, modele: reg.modele, decalage: reg.decalage, voix: voixfr.etat(), probleme: dernierProbleme, incidents, paroles };
     },
   };
 };

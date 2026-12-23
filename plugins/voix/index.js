@@ -3,7 +3,8 @@
 //    (16 kHz, 16 bits, mono). N'importe quel autre appareil pourra faire pareil avec un autre nom de source.
 // 2. « Hey Pablo » est reconnu ici, sur le serveur (ecouteur.js, dans un worker). Rien ne sort de la maison avant.
 // 3. La phrase qui suit part à Gemini avec l'état du panneau (jarvis.js), qui choisit quoi faire et quoi répondre.
-// 4. La page de l'appareil qui a parlé reçoit la suite (« attendre ») : bulle, réponse à voix haute, changement de page.
+// 4. La page de l'appareil qui a parlé reçoit la suite (« attendre ») : bulle, changement de page.
+//    La réponse part d'ici au Google Home, même si la page dort ; sans Google Home, c'est la page qui la dit.
 // Réglages gardés dans voix.json : { actif, sensibilite, conversation, modeles, refus, mot }. « modeles » : la voix apprise (voix.js), jamais du son.
 // « refus » : pareil, pour ce qui ne doit pas le réveiller (« Hey » tout seul, faux réveils).
 // « mot » : ce qui le réveille. « jarvis » au départ (il marche sans apprentissage), « pablo » dès que « Hey Pablo » est appris.
@@ -143,19 +144,29 @@ module.exports = () => {
   }
 
   const jarvis = creerJarvis(e => evenement(jarvis.source, Object.assign({ type: 'ecran' }, e)),
-    message => repondre(jarvis.source, { reponse: message, entendu: '', probleme: true }));
+    message => repondre(jarvis.source, { reponse: message, entendu: '', probleme: true }),
+    texte => { const sortie = hautParleur(jarvis.source); if (sortie) sortie.preparer(texte); });
+
+  // Le Google Home, si la réponse doit sortir de là
+  const muets = {};               // source -> la page a coupé la voix du panneau
+  function hautParleur(source) {
+    const sortie = (global.panneauPlugins || {}).sortie;
+    return sortie && sortie.active() && !muets[source] ? sortie : null;
+  }
 
   // Pendant que Pablo parle, le micro l'entend aussi : on n'écoute pas le temps de la réponse.
   // La durée est estimée. Avec le Google Home, on attend qu'il commence (silence), puis qu'il finisse (parlee).
   // ATTENTE_SORTIE : le temps que le Google Home prend au pire pour commencer (PATIENCE, dans sortie).
   // suite : ensuite, il écoute encore sans « Hey Pablo » (conversation).
   function repondre(source, r, suite) {
+    const sortie = r.reponse && hautParleur(source);
     if (worker && r.reponse) {
-      const sortie = (global.panneauPlugins || {}).sortie;
-      worker.postMessage({ type: 'repos', source, ms: 1500 + r.reponse.length * 75 + (sortie && sortie.active() ? ATTENTE_SORTIE : 0) });
+      worker.postMessage({ type: 'repos', source, ms: 1500 + r.reponse.length * 75 + (sortie ? ATTENTE_SORTIE : 0) });
       if (suite) worker.postMessage({ type: 'suite', source, oui: true });
     }
-    evenement(source, Object.assign({ type: 'reponse' }, r));
+    evenement(source, Object.assign({ type: 'reponse', dit: !!sortie }, r));
+    // Occupé ou débranché : la page dit ce qui reste
+    if (sortie) sortie.repondre(r.reponse).catch(e => evenement(source, { type: 'dire', texte: e.reste || r.reponse }));
   }
 
   async function traiter(source, phrase) {
@@ -227,7 +238,8 @@ module.exports = () => {
         return 'OK';
       } },
       // La page attend ici le prochain événement (jusqu'à 25 s) : la bulle apparaît tout de suite, sans redemander sans arrêt
-      attendre: { label: 'Prochain événement', run: async ({ depuis }) => {
+      attendre: { label: 'Prochain événement', run: async ({ depuis, source, muet }) => {
+        if (source) muets[String(source).slice(0, 40)] = muet === true;
         depuis = Number(depuis);
         if (!Number.isInteger(depuis) || depuis > n) return { n, evenements: [] };   // page neuve
         if (depuis === n) {

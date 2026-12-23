@@ -6587,7 +6587,7 @@
     VX.noir = false;
     var texte = e.reponse || 'OK';
     vxBulle(e.probleme ? 'non' : 'ok', texte, e.entendu ? '« ' + e.entendu + ' »' : '', Math.max(4000, texte.length * 75));
-    if (!e.reponse) return;
+    if (!e.reponse || e.dit) return;   // dit : le serveur fait parler le Google Home
     parler(e.reponse, false, true);
     if (!TB.voix) api('POST', '/api/voix/action/muet', { source: VX.source }, function () {});
   }
@@ -6604,11 +6604,12 @@
       if (e.noir) VX.noir = true;
     }
     else if (e.type === 'reponse') vxReponse(e);
+    else if (e.type === 'dire') parlerIci(e.texte);   // le Google Home n'a pas pu
   }
   // Le serveur garde la demande ouverte jusqu'au prochain événement (25 s au plus), puis on redemande
   function vxAttendre() {
     var tour = ++VX.tour, garde = setTimeout(vxAttendre, 40000);   // demande perdue (Wi-Fi coupé) : on recommence
-    api('POST', '/api/voix/action/attendre', { depuis: VX.n }, function (r) {
+    api('POST', '/api/voix/action/attendre', { depuis: VX.n, source: VX.source, muet: !TB.voix }, function (r) {
       if (tour !== VX.tour) return;
       clearTimeout(garde);
       if (!r || !r.ok) { setTimeout(vxAttendre, 5000); return; }
