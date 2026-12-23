@@ -2260,6 +2260,7 @@
           <div class="rg-grp">
             <div class="rg-row"><div><span id="soNom">Le son sort de la tablette</span><small id="soEtat"></small></div><button class="rg-btn" id="soChercher" style="margin-left:auto">Chercher</button></div>
             <div id="soListe"></div>
+            <div class="rg-row rg-dep" id="soVoixRow"><div>Voix<small>Pablo : un vrai Mexicain qui lit du français. La première fois, elle s'installe en une minute ou deux.</small></div><div class="rg-seg" id="soVoix"><a data-v="pablo">Pablo</a><a data-v="femme">Femme</a></div></div>
             <a class="rg-row rg-dep" id="soEssai"><div>Essayer la voix<small>Dit une phrase dans le Google Home</small></div><span class="chev" style="margin-left:auto">›</span></a>
             <div class="rg-row rg-dep" id="soDecRow"><div>Son des vidéos<small>Si le son arrive après l'image, touche +. S'il arrive avant, touche −.</small></div><div class="rg-seg" id="soDec"><a data-d="-50">−</a><a id="soDecV">0 ms</a><a data-d="50">+</a></div></div>
             <a class="rg-row rg-dep" id="soFermer">Revenir au son de la tablette<span class="chev" style="margin-left:auto">›</span></a>
@@ -3178,7 +3179,8 @@
       var voix = { installation: 'Installation de la voix (une seule fois, quelques minutes)…', demarrage: 'La voix démarre…', erreur: 'Voix impossible : ' + r.voix.erreur }[r.voix.etat];
       $('soEtat').textContent = !r.actif ? 'Cherche ton Google Home pour que le panneau parle dedans'
         : voix || (r.probleme ? 'Dernier essai : ' + r.probleme : 'Prêt' + (r.modele ? ' · ' + r.modele : ''));
-      ['soEssai', 'soDecRow', 'soFermer'].forEach(function (id) { $(id).style.display = r.actif ? '' : 'none'; });
+      ['soVoixRow', 'soEssai', 'soDecRow', 'soFermer'].forEach(function (id) { $(id).style.display = r.actif ? '' : 'none'; });
+      ['pablo', 'femme'].forEach(function (v) { $('soVoix').querySelector('[data-v=' + v + ']').className = v === r.voix.choix ? 'on' : ''; });
       $('soDecV').textContent = (r.decalage > 0 ? '+' : '') + r.decalage + ' ms';
     });
   }
@@ -3200,6 +3202,13 @@
     });
   };
   $('soListe').onclick = function (e) { var a = e.target.closest('[data-id]'); if (a) soChoisir(a.getAttribute('data-id')); };
+  $('soVoix').onclick = function (e) {
+    var a = e.target.closest('[data-v]'); if (!a) return;
+    api('POST', '/api/sortie/action/voix', { nom: a.dataset.v }, function (r) {
+      if (!r || !r.ok) toast((r && r.error) || 'Erreur', true);
+      soCharger();
+    });
+  };
   $('soFermer').onclick = function () { soChoisir(''); };
   $('soEssai').onclick = function () {
     toast('Écoute ton Google Home…');
