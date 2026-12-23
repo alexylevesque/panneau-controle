@@ -21,7 +21,7 @@ Sur l'iPhone, dans l'appli **Raccourcis** :
 1. En bas, touche **Automatisation**, puis **+**
 2. Choisis **Alarme**
 3. La case doit dire « Quand l'alarme … **Sonne** ». Si ton iPhone n'offre pas **Sonne**, prends **Est arrêtée** : tout part quand tu arrêtes l'alarme
-4. Touche **N'importe quelle alarme** et choisis seulement ton alarme du matin (sinon, toutes tes alarmes partent le réveil)
+4. Laisse **N'importe quelle alarme** : ça marche même si l'heure change tous les jours. Une alarme l'après-midi part donc le réveil aussi
 5. Touche la flèche **›** et vérifie que c'est sur **Exécuter immédiatement**
 
 ## Étape 2 : avertir le panneau
@@ -37,7 +37,7 @@ Sur l'iPhone, dans l'appli **Raccourcis** :
 ## Étape 3 : essayer
 
 1. Rouvre l'automatisation et touche **▶** en bas. L'iPhone demande des permissions (réseau) : réponds **Toujours autoriser** ou **Autoriser**. C'est important de le faire maintenant, sinon il les demandera le matin et Pablo ne dira rien.
-2. Mets une alarme dans 2 minutes (la même que tu as choisie à l'étape 1), verrouille l'iPhone, attends qu'elle sonne.
+2. Mets une alarme dans 2 minutes, verrouille l'iPhone, attends qu'elle sonne.
 3. La lumière s'allume et la chanson part. Arrête l'alarme sur l'iPhone : la chanson continue, puis Pablo parle.
 
 ---
