@@ -10,8 +10,7 @@ const MEL = 32, MEL_LONG = 76, EMP = 96, EMP_LONG = 16;
 const AVANT = 1.8 * HZ;                  // son gardé avant la détection, pour que l'IA entende « Hey Pablo » aussi
 const MS_BLOC = BLOC / HZ * 1000;
 const IGNORER = 240;                     // ms : la fin du mot « Pablo » ne compte pas comme une phrase
-const SILENCE = 720, ATTENTE = 6000, ATTENTE_SUITE = 8000, MAXIMUM = 14000, REPOS = 1500;
-const AVANT_SUITE = 6;                   // blocs gardés avant la parole quand la conversation continue
+const SILENCE = 720, ATTENTE = 6000, MAXIMUM = 14000, REPOS = 1500;
 const VOLUME = 2600, GAIN_MAX = 30;      // volume visé pour la voix, et amplification maximale (quelqu'un loin du micro)
 
 function decaler(tampon, nouveau) {
@@ -20,7 +19,7 @@ function decaler(tampon, nouveau) {
 }
 
 class Ecouteur {
-  // moteur : { ort, mel, empreinte, jarvis, parole } ; signaler(evenement) reçoit eveil, suite, phrase, rien, niveau et mot
+  // moteur : { ort, mel, empreinte, jarvis, parole } ; signaler(evenement) reçoit eveil, phrase, rien, niveau et mot
   constructor(moteur, signaler) {
     this.m = moteur;
     this.signaler = signaler;
@@ -34,7 +33,6 @@ class Ecouteur {
     this.reste = Buffer.alloc(0);
     this.repos = REPOS;                  // les tampons sont vides au départ : on les laisse se remplir
     this.phrase = null;
-    this.suite = false;                  // conversation : écouter une phrase sans attendre « Hey Pablo »
     this.sourd = false;                  // Pablo parle
     this.mot = null;                     // apprentissage de la voix en cours
     this.crete = VOLUME;                 // volume récent, pour l'amplification automatique
@@ -49,18 +47,16 @@ class Ecouteur {
     this.h = zero(); this.c = zero();
   }
 
-  // Pablo parle : on n'écoute rien pendant ce temps. S'il attendait la suite et que personne n'a parlé, il attendra après.
+  // Pablo parle : on n'écoute rien pendant ce temps.
   taire(ms) {
     this.repos = ms;
     this.sourd = true;
-    if (this.phrase && this.phrase.suite && !this.phrase.parole) { this.phrase = null; this.suite = true; }
   }
 
   // quoi : 'mot' (« Hey Pablo »), 'hey' (« Hey » tout seul, à refuser) ou rien pour arrêter
   apprendre(quoi) {
     this.mot = quoi ? { quoi, parole: 0, silence: 0 } : null;
     this.phrase = null;
-    this.suite = false;
     this.vadZero();
   }
 
@@ -101,19 +97,11 @@ class Ecouteur {
     if (this.phrase) return this.suivrePhrase(bloc);
     if (this.repos > 0) { this.repos -= MS_BLOC; return; }
     this.sourd = false;
-    if (this.suite) return this.ouvrirSuite();
     if (score < this.seuil) return;
     this.phrase = { blocs: [Int16Array.from(this.recent)], duree: 0, parole: 0, silence: 0, score,
       modele: Array.from(Voix.extraire(this.empreintes)) };
     this.vadZero();
     this.signaler({ type: 'eveil', score });
-  }
-
-  ouvrirSuite() {
-    this.suite = false;
-    this.phrase = { suite: true, blocs: [], duree: 0, parole: 0, silence: 0, score: 0 };
-    this.vadZero();
-    this.signaler({ type: 'suite' });
   }
 
   async scoreJarvis(bloc) {
@@ -152,11 +140,10 @@ class Ecouteur {
     const parle = await this.probParole(bloc) > 0.5;
     if (parle && p.duree > IGNORER) p.parole += MS_BLOC;
     p.silence = parle ? 0 : p.silence + MS_BLOC;
-    if (p.suite && !p.parole) p.blocs = p.blocs.slice(-AVANT_SUITE);
     const dit = p.parole >= 160;
-    if (!dit && p.duree >= (p.suite ? ATTENTE_SUITE : ATTENTE)) return this.finir({ type: 'rien', score: p.score });
+    if (!dit && p.duree >= ATTENTE) return this.finir({ type: 'rien', score: p.score });
     if ((dit && p.silence >= SILENCE) || p.duree >= MAXIMUM) {
-      this.finir({ type: 'phrase', suite: !!p.suite, score: p.score, modele: p.modele, son: Buffer.concat(p.blocs.map(x => Buffer.from(x.buffer))) });
+      this.finir({ type: 'phrase', score: p.score, modele: p.modele, son: Buffer.concat(p.blocs.map(x => Buffer.from(x.buffer))) });
     }
   }
 

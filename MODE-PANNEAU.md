@@ -183,8 +183,8 @@ Tu peux aussi dire « Hey Pablo » tout seul, attendre la bulle « Je t'écoute�
 
 **Plusieurs ordres d'un coup** : « éteins la lumière, ferme la télé et mets de la musique ».
 
-**Conversation** : après sa réponse, il t'écoute encore 8 secondes sans que tu redises son nom. Dis **« bye »** (ou « hey bye ») pour finir tout de suite.
-Pendant ces 8 secondes, ce qui se dit dans la pièce va à Gemini. Ça se ferme dans Réglages > Tablette > **Conversation**.
+**Le son** : « mets le son à 75 % » ou « baisse le son » règle le volume de l'iPhone, même si tu dis « le JBL ».
+La musique du cell baisse quand tu parles à Pablo, puis remonte au même volume.
 
 **Mémoire** : « souviens-toi que mes clés sont dans le tiroir », puis plus tard « où sont mes clés ? ». Il peut aussi oublier.
 La liste est dans Réglages > Tablette > **Mémoire**, gardée sur la Z200 (`memoire.json`) et envoyée à Gemini avec chaque demande.
@@ -192,7 +192,7 @@ La liste est dans Réglages > Tablette > **Mémoire**, gardée sur la Z200 (`mem
 - La tablette envoie seulement le son : c'est la **Z200** qui reconnaît « Hey Pablo ». Rien ne sort de la maison avant.
 - Une fois « Hey Pablo » entendu, ta phrase (avec les 2 secondes d'avant) et l'état du panneau vont à Gemini (gratuit, avec la clé de la section IA). Le texte de tes messages n'est jamais envoyé.
 - Il demande une confirmation avant de redémarrer Internet, d'éteindre un Mac, de couper une prise importante ou d'annuler une impression.
-  Réponds « oui » (ou « Hey Pablo, oui » si la conversation est fermée).
+  Réponds « Hey Pablo, oui ».
 
 1. Panneau > Réglages > Système > **Mettre à jour**.
 2. Sur la tablette, ouvre **Pont iPhone** et touche **Mettre à jour** (version 3.7). Réponds **Autoriser** pour le micro s'il le demande.

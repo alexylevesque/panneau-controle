@@ -39,10 +39,6 @@ async function demarrer() {
       if (micros[m.source]) micros[m.source].taire(m.ms);
       return;
     }
-    if (m.type === 'suite') {
-      if (micros[m.source]) micros[m.source].suite = m.oui;
-      return;
-    }
     if (m.type === 'fin') { delete micros[m.source]; return; }
     if (attente > RETARD_MAX) return;
     attente++;

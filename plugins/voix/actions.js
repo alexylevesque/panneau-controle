@@ -6,6 +6,7 @@ const PAGES = { accueil: 'Accueil', tele: 'Télé', appareils: 'Appareils et mus
 const PRISE_IMPORTANTE = /mac|box|modem|rout|serveur|z200|wi-?fi|internet|imprimante|p1s|bambu/i;
 const DELAI_ETAT = 1200;
 const CRANS_CELL = 16;
+const VOLUME_IR = /^vol(ume)?\.?\s*([+−-])/i;
 const APPAREILS_IR = { son: 'la barre de son', tele: 'la télé', clim: 'le climatiseur', ventilo: 'le ventilateur', led: 'la bande de lumière' };
 
 const plugins = () => global.panneauPlugins || {};
@@ -98,13 +99,13 @@ function actionsMaison(ajouter, e) {
     });
   });
   const telecommandes = (e.infrarouge && e.infrarouge.telecommandes) || [];
-  telecommandes.filter(t => t.volumeReglable).forEach(t => ajouter('ir.' + telecommandes.indexOf(t) + '.volume', 'Mettre le son de ' + (APPAREILS_IR[t.genre] || 'l\'appareil') + ' « ' + t.nom + ' » à un pourcentage ; valeur : 0 à 100', v => {
+  telecommandes.filter(t => t.volumeReglable && t.genre !== 'son').forEach(t => ajouter('ir.' + telecommandes.indexOf(t) + '.volume', 'Mettre le son de ' + (APPAREILS_IR[t.genre] || 'l\'appareil') + ' « ' + t.nom + ' » à un pourcentage ; valeur : 0 à 100', v => {
     const n = nombre(v, 0, 100, null);
     if (n === null) throw new Error('je n\'ai pas compris le pourcentage');
     return lancer('infrarouge', 'volume', { tel: t.id, niveau: n });
   }));
   telecommandes.forEach((t, i) => t.boutons.forEach((b, j) => {
-    if (!b.appris) return;
+    if (!b.appris || (t.genre === 'son' && VOLUME_IR.test(b.nom.trim()))) return;   // la barre joue l'iPhone en Bluetooth : son volume se règle là
     const { texte, max, defaut } = boutonIr(t, b);
     ajouter('ir.' + i + '.' + j, texte, v => lancer('infrarouge', 'envoyer', { tel: t.id, bouton: b.id, fois: nombre(v, 1, max, defaut) }));
   }));
@@ -115,7 +116,7 @@ function boutonIr(t, b) {
   const qui = (APPAREILS_IR[t.genre] || 'l\'appareil') + ' « ' + t.nom + ' »', nom = b.nom.trim();
   if (/^(power|marche|on\s*\/|alimentation)/i.test(nom))
     return { texte: 'Allumer, rallumer, éteindre ou fermer ' + qui + ' (bouton ' + nom + ', le même pour allumer et éteindre)', max: 1, defaut: 1 };
-  const volume = /^vol(ume)?\.?\s*([+−-])/i.exec(nom);
+  const volume = VOLUME_IR.exec(nom);
   if (volume)
     return { texte: (volume[2] === '+' ? 'Monter' : 'Baisser') + ' le son de ' + qui + ' ; valeur : combien de fois (1 à 30, 3 si rien n\'est dit)', max: 30, defaut: 3 };
   return { texte: 'Télécommande de ' + qui + ' : ' + nom + ' ; valeur : combien de fois (1 à 10, 1 si rien n\'est dit)', max: 10, defaut: 1 };
@@ -197,7 +198,7 @@ function texteMaison(e) {
   if (ir.etat && ir.etat.enLigne && ir.etat.temp !== null) l.push('Dans la maison : ' + ir.etat.temp + ' °C, humidité ' + ir.etat.hum + ' %');
   (p.kasa || []).forEach(k => l.push('Lumière « ' + k.nom + ' » : ' + (k.enLigne ? (k.on ? 'allumée' : 'éteinte') + (k.lum === null ? '' : ', intensité ' + k.lum + ' %') : 'injoignable')));
   (p.barres || []).forEach(b => l.push('Barre « ' + b.nom + ' » : ' + (b.enLigne ? b.sorties.map(s => s.nom + ' ' + (s.on ? 'allumée' : 'éteinte')).join(', ') : 'injoignable')));
-  (ir.telecommandes || []).forEach(t => l.push('« ' + t.nom + ' » : on ne sait pas s\'il est allumé (télécommande à sens unique)' + (typeof t.volume === 'number' ? ', son à environ ' + t.volume + ' %' : '')));
+  (ir.telecommandes || []).forEach(t => l.push('« ' + t.nom + ' » : on ne sait pas s\'il est allumé (télécommande à sens unique)' + (t.genre !== 'son' && typeof t.volume === 'number' ? ', son à environ ' + t.volume + ' %' : '')));
   return l;
 }
 function texteGoogle(g) {

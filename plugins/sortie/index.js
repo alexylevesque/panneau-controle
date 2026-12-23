@@ -16,12 +16,15 @@ const PANNE = 20000;             // haut-parleur débranché : pendant ce temps,
 const PATIENCE_SUITE = 40000;    // les phrases suivantes d'une longue réponse : la précédente finit d'abord de jouer
 const MORCEAU = 60;              // caractères : on ne coupe pas plus petit que ça
 const APRES_SON = 600;           // silence à la fin de chaque son (parleur.js) : pas besoin de l'attendre
+const DEBUT_SON = 700;           // un son qui s'arrête avant ça n'a pas vraiment joué
 const DOUBLON = 8000;            // la même alerte envoyée par plusieurs écrans ouverts
 const REPOS = 5 * 60000;         // connexion gardée un peu, pour répondre plus vite la fois d'après
 const CHANSON_BASSE = 0.08;      // pendant que quelqu'un parle à Pablo
 const ATTENTION_MAX = 60000;     // au cas où on ne saurait jamais que la personne a fini
 const CHANSON_MAX = 10 * 60000;  // réveil : après ça, Pablo parle même si la chanson n'est pas finie
 const PAGE_PERDUE = 20000;       // la page de la vidéo ne donne plus de nouvelles : on arrête le son
+
+const pause = ms => new Promise(r => setTimeout(r, ms));
 
 module.exports = () => {
   if (process.platform !== 'linux' || process.arch !== 'x64') return null;   // la voix est faite pour le serveur (Z200)
@@ -32,6 +35,16 @@ module.exports = () => {
   let trouves = [], dernierProbleme = '';
   const incidents = [];            // les 10 derniers problèmes, avec l'heure : pour comprendre pourquoi il s'est tu
   const cast = new Cast();
+  // Les dernières nouvelles du haut-parleur (action « journal ») : pour comprendre une phrase qui n'est pas sortie
+  const journal = [];
+  function noterRecu(quoi, m = {}) {
+    journal.push([new Date().toISOString().slice(11, 23), quoi, m.mediaSessionId, m.playerState, m.idleReason, m.extendedStatus && m.extendedStatus.playerState, m.currentTime]);
+    if (journal.length > 120) journal.shift();
+  }
+  cast.on('recu', o => {
+    if (Array.isArray(o.status) && o.status.length) o.status.forEach(m => noterRecu(o.type, m));
+    else noterRecu(o.type + (o.status && o.status.applications ? ' ' + o.status.applications.map(a => a.appId).join(',') : ' vide'));
+  });
   const noter = e => {
     dernierProbleme = e.message;
     incidents.push({ quand: new Date().toLocaleString('fr-CA'), message: e.message });
@@ -123,18 +136,19 @@ module.exports = () => {
         const oreille = global.panneauPlugins && global.panneauPlugins.voix;
         if (oreille && oreille.silence) oreille.silence(v.duree * 1000 + 2500 + (suit ? PATIENCE : 0));   // Pablo ne s'écoute pas parler
         couperChanson();
-        await lancer(() => cast.charger(offrir({ data: v.son }, 'audio/wav', 5), 'audio/wav', 'Panneau'), () => Date.now() < limite);
+        const charger = () => cast.charger(offrir({ data: v.son }, 'audio/wav', 5), 'audio/wav', 'Panneau');
+        await lancer(charger, () => Date.now() < limite);
         clearTimeout(tard);
         await regler(1);
-        resolve('OK');
         let debut = Date.now();
-        await cast.finir(v.duree * 1000 + 3000);
-        if (Date.now() - debut < v.duree * 500 && await arrete()) {   // coupée presque tout de suite : on la redit une fois
+        if (!await joueVraiment()) {
           noter(new Error('Phrase coupée au début, redite'));
-          await cast.charger(offrir({ data: v.son }, 'audio/wav', 5), 'audio/wav', 'Panneau');
+          await charger();
           debut = Date.now();
-          await cast.finir(v.duree * 1000 + 3000);
+          if (!await joueVraiment()) throw new Error('Le haut-parleur n\'a pas joué la phrase');   // la tablette la dit
         }
+        resolve('OK');
+        await cast.finir(v.duree * 1000 + 3000);
         const fin = debut + v.duree * 1000;
         noterParole(texte, v.duree, (Date.now() - debut) / 1000);
         // Des nouvelles vides du lecteur ressemblent à une fin : la phrase suivante ne doit jamais couper celle-ci
@@ -146,11 +160,16 @@ module.exports = () => {
     });
   }
 
-  // Le lecteur est-il vraiment arrêté ? On le lui demande : ses nouvelles arrivent parfois en désordre.
-  async function arrete() {
-    await cast.preparer();
-    await cast.actualiser();
-    return !cast.media || cast.media.playerState === 'IDLE';
+  // Le son vient de partir : joue-t-il pour vrai ? Ses nouvelles arrivent parfois en désordre, alors s'il a l'air arrêté
+  // on le lui redemande quelques fois avant de le croire.
+  async function joueVraiment() {
+    await Promise.race([cast.finir(DEBUT_SON), pause(DEBUT_SON)]);
+    for (let i = 0; cast.arrete && i < 3; i++) {
+      await pause(300);
+      await cast.preparer();
+      await cast.actualiser();
+    }
+    return !cast.arrete;
   }
 
   // Une réponse de Pablo. Longue, elle est dite phrase par phrase : la première sort sans attendre que tout soit fabriqué.
@@ -344,6 +363,7 @@ module.exports = () => {
         trouves = await chercher();
         return trouves.map(({ id, nom, modele }) => ({ id, nom, modele }));
       } },
+      journal: { label: 'Dernières nouvelles du haut-parleur', run: async () => journal },
       // id vide : le son revient sur la tablette
       choisir: { label: 'Choisir le haut-parleur', run: async ({ id }) => {
         const x = trouves.find(a => a.id === id);
