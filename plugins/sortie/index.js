@@ -11,7 +11,7 @@ const { chercher } = require('./decouverte');
 const voixfr = require('./voixfr');
 
 const FICHIER = path.join(__dirname, '..', '..', 'sortie.json');
-const PATIENCE = 8000;           // au-delà, la phrase n'est plus d'actualité : la tablette la dit
+const PATIENCE = 15000;          // au-delà, la phrase n'est plus d'actualité : la tablette la dit
 const PANNE = 20000;             // haut-parleur débranché : pendant ce temps, la tablette parle tout de suite sans l'attendre
 const DOUBLON = 8000;            // la même alerte envoyée par plusieurs écrans ouverts
 const REPOS = 5 * 60000;         // connexion gardée un peu, pour répondre plus vite la fois d'après
