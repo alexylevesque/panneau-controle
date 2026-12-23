@@ -182,7 +182,7 @@ Dis **« Hey Jarvis »**, puis ce que tu veux, dans tes mots : « Hey Jarvis, il
 Tu peux aussi dire « Hey Jarvis » tout seul, attendre la bulle « Je t'écoute… », puis parler.
 
 - La tablette envoie seulement le son : c'est la **Z200** qui reconnaît « Hey Jarvis ». Rien ne sort de la maison avant.
-- Une fois « Hey Jarvis » entendu, ta phrase et l'état du panneau vont à Gemini (gratuit, avec la clé de la section IA). Le texte de tes messages n'est jamais envoyé.
+- Une fois « Hey Jarvis » entendu, ta phrase (avec les 2 secondes d'avant) et l'état du panneau vont à Gemini (gratuit, avec la clé de la section IA). Le texte de tes messages n'est jamais envoyé.
 - Il demande une confirmation avant de redémarrer Internet, d'éteindre un Mac, de couper une prise importante ou d'annuler une impression.
   Réponds « Hey Jarvis, oui ».
 
