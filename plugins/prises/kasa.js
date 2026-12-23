@@ -331,4 +331,4 @@ async function scanner(ipsConnues) {
   return trouves;
 }
 
-module.exports = { appareil, decouvrir, scanner };
+module.exports = { appareil, decouvrir, scanner, adressesDiffusion, adressesReseau };
