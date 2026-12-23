@@ -2246,7 +2246,7 @@
         <div class="rg-lbl">Fully Kiosk</div>
         <div class="rg-grp" id="fkGrp">
           <div class="rg-row"><div><span id="fkTxt">…</span><small id="fkSous"></small></div></div>
-          <a class="rg-row rg-dep" id="fkVoixRow"><div>Voix<small>Dit tout haut : impression terminée, appel entrant, tablette chaude, débranchée. Muette la nuit.</small></div><span class="rg-sw" id="fkVoix"></span></a>
+          <a class="rg-row rg-dep" id="fkVoixRow"><div>Voix<small>Dit tout haut : impression finie ou en problème, appel entrant, tablette chaude, débranchée. Muette la nuit.</small></div><span class="rg-sw" id="fkVoix"></span></a>
           <a class="rg-row rg-dep" id="fkEssaiVoix"><div>Essayer la voix<small id="fkVoixDiag"></small></div><span class="chev" style="margin-left:auto">›</span></a>
           <a class="rg-row rg-dep" id="fkMouvRow"><div>Se réveille quand tu t'approches<small>La caméra avant voit le mouvement et ferme l'écran de veille. Peut ralentir la tablette.</small></div><span class="rg-sw" id="fkMouv"></span></a>
           <a class="rg-row rg-dep" id="fkMouvTest"><div>Tester le mouvement<small id="fkMouvDiag"></small></div><span class="chev" style="margin-left:auto">›</span></a>
@@ -3351,16 +3351,12 @@
   setTimeout(function () { fullyAppliquer(false); fullyInfo(); }, 4000);
   setInterval(fullyInfo, 30 * 1000);
 
-  // Voix : impression terminée ou arrêtée
-  var impEtatAvant = null;
+  // Imprimante : le serveur parle lui-même au Google Home. S'il n'a pas pu, il laisse la phrase ici et on la dit.
+  var impDit = 0;
   function impParler(r) {
-    var e = r && r.connecte ? r.etat : null;
-    if (impEtatAvant && e && e !== impEtatAvant) {
-      if (e === 'FINISH' && impEtatAvant === 'RUNNING') parler("L'impression 3D est terminée.");
-      else if (e === 'FAILED') parler("Attention, l'impression 3D s'est arrêtée.");
-      else if (e === 'PAUSE' && impEtatAvant === 'RUNNING') parler("L'imprimante 3D est en pause.");
-    }
-    if (e) impEtatAvant = e;
+    if (!r.annonce || r.annonce.id === impDit) return;
+    impDit = r.annonce.id;
+    parlerIci(r.annonce.texte);
   }
   function heureCourte(t) { var d = new Date(t); return d.getHours() + ' h ' + two(d.getMinutes()); }
   setInterval(function () { if (SOLEIL && SOLEIL.lever) $('rgSoleil').textContent = 'lever ' + heureCourte(SOLEIL.lever) + ' · coucher ' + heureCourte(SOLEIL.coucher); }, 2000);
