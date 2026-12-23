@@ -1,4 +1,4 @@
-// Voix apprise : on compare ce qu'on entend à quelques « Hey Jarvis » enregistrés par la personne, chez elle.
+// Voix apprise : on compare ce qu'on entend à quelques « Hey Pablo » enregistrés par la personne, chez elle.
 // Un modèle = les 7 dernières empreintes (560 ms) du mot, tirées d'openWakeWord. Ce ne sont pas des enregistrements.
 const EMP = 96, PAS = 7;
 // Empreinte moyenne d'une voix qui parle français : on l'enlève pour ne comparer que les différences

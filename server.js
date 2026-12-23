@@ -32,7 +32,7 @@ for (const dir of fs.readdirSync(pluginsDir)) {
 }
 
 global.panneauPort = PORT;           // le plugin sortie donne l'adresse des sons au Google Home
-global.panneauPlugins = plugins;   // Jarvis (plugin voix) se sert des autres plugins
+global.panneauPlugins = plugins;   // Pablo (plugin voix) se sert des autres plugins
 
 function describe() {
   return Object.values(plugins).map(p => ({

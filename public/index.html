@@ -1275,7 +1275,7 @@
            padding: 12px 20px; border-radius: 14px; font-size: 15px; opacity: 0; transition: opacity .2s; pointer-events: none; }
   #toast.show { opacity: 1; }
   #toast.err { background: rgba(200,40,40,0.9); }
-  /* Commande vocale « Hey Jarvis » */
+  /* Commande vocale « Hey Pablo » */
   #vxBulle { position: fixed; left: 50%; top: 18px; transform: translate(-50%, -140%); z-index: 9000; display: flex; align-items: center; max-width: 80%;
     padding: 12px 22px 12px 14px; border-radius: 999px; background: rgba(20,26,48,.94); border: 1px solid rgba(122,162,255,.35); color: #fff; font-size: 19px;
     box-shadow: 0 10px 30px rgba(0,0,0,.45); transition: transform .25s; pointer-events: none; }
@@ -2265,12 +2265,12 @@
             <a class="rg-row rg-dep" id="soFermer">Revenir au son de la tablette<span class="chev" style="margin-left:auto">›</span></a>
           </div>
         </div>
-        <div class="rg-lbl">Commande vocale « Hey Jarvis »</div>
+        <div class="rg-lbl">Commande vocale « Hey Pablo »</div>
         <div class="rg-grp">
-          <a class="rg-row" id="vxRow"><div>Écouter « Hey Jarvis »<small>Dis « Hey Jarvis », puis ce que tu veux dans tes mots. L'IA regarde l'état du panneau et fait le plus probable. Le son va à Gemini seulement quand « Hey Jarvis » est entendu (ta phrase et les 2 secondes d'avant), avec l'état du panneau.</small></div><span class="rg-sw" id="vxSw"></span></a>
+          <a class="rg-row" id="vxRow"><div>Écouter « Hey Pablo »<small>Dis « Hey Pablo », puis ce que tu veux dans tes mots. L'IA regarde l'état du panneau et fait le plus probable. Le son va à Gemini seulement quand « Hey Pablo » est entendu (ta phrase et les 2 secondes d'avant), avec l'état du panneau.</small></div><span class="rg-sw" id="vxSw"></span></a>
           <div class="rg-row"><div>État<small id="vxDiag">…</small></div></div>
-          <div class="rg-row"><div>Test d'écoute<small>Dis « Hey Jarvis » de ta place habituelle et regarde la ressemblance monter.</small><small id="vxMicro">…</small></div></div>
-          <div class="rg-row"><div style="flex:1">Ma voix<small>Place-toi où tu parles d'habitude, touche Apprendre et dis « Hey Jarvis » 5 fois, à ta vitesse. Ensuite il s'améliore chaque fois qu'il te comprend.</small><small id="vxVoixEtat">…</small></div>
+          <div class="rg-row"><div>Test d'écoute<small>Dis « Hey Pablo » de ta place habituelle et regarde la ressemblance monter.</small><small id="vxMicro">…</small></div></div>
+          <div class="rg-row"><div style="flex:1">Ma voix<small>Place-toi où tu parles d'habitude, touche Apprendre et dis « Hey Pablo » 5 fois, à ta vitesse. Ensuite il s'améliore chaque fois qu'il te comprend. Si tu touches Oublier, il revient à « Hey Jarvis ».</small><small id="vxVoixEtat">…</small></div>
             <button class="rg-btn" id="vxOublier" style="display:none;margin-right:8px">Oublier</button><button class="rg-btn" id="vxApprendre">Apprendre</button></div>
           <div class="rg-row"><div>Sensibilité<small>Haute s'il ne t'entend pas, basse s'il se réveille pour rien</small></div><div class="rg-seg" id="vxSens"><a data-v="basse">Basse</a><a data-v="normale">Normale</a><a data-v="haute">Haute</a></div></div>
           <div class="rg-row"><div>Dernière demande<small id="vxDernier">…</small></div></div>
@@ -3215,7 +3215,7 @@
     if (ouvert || Date.now() - SO_VU > 60000) { SO_VU = Date.now(); soCharger(); }
   }, 3000);
   var SO_VU = Date.now();
-  // reponse : Jarvis répond à quelqu'un qui vient de lui parler, donc même la nuit
+  // reponse : Pablo répond à quelqu'un qui vient de lui parler, donc même la nuit
   function parler(texte, essai, reponse) {
     if (!essai && (!TB.voix || (tbDansNuit() && !reponse))) return;
     if (SO.actif && !essai) return soDire(texte, reponse, function () { parlerIci(texte); });
@@ -6482,7 +6482,7 @@
   esStatut(); setInterval(esStatut, 10 * 60 * 1000);
   coCharger(); setInterval(coCharger, 60 * 1000);
 
-  // ---- Commande vocale « Hey Jarvis » ----
+  // ---- Commande vocale « Hey Pablo » ----
   // Le serveur écoute le micro, comprend la phrase avec l'IA et fait l'action (plugin voix).
   // Ici : la bulle, la réponse à voix haute, et ce que seule la page peut faire (changer de page, écran noir).
   // La tablette (Fully Kiosk) répond pour son micro ; un autre écran voit seulement ce qu'il a écrit lui-même.
@@ -6494,7 +6494,7 @@
     clearTimeout(VX.bulleT);
     VX.bulleT = setTimeout(function () { b.className = ''; }, duree);
   }
-  // L'écran noir ou la veille : Jarvis réveille le panneau, seulement quand on lui a vraiment parlé
+  // L'écran noir ou la veille : Pablo réveille le panneau, seulement quand on lui a vraiment parlé
   function vxReveiller() {
     sur(function () { if (noirOn) noirCacher(); });
     sur(function () { if (veilleOn) veilleCacher(); });
@@ -6514,7 +6514,7 @@
   function vxEvenement(e) {
     if (e.source !== VX.source) return;
     if (e.type === 'ecoute') { VX.noir = false; vxBulle('ecoute', "Je t'écoute…", '', 16000); }
-    else if (e.type === 'apprend') vxBulle('ecoute', 'Dis « Hey Jarvis »', 'Encore ' + e.reste + ' fois, comme tu le dirais d\'habitude', 90000);
+    else if (e.type === 'apprend') vxBulle('ecoute', 'Dis « Hey Pablo »', 'Encore ' + e.reste + ' fois, comme tu le dirais d\'habitude', 90000);
     else if (e.type === 'reflechit') vxBulle('ecoute', 'Je réfléchis…', '', 60000);
     else if (e.type === 'rien') { clearTimeout(VX.bulleT); $('vxBulle').className = ''; }
     else if (e.type === 'ecran') {
@@ -6548,11 +6548,9 @@
     vxVoix(r.voix);
   }
   function vxVoix(v) {
-    var t = 'Pas encore apprise';
-    if (v.exemples) t = 'Apprise ✓';
-    else if (v.auto) t = 'S\'améliore toute seule';
-    if (v.auto) t += ' · ' + v.auto + ' phrase' + (v.auto > 1 ? 's' : '') + ' bien comprise' + (v.auto > 1 ? 's' : '');
-    if (v.cours) t = 'Dis « Hey Jarvis » encore ' + v.cours + ' fois…';
+    var t = v.pablo ? '« Hey Pablo » appris ✓' : '« Hey Pablo » pas encore appris : en attendant, dis « Hey Jarvis »';
+    if (v.pablo && v.auto) t += ' · ' + v.auto + ' phrase' + (v.auto > 1 ? 's' : '') + ' bien comprise' + (v.auto > 1 ? 's' : '');
+    if (v.cours) t = 'Dis « Hey Pablo » encore ' + v.cours + ' fois…';
     $('vxVoixEtat').textContent = t;
     $('vxOublier').style.display = v.exemples || v.auto ? '' : 'none';
   }

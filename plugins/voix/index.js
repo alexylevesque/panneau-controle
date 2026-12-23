@@ -1,10 +1,11 @@
-// Commande vocale « Hey Jarvis »
+// Commande vocale « Hey Pablo »
 // 1. L'appli Pont iPhone (sur la tablette) envoie le son du micro ici, sans arrêt : POST /f/voix/micro?source=tablette
 //    (16 kHz, 16 bits, mono). N'importe quel autre appareil pourra faire pareil avec un autre nom de source.
-// 2. « Hey Jarvis » est reconnu ici, sur le serveur (ecouteur.js, dans un worker). Rien ne sort de la maison avant.
+// 2. « Hey Pablo » est reconnu ici, sur le serveur (ecouteur.js, dans un worker). Rien ne sort de la maison avant.
 // 3. La phrase qui suit part à Gemini avec l'état du panneau (jarvis.js), qui choisit quoi faire et quoi répondre.
 // 4. La page de l'appareil qui a parlé reçoit la suite (« attendre ») : bulle, réponse à voix haute, changement de page.
-// Réglages gardés dans voix.json : { actif, sensibilite, modeles }. « modeles » : la voix apprise (voix.js), jamais du son.
+// Réglages gardés dans voix.json : { actif, sensibilite, modeles, mot }. « modeles » : la voix apprise (voix.js), jamais du son.
+// « mot » : ce qui le réveille. « jarvis » au départ (il marche sans apprentissage), « pablo » dès que « Hey Pablo » est appris.
 const fs = require('fs');
 const path = require('path');
 const { Worker } = require('worker_threads');
@@ -18,7 +19,7 @@ const REESSAI = 60000, ATTENTE_MAX = 25000, PAR_MINUTE = 10;
 const EXEMPLES = 5, AUTO_MAX = 10, APPRENTISSAGE_MAX = 90000;
 
 module.exports = () => {
-  let reg = { actif: true, sensibilite: 'normale', modeles: [] };
+  let reg = { actif: true, sensibilite: 'normale', modeles: [], mot: 'jarvis' };
   try { reg = Object.assign(reg, JSON.parse(fs.readFileSync(FICHIER, 'utf8'))); } catch (e) { /* premier démarrage */ }
   if (!SEUILS[reg.sensibilite]) reg.sensibilite = 'normale';
   const noter = e => console.error('[voix] ' + e.message);
@@ -29,13 +30,15 @@ module.exports = () => {
   const etatsEnCours = {};        // source -> état du panneau, lu pendant que la personne parle
   let worker = null, pret = false, lancement = false, erreur = '', dernier = null, demandes = [];
 
-  // ---- La voix de la maison : 5 exemples dits exprès, plus ceux que Jarvis a bien compris (les 10 derniers) ----
+  // ---- La voix de la maison : 5 exemples dits exprès, plus ceux que Pablo a bien compris (les 10 derniers) ----
   let cours = null;               // apprentissage en cours : { source, exemples, minuterie }
+  const avecJarvis = () => reg.mot !== 'pablo';
+  const nom = () => (avecJarvis() ? 'Hey Jarvis' : 'Hey Pablo');
   const vecteurs = () => reg.modeles.map(m => m.v);
   function garderVoix(liste) {
     reg.modeles = liste;
     sauver();
-    if (worker) worker.postMessage({ type: 'voix', modeles: vecteurs() });
+    if (worker) worker.postMessage({ type: 'voix', modeles: vecteurs(), jarvis: avecJarvis() });
   }
   const arrondir = v => v.map(x => Math.round(x * 1000) / 1000);
   function apprendreTout(modele) {
@@ -53,9 +56,10 @@ module.exports = () => {
     cours.exemples.push({ v: arrondir(m.modele) });
     const n = cours.exemples.length;
     if (n < EXEMPLES) return evenement(m.source, { type: 'apprend', reste: EXEMPLES - n });
+    reg.mot = 'pablo';             // les exemples de l'ancien mot sont remplacés
     garderVoix(cours.exemples);
     finApprentissage();
-    evenement(m.source, { type: 'reponse', reponse: 'C\'est bon, je connais ta voix.', entendu: '' });
+    evenement(m.source, { type: 'reponse', reponse: 'C\'est bon, appelle-moi Pablo.', entendu: '' });
   }
 
   // ---- Événements pour les pages ----
@@ -73,7 +77,7 @@ module.exports = () => {
     lancement = true;
     try {
       const dossier = await modeles.preparer();
-      const w = new Worker(path.join(__dirname, 'travailleur.js'), { workerData: { dossier, seuil: SEUILS[reg.sensibilite], modeles: vecteurs() } });
+      const w = new Worker(path.join(__dirname, 'travailleur.js'), { workerData: { dossier, seuil: SEUILS[reg.sensibilite], modeles: vecteurs(), jarvis: avecJarvis() } });
       worker = w;
       w.on('message', recevoir);
       w.on('error', e => { erreur = e.message; });
@@ -105,14 +109,14 @@ module.exports = () => {
     const x = micros[m.source];
     if (!x) return;
     x.db = m.db;
-    // Le meilleur score des 15 dernières secondes, pour voir dans les Réglages si « Hey Jarvis » passe bien
+    // Le meilleur score des 15 dernières secondes, pour voir dans les Réglages si « Hey Pablo » passe bien
     if (m.score >= (x.meilleur || 0) || Date.now() - x.meilleurA > 15000) { x.meilleur = m.score; x.meilleurA = Date.now(); }
   }
 
   const jarvis = creerJarvis(e => evenement(jarvis.source, Object.assign({ type: 'ecran' }, e)),
     message => repondre(jarvis.source, { reponse: message, entendu: '', probleme: true }));
 
-  // Pendant que Jarvis parle, le micro l'entend aussi : on ignore « Hey Jarvis » le temps de la réponse
+  // Pendant que Pablo parle, le micro l'entend aussi : on ignore « Hey Pablo » le temps de la réponse
   function repondre(source, r) {
     if (worker && r.reponse) worker.postMessage({ type: 'repos', source, ms: 1500 + r.reponse.length * 75 });
     evenement(source, Object.assign({ type: 'reponse' }, r));
@@ -122,14 +126,14 @@ module.exports = () => {
     const etats = etatsEnCours[source];
     delete etatsEnCours[source];
     demandes = demandes.filter(t => Date.now() - t < 60000);
-    if (demandes.length >= PAR_MINUTE) return evenement(source, { type: 'rien' });   // la télé qui répète « Jarvis » ne vide pas la limite gratuite
+    if (demandes.length >= PAR_MINUTE) return evenement(source, { type: 'rien' });   // la télé qui répète « Pablo » ne vide pas la limite gratuite
     demandes.push(Date.now());
     evenement(source, { type: 'reflechit' });
     jarvis.source = source;
     try {
       const r = await jarvis.repondre(phrase, etats);
       if (!r) return evenement(source, { type: 'rien' });
-      if (phrase.modele) apprendreTout(phrase.modele);   // l'IA confirme que c'était « Hey Jarvis »
+      if (phrase.modele) apprendreTout(phrase.modele);   // l'IA confirme que c'était « Hey Pablo »
       dernier = Object.assign({ quand: Date.now() }, r);
       repondre(source, r);
     } catch (e) {
@@ -157,7 +161,7 @@ module.exports = () => {
   function etatTexte() {
     if (!reg.actif) return 'Fermée';
     const m = micros[TABLETTE];
-    if (m) return pret ? 'J\'écoute « Hey Jarvis »' : erreur || 'Installation de l\'oreille de Jarvis (une seule fois, environ 1 minute)…';
+    if (m) return pret ? 'J\'écoute « ' + nom() + ' »' : erreur || 'Installation de l\'oreille de Pablo (une seule fois, environ 1 minute)…';
     if (Date.now() - pont.vu > 20000) return 'Pont iPhone ne répond pas : ouvre-le sur la tablette';
     return pont.flux ? pont.etat || 'Le micro se prépare…' : 'Mets Pont iPhone à jour (version 3.7) sur la tablette';
   }
@@ -174,8 +178,8 @@ module.exports = () => {
         pont.version = String(p.version || '').slice(0, 20);
         return { actif: reg.actif && pont.flux };
       } },
-      // Pour parler à Jarvis en écrivant (Réglages > Tablette)
-      essai: { label: 'Écrire à Jarvis', run: async ({ texte, source }) => {
+      // Pour parler à Pablo en écrivant (Réglages > Tablette)
+      essai: { label: 'Écrire à Pablo', run: async ({ texte, source }) => {
         texte = String(texte || '').trim().slice(0, 500);
         if (!texte) throw new Error('Écris une phrase');
         traiter(String(source || TABLETTE).slice(0, 40), { texte }).catch(noter);
@@ -194,7 +198,7 @@ module.exports = () => {
         }
         return { n, evenements: evenements.filter(e => e.n > depuis) };
       } },
-      // Dire « Hey Jarvis » 5 fois : le micro de la tablette apprend la voix (ou l'oublie)
+      // Dire « Hey Pablo » 5 fois : le micro de la tablette apprend la voix (ou l'oublie)
       apprendre: { label: 'Apprendre ma voix', run: async () => {
         if (!micros[TABLETTE] || !pret) throw new Error('Le micro de la tablette n\'écoute pas en ce moment');
         finApprentissage();
@@ -203,7 +207,7 @@ module.exports = () => {
         evenement(TABLETTE, { type: 'apprend', reste: EXEMPLES });
         return 'OK';
       } },
-      oublierVoix: { label: 'Oublier ma voix', run: async () => { finApprentissage(); garderVoix([]); return 'OK'; } },
+      oublierVoix: { label: 'Oublier ma voix', run: async () => { finApprentissage(); reg.mot = 'jarvis'; garderVoix([]); return 'OK'; } },
       reglages: { label: 'Réglages', run: async (p) => {
         if (typeof p.actif === 'boolean') reg.actif = p.actif;
         if (SEUILS[p.sensibilite]) reg.sensibilite = p.sensibilite;
@@ -217,12 +221,12 @@ module.exports = () => {
       if (url.pathname !== '/f/voix/micro' || req.method !== 'POST' || !source) { res.writeHead(404); res.end(); return; }
       micro(req, res, source);
     },
-    // Le Google Home parle : aucun micro n'écoute « Hey Jarvis » pendant ce temps
+    // Le Google Home parle : aucun micro n'écoute « Hey Pablo » pendant ce temps
     silence(ms) { if (worker) Object.keys(micros).forEach(source => worker.postMessage({ type: 'repos', source, ms })); },
     async status() {
       const m = micros[TABLETTE];
       return { actif: reg.actif, sensibilite: reg.sensibilite, etat: etatTexte(), version: pont.version,
-        voix: { exemples: reg.modeles.filter(m => !m.auto).length, auto: reg.modeles.filter(m => m.auto).length, cours: cours ? EXEMPLES - cours.exemples.length : 0 },
+        voix: { pablo: !avecJarvis(), exemples: reg.modeles.filter(m => !m.auto).length, auto: reg.modeles.filter(m => m.auto).length, cours: cours ? EXEMPLES - cours.exemples.length : 0 },
         cle: !!(global.panneauGeminiPret && global.panneauGeminiPret()), dernier,
         micro: m && pret ? { db: m.db, score: Math.round((m.meilleur || 0) * 100), seuil: Math.round(SEUILS[reg.sensibilite] * 100) } : null };
     },

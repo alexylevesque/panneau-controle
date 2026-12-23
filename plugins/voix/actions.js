@@ -1,6 +1,6 @@
-// Ce que Jarvis peut faire et ce qu'il sait : tout vient des autres sections du panneau.
+// Ce que Pablo peut faire et ce qu'il sait : tout vient des autres sections du panneau.
 // Chaque action a un nom court que l'IA choisit ; rien d'autre que cette liste ne peut être exécuté.
-// « danger » : Jarvis demande une confirmation avant (couper Internet, arrêter une impression…).
+// « danger » : Pablo demande une confirmation avant (couper Internet, arrêter une impression…).
 const PAGES = { accueil: 'Accueil', tele: 'Télé', appareils: 'Appareils et musique', imprimante: 'Imprimante 3D', maison: 'Maison',
   essence: 'Essence', colis: 'Colis', commissions: 'Commissions', ia: 'IA', photos: 'Photos', reglages: 'Réglages' };
 const PRISE_IMPORTANTE = /mac|box|modem|rout|serveur|z200|wi-?fi|internet|imprimante|p1s|bambu/i;
@@ -14,7 +14,7 @@ function lancer(plugin, action, params) {
   return a.run(params || {});
 }
 
-// L'état d'une section, sans jamais bloquer la réponse de Jarvis si un appareil ne répond pas
+// L'état d'une section, sans jamais bloquer la réponse de Pablo si un appareil ne répond pas
 function avecDelai(promesse) {
   let t;
   const delai = new Promise(r => { t = setTimeout(() => r(null), DELAI_ETAT); });

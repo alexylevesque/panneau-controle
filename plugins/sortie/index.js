@@ -1,5 +1,5 @@
 // Sortie du son : tout ce que le panneau dit ou joue sort du Google Home au lieu de la tablette.
-// - La voix (alertes, appels, réponses de Jarvis) : fabriquée ici (voixfr.js), puis jouée par le haut-parleur (cast.js).
+// - La voix (alertes, appels, réponses de Pablo) : fabriquée ici (voixfr.js), puis jouée par le haut-parleur (cast.js).
 // - Les vidéos de la section Photos : l'image reste sur la tablette, le son part au haut-parleur, et la page suit sa position.
 // Si le haut-parleur est débranché ou joue déjà de la musique, on renvoie une erreur : la page joue le son elle-même, comme avant.
 // Réglages gardés dans sortie.json : { actif, id, nom, modele, ip, port, decalage }.
@@ -85,7 +85,7 @@ module.exports = () => {
         if (video) throw new Error('Une vidéo joue déjà dans le haut-parleur');
         if (Date.now() > limite) return;
         const oreille = global.panneauPlugins && global.panneauPlugins.voix;
-        if (oreille && oreille.silence) oreille.silence(v.duree * 1000 + 2500);   // Jarvis ne s'écoute pas parler
+        if (oreille && oreille.silence) oreille.silence(v.duree * 1000 + 2500);   // Pablo ne s'écoute pas parler
         await cast.charger(offrir({ data: v.son }, 'audio/wav', 5), 'audio/wav', 'Panneau');
         clearTimeout(tard);
         resolve('OK');
@@ -206,7 +206,7 @@ module.exports = () => {
         return lecture();
       } },
     },
-    // Jarvis vient d'entendre son nom : la connexion est prête quand sa réponse arrive
+    // Pablo vient d'entendre son nom : la connexion est prête quand sa réponse arrive
     reveiller() { if (reg.actif) connecter().catch(noter); },
     fichier(req, res, url) {
       const s = sons[url.pathname.split('/')[3]];

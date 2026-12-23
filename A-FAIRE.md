@@ -39,9 +39,9 @@ Idées notées pour le panneau, à faire quand Alexy le demande.
 - [x] Thème jour (ciel bleu) du lever au coucher du soleil, bleu nuit le soir. Calcul du soleil fait sur la tablette.
 - [x] Écran de veille après 5 min : photos d'un album partagé iCloud (Réglages > Choisir l'album photos), heure, météo. Toucher pour réveiller.
 - [x] Accueil en widgets : appui long ou Réglages > Modifier les widgets. 3 tailles, glisser pour déplacer.
-- [x] « Hey Jarvis » : la tablette envoie le son, la Z200 reconnaît le mot (openWakeWord), Gemini choisit l'action avec l'état du panneau. Remplace « Hé iPad ».
-- [x] Google Home : la voix du panneau, les réponses de Jarvis et le son des vidéos sortent du haut-parleur choisi dans Réglages > Tablette.
-- [ ] « Hey Jarvis » depuis les autres appareils (iPhone, ordi) : le serveur accepte déjà plusieurs micros, mais un navigateur exige HTTPS pour ouvrir le sien.
+- [x] « Hey Pablo » : la tablette envoie le son, la Z200 reconnaît le mot (openWakeWord), Gemini choisit l'action avec l'état du panneau. Remplace « Hé iPad ».
+- [x] Google Home : la voix du panneau, les réponses de Pablo et le son des vidéos sortent du haut-parleur choisi dans Réglages > Tablette.
+- [ ] « Hey Pablo » depuis les autres appareils (iPhone, ordi) : le serveur accepte déjà plusieurs micros, mais un navigateur exige HTTPS pour ouvrir le sien.
 - [ ] Plus tard : bouton dans Réglages pour changer le thème à la main.
 
 ## Mis de côté (visible dans Réglages > À faire plus tard)
