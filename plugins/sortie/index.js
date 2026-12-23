@@ -6,13 +6,13 @@
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
-const { Cast } = require('./cast');
+const { Cast, Occupe } = require('./cast');
 const { chercher } = require('./decouverte');
 const voixfr = require('./voixfr');
 
 const FICHIER = path.join(__dirname, '..', '..', 'sortie.json');
 const PATIENCE = 8000;           // au-delà, la phrase n'est plus d'actualité : la tablette la dit
-const PANNE = 60000;             // haut-parleur débranché : pendant ce temps, la tablette parle tout de suite sans l'attendre
+const PANNE = 20000;             // haut-parleur débranché : pendant ce temps, la tablette parle tout de suite sans l'attendre
 const DOUBLON = 8000;            // la même alerte envoyée par plusieurs écrans ouverts
 const REPOS = 5 * 60000;         // connexion gardée un peu, pour répondre plus vite la fois d'après
 const PAGE_PERDUE = 20000;       // la page de la vidéo ne donne plus de nouvelles : on arrête le son
@@ -24,8 +24,14 @@ module.exports = () => {
   try { reg = Object.assign(reg, JSON.parse(fs.readFileSync(FICHIER, 'utf8'))); } catch (e) { /* premier démarrage */ }
   const sauver = () => fs.writeFileSync(FICHIER, JSON.stringify(reg));
   let trouves = [], dernierProbleme = '';
+  const incidents = [];            // les 10 derniers problèmes, avec l'heure : pour comprendre pourquoi il s'est tu
   const cast = new Cast();
-  const noter = e => { dernierProbleme = e.message; console.error('[sortie] ' + e.message); };
+  const noter = e => {
+    dernierProbleme = e.message;
+    incidents.push({ quand: new Date().toLocaleString('fr-CA'), message: e.message });
+    if (incidents.length > 10) incidents.shift();
+    console.error('[sortie] ' + e.message);
+  };
 
   // ---- Sons offerts au haut-parleur : une adresse impossible à deviner, qui disparaît après ----
   const sons = {};
@@ -62,6 +68,19 @@ module.exports = () => {
     await connexion;
   }
 
+  // Lance un son. Si la connexion est morte en silence, on en ouvre une neuve et on réessaie une fois.
+  async function lancer(f, encoreUtile) {
+    try { return await f(); }
+    catch (e) {
+      if (e instanceof Occupe) throw e;
+      cast.fermer();
+      if (!encoreUtile()) throw e;
+      noter(new Error(e.message + ' : reconnexion'));
+      await connecter();
+      return f();
+    }
+  }
+
   // Un son à la fois
   let file = Promise.resolve();
   function enfiler(f) {
@@ -86,7 +105,7 @@ module.exports = () => {
         if (Date.now() > limite) return;
         const oreille = global.panneauPlugins && global.panneauPlugins.voix;
         if (oreille && oreille.silence) oreille.silence(v.duree * 1000 + 2500);   // Pablo ne s'écoute pas parler
-        await cast.charger(offrir({ data: v.son }, 'audio/wav', 5), 'audio/wav', 'Panneau');
+        await lancer(() => cast.charger(offrir({ data: v.son }, 'audio/wav', 5), 'audio/wav', 'Panneau'), () => Date.now() < limite);
         clearTimeout(tard);
         resolve('OK');
         await cast.finir(v.duree * 1000 + 3000);
@@ -130,7 +149,7 @@ module.exports = () => {
       video = moi;
       try {
         if (meme) await cast.allerA(depart);
-        else await cast.charger(offrir({ fichier }, 'audio/mp4', 6 * 60), 'audio/mp4', 'Vidéo du panneau', depart);
+        else await lancer(() => cast.charger(offrir({ fichier }, 'audio/mp4', 6 * 60), 'audio/mp4', 'Vidéo du panneau', depart), () => video === moi);
       } catch (e) {
         if (video === moi) { video = null; noter(e); }   // sinon : fermée exprès pendant que le son se préparait
         throw e;
@@ -214,7 +233,7 @@ module.exports = () => {
       servir(req, res, s);
     },
     async status() {
-      return { actif: reg.actif, id: reg.id, nom: reg.nom, modele: reg.modele, decalage: reg.decalage, voix: voixfr.etat(), probleme: dernierProbleme };
+      return { actif: reg.actif, id: reg.id, nom: reg.nom, modele: reg.modele, decalage: reg.decalage, voix: voixfr.etat(), probleme: dernierProbleme, incidents };
     },
   };
 };
