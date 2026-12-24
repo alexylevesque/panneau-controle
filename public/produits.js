@@ -5,7 +5,7 @@
   // zone : partie de la photo à garder [x, y, largeur, hauteur] (0 à 1)
   // clair : à partir de quelle clarté un point collé au bord fait partie du fond ; coin : photo déjà droite, on arrondit
   var PRODUITS = {
-    iphone: { f: 'iphone.png' },
+    iphone: { f: 'iphone-bleu.png', zone: [0.34, 0.18, 0.32, 0.64], clair: 225 },
     macmini: { f: 'macmini.png', clair: 243 },
     imprimante: { f: 'imprimante.jpg', clair: 150 },
     rm4mini: { f: 'rm4mini.jpg', clair: 150, dessin: 'thermostat' },

@@ -8,7 +8,7 @@ const path = require('path');
 const DOSSIER = path.join(__dirname, '..', '..', 'public', 'produits');
 const APPLE = 'https://store.storeimages.cdn-apple.com/1/as-images.apple.com/is/';
 const PHOTOS = {
-  'iphone.png': APPLE + 'iphone-compare-iphone-17-pro-202509?wid=900&hei=900&fmt=png-alpha',
+  'iphone-bleu.png': APPLE + 'iphone-17-pro-finish-select-202509-6-9inch-deepblue?wid=2400&fmt=png-alpha',
   'macmini.png': APPLE + 'mac-mini-chip-unselect-202608-gallery-1?wid=1600&fmt=png-alpha',
   'imprimante.jpg': 'https://media.ldlc.com/r705/ld/products/00/06/32/15/LD0006321538.jpg',
   'rm4mini.jpg': 'https://cdn.shopify.com/s/files/1/0644/1133/6934/products/RM4M.png?v=1652275821&width=1000',
