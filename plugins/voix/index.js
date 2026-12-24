@@ -1,4 +1,4 @@
-// Commande vocale « Hey Pablo »
+// Commande vocale « Hey Pablo », « yo Pablo » ou juste « Pablo »
 // 1. L'appli Pont iPhone (sur la tablette) envoie le son du micro ici, sans arrêt : POST /f/voix/micro?source=tablette
 //    (16 kHz, 16 bits, mono). N'importe quel autre appareil pourra faire pareil avec un autre nom de source.
 // 2. « Hey Pablo » est reconnu ici, sur le serveur (ecouteur.js, dans un worker). Rien ne sort de la maison avant.
@@ -58,7 +58,7 @@ module.exports = () => {
   // ---- La voix de la maison : 5 exemples dits exprès, plus ceux que Pablo a bien compris (les 10 derniers) ----
   let cours = null;               // apprentissage en cours : { source, exemples, heys, minuterie }
   const avecJarvis = () => reg.mot !== 'pablo';
-  const nom = () => (avecJarvis() ? 'Hey Jarvis' : 'Hey Pablo');
+  const nom = () => (avecJarvis() ? 'Hey Jarvis' : 'Pablo');
   const vecteurs = () => reg.modeles.map(m => m.v);
   const refus = () => reg.refus.map(m => m.v);
   function garderVoix(liste) {
