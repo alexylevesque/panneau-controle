@@ -11,6 +11,8 @@ const AVANT = 1.8 * HZ;                  // son gardé avant la détection, pour
 const MS_BLOC = BLOC / HZ * 1000;
 const IGNORER = 240;                     // ms : la fin du mot « Pablo » ne compte pas comme une phrase
 const SILENCE = 720, ATTENTE = 6000, MAXIMUM = 14000, REPOS = 1500;
+const VOIX_RECENTE = 1.2 * HZ;            // avant de se réveiller, on vérifie qu'une voix vient de parler là-dedans
+const VOIX_MIN = 160;                    // ms de voix. Dans le silence, le bruit du micro est très amplifié et peut ressembler au mot
 const VOLUME = 2600, GAIN_MAX = 30;      // volume visé pour la voix, et amplification maximale (quelqu'un loin du micro)
 
 function decaler(tampon, nouveau) {
@@ -39,6 +41,7 @@ class Ecouteur {
     this.gain = 1;
     this.basX = 0; this.basY = 0;
     this.mesure = { blocs: 0, energie: 0, score: 0 };
+    this.db = -100;                      // volume du micro, sans amplification
     this.vadZero();
   }
 
@@ -98,10 +101,16 @@ class Ecouteur {
     if (this.repos > 0) { this.repos -= MS_BLOC; return; }
     this.sourd = false;
     if (score < this.seuil) return;
+    const voix = await this.voixRecente();
+    if (voix < VOIX_MIN) {
+      this.repos = MS_BLOC;              // on revérifie presque tout de suite, au cas où le mot n'est pas fini
+      this.signaler({ type: 'faux', score, voix, db: this.db });
+      return;
+    }
     this.phrase = { blocs: [Int16Array.from(this.recent)], duree: 0, parole: 0, silence: 0, score,
       modele: Array.from(Voix.extraire(this.empreintes)) };
     this.vadZero();
-    this.signaler({ type: 'eveil', score });
+    this.signaler({ type: 'eveil', score, voix, db: this.db });
   }
 
   async scoreJarvis(bloc) {
@@ -131,6 +140,16 @@ class Ecouteur {
       max = Math.max(max, r.output.data[0]);
     }
     return max;
+  }
+
+  // Combien de temps quelqu'un a parlé juste avant, en ms
+  async voixRecente() {
+    this.vadZero();
+    let ms = 0;
+    for (let i = AVANT - VOIX_RECENTE; i < AVANT; i += BLOC) {
+      if (await this.probParole(this.recent.subarray(i, i + BLOC)) > 0.4) ms += MS_BLOC;
+    }
+    return ms;
   }
 
   async suivrePhrase(bloc) {
@@ -180,7 +199,9 @@ class Ecouteur {
   // Une fois par seconde : volume du micro (dB) et meilleur score, pour le test d'écoute dans les Réglages
   mesurer(bloc, score) {
     const m = this.mesure;
-    m.energie = Math.max(m.energie, bloc.reduce((s, v) => s + v * v, 0) / BLOC);
+    const energie = bloc.reduce((s, v) => s + v * v, 0) / BLOC;
+    this.db = Math.round(10 * Math.log10(energie / (32768 * 32768) + 1e-10));
+    m.energie = Math.max(m.energie, energie);
     m.score = Math.max(m.score, score);
     if (++m.blocs * MS_BLOC < 1000) return;
     const db = 10 * Math.log10(m.energie / (32768 * 32768) + 1e-10);
