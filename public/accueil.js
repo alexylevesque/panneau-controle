@@ -186,11 +186,21 @@
       });
     });
     mettre('alSous', h ? prPluriel(n, 'allumée') : 'À connecter');
-    if (prVu && prVu.pr === pr && prVu.h === h) return;
+    if (prVu && prVu.pr === pr && prVu.h === h) return hauteurLignes();
     prVu = { pr: pr, h: h };
     $('alListe').innerHTML = h || '<button class="ac-gros">Connecter une lumière</button>';
     var gs = $('alListe').querySelectorAll('.glisse');
     for (var g = 0; g < gs.length; g++) prSliderLum(gs[g]);
+    hauteurLignes();
+  }
+  // Les lignes se tassent pour toutes entrer dans la tuile ; s'il y en a trop, on n'en coupe jamais une en deux
+  function hauteurLignes() {
+    var l = $('alListe'), as = l.children, n = as.length, h = l.clientHeight;
+    if (!n || !h || COMPACT.matches || !as[0].classList.contains('al')) return;
+    var une = Math.floor(h / n >= 46 ? Math.min(66, h / n) : h / Math.floor(h / 50));
+    if (as[0].offsetHeight === une) return;
+    for (var i = 0; i < n; i++) as[i].style.height = une + 'px';
+    l.classList.toggle('serre', une < 56);
   }
   $('alListe').onclick = function (e) {
     if (e.target.closest('.ac-gros')) { show('maison'); return prOuvrir('lumieres'); }
@@ -203,7 +213,7 @@
   $('alTout').onclick = function () { show('maison'); $('mPrises').onclick(); };
 
   // ---- Barre de son : le cadran est le volume de l'iPhone (il joue dans la barre par Bluetooth), le reste passe par la télécommande ----
-  var CRANS = 16, tire = null, volT = 0;
+  var tire = null, volT = 0;
   function telephone() { var d = wIphone(true); return d && d.bluetooth && d.musique && d.musique.volume !== undefined ? d : null; }
   // Arc de 270° ouvert en bas : 0 en bas à gauche, 100 en bas à droite
   function point(v, rayon) { var a = (135 + 270 * v) * Math.PI / 180; return (150 + rayon * Math.cos(a)).toFixed(1) + ' ' + (140 + rayon * Math.sin(a)).toFixed(1); }
@@ -214,7 +224,7 @@
       '<linearGradient id="asA" x2="1"><stop stop-color="#cf6b3c"/><stop offset="1" stop-color="#f3a873"/></linearGradient></defs><circle cx="150" cy="140" r="88" fill="url(#asG)"/><path class="piste" d="' + arc(1, 118) + '"/><path class="crans" d="' + t + '"/>' +
       '<path class="plein" id="asArc" stroke="url(#asA)"/><g id="asBout"><circle r="15" fill="#fff"/><circle r="5" fill="#d9743c"/></g><text x="150" y="168" id="asPct"></text><text class="p" x="66" y="244">0</text><text class="p" x="234" y="244">100</text></svg>';
   })();
-  var volCible = 0;
+  var volCible = 0, volAff = -1, volCrans = 0;   // le % choisi, celui qu'on montre, et le cran où on a mis l'iPhone
   function afficherVolume(v) {
     var n = v === null ? 0 : v;
     if (vus.vol !== n) { vus.vol = n; $('asArc').setAttribute('d', n > .005 ? arc(n, 118) : ''); $('asBout').setAttribute('transform', 'translate(' + point(n, 118) + ')'); }
@@ -228,17 +238,29 @@
     mettre('asSous', d ? 'Volume de l\'iPhone' : 'iPhone pas connecté');
     mettre('asChanson', c ? '<b>' + esc(c.m.titre) + '</b><small>' + esc(c.m.artiste || '') + '</small>' : '<small>Rien ne joue</small>');
     if (tire) return;
-    afficherVolume(!d ? null : Date.now() - volT < 4000 ? volCible : d.musique.volume);
+    afficherVolume(d ? volumeVu(d) : null);
   }
-  // L'iPhone ne connaît que « plus fort » et « moins fort » : on envoie le nombre de crans à faire
-  function reglerVolume(crans) {
-    var d = telephone(); if (!d) return;
-    var avant = Math.round((Date.now() - volT < 4000 ? volCible : d.musique.volume) * CRANS), n = Math.max(0, Math.min(CRANS, crans)) - avant;
-    if (!n) return majSon();
-    volCible = (avant + n) / CRANS; volT = Date.now(); majSon();
+  // Le volume à montrer : l'iPhone n'a que 16 crans (environ 6 % chacun), alors on garde le pourcentage choisi
+  // tant que l'iPhone est au cran le plus proche. Il bouge sur le cell : on montre le sien.
+  function volumeVu(d) {
+    if (volAff >= 0 && (Date.now() - volT < 4000 || Math.abs(d.musique.volume - volAff) <= 1 / 16 + .001)) return volAff;
+    volAff = -1; return d.musique.volume;
+  }
+  var volMinuterie = null;
+  function envoyerVolume() {
+    volMinuterie = null;
+    var d = telephone(), but = volCran(volCible), n = but - volCrans; if (!d || !n) return;
+    volCrans = but;
     api('POST', '/api/appareils/action/media', { id: d.id, cmd: n > 0 ? 'volPlus' : 'volMoins', n: Math.abs(n) }, function (r) {
-      if (!r || !r.ok) { volT = 0; toast((r && r.error) || 'L\'iPhone ne répond pas', true); majSon(); }
+      if (!r || !r.ok) { volT = 0; volAff = -1; toast((r && r.error) || 'L\'iPhone ne répond pas', true); majSon(); }
     });
+  }
+  function reglerVolume(v) {   // 0 à 1, au centième près
+    var d = telephone(); if (!d) return;
+    if (Date.now() - volT > 4000) volCrans = volCran(d.musique.volume);
+    volAff = volCible = Math.round(Math.max(0, Math.min(1, v)) * 100) / 100; volT = Date.now();
+    afficherVolume(volAff);
+    if (!volMinuterie) volMinuterie = setTimeout(envoyerVolume, 150);   // le son suit le doigt
   }
   function sansTelephone() { toast('Mets de la musique sur ton iPhone pour régler le volume', true); }
   // Où est le doigt sur l'arc (0 à 1) ; dans l'ouverture du bas, on prend le bout le plus proche
@@ -255,19 +277,18 @@
     e.preventDefault();
     var v = angle(e);
     if (Math.abs(v - tire.v) > .5) v = tire.v > .5 ? 1 : 0;   // on ne saute pas de 100 à 0 en passant par le bas
-    tire.v = Math.round(v * CRANS) / CRANS; tire.bouge = true;
-    afficherVolume(tire.v);
+    tire.v = v;
+    reglerVolume(v);
   }
   function lache() {
     document.removeEventListener('touchmove', tourne); document.removeEventListener('mousemove', tourne);
     document.removeEventListener('touchend', lache); document.removeEventListener('touchcancel', lache); document.removeEventListener('mouseup', lache);
-    var t = tire; tire = null;
-    if (t && t.bouge) reglerVolume(Math.round(t.v * CRANS)); else majSon();
+    tire = null; majSon();
   }
   function prend(e) {
     var d = telephone(); if (!d) return sansTelephone();
     var p = ecart(e), loin = Math.sqrt(p.x * p.x + p.y * p.y);
-    tire = { v: Date.now() - volT < 4000 ? volCible : d.musique.volume, bouge: false };
+    tire = { v: volumeVu(d) };
     document.addEventListener('touchmove', tourne, { passive: false }); document.addEventListener('mousemove', tourne);
     document.addEventListener('touchend', lache); document.addEventListener('touchcancel', lache); document.addEventListener('mouseup', lache);
     if (e.cancelable) e.preventDefault();
@@ -288,10 +309,13 @@
     });
   }
   document.querySelector('.a-son').onclick = function (e) {
-    var i = e.target.closest('[data-ir]'), v = e.target.closest('[data-vol]');
+    var i = e.target.closest('[data-ir]');
     if (i) return envoyerIr(i.getAttribute('data-ir'), i);
-    if (v) { var d = telephone(); return d ? reglerVolume(Math.round((Date.now() - volT < 4000 ? volCible : d.musique.volume) * CRANS) + Number(v.getAttribute('data-vol'))) : sansTelephone(); }
   };
+
+  Array.prototype.forEach.call(document.querySelectorAll('.a-son [data-vol]'), function (b) {
+    maintenir(b, function () { var d = telephone(); if (d) reglerVolume(volumeVu(d) + Number(b.getAttribute('data-vol')) / 100); else sansTelephone(); });
+  });
 
   // ---- Imprimante ----
   function rangee(nom, valeur) { return '<div class="ac-l bouts"><span>' + nom + '</span><b>' + valeur + '</b></div>'; }
