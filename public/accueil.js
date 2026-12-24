@@ -285,7 +285,8 @@
   $('asCadran').addEventListener('touchstart', prend, { passive: false });
   $('asCadran').addEventListener('mousedown', prend);
   function envoyerIr(nom, el) {
-    var t = sonnerie(), b = t && (t.boutons.filter(function (x) { return x.nom === nom; })[0] || (nom === 'Marche / Arrêt' && t.boutons.filter(function (x) { return IR_POWER.test(x.nom); })[0]));
+    var t = sonnerie(), b = t && premier(t.boutons, function (x) { return x.nom === nom; });
+    if (t && !b && nom === 'Marche / Arrêt') b = premier(t.boutons, function (x) { return IR_POWER.test(x.nom); });   // le bouton peut s'appeler « Power »
     if (!b || !b.appris) {
       toast(!t ? 'Ajoute d\'abord ta barre de son ici' : 'Le bouton « ' + nom + ' » reste à apprendre ici', true);
       show('maison'); return irOuvrir('tel');
