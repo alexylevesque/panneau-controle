@@ -31,7 +31,12 @@ module.exports = () => {
     reg.refus = [];
     if (reg.mot === 'pablo') reg.modeles = reg.modeles.filter(m => !m.auto);
   }
-  // Les exemples appris par erreur (du silence, un autre mot) sont oubliés
+  // Les exemples appris par erreur (du silence, un autre mot, « Hey » tout seul) sont oubliés
+  if (reg.mot === 'pablo') {
+    const tri = Voix.trier(reg.modeles.filter(m => !m.auto).map(m => m.v));
+    reg.modeles = reg.modeles.filter(m => m.auto || tri.bons.includes(m.v));
+    reg.refus = tri.heys.map(v => ({ v })).concat(reg.refus);
+  }
   const expres = () => reg.modeles.filter(m => !m.auto).map(m => m.v);
   reg.modeles = reg.modeles.filter(m => !m.auto || Voix.fiable(m.v, expres()));
   if (!SEUILS[reg.sensibilite]) reg.sensibilite = 'normale';
@@ -95,6 +100,12 @@ module.exports = () => {
       return evenement(m.source, { type: 'reponse', reponse: 'C\'est bon, appelle-moi Pablo.', entendu: '' });
     }
     cours.exemples.push(v);
+    // Un exemple différent des autres (« Hey… » coupé par une pause) est à redire, une seule fois
+    if (cours.exemples.length === EXEMPLES && !cours.repris) {
+      const { bons } = Voix.trier(cours.exemples.map(x => x.v));
+      cours.exemples = cours.exemples.filter(x => bons.includes(x.v));
+      cours.repris = true;
+    }
     const n = cours.exemples.length;
     if (n < EXEMPLES) return evenement(m.source, { type: 'apprend', reste: EXEMPLES - n });
     reg.mot = 'pablo';             // les exemples de l'ancien mot sont remplacés
