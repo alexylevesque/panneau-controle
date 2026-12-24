@@ -178,6 +178,15 @@ function actionsGoogle(ajouter, e) {
   changer('google.volume_moins', -1, 'Baisser');
 }
 
+// « Bonne nuit » : la lumière de la chambre (toutes les lumières si aucune ne porte ce nom) et la télé, rien d'autre
+async function bonneNuit(e) {
+  const kasa = (e.prises && e.prises.kasa) || [], chambre = kasa.filter(k => /chambre/i.test(k.nom));
+  const lumieres = (chambre.length ? chambre : kasa).filter(k => k.on);
+  // Une télé déjà fermée ne répond pas toujours : ce n'est pas une erreur à dire
+  const tele = plugins().firetv ? lancer('firetv', 'off').catch(err => console.error('[voix] bonne nuit, télé : ' + err.message)) : null;
+  await Promise.all(lumieres.map(k => lancer('prises', 'kasaBasculer', { id: k.id, on: false })).concat(tele));
+}
+
 // ecran(evenement) : ce que la page de la tablette fait elle-même (changer de page, écran noir)
 function catalogue(e, ecran) {
   const liste = {};
@@ -187,8 +196,9 @@ function catalogue(e, ecran) {
   actionsMusique(ajouter, e);
   actionsAppareils(ajouter, e);
   actionsGoogle(ajouter, e);
+  ajouter('bonne_nuit', 'Bonne nuit : éteindre la lumière de la chambre et la télé', () => bonneNuit(e));
   Object.keys(PAGES).forEach(p => ajouter('page.' + p, 'Montrer la page ' + PAGES[p] + ' sur l\'écran', () => ecran({ page: p })));
-  ajouter('ecran.eteindre', 'Mettre l\'écran du panneau en noir (bonne nuit, éteins l\'écran)', () => ecran({ noir: true }));
+  ajouter('ecran.eteindre', 'Mettre l\'écran du panneau en noir (« éteins l\'écran »)', () => ecran({ noir: true }));
   return liste;
 }
 
