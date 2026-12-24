@@ -12,8 +12,9 @@ const FICHIER = path.join(__dirname, '..', '..', 'reveil.json');
 const PATIENCE = 60000;            // une phrase attend que celle d'avant soit finie
 const APRES_ARRET = 1500;          // Pablo confirme d'abord que l'alarme est arrêtée, puis il dit bonjour
 const VOLUME_MAX = 75;             // % : le réveil ne joue jamais plus fort que ça
-const GARDER = 15 * 60000, GARDER_ESSAI = 60000;   // la lumière ne s'éteint pas pendant ce temps-là
+const GARDER = 10 * 60000, GARDER_ESSAI = 60000;   // la lumière ne s'éteint pas pendant ce temps-là
 const SURVEILLER = 10000;          // éteinte au mur ou avec l'appli Kasa : on la rallume
+const VOLUME_APRES = 50;           // % : une fois la chanson finie ou arrêtée
 const SOURCES = ['top', 'fichiers', 'aucune'];
 
 module.exports = () => {
@@ -92,20 +93,16 @@ module.exports = () => {
     }
   }
 
-  // Le Google Home passe au volume du réveil, puis revient à celui d'avant (sauf si quelqu'un l'a changé entre les deux)
-  let volumeAvant = null;
+  // La chanson joue au volume du réveil, puis le Google Home descend pour que Pablo parle, et reste là.
+  // Si quelqu'un a changé le volume pendant la chanson, on n'y touche pas.
   async function volumeReveil() {
-    const s = plugin('sortie'), v = await s.volume();
-    if (volumeAvant === null) volumeAvant = v;
-    if (v !== reg.volume) await s.volume(reg.volume);
-  }
-  async function remettreVolume() {
     const s = plugin('sortie');
-    await s.silencieux();          // la dernière phrase est encore en train de jouer
-    if (enCours || volumeAvant === null) return;
-    const avant = volumeAvant;
-    volumeAvant = null;
-    if (await s.volume() === reg.volume && avant !== reg.volume) await s.volume(avant);
+    if (await s.volume() !== reg.volume) await s.volume(reg.volume);
+  }
+  async function volumeApres(moi) {
+    if (enCours && enCours !== moi) return;   // un autre réveil est déjà reparti
+    const s = plugin('sortie');
+    if (reg.volume > VOLUME_APRES && await s.volume() === reg.volume) await s.volume(VOLUME_APRES);
   }
 
   // Lumière et chanson en même temps, puis Pablo. Un problème n'empêche pas la suite.
@@ -120,11 +117,11 @@ module.exports = () => {
     const matin = preparerMatin(rdv);
     await volumeReveil().catch(noter);
     await chanter(moi, encore).catch(e => { if (!moi.sauter) noter(e); });
+    await volumeApres(moi).catch(noter);
     moi.parle = true;
     if (moi.sauter) await new Promise(r => setTimeout(r, APRES_ARRET));
     if (encore()) await parler(rdv, matin, encore).catch(noter);
     if (encore()) enCours = null;
-    await remettreVolume();
   }
 
   function lancer(rdv, essai, probleme) {
