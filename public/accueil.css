@@ -59,6 +59,7 @@
 .al-liste::-webkit-scrollbar { display: none; }
 .al { display: flex; align-items: center; height: 66px; border-top: 1px solid var(--glass-b); }
 .al:first-child { border-top: 0; }
+.serre .al-i { width: 38px; height: 38px; } .serre .al .pr-lum-z { padding: 12px 0; } .serre .al .pr-lum-b { height: 24px; }
 .al-b { flex: 1; min-width: 0; display: flex; align-items: center; }
 .al-i { flex: none; width: 44px; height: 44px; margin-right: 12px; border-radius: 13px; background: var(--glass); color: var(--muted); display: flex; align-items: center; justify-content: center; }
 .al-i svg { width: 21px; height: 21px; } .al-i svg:not(.li) { fill: currentColor; }
@@ -175,7 +176,6 @@
   .ah-ong { margin-top: 12px; } .ah-ong a { flex: 1; text-align: center; padding: 11px 2px; font-size: 13px; }
   .a-droite { display: block; } .ah-img { height: 260px; }
   .a-son { height: 470px; }
-  .al-liste { max-height: 400px; }
   .al .pr-lum-z { width: 90px; } .al .pr-lum b { width: 56px; }
   .a-rac { height: 230px; }
   .a-temp { height: 290px; } .at-h { flex-wrap: wrap; } .at-h .puce { order: -1; margin: 0 0 8px; } .at-h > div:first-child { flex: 1 1 100%; } .at-s { flex: 1 1 100%; padding: 8px 0 0; } .at-s span { margin-right: 18px; }

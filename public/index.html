@@ -22,7 +22,7 @@
   :root {
     --titres: "Instrument Serif", Georgia, serif;
     --w: 255,240,235; --v: 107,87,196;
-    --violet: #6653bd; --orange: #df8450; --cuivre: linear-gradient(90deg, #cf6f3f, #f2a570); --mauve: linear-gradient(90deg, #6552bd, #9a88e6);
+    --violet: #6653bd; --orange: #df8450; --cuivre: linear-gradient(90deg, #cf6f3f, #f2a570); --cuivre-t: #2a1710; --mauve: linear-gradient(90deg, #6552bd, #9a88e6);
     --creme: #ece2dc; --creme-t: #2a1c22; --piste: #342a3c;
     --cadre: linear-gradient(160deg, #150f1b, #100b15 60%, #1b1118);
     --c1: #211924; --c2: #251b2b;
@@ -166,8 +166,7 @@
   .nav a { position: relative; flex: none; width: 56px; height: 54px; margin-bottom: 7px; border-radius: 14px; display: flex; align-items: center; justify-content: center; color: var(--txt); }
   .nav a .li { width: 27px; height: 27px; }
   .nav a span { display: none; }
-  .nav a.on { background: var(--glass-on); }
-  .nav a[data-v="accueil"] { background: linear-gradient(150deg, #f3a873, #cf6b3c); color: #fff; }
+  .nav a.on { background: linear-gradient(150deg, #f3a873, #cf6b3c); color: #fff; }
   .nav a:active { opacity: .7; }
   .nav .vide { flex: 1; }
   .nav a i { position: absolute; right: 9px; top: 8px; width: 11px; height: 11px; border-radius: 50%; background: #ef7132; display: none; }
@@ -1540,6 +1539,13 @@
 <!-- Icônes Lucide (licence ISC) -->
 <svg style="display:none" aria-hidden="true">
   <symbol id="i-accueil" viewBox="0 0 24 24"><rect width="7" height="7" x="3" y="3" rx="1" /><rect width="7" height="7" x="14" y="3" rx="1" /><rect width="7" height="7" x="14" y="14" rx="1" /><rect width="7" height="7" x="3" y="14" rx="1" /></symbol>
+  <symbol id="i-cadenas" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+  <symbol id="i-coche" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-camion" viewBox="0 0 24 24"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></symbol>
+  <symbol id="i-crayon" viewBox="0 0 24 24"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></symbol>
+  <symbol id="i-envoi" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></symbol>
+  <symbol id="i-dossier" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></symbol>
+  <symbol id="i-maison" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
   <symbol id="i-tele" viewBox="0 0 24 24"><path d="m17 2-5 5-5-5" /><rect width="20" height="15" x="2" y="7" rx="2" /></symbol>
   <symbol id="i-cell" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2" ry="2" /><path d="M12 18h.01" /></symbol>
   <symbol id="i-lampe" viewBox="0 0 24 24"><path d="M12 12v6" /><path d="M4.077 10.615A1 1 0 0 0 5 12h14a1 1 0 0 0 .923-1.385l-3.077-7.384A2 2 0 0 0 15 2H9a2 2 0 0 0-1.846 1.23Z" /><path d="M8 20a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v1a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1z" /></symbol>
@@ -1613,25 +1619,8 @@
 
   <!-- Télé -->
   <div class="view" id="v-tele">
-    <div class="remote-left">
-      <div class="dpad">
-        <button class="u" data-k="up"><svg viewBox="0 0 24 24"><path d="M6.7 15.3 12 10l5.3 5.3 1.4-1.4L12 7.2l-6.7 6.7z"/></svg></button>
-        <button class="l" data-k="left"><svg viewBox="0 0 24 24"><path d="M15.3 6.7 10 12l5.3 5.3-1.4 1.4L7.2 12l6.7-6.7z"/></svg></button>
-        <button class="ok" data-k="ok">OK</button>
-        <button class="r" data-k="right"><svg viewBox="0 0 24 24"><path d="M8.7 6.7 14 12l-5.3 5.3 1.4 1.4 6.7-6.7-6.7-6.7z"/></svg></button>
-        <button class="d" data-k="down"><svg viewBox="0 0 24 24"><path d="M6.7 8.7 12 14l5.3-5.3 1.4 1.4L12 16.8l-6.7-6.7z"/></svg></button>
-      </div>
-      <div class="row-btns">
-        <button class="rb" data-k="back" title="Retour"><svg viewBox="0 0 24 24"><path d="M9 5 3 11l6 6 1.4-1.4L6.8 12H15a4 4 0 0 1 0 8h-3v2h3a6 6 0 0 0 0-12H6.8l3.6-3.6z"/></svg><small>Retour</small></button>
-        <button class="rb" data-k="home" title="Accueil"><svg viewBox="0 0 24 24"><path d="M12 3 2 12h3v8h5v-6h4v6h5v-8h3z"/></svg><small>Accueil</small></button>
-        <button class="rb" data-k="menu" title="Menu"><svg viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg><small>Menu</small></button>
-      </div>
-      <button class="te-btn" id="teBtn"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 2h12v6l-4 4 4 4v6H6v-6l4-4-4-4zm2 2v3.2l4 4 4-4V4zm4 9-4 4V20h8v-3z"/></svg><span>Temps d'écran</span><b id="teBtnTot"></b><i>›</i></button>
-      <button class="te-btn" id="capBtn"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 3 7.2 5H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3zm3 5a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg><span>Voir l'écran de la télé</span><i>›</i></button>
-    </div>
-
-    <div class="remote-right">
-      <div class="section">En ce moment</div>
+    <div class="tv-g">
+      <div class="tv-ecran">
       <div class="np" id="tvNp">
         <div class="np-top">
           <div class="np-img" id="npImg"><svg viewBox="0 0 24 24"><path d="M21 3H3a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5v2h8v-2h5a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm0 14H3V5h18z"/></svg></div>
@@ -1648,19 +1637,43 @@
           <button data-k="ff"><svg viewBox="0 0 24 24"><path d="M13 6v12l8.5-6zm-9 0v12l8.5-6z"/></svg></button>
         </div>
       </div>
-      <div class="section">Applications</div>
+      </div>
+      <button class="pair" id="pairBtn"><svg viewBox="0 0 24 24"><path d="M10.6 13.4a1 1 0 0 0 1.4 0l4-4a3 3 0 0 0-4.2-4.2l-1.5 1.5 1.4 1.4 1.5-1.5a1 1 0 0 1 1.4 1.4l-4 4a1 1 0 0 0 0 1.4zm2.8-2.8a1 1 0 0 0-1.4 0l-4 4a3 3 0 0 0 4.2 4.2l1.5-1.5-1.4-1.4-1.5 1.5a1 1 0 0 1-1.4-1.4l4-4a1 1 0 0 0 0-1.4z"/></svg>La Fire TV n'est pas jumelée : appuie ici pour la jumeler</button>
+      <div class="ph-card tv-apps">
+        <div class="t-titre">Applications</div>
       <div class="apps apps4" id="apps">
         <button class="app-t logo l-netflix" data-app="Netflix"><img src="/logos/netflix.svg" alt="Netflix"></button>
         <button class="app-t logo l-youtube" data-app="YouTube"><img src="/logos/youtube.svg" alt="YouTube"></button>
         <button class="app-t logo l-prime" data-app="Prime Video"><img src="/logos/primevideo.svg" alt="Prime Video"></button>
         <button class="app-t logo l-disney" data-app="Disney+"><img src="/logos/disneyplus.svg" alt="Disney+"></button>
       </div>
-      <div class="section">Alimentation</div>
+      </div>
+      <div class="tv-bas">
+        <button class="ph-card tv-t tv-temps" id="teBtn"><span class="t-titre">Temps d'écran</span><span class="tv-mini" id="teMini"></span><b id="teBtnTot">–</b><small>Aujourd'hui</small></button>
+        <button class="ph-card mauve tv-t" id="capBtn"><span class="tv-ic"><svg class="li"><use href="#i-tele"/></svg></span><span class="t-titre">Voir l'écran</span><small>Une photo de la télé</small></button>
+        <div class="ph-card tv-t tv-alim">
+          <span class="t-titre">Alimentation</span>
       <div class="power">
         <button class="pw on" data-k="on"><span><svg viewBox="0 0 24 24"><path d="M11 2h2v10h-2zm6.2 3.4 1.4-1.4A10 10 0 1 1 5.4 4l1.4 1.4A8 8 0 1 0 17.2 5.4z"/></svg></span>Allumer</button>
         <button class="pw off" data-k="off"><span><svg viewBox="0 0 24 24"><path d="M12.3 2A10 10 0 1 0 22 14.7 8 8 0 0 1 12.3 2z"/></svg></span>Veille</button>
       </div>
-      <button class="pair" id="pairBtn"><svg viewBox="0 0 24 24"><path d="M10.6 13.4a1 1 0 0 0 1.4 0l4-4a3 3 0 0 0-4.2-4.2l-1.5 1.5 1.4 1.4 1.5-1.5a1 1 0 0 1 1.4 1.4l-4 4a1 1 0 0 0 0 1.4zm2.8-2.8a1 1 0 0 0-1.4 0l-4 4a3 3 0 0 0 4.2 4.2l1.5-1.5-1.4-1.4-1.5 1.5a1 1 0 0 1-1.4-1.4l4-4a1 1 0 0 0 0-1.4z"/></svg>La Fire TV n'est pas jumelée : appuie ici pour la jumeler</button>
+        </div>
+      </div>
+    </div>
+    <div class="ph-card mauve tv-d">
+      <div class="tv-tete"><div class="t-titre">Manette</div><small id="tvEtat">Fire TV</small></div>
+      <div class="dpad"><svg class="crans" viewBox="0 0 340 340"><circle cx="170" cy="170" r="158"/></svg>
+        <button class="u" data-k="up" aria-label="Haut"><svg viewBox="0 0 24 24"><path d="M6.7 15.3 12 10l5.3 5.3 1.4-1.4L12 7.2l-6.7 6.7z"/></svg></button>
+        <button class="l" data-k="left" aria-label="Gauche"><svg viewBox="0 0 24 24"><path d="M15.3 6.7 10 12l5.3 5.3-1.4 1.4L7.2 12l6.7-6.7z"/></svg></button>
+        <button class="ok" data-k="ok">OK</button>
+        <button class="r" data-k="right" aria-label="Droite"><svg viewBox="0 0 24 24"><path d="M8.7 6.7 14 12l-5.3 5.3 1.4 1.4 6.7-6.7-6.7-6.7z"/></svg></button>
+        <button class="d" data-k="down" aria-label="Bas"><svg viewBox="0 0 24 24"><path d="M6.7 8.7 12 14l5.3-5.3 1.4 1.4L12 16.8l-6.7-6.7z"/></svg></button>
+      </div>
+      <div class="row-btns">
+        <button class="rb" data-k="back" title="Retour"><svg viewBox="0 0 24 24"><path d="M9 5 3 11l6 6 1.4-1.4L6.8 12H15a4 4 0 0 1 0 8h-3v2h3a6 6 0 0 0 0-12H6.8l3.6-3.6z"/></svg><small>Retour</small></button>
+        <button class="rb" data-k="home" title="Accueil"><svg viewBox="0 0 24 24"><path d="M12 3 2 12h3v8h5v-6h4v6h5v-8h3z"/></svg><small>Accueil</small></button>
+        <button class="rb" data-k="menu" title="Menu"><svg viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg><small>Menu</small></button>
+      </div>
     </div>
   </div>
 
@@ -2048,7 +2061,7 @@
       <div class="cm-rech" id="esRech">
         <svg viewBox="0 0 24 24"><path d="M10 2a8 8 0 0 1 6.32 12.9l5.39 5.4-1.41 1.4-5.4-5.39A8 8 0 1 1 10 2zm0 2a6 6 0 1 0 0 12 6 6 0 0 0 0-12z"/></svg>
         <input id="esQ" aria-label="Chercher une ville ou un code postal" placeholder="Chercher une ville ou un code postal…" autocomplete="off" autocorrect="off" spellcheck="false">
-        <a class="cm-ici" id="esIci">⌂&nbsp; Chez nous</a>
+        <a class="cm-ici" id="esIci"><svg class="li"><use href="#i-maison"/></svg>Chez nous</a>
         <div class="cm-sugg" id="esSugg"></div>
       </div>
       <div class="rg-seg es-type" id="esType"><a data-v="R">Régulier</a><a data-v="S">Super</a><a data-v="D">Diesel</a></div>
@@ -2105,7 +2118,7 @@
         <div><b>Gemini</b><small id="iaModele">Google</small></div></div>
       <a class="ia-nouv" id="iaNouv"><svg viewBox="0 0 24 24"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg>Nouvelle conversation</a>
       <div class="ia-liste" id="iaListe"></div>
-      <a class="ia-cleb" id="iaCleBtn">⚙ Clé Gemini</a>
+      <a class="ia-cleb" id="iaCleBtn"><svg class="li"><use href="#i-reglages"/></svg>Clé Gemini</a>
     </div>
     <div class="ph-card ia-chat">
       <div class="ia-fil" id="iaFil"></div>
@@ -2120,7 +2133,7 @@
   <div class="view" id="v-photos">
     <div class="ph-card pt-carte">
       <div class="pt-verrou" id="ptVerrou">
-        <div class="pt-cad">🔒</div>
+        <div class="pt-cad"><svg class="li"><use href="#i-cadenas"/></svg></div>
         <div id="ptVerrouT">Photos</div>
         <input id="ptMdp" aria-label="Mot de passe" type="password" autocomplete="off" placeholder="Mot de passe">
         <input id="ptMdp2" aria-label="Répète le mot de passe" type="password" autocomplete="off" placeholder="Répète le mot de passe" style="display:none">
@@ -2129,9 +2142,9 @@
       <div class="pt-vue" id="ptVue" style="display:none">
         <div class="pt-haut">
           <div class="pt-chemin" id="ptChemin"></div>
-          <a class="pt-b" id="ptEnvoyer">⬆︎ Ajouter des photos</a>
-          <a class="pt-b" id="ptDossierB">＋ Dossier</a>
-          <a class="pt-b" id="ptFermer">🔒</a>
+          <a class="pt-b" id="ptEnvoyer"><svg class="li"><use href="#i-envoi"/></svg>Ajouter des photos</a>
+          <a class="pt-b" id="ptDossierB"><svg class="li"><use href="#i-dossier"/></svg>Dossier</a>
+          <a class="pt-b" id="ptFermer" aria-label="Verrouiller"><svg class="li"><use href="#i-cadenas"/></svg></a>
           <input type="file" id="ptFichiers" aria-label="Photos ou vidéos à ajouter" accept="image/*,video/*" multiple style="display:none">
         </div>
         <div class="pt-grille" id="ptGrille"></div>
@@ -2459,10 +2472,8 @@
 
   // ---- Télé : « En ce moment » (lu par ADB sur la Fire TV) ----
   var npInfo = null, npImgVue = '';
-  var NP_COULEURS = { 'Netflix': 'linear-gradient(135deg, rgba(229,9,20,.55), rgba(60,10,30,.6) 55%, rgba(20,22,48,.9))',
-    'YouTube': 'linear-gradient(135deg, rgba(255,40,40,.45), rgba(60,12,20,.6) 55%, rgba(20,22,48,.9))',
-    'Prime Video': 'linear-gradient(135deg, rgba(26,152,255,.5), rgba(14,40,90,.6) 55%, rgba(20,22,48,.9))',
-    'Disney+': 'linear-gradient(135deg, rgba(40,90,220,.55), rgba(14,30,90,.6) 55%, rgba(20,22,48,.9))' };
+  var NP_COULEURS = { 'Netflix': 'linear-gradient(120deg, #5e1420, #1d141d 70%)', 'YouTube': 'linear-gradient(120deg, #61201f, #1d141d 70%)',
+    'Prime Video': 'linear-gradient(120deg, #17426f, #1d141d 70%)', 'Disney+': 'linear-gradient(120deg, #1d2f74, #1d141d 70%)' };
   function hms(s) { s = Math.max(0, Math.floor(s || 0)); return s >= 3600 ? Math.floor(s / 3600) + ':' + two(Math.floor(s / 60) % 60) + ':' + two(s % 60) : minSec(s); }
   function npFond(url, bouton) {
     var c = $('tvNp');
@@ -2584,7 +2595,8 @@
       semTot += j.total; if (j.total > max) max = j.total;
     });
     var ordre = teTrier(sem).filter(function (a) { return !TE_COUL[a]; });
-    $('teBtnTot').textContent = jours[6].total >= 60 ? teDuree(jours[6].total) : '';
+    $('teBtnTot').textContent = teDuree(jours[6].total);
+    $('teMini').innerHTML = jours.map(function (x) { return '<i style="height:' + (max ? Math.max(6, 100 * x.total / max) : 6) + '%"></i>'; }).join('');
     // Le jour choisi (aujourd'hui par défaut)
     var j = jours[teChoix], noms = teTrier(j.applis);
     var nomJour = j.nom + ' ' + Number(j.jour.slice(8));
@@ -2664,6 +2676,7 @@
       var paired = r && r.texte && r.texte.indexOf('Pas encore') === -1;
       $('tvDot').className = 'dot ' + (r ? (paired ? 'ok' : 'bad') : '');
       $('tvTxt').textContent = !r ? 'Fire TV' : paired ? 'Fire TV connectée' : 'Fire TV non jumelée';
+      $('tvEtat').textContent = $('tvTxt').textContent;
       $('pairBtn').className = 'pair' + (r && !paired ? ' show' : '');
     });
   }
@@ -2881,6 +2894,7 @@
   // Avec Fully Kiosk (version Plus, « Enable JavaScript Interface »), on règle la vraie luminosité de l'écran.
   // Sinon, un voile noir par-dessus la page assombrit l'image.
   var FULLY = (typeof fully !== 'undefined' && fully && typeof fully.setScreenBrightness === 'function') ? fully : null;
+  var ORDI = !!(window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches) && !FULLY;
   var TB = { auto: true, jour: 100, soir: 50, nuit: 15, noir: true, noirDe: 21, noirA: 6, alerte: 45, voix: true, mouvement: false, eteindre: false };
   var tbAlerteDit = '', tbEtat = null, tbLumMise = null, noirOn = false, noirEssai = false, noirEteint = false, chaudCache = 0;
   function tbPeriode() {
@@ -2908,6 +2922,8 @@
       var v = sansReglage ? -1 : Math.max(noirOn ? 0 : 3, Math.round(p * 2.55));
       if (v !== tbLumMise) { try { FULLY.setScreenBrightness(v); } catch (e) {} tbLumMise = v; }
       $('gradateur').style.display = 'none';
+    } else if (ORDI) {   // un ordinateur a déjà son réglage de luminosité
+      $('gradateur').style.display = 'none';
     } else {
       // Le voile : 100 % = rien, 5 % = presque noir (on garde assez de lumière pour lire)
       var op = sansReglage || noirOn ? 0 : Math.round((100 - p) * 0.0085 * 100) / 100;
@@ -2915,7 +2931,7 @@
     }
     var per = tbPeriode();
     $('lumMaint').textContent = !TB.auto ? 'Désactivé : la tablette garde sa luminosité' :
-      'Maintenant : ' + TB_NOMS[per] + ' · ' + p + ' %' + (p < TB[per] ? ' (baissée, la tablette chauffe)' : '') + (FULLY ? '' : ' · écran assombri par un voile');
+      'Maintenant : ' + TB_NOMS[per] + ' · ' + p + ' %' + (p < TB[per] ? ' (baissée, la tablette chauffe)' : '') + (FULLY ? '' : ORDI ? ' · seulement sur la tablette, pas sur cet ordinateur' : ' · écran assombri par un voile');
   }
   function tbDansNuit() {
     var h = new Date().getHours(), de = TB.noirDe, a = TB.noirA;
@@ -3448,7 +3464,7 @@
       for (var k = 0; k < as.length; k++) as[k].onclick = function () { ptCharger(this.getAttribute('data-d')); };
       var h = '';
       x.dossiers.forEach(function (d) {
-        h += '<div class="pt-c dos" data-d="' + esc(d.chemin) + '"' + (d.couverture ? ' style="background-image:url(\'' + ptUrl('vignette', d.couverture) + '\')"' : '') + '><b>📁 ' + esc(d.nom) + '<small>' + d.n + ' photo' + (d.n > 1 ? 's' : '') + '</small></b></div>';
+        h += '<div class="pt-c dos" data-d="' + esc(d.chemin) + '"' + (d.couverture ? ' style="background-image:url(\'' + ptUrl('vignette', d.couverture) + '\')"' : '') + '><b><svg class="li"><use href="#i-dossier"/></svg>' + esc(d.nom) + '<small>' + d.n + ' photo' + (d.n > 1 ? 's' : '') + '</small></b></div>';
       });
       x.photos.forEach(function (p, n) {
         h += '<div class="pt-c' + (p.video ? ' vid' : '') + '" data-n="' + n + '" style="background-image:url(\'' + ptUrl('vignette', p.chemin) + '\')"></div>';
@@ -3727,7 +3743,10 @@
         '<div class="par-btns">' + bouton('precedent') + '<a class="mus-pp" data-c="basculer" id="parPP"></a>' + bouton('suivant') + '<a class="par-btn" data-kar="1">Sur la télé</a><a class="par-btn" data-p="1">Pochette</a></div></div>' +
         '<div class="par-zone" id="parZone"><div class="par-l" id="parL"></div></div><div class="par-src">Paroles : LRCLIB</div></div>';
       var bs = box.querySelectorAll('[data-c]');
-      for (var i = 0; i < bs.length; i++) bs[i].onclick = function () { commandeMusique(this.getAttribute('data-c')); };
+      Array.prototype.forEach.call(bs, function (b) {
+        var c = b.getAttribute('data-c'), f = function () { commandeMusique(c); };
+        if (c === 'volPlus' || c === 'volMoins') maintenir(b, f); else b.onclick = f;
+      });
       var ps = box.querySelectorAll('[data-p]');
       for (var j = 0; j < ps.length; j++) ps[j].onclick = function () {
         parOn = !parOn; try { localStorage.setItem('paroles', parOn ? '1' : ''); } catch (e) {}
@@ -3872,7 +3891,7 @@
       if (!musInfo) return;
       var n = cible - envoye;
       if (!n) return;
-      envoye = cible; musInfo.m.volume = cible / 16;
+      envoye = cible;
       api('POST', '/api/appareils/action/media', { id: musInfo.qui, cmd: n > 0 ? 'volPlus' : 'volMoins', n: Math.abs(n) }, function (r) {
         if (!r || !r.ok) toast((r && r.error) || 'Erreur', true);
       });
@@ -3888,14 +3907,14 @@
       musVolAttente = Date.now();
       $('musVol').style.width = (100 * v) + '%';
       majPct(v);
-      el.cible = Math.round(v * 16);
+      musInfo.m.volume = v; el.cible = volCran(v);
       plusTard();
     }
     function lache(e) {
       if (!tire) return;
       tire = false; el.className = 'mus-niv';
       if (minuterie) { clearTimeout(minuterie); minuterie = null; }
-      var v = pos(e), cible = Math.round(v * 16);
+      var v = Math.round(pos(e) * 100) / 100, cible = volCran(v);
       envoyer(cible);
       musInfo.m.volume = v; musVolAff = v; musVolAttente = Date.now();
       $('musVol').style.width = (100 * v) + '%';
@@ -3904,7 +3923,7 @@
     function debut(e) {
       if (!musInfo) return;
       tire = true; el.className = 'mus-niv tire';
-      envoye = Math.round((musInfo.m.volume || 0) * 16);
+      envoye = volCran(musInfo.m.volume || 0);
       bouge(e);
     }
     el.addEventListener('touchstart', debut); el.addEventListener('mousedown', debut);
@@ -3919,12 +3938,26 @@
     $('musVol').style.width = (100 * v) + '%'; majPct(v);
   }
   function majPct(v) { if ($('musPct')) $('musPct').textContent = Math.round(100 * v) + ' %'; }
+  // L'iPhone a 16 crans de volume : le cran le plus proche d'un pourcentage (jamais muet avant 0 %)
+  function volCran(v) { return v > 0 ? Math.max(1, Math.round(v * 16)) : 0; }
+  // Un doigt qui reste sur − ou + continue tout seul ; fait() est aussi appelé au premier toucher
+  function maintenir(el, fait) {
+    var t = null;
+    function stop() { clearTimeout(t); t = null; }
+    function suite() { fait(); t = setTimeout(suite, 70); }
+    function debut(e) { if (t) return; if (e.cancelable) e.preventDefault(); fait(); t = setTimeout(suite, 450); }
+    el.addEventListener('touchstart', debut, { passive: false }); el.addEventListener('mousedown', debut);
+    ['touchend', 'touchcancel'].forEach(function (x) { el.addEventListener(x, stop); });
+    document.addEventListener('mouseup', stop); window.addEventListener('blur', stop);
+  }
   function commandeMusique(c) {
     if (!musInfo) return;
-    if (c === 'volPlus' || c === 'volMoins') {   // la barre bouge tout de suite (1/16 par clic, comme l'iPhone)
-      var v = Math.max(0, Math.min(1, (musInfo.m.volume || 0) + (c === 'volPlus' ? 1 : -1) / 16));
-      musInfo.m.volume = v; musVolAff = -1; musVolAttente = Date.now();
+    if (c === 'volPlus' || c === 'volMoins') {   // 1 % à la fois ; l'iPhone suit quand on passe à son prochain cran
+      var v = Math.max(0, Math.min(100, Math.round((musVolAff >= 0 ? musVolAff : musInfo.m.volume || 0) * 100) + (c === 'volPlus' ? 1 : -1))) / 100;
+      var bouge = volCran(v) !== volCran(musInfo.m.volume || 0);
+      musInfo.m.volume = musVolAff = v; musVolAttente = Date.now();
       $('musVol').style.width = Math.round(100 * v) + '%'; majPct(v);
+      if (!bouge) return;
     }
     if (c === 'basculer') {   // on change le bouton tout de suite
       var m = musInfo.m;
@@ -5816,7 +5849,7 @@
     var tri = $('esTri').getElementsByTagName('a');
     for (var j = 0; j < tri.length; j++) tri[j].className = tri[j].getAttribute('data-v') === esTri ? 'on' : '';
     $('esIci').className = 'cm-ici' + (r.lieu.maison ? '' : ' loin');
-    $('esIci').innerHTML = r.lieu.maison ? '⌂&nbsp; Chez nous' : '⌂&nbsp; Revenir chez nous';
+    $('esIci').innerHTML = r.lieu.maison ? '<svg class="li"><use href="#i-maison"/></svg>Chez nous' : '<svg class="li"><use href="#i-maison"/></svg>Revenir chez nous';
     if (document.activeElement !== $('esQ')) $('esQ').value = r.lieu.maison ? '' : r.lieu.nom;
     $('esLt').textContent = r.total + ' stations · ' + r.rayon + ' km';
     $('esMoy').textContent = esP(r.moy) + ' ¢';
@@ -5831,11 +5864,11 @@
     cmMettre('esRows', l.map(function (s) {
       var p = s.prix[r.type];
       return '<div class="es-row' + (s.id === esSel ? ' on' : '') + (s.rang === 1 ? ' top' : '') + '" data-id="' + s.id + '"><div class="es-rg">' + s.rang + '</div>' + esLogo(s) +
-        '<div class="es-n"><b>' + esc(s.marque || joliNom(s.nom)) + (s.rang === 1 && (s.marque || s.nom).length < 14 ? '<span class="es-top">Le moins cher</span>' : '') + '</b>' +
+        '<div class="es-n"><b>' + esc(s.marque || joliNom(s.nom)) + (s.rang === 1 && (s.marque || s.nom).length < 14 ? '<span class="es-top">Meilleur</span>' : '') + '</b>' +
         '<small>' + esc(s.rue) + ' · ' + esc(s.ville) + ' · ' + String(s.km).replace('.', ',') + ' km</small></div>' +
         '<div class="es-p"><b>' + esP(p) + '<small>¢/L</small></b><i style="width:' + Math.round(14 + 36 * Math.min(1, r.max > r.min ? (p - r.min) / Math.min(r.max - r.min, 10) : 0)) + 'px;background:' + esCoul(p, r.min, r.max) + '"></i></div></div>';
     }).join(''));
-    esHero(); esRadar();
+    esHero(); esRadar(); esTendance();   // la tuile du haut a pris sa hauteur : le graphique peut se dessiner à la bonne taille
   }
   function esHero() {
     var r = ESL, s = esChoisie(); if (!r || !s) return;
@@ -5876,11 +5909,11 @@
     var rp = function (km) { return R * Math.sqrt(Math.min(km, rmax) / rmax); };
     var cos = Math.cos(r.lieu.lat * Math.PI / 180);
     var o = '<circle cx="' + cx + '" cy="' + cy + '" r="' + R + '" fill="#e8935c" fill-opacity=".07"/>' +
-      '<line x1="' + (cx - R) + '" y1="' + cy + '" x2="' + (cx + R) + '" y2="' + cy + '" stroke="#fff" stroke-opacity=".08"/>' +
-      '<line x1="' + cx + '" y1="' + (cy - R) + '" x2="' + cx + '" y2="' + (cy + R) + '" stroke="#fff" stroke-opacity=".08"/>';
+      '<line x1="' + (cx - R) + '" y1="' + cy + '" x2="' + (cx + R) + '" y2="' + cy + '" stroke="currentColor" stroke-opacity=".08"/>' +
+      '<line x1="' + cx + '" y1="' + (cy - R) + '" x2="' + cx + '" y2="' + (cy + R) + '" stroke="currentColor" stroke-opacity=".08"/>';
     [rmax / 9, rmax * 4 / 9, rmax].forEach(function (d, i) {
       var rr = rp(d);
-      o += '<circle cx="' + cx + '" cy="' + cy + '" r="' + rr.toFixed(1) + '" fill="none" stroke="#fff" stroke-opacity="' + (i === 2 ? '.22' : '.12') + '"' + (i === 2 ? '' : ' stroke-dasharray="3 5"') + '/>' +
+      o += '<circle cx="' + cx + '" cy="' + cy + '" r="' + rr.toFixed(1) + '" fill="none" stroke="currentColor" stroke-opacity="' + (i === 2 ? '.22' : '.12') + '"' + (i === 2 ? '' : ' stroke-dasharray="3 5"') + '/>' +
         '<text x="' + (cx + rr * 0.707 + 3).toFixed(1) + '" y="' + (cy + rr * 0.707 + 12).toFixed(1) + '" style="fill:var(--muted)" font-size="10">' + String(Math.round(d * 10) / 10).replace('.', ',') + ' km</text>';
     });
     o += '<text x="' + cx + '" y="' + (cy - R - 6) + '" style="fill:var(--muted)" font-size="11" font-weight="600" text-anchor="middle">N</text>';
@@ -5899,8 +5932,8 @@
       }
       pts += '<circle class="pt" data-id="' + s.id + '" cx="' + x + '" cy="' + y + '" r="5" fill="' + c + '" stroke="#0a0e1e" stroke-opacity=".7" stroke-width="1.5"/>';
     });
-    o += '<circle cx="' + cx + '" cy="' + cy + '" r="4" fill="#fff"/><circle cx="' + cx + '" cy="' + cy + '" r="9" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="2"/>' + pts + best;
-    if (sel) o += '<circle cx="' + sel[0] + '" cy="' + sel[1] + '" r="11" fill="none" stroke="#fff" stroke-width="2.5"/>';
+    o += '<circle cx="' + cx + '" cy="' + cy + '" r="4" fill="currentColor"/><circle cx="' + cx + '" cy="' + cy + '" r="9" fill="none" stroke="currentColor" stroke-opacity=".45" stroke-width="2"/>' + pts + best;
+    if (sel) o += '<circle cx="' + sel[0] + '" cy="' + sel[1] + '" r="11" fill="none" stroke="currentColor" stroke-width="2.5"/>';
     o += '<text x="' + cx + '" y="' + (cy + R + 18) + '" style="fill:var(--txt)" font-size="12" font-weight="600" text-anchor="middle">● ' + esc(r.lieu.maison ? 'Chez vous' : r.lieu.nom) + ' au centre</text>';
     cmMettre('esCarte', '<svg viewBox="0 0 ' + S + ' ' + S + '" preserveAspectRatio="xMidYMid meet">' + o + '</svg>');
   }
@@ -5926,15 +5959,15 @@
     var pad = 10, top = 18, bas = 20;
     var px = function (i) { return pad + i * (w - 2 * pad) / (h.length - 1); }, py = function (p) { return top + (hi - p) * (hh - top - bas) / (hi - lo); };
     var ligne = h.map(function (x, i) { return (i ? 'L' : 'M') + px(i).toFixed(1) + ' ' + py(x.min).toFixed(1); }).join(' ');
-    var o = '<defs><linearGradient id="esAire" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="rgba(95,211,154,.35)"/><stop offset="1" stop-color="rgba(95,211,154,0)"/></linearGradient></defs>' +
+    var o = '<defs><linearGradient id="esAire" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#df8450" stop-opacity=".4"/><stop offset="1" stop-color="#df8450" stop-opacity="0"/></linearGradient></defs>' +
       '<path d="' + ligne + ' L' + px(h.length - 1).toFixed(1) + ' ' + (hh - bas) + ' L' + pad + ' ' + (hh - bas) + 'Z" fill="url(#esAire)"/>' +
-      '<path d="' + ligne + '" fill="none" stroke="#5fd39a" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>';
+      '<path d="' + ligne + '" fill="none" stroke="#df8450" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>';
     h.forEach(function (x, i) {
       var jp = x.jour.split('-'), d = new Date(+jp[0], +jp[1] - 1, +jp[2], 12);
       if (i === h.length - 1 || i === 0 || h.length <= 7) o += '<text x="' + px(i) + '" y="' + (hh - 4) + '" style="fill:var(--muted)" font-size="11" text-anchor="middle">' + (i === h.length - 1 ? 'Auj.' : d.getDate() + '/' + (d.getMonth() + 1)) + '</text>';
     });
     var dl = h[h.length - 1];
-    o += '<circle cx="' + px(h.length - 1) + '" cy="' + py(dl.min) + '" r="5" fill="#5fd39a" stroke="#fff" stroke-width="2"/>' +
+    o += '<circle cx="' + px(h.length - 1) + '" cy="' + py(dl.min) + '" r="5" fill="#df8450" stroke="#fff" stroke-width="2"/>' +
       '<text x="' + (px(h.length - 1) - 8) + '" y="' + (py(dl.min) - 10) + '" style="fill:var(--txt)" font-size="13" font-weight="600" text-anchor="end">' + esP(dl.min) + ' ¢</text>';
     cmMettre('esSpark', '<svg viewBox="0 0 ' + w + ' ' + hh + '">' + o + '</svg>');
   }
@@ -5976,6 +6009,9 @@
   function coNum(n) { return /^\d{16}$/.test(n) ? n.replace(/(\d{4})(?=\d)/g, '$1 ') : n; }
   function coCharger() { api('GET', '/api/colis/status', null, function (r) { if (r && r.colis) { CO = r; coRendre(); } }); }
   function coActifs() { return ((CO && CO.colis) || []).filter(function (c) { return !(c.etape && c.etape.n === 3); }); }
+  function coBoite(n, plus) {
+    return '<div class="co-boite' + (n === 3 ? ' livre' : n === 2 ? ' route' : '') + (plus || '') + '">' + (n === 3 || n === 2 ? '<svg class="li"><use href="#i-' + (n === 3 ? 'coche' : 'camion') + '"/></svg>' : '<img src="/images/colis.png" alt="">') + '</div>';
+  }
   function coRendre() {
     var l = (CO && CO.colis) || [], nb = coActifs().length;
     $('cmNb').textContent = nb; $('cmNb').className = nb ? 'on' : '';
@@ -5985,7 +6021,7 @@
       var n = c.etape ? c.etape.n : -1, bars = '';
       for (var k = 0; k < 4; k++) bars += '<i class="' + (k <= n ? 'on' : k === n + 1 && n > -1 ? 'ici' : '') + '"></i>';
       var quand = n === 3 ? '<b>' + (c.etape.comptoir ? 'À ramasser' : 'Livré') + '</b>' + coJour(c.livreLe) : c.prevu ? 'Prévu<b>' + coJour(c.prevu) + '</b>' : '';
-      return '<div class="ph-card co-c' + (c.id === coSel ? ' on' : '') + '" data-id="' + c.id + '"><div class="co-boite' + (n === 3 ? ' livre' : n === 2 ? ' route' : '') + '">' + (n === 3 ? '✅' : n === 2 ? '🚚' : '📦') + '</div>' +
+      return '<div class="ph-card co-c' + (c.id === coSel ? ' on' : '') + '" data-id="' + c.id + '">' + coBoite(n) +
         '<div class="co-n"><b>' + esc(c.nom) + '</b><small>' + esc(c.transporteurNom) + ' · ' + esc(c.direct ? (c.erreur && !c.etape ? 'En attente' : c.etape ? c.etape.mot : 'Recherche…') : 'Suivi sur l\'iPhone') + '</small>' +
         (c.direct ? '<div class="co-et' + (n === 3 ? ' fini' : '') + '">' + bars + '</div>' : '') + '</div>' + (quand ? '<div class="co-quand">' + quand + '</div>' : '') + '</div>';
     }).join('') + '<div class="co-ajout" id="coAjout">＋&nbsp; Ajouter un colis</div>');
@@ -5996,12 +6032,12 @@
     var l = (CO && CO.colis) || [], c = null;
     for (var i = 0; i < l.length; i++) if (l[i].id === coSel) c = l[i];
     if (!c) {
-      cmMettre('coDetail', '<div class="co-vide"><div class="big">📦</div><b style="color:var(--txt);font-size:20px;font-weight:500">Aucun colis en route</b>' +
+      cmMettre('coDetail', '<div class="co-vide"><img src="/images/colis.png" alt=""><b>Aucun colis en route</b>' +
         'Ajoute un numéro de suivi. Postes Canada est suivi en direct,<br>et ton iPhone reçoit une notif quand il part en livraison et quand il est livré.</div>');
       return;
     }
     var n = c.etape ? c.etape.n : -1;
-    var h = '<div class="co-dt"><div class="co-boite' + (n === 3 ? ' livre' : n === 2 ? ' route' : '') + '" style="width:64px;height:64px;font-size:34px">' + (n === 3 ? '✅' : n === 2 ? '🚚' : '📦') + '</div>' +
+    var h = '<div class="co-dt">' + coBoite(n, ' gros') +
       '<div class="co-n"><b>' + esc(c.nom) + '</b><small>' + esc(c.transporteurNom) + ' · ' + esc(coNum(c.num)) + (c.service ? ' · ' + esc(c.service) : '') + '</small></div></div>';
     if (c.direct) {
       var noms = ['Reçu', 'En route', 'En livraison', c.etape && c.etape.comptoir ? 'À ramasser' : 'Livré'];
@@ -6017,7 +6053,7 @@
       h += '<div class="co-loin"><img src="' + src + '" alt=""><div><b>Scanne pour voir le suivi</b>Le panneau ne peut pas suivre ' + esc(c.transporteurNom) +
         ' tout seul. Vise le code avec la caméra de ton iPhone : la page de suivi s\'ouvre direct.</div></div><div style="flex:1"></div>';
     }
-    h += '<div class="co-bas">' + (c.direct ? '<a id="coPrev" class="' + (c.prevenir !== false ? 'on' : '') + '">🔔&nbsp; ' + (c.prevenir !== false ? 'Notifs sur l\'iPhone' : 'Pas de notif') + '</a><a id="coQr">📱&nbsp; Voir sur l\'iPhone</a>' : '') + '<a id="coRen">✏️&nbsp; Renommer</a>' +
+    h += '<div class="co-bas">' + (c.direct ? '<a id="coPrev" class="' + (c.prevenir !== false ? 'on' : '') + '"><svg class="li"><use href="#i-cloche"/></svg>' + (c.prevenir !== false ? 'Notifs sur l\'iPhone' : 'Pas de notif') + '</a><a id="coQr"><svg class="li"><use href="#i-cell"/></svg>Voir sur l\'iPhone</a>' : '') + '<a id="coRen"><svg class="li"><use href="#i-crayon"/></svg>Renommer</a>' +
       '<a class="rouge" id="coEnl">' + (coEnlever === c.id ? 'Touche encore pour enlever' : 'Enlever') + '</a></div>';
     cmMettre('coDetail', h);
     if ($('coPrev')) $('coPrev').onclick = function () { api('POST', '/api/colis/action/modifier', { id: c.id, prevenir: c.prevenir === false }, function () { coCharger(); }); };
