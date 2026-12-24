@@ -1,15 +1,19 @@
 // Vraies photos des appareils : <img data-produit="macmini">.
 // Le fond blanc est enlevé ici, une seule fois, puis la photo détourée est gardée en mémoire.
-// Tant que la photo n'est pas téléchargée (pas d'Internet), on montre l'ancien dessin.
+// Tant que la photo n'est pas téléchargée (pas d'Internet), on montre l'ancien dessin (rien si dessin est vide).
 (function () {
+  // contour : objet blanc sur fond blanc, découpé en suivant ses coins
   // zone : partie de la photo à garder [x, y, largeur, hauteur] (0 à 1)
   // clair : à partir de quelle clarté un point collé au bord fait partie du fond ; coin : photo déjà droite, on arrondit
   var PRODUITS = {
-    iphone: { f: 'iphone.png' },
+    iphone: { f: 'iphone-bleu.png', zone: [0.34, 0.18, 0.32, 0.64], clair: 225 },
     macmini: { f: 'macmini.png', clair: 243 },
     imprimante: { f: 'imprimante.jpg', clair: 150 },
     rm4mini: { f: 'rm4mini.jpg', clair: 150, dessin: 'thermostat' },
-    hs220: { f: 'hs220.jpg', zone: [0.625, 0.418, 0.279, 0.424], coin: 0.04, dessin: 'lampes' }
+    hs220: { f: 'hs220.jpg', zone: [0.625, 0.418, 0.279, 0.424], coin: 0.04, dessin: 'lampes' },
+    gigahub: { f: 'gigahub.webp', dessin: '' },
+    jbl: { f: 'jbl.png', dessin: '' },
+    geeni: { f: 'geeni.png', dessin: '', contour: [[0.278, 0.047], [0.327, 0.083], [0.913, 0.785], [0.911, 0.853], [0.816, 0.928], [0.755, 0.95], [0.69, 0.926], [0.655, 0.883], [0.142, 0.23], [0.128, 0.19], [0.13, 0.13], [0.155, 0.1]] }
   };
   var COTE = 640, pretes = {}, encours = {};
 
@@ -62,6 +66,10 @@
     var c = toile(Math.round(sl), Math.round(sh));
     x = c.getContext('2d');
     if (o.coin) arrondir(x, c.width, c.height, c.width * o.coin);
+    if (o.contour) {
+      x.beginPath(); o.contour.forEach(function (q) { x.lineTo(q[0] * c.width, q[1] * c.height); });
+      x.closePath(); x.clip();
+    }
     x.drawImage(im, im.naturalWidth * z[0], im.naturalHeight * z[1], sl, sh, 0, 0, c.width, c.height);
     d = x.getImageData(0, 0, c.width, c.height);
     if (o.clair) { effacer(d.data, c.width, c.height, fond(d.data, c.width, c.height, o.clair)); x.putImageData(d, 0, 0); }
@@ -75,7 +83,7 @@
 
   function poser(nom) {
     var l = document.querySelectorAll('img[data-produit="' + nom + '"]');
-    for (var i = 0; i < l.length; i++) if (l[i].getAttribute('src') !== pretes[nom]) l[i].src = pretes[nom];
+    for (var i = 0; i < l.length; i++) if (l[i].getAttribute('src') !== pretes[nom]) { l[i].src = pretes[nom]; l[i].setAttribute('data-ok', '1'); }
   }
   function charger(nom) {
     var o = PRODUITS[nom], im = new Image();
@@ -86,7 +94,7 @@
       poser(nom);
     };
     im.onerror = function () {
-      pretes[nom] = '/images/' + (o.dessin || nom) + '.png'; poser(nom);
+      if (o.dessin !== '') { pretes[nom] = '/images/' + (o.dessin || nom) + '.png'; poser(nom); }
       setTimeout(function () { encours[nom] = false; charger(nom); }, 60000);
     };
     im.src = '/produits/' + o.f;

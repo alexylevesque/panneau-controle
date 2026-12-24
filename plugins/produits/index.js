@@ -8,18 +8,23 @@ const path = require('path');
 const DOSSIER = path.join(__dirname, '..', '..', 'public', 'produits');
 const APPLE = 'https://store.storeimages.cdn-apple.com/1/as-images.apple.com/is/';
 const PHOTOS = {
-  'iphone.png': APPLE + 'iphone-compare-iphone-17-pro-202509?wid=900&hei=900&fmt=png-alpha',
+  'iphone-bleu.png': APPLE + 'iphone-17-pro-finish-select-202509-6-9inch-deepblue?wid=2400&fmt=png-alpha',
   'macmini.png': APPLE + 'mac-mini-chip-unselect-202608-gallery-1?wid=1600&fmt=png-alpha',
   'imprimante.jpg': 'https://media.ldlc.com/r705/ld/products/00/06/32/15/LD0006321538.jpg',
   'rm4mini.jpg': 'https://cdn.shopify.com/s/files/1/0644/1133/6934/products/RM4M.png?v=1652275821&width=1000',
   'hs220.jpg': 'https://images.prismic.io/kasasmart/9e2de402ba39590ed0bcc7c7e7858dd8758a6077_hs220us1.0-171x118x65mm-02.jpg?fm=jpg&w=1200',
+  'gigahub.webp': 'https://support.bell.ca/_web/emulator/export/images/HomeHub4000/stepimage/hh4k.png?panneau=',
+  'geeni.png': 'https://media.kohlsimg.com/is/image/kohls/6285137?wid=1200&hei=1200&fmt=png-alpha',
+  'jbl.png': 'https://support.jbl.com/dw/image/v2/BFND_PRD/on/demandware.static/-/Sites-masterCatalog_Harman/default/dw46aa1fab/JBL_Bar_2.1_Deep_%20Bass_Hero_0167.png?sw=1000&sh=1000&sm=fit&sfrm=png',
 };
 const MAX = 3 * 1024 * 1024;
 
 function telecharger(url, dest) {
+  // Bell sert de l'AVIF, illisible sur la vieille tablette, sauf pour une adresse jamais demandée
+  if (url.endsWith('panneau=')) url += Date.now();
   return new Promise((resolve, reject) => {
-    https.get(url, { timeout: 30000 }, res => {
-      if (res.statusCode !== 200 || !/^image\/(png|jpeg)/.test(res.headers['content-type'] || '')) {
+    https.get(url, { timeout: 30000, headers: { Accept: 'image/png,image/jpeg,image/webp' } }, res => {
+      if (res.statusCode !== 200 || !/^image\/(png|jpeg|webp)/.test(res.headers['content-type'] || '')) {
         res.resume();
         return reject(new Error('HTTP ' + res.statusCode));
       }
