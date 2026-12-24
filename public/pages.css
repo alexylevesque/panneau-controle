@@ -133,6 +133,9 @@ button.tv-t:active { opacity: .7; }
 .m-tuile .m-live { top: 20px; right: 20px; }
 .m-tuile .m-im { position: absolute; left: 50%; bottom: 20px; height: 62%; -webkit-transform: translateX(-50%); transform: translateX(-50%); }
 .m-tuile .m-gros { position: absolute; left: 50%; bottom: 20%; width: 120px; height: 120px; margin: 0 0 0 -60px; stroke-width: 1; color: var(--orange); }
+/* L'icône attend la photo, puis lui laisse la place */
+.m-tuile img[data-ok] + .m-gros { display: none; }
+.m-tuile .im-jbl { height: auto; width: 72%; }
 .m-tuile .im-rm4 { height: 50%; left: 70%; bottom: 30px; }
 
 /* ---- Prises : la barre à gauche, une grosse tuile par prise ---- */
@@ -145,7 +148,7 @@ button.tv-t:active { opacity: .7; }
 .pr-tete b, .pr-kasa .n b { display: block; font-size: 24px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pr-tete small, .pr-kasa .n small { display: block; margin-top: 2px; font-size: 15px; color: var(--muted); }
 .pr-tete small .dot, .pr-kasa .n small .dot { display: inline-block; vertical-align: middle; margin: -2px 7px 0 0; }
-.pr-tete .pr-ic { align-self: center; width: 130px; height: 130px; margin: 0; stroke-width: 1; color: var(--orange); }
+.pr-tete img { align-self: center; width: 250px; max-width: 100%; }
 .pr-act { display: flex; }
 .pr-act button { flex: 1; display: flex; align-items: center; justify-content: center; margin: 0; padding: 0 8px; font-size: 15px; white-space: nowrap; }
 .pr-act button + button { margin-left: 10px; }
@@ -182,6 +185,48 @@ button.tv-t:active { opacity: .7; }
 .k-bas .pr-mod { height: 62px; margin-left: 12px; }
 
 /* ---- Télécommandes et température ---- */
+.tc-g { flex: 1 0 auto; display: grid; grid-gap: 14px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.tc-g.seule { grid-template-columns: minmax(0, 1fr); }
+.tc { display: flex; flex-direction: column; margin: 0; padding: 20px 22px 22px; }
+.tc:nth-child(even) { background: var(--c2); }
+.tc-h { flex: none; display: flex; align-items: center; justify-content: space-between; }
+.tc-h b { min-width: 0; font-family: var(--titres); font-size: 32px; font-weight: 400; line-height: 40px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tc-vue { flex: 1 1 150px; min-height: 130px; position: relative; display: flex; align-items: center; justify-content: center; margin: 14px 0 16px; border-radius: 22px; overflow: hidden; background: radial-gradient(ellipse at 50% 60%, rgba(240,161,107,.30), rgba(240,161,107,.04) 70%), var(--glass); }
+.tc-vue img { position: absolute; left: 6%; top: 6%; width: 88%; height: 88%; object-fit: contain; }
+.tc-vue > .li { width: 96px; height: 96px; stroke-width: 1; color: var(--orange); }
+/* La bande LED : un ruban de lumière, de la dernière couleur touchée */
+.tc-vue.led { background: #120d15; }
+.tc-vue.led::before, .tc-vue.led i { background: linear-gradient(90deg, #ff2a2a, #ff8c1f, #ffe11f, #22d04a, #1fc4ff, #2a56ff, #8a3dff, #ff5fc4); }
+.tc-vue.led::before, .tc-vue.led::after { content: ""; position: absolute; left: 0; right: 0; top: 0; bottom: 0; }
+.tc-vue.led::before { opacity: .38; }
+.tc-vue.led::after { background: linear-gradient(#120d15, rgba(18,13,21,0) 50%, #120d15); }
+.tc-vue.led i { position: absolute; z-index: 1; left: 8%; right: 8%; top: 50%; height: 12px; margin-top: -6px; border-radius: 6px; }
+.tc-vue.led.une::before, .tc-vue.led.une i { background: var(--c); }
+.tc-rang { flex: none; display: flex; align-items: stretch; margin-bottom: 14px; }
+.tc-rang > * + * { margin-left: 12px; }
+.tc button { -webkit-appearance: none; border: 0; font: inherit; color: var(--txt); cursor: pointer; }
+.tc button .li { margin: 0; }
+.tc .pr-mod { font-size: 15px; }
+.tc .tc-rond { flex: 1 1 0; min-width: 0; height: 84px; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 22px; background: var(--glass-on); font-size: 14px; font-weight: 500; }
+.tc .tc-rond .li { width: 26px; height: 26px; margin-bottom: 6px; }
+.tc .tc-rond.or { background: linear-gradient(150deg, #f3a873, #cf6b3c); color: var(--cuivre-t); }
+.tc-bascule { flex: 2 1 0; min-width: 0; height: 84px; display: flex; align-items: center; justify-content: space-between; padding: 8px; border-radius: 22px; background: var(--glass-on); }
+.tc-bascule b { font-size: 16px; font-weight: 500; text-align: center; }
+.tc .tc-cote { flex: none; width: 68px; height: 68px; display: flex; align-items: center; justify-content: center; border-radius: 17px; background: var(--creme); color: var(--creme-t); }
+@media (max-width: 1100px) { .tc-g { grid-template-columns: minmax(0, 1fr); } }
+.tc .tc-cote .li { width: 26px; height: 26px; }
+.tc-coul { flex: none; display: grid; grid-gap: 12px; grid-template-columns: repeat(8, minmax(0, 1fr)); margin-bottom: 14px; }
+.tc .tc-past { height: 48px; border-radius: 24px; background: var(--c); box-shadow: inset 0 0 0 1px rgba(var(--w),.22); }
+.tc .tc-past.on { box-shadow: inset 0 0 0 3px var(--c), inset 0 0 0 6px #120d15; }
+.tc-autres { flex: none; display: grid; grid-gap: 12px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.tc .tc-b { min-width: 0; height: 84px; padding: 0 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 20px; background: var(--glass-on); font-size: 14px; font-weight: 500; }
+.tc .tc-coul + .tc-autres .tc-b { height: 52px; border-radius: 16px; }
+.tc .tc-b .li { width: 24px; height: 24px; margin-bottom: 7px; color: var(--orange); }
+.tc-b span, .tc-rond span { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tc small { display: block; margin-top: 2px; font-size: 12px; font-weight: 400; opacity: .75; }
+.tc .vide { background: none; color: var(--txt); box-shadow: inset 0 0 0 1px var(--glass-b); }
+.tc button[data-j]:active, .tc button.envoi { opacity: .55; }
+#irGrille .tc-g > .pr-barre { margin: 0; }
 #irGrille .pr-barre { padding: 20px 22px 24px; margin-bottom: 14px; }
 .ir-b { height: 108px; border: 0; background: var(--glass); }
 .ir-b .li { width: 44px; height: 44px; padding: 11px; margin: 0 auto 8px; border-radius: 22px; background: var(--glass-on); }
@@ -299,7 +344,7 @@ button.tv-t:active { opacity: .7; }
   .m-tuile { padding: 14px 16px; }
   .m-tuile b { padding: 0; font-size: 17px; line-height: 22px; }
   .m-tuile .m-live { top: auto; bottom: 12px; left: 12px; right: auto; z-index: 1; }
-  .m-tuile .m-im { height: 100px; bottom: 34px; } .m-tuile .m-gros { width: 76px; height: 76px; margin-left: -38px; bottom: 44px; } .m-tuile .im-rm4 { height: 74px; bottom: 44px; }
+  .m-tuile .m-im { height: 100px; bottom: 34px; } .m-tuile .m-gros { width: 76px; height: 76px; margin-left: -38px; bottom: 44px; } .m-tuile .im-jbl { width: auto; max-width: 84%; } .m-tuile .im-rm4 { height: 74px; bottom: 44px; }
   .pr-grille { overflow: visible; }
   .pr-bloc { flex-direction: column; min-height: 0; }
   .pr-tete { width: auto; min-height: 270px; margin: 0 0 14px; }
@@ -308,6 +353,7 @@ button.tv-t:active { opacity: .7; }
   .pr-lums { grid-template-columns: minmax(0, 1fr); }
   .pr-kasa .k-img { top: 92px; height: 48%; width: auto; }
   .k-bas { flex-wrap: wrap; } .k-bas .pr-lum { flex: 1 1 100%; padding: 0 14px 0 0; } .k-bas .pr-mod { height: 46px; margin: 12px 0 0; }
+  .tc-g { display: block; } #irGrille .tc-g > .ph-card { margin: 0 0 14px; padding: 16px; } .tc-vue { flex: none; height: 180px; } .tc-h b { font-size: 27px; } .tc .tc-rond, .tc-bascule { height: 76px; } .tc-bascule { padding: 7px; } .tc-bascule b { font-size: 14px; } .tc .tc-cote { width: 50px; height: 62px; } .tc .tc-past { height: 40px; } .tc-autres { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ir-t { flex-wrap: wrap; } .ir-t img { width: 110px; } .ir-t .ir-im { margin-right: 20px; } .m-tuile .t-nb { font-size: 40px; height: 74px; bottom: 44px; } .ir-t b { font-size: 34px; }
   .imp-g { flex: none; margin: 0 0 14px; } .imp-d { width: auto; }
   .imp-cam { height: 260px; flex: none; }

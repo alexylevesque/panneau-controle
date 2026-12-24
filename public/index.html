@@ -1916,12 +1916,12 @@
   <!-- Maison -->
   <div class="view" id="v-maison">
     <div class="m-grille" id="mAccueil">
-      <div class="ph-card m-tuile" id="mWifi"><svg class="li m-gros"><use href="#i-wifi"/></svg><span class="m-live" id="mWifiEtat"></span><b>Wi-Fi</b><small id="mWifiSous">…</small></div>
+      <div class="ph-card m-tuile" id="mWifi"><img class="m-im im-bell" data-produit="gigahub" alt=""><svg class="li m-gros"><use href="#i-wifi"/></svg><span class="m-live" id="mWifiEtat"></span><b>Wi-Fi</b><small id="mWifiSous">…</small></div>
       <div class="ph-card m-tuile" id="mImp"><img class="m-im im-imprimante" data-produit="imprimante" alt=""><span class="m-live" id="mImpEtat"></span><b>Imprimante 3D</b><small id="mImpSous">…</small></div>
       <div class="ph-card m-tuile" id="mLum"><img class="m-im im-hs220" data-produit="hs220" alt=""><span class="m-live" id="mLumEtat"></span><b>Lumières</b><small id="mLumSous">…</small></div>
       <div class="ph-card m-tuile" id="mTemp"><img class="m-im im-rm4" data-produit="rm4mini" alt=""><span class="t-nb" id="mTempNb"></span><span class="m-live" id="mTempEtat"></span><b>Température</b><small id="mTempSous">…</small></div>
-      <div class="ph-card m-tuile" id="mPrises"><svg class="li m-gros"><use href="#i-prise"/></svg><span class="m-live" id="mPrisesEtat"></span><b>Prises</b><small id="mPrisesSous">À connecter</small></div>
-      <div class="ph-card m-tuile" id="mTel"><svg class="li m-gros"><use href="#i-telecommande"/></svg><span class="m-live" id="mTelEtat"></span><b>Télécommandes</b><small id="mTelSous">…</small></div>
+      <div class="ph-card m-tuile" id="mPrises"><img class="m-im im-geeni" data-produit="geeni" alt=""><svg class="li m-gros"><use href="#i-prise"/></svg><span class="m-live" id="mPrisesEtat"></span><b>Prises</b><small id="mPrisesSous">À connecter</small></div>
+      <div class="ph-card m-tuile" id="mTel"><img class="m-im im-jbl" data-produit="jbl" alt=""><svg class="li m-gros"><use href="#i-telecommande"/></svg><span class="m-live" id="mTelEtat"></span><b>Télécommandes</b><small id="mTelSous">…</small></div>
     </div>
     <div id="mWifiPage" style="display:none; flex: 1; min-height: 0; flex-direction: column">
       <a class="m-retour" id="mRetour">‹ <b>Maison</b> / Wi-Fi</a>
@@ -5056,7 +5056,7 @@
     else sous = '<span class="dot bad"></span>Hors ligne (débranchée ou Wi-Fi coupé)';
     if (x.sorties.length > 1) tout = '<button class="pr-tout' + (allu ? ' on' : '') + '" data-b="' + i + '" data-on="' + (allu ? 0 : 1) + '"><i></i>' + (allu ? 'Tout éteindre' : 'Tout allumer') + '</button>';
     return '<div class="pr-bloc' + (x.enLigne ? '' : ' horsligne') + '"><div class="ph-card mauve pr-tete"><div class="n"><b>' + esc(x.nom) + '</b><small>' + sous + '</small></div>' +
-           '<svg class="li pr-ic"><use href="#i-prise"/></svg><div class="pr-act">' + tout + '<button class="pr-mod" data-b="' + i + '">' + PR_CRAYON + 'Modifier</button></div></div>' +
+           '<img data-produit="geeni" src="' + photoProduit('geeni') + '" alt=""><div class="pr-act">' + tout + '<button class="pr-mod" data-b="' + i + '">' + PR_CRAYON + 'Modifier</button></div></div>' +
            '<div class="pr-sorties' + (x.sorties.length > 4 ? ' trois' : '') + '">' + sw + '</div></div>';
   }
   // Kasa : un gros bouton (allumer/éteindre) et, pour un gradateur comme la HS220, une barre d'intensité
@@ -5440,18 +5440,60 @@
     for (var k = 0; k < IR_ICONES.length; k++) if (IR_ICONES[k][0].test(nom)) return '<svg class="li"><use href="#i-' + IR_ICONES[k][1] + '"/></svg>';
     return '';
   }
+  // ---- Une télécommande : photo ou bande allumée, gros boutons ronds, bascule du volume, pastilles de couleur ----
+  var irCouleur = {};   // dernière couleur touchée sur chaque bande LED
+  var IR_POWER = /marche|arr[êe]t|teindre|allumer/i, IR_PLUS = /^(volume \+|plus fort)/i, IR_MOINS = /^(volume [−-]|moins fort)/i;
+  function irTouche(t, i, j, cls, dedans) {
+    var b = t.boutons[j];
+    return '<button class="' + cls + (b.appris ? '' : ' vide') + '" data-t="' + i + '" data-j="' + j + '" aria-label="' + esc(b.nom) + '"' + (b.couleur ? ' style="--c:' + esc(b.couleur) + '"' : '') + '>' + dedans + '</button>';
+  }
+  function irTexte(b) { return '<span>' + esc(b.nom) + '</span>' + (b.appris ? '' : '<small>À apprendre</small>'); }
+  function irTrier(t) {
+    var g = { power: [], couleurs: [], autres: [], plus: -1, moins: -1 };
+    t.boutons.forEach(function (b, j) {
+      if (b.couleur) g.couleurs.push(j);
+      else if (IR_POWER.test(b.nom)) g.power.push(j);
+      else if (g.plus < 0 && IR_PLUS.test(b.nom)) g.plus = j;
+      else if (g.moins < 0 && IR_MOINS.test(b.nom)) g.moins = j;
+      else g.autres.push(j);
+    });
+    // Une bascule a besoin de ses deux côtés
+    if (g.plus < 0 || g.moins < 0) { if (g.plus >= 0) g.autres.push(g.plus); if (g.moins >= 0) g.autres.push(g.moins); g.plus = g.moins = -1; }
+    return g;
+  }
+  function irVisuel(t) {
+    if (t.genre === 'led') {
+      var c = irCouleur[t.id];
+      return '<div class="tc-vue led' + (c ? ' une" style="--c:' + esc(c) : '') + '"><i></i></div>';
+    }
+    if (/jbl/i.test(t.nom)) return '<div class="tc-vue"><img data-produit="jbl" src="' + photoProduit('jbl') + '" alt=""></div>';
+    return '<div class="tc-vue"><svg class="li"><use href="#i-' + (t.genre === 'son' ? 'hp' : t.genre === 'tele' ? 'tele' : t.genre === 'clim' ? 'neige' : 'telecommande') + '"/></svg></div>';
+  }
   function irTelHtml(t, i) {
     if (t.genre === 'led' && !t.boutons.length) return irLedHtml(t, i);
-    var modif = irModif === t.id, h = '';
+    if (irModif === t.id) return irTelModifHtml(t, i);
+    var g = irTrier(t), rang = '', h = '';
+    rang += g.power.map(function (j, k) { return irTouche(t, i, j, 'tc-rond' + (k ? '' : ' or'), '<svg class="li"><use href="#i-power"/></svg>' + irTexte(t.boutons[j])); }).join('');
+    if (g.plus >= 0) {
+      rang += '<div class="tc-bascule">' + irTouche(t, i, g.moins, 'tc-cote', '<svg class="li"><use href="#i-moins"/></svg>') +
+        '<b>' + (t.genre === 'led' ? 'Intensité' : 'Volume') + (t.boutons[g.plus].appris && t.boutons[g.moins].appris ? '' : '<small>À apprendre</small>') + '</b>' +
+        irTouche(t, i, g.plus, 'tc-cote', '<svg class="li"><use href="#i-plus"/></svg>') + '</div>';
+    }
+    if (rang) h += '<div class="tc-rang">' + rang + '</div>';
+    if (g.couleurs.length) h += '<div class="tc-coul">' + g.couleurs.map(function (j) {
+      return irTouche(t, i, j, 'tc-past' + (irCouleur[t.id] === t.boutons[j].couleur ? ' on' : ''), '');
+    }).join('') + '</div>';
+    if (g.autres.length) h += '<div class="tc-autres">' + g.autres.map(function (j) { return irTouche(t, i, j, 'tc-b', irIcone(t.boutons[j].nom) + irTexte(t.boutons[j])); }).join('') + '</div>';
+    return '<div class="ph-card tc"><div class="tc-h"><b>' + esc(t.nom) + '</b><button class="pr-mod" data-modif="' + i + '">' + PR_CRAYON + 'Modifier</button></div>' + irVisuel(t) + h + '</div>';
+  }
+  function irTelModifHtml(t, i) {
+    var h = '';
     t.boutons.forEach(function (b, j) {
-      var sous = '';
-      if (modif) sous = '<small>Modifier</small>';
-      else if (!b.appris) sous = '<small>À apprendre</small>';
-      h += '<button class="ir-b' + (b.appris ? '' : ' vide') + (b.couleur ? ' coul" style="--c:' + esc(b.couleur) : '') + '" data-t="' + i + '" data-j="' + j + '">' + (sous ? '' : irIcone(b.nom)) + esc(b.nom) + sous + '</button>';
+      h += '<button class="ir-b' + (b.appris ? '' : ' vide') + (b.couleur ? ' coul" style="--c:' + esc(b.couleur) : '') + '" data-t="' + i + '" data-j="' + j + '">' + esc(b.nom) + '<small>Modifier</small></button>';
     });
-    if (modif) h += '<button class="ir-b vide" data-t="' + i + '" data-j="-1">+ Bouton</button>';
-    return '<div class="ph-card pr-barre"><div class="pr-bt"><div class="n"><b>' + esc(t.nom) + '</b></div>' + (modif ? '<button class="pr-mod" data-nom="' + i + '">Nom</button>' + irSupHtml(i) : '') +
-      '<button class="pr-mod" data-modif="' + i + '">' + (modif ? 'Terminé' : PR_CRAYON + 'Modifier') + '</button></div><div class="ir-bs">' + h + '</div></div>';
+    h += '<button class="ir-b vide" data-t="' + i + '" data-j="-1">+ Bouton</button>';
+    return '<div class="ph-card pr-barre"><div class="pr-bt"><div class="n"><b>' + esc(t.nom) + '</b></div>' + '<button class="pr-mod" data-nom="' + i + '">Nom</button>' + irSupHtml(i) +
+      '<button class="pr-mod" data-modif="' + i + '">Terminé</button></div><div class="ir-bs">' + h + '</div></div>';
   }
   function irPageHtml() {
     if (!ir.appareil && ir.recherche) return irVideHtml('Recherche du RM4 mini sur le Wi-Fi…');
@@ -5459,7 +5501,7 @@
     var h = ir.etat.enLigne === false ? irVideHtml('⚠️ ' + esc(ir.etat.erreur)) : '';
     if (irMode === 'temp') return h + irTempHtml();
     if (!ir.telecommandes.length) return h + irVideHtml('<b>Aucune télécommande.</b><br>Ajoute ta barre de son, ta télé, ton climatiseur… puis apprends chaque bouton une fois avec la vraie télécommande.', 'Ajouter une télécommande');
-    return h + ir.telecommandes.map(irTelHtml).join('');
+    return h + '<div class="tc-g' + (ir.telecommandes.length > 1 ? '' : ' seule') + '">' + ir.telecommandes.map(irTelHtml).join('') + '</div>';
   }
   function irRendre() {
     if (!ir) return;
@@ -5471,7 +5513,7 @@
     irSig = h;
     $('irGrille').innerHTML = h;
     if ($('irGo')) $('irGo').onclick = function () { if (ir.appareil) irEditer(null, null); else irFeuille(); };
-    irBrancher('.ir-b[data-j]', irClic);
+    irBrancher('[data-j]', irClic);
     irBrancher('[data-sup]', function () { irDemanderSuppr(ir.telecommandes[+this.dataset.sup], null); });
     irBrancher('[data-essai]', irClicEssai);
     irBrancher('[data-garder]', irClicGarder);
@@ -5489,7 +5531,8 @@
     el.classList.add('envoi');
     api('POST', '/api/infrarouge/action/envoyer', { tel: t.id, bouton: b.id }, function (x) {
       setTimeout(function () { el.classList.remove('envoi'); }, 150);
-      if (!x || !x.ok) toast((x && x.error) || 'Le RM4 ne répond pas', true);
+      if (!x || !x.ok) return toast((x && x.error) || 'Le RM4 ne répond pas', true);
+      if (b.couleur) { irCouleur[t.id] = b.couleur; irRendre(); }
     });
   }
   // Une seule fenêtre pour ajouter ou modifier une télécommande (b = null) ou un bouton
