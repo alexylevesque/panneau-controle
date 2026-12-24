@@ -2923,7 +2923,10 @@
   // Avec Fully Kiosk (version Plus, « Enable JavaScript Interface »), on règle la vraie luminosité de l'écran.
   // Sinon, un voile noir par-dessus la page assombrit l'image.
   var FULLY = (typeof fully !== 'undefined' && fully && typeof fully.setScreenBrightness === 'function') ? fully : null;
-  var ORDI = !!(window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches) && !FULLY;
+  // Un ordinateur ou un cell a déjà son réglage de luminosité : ni voile, ni écran noir la nuit. C'est pour la tablette au mur.
+  var CELL = /iPhone|iPod|Android.*Mobile/.test(navigator.userAgent);
+  var ORDI = !!(window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches);
+  var PAS_AU_MUR = (ORDI || CELL) && !FULLY;
   var TB = { auto: true, jour: 100, soir: 50, nuit: 15, noir: true, noirDe: 21, noirA: 6, alerte: 45, voix: true, mouvement: false, eteindre: false };
   var tbAlerteDit = '', tbEtat = null, tbLumMise = null, noirOn = false, noirEssai = false, noirEteint = false, chaudCache = 0;
   function tbPeriode() {
@@ -2945,13 +2948,17 @@
     if (chaud) p = Math.min(p, tbEtat.niveau === 'brulant' ? 10 : 30);   // la tablette chauffe : on baisse pour aider
     return p;
   }
+  function tbOu() {
+    if (FULLY) return '';
+    return PAS_AU_MUR ? ' · seulement sur la tablette, pas sur cet appareil' : ' · écran assombri par un voile';
+  }
   function tbAppliquer() {
     var p = tbLumCible(), sansReglage = !TB.auto && !(tbEtat && tbEtat.niveau !== 'ok' && tbEtat.niveau !== 'inconnu') && !noirOn;
     if (FULLY) {
       var v = sansReglage ? -1 : Math.max(noirOn ? 0 : 3, Math.round(p * 2.55));
       if (v !== tbLumMise) { try { FULLY.setScreenBrightness(v); } catch (e) {} tbLumMise = v; }
       $('gradateur').style.display = 'none';
-    } else if (ORDI) {   // un ordinateur a déjà son réglage de luminosité
+    } else if (PAS_AU_MUR) {
       $('gradateur').style.display = 'none';
     } else {
       // Le voile : 100 % = rien, 5 % = presque noir (on garde assez de lumière pour lire)
@@ -2960,7 +2967,7 @@
     }
     var per = tbPeriode();
     $('lumMaint').textContent = !TB.auto ? 'Désactivé : la tablette garde sa luminosité' :
-      'Maintenant : ' + TB_NOMS[per] + ' · ' + p + ' %' + (p < TB[per] ? ' (baissée, la tablette chauffe)' : '') + (FULLY ? '' : ORDI ? ' · seulement sur la tablette, pas sur cet ordinateur' : ' · écran assombri par un voile');
+      'Maintenant : ' + TB_NOMS[per] + ' · ' + p + ' %' + (p < TB[per] ? ' (baissée, la tablette chauffe)' : '') + tbOu();
   }
   function tbDansNuit() {
     var h = new Date().getHours(), de = TB.noirDe, a = TB.noirA;
@@ -2990,7 +2997,7 @@
   setInterval(function () {
     var appel = $('call').className.indexOf('show') !== -1;
     if (noirOn) { if (appel || (!noirEssai && (!TB.noir || !tbDansNuit()))) noirCacher(); return; }
-    if (TB.noir && tbDansNuit() && !appel && Date.now() - veilleDernier >= 60 * 1000) noirMontrer(false);
+    if (TB.noir && !PAS_AU_MUR && tbDansNuit() && !appel && Date.now() - veilleDernier >= 60 * 1000) noirMontrer(false);
   }, 1000);
   setInterval(tbAppliquer, 30 * 1000);
 
