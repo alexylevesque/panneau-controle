@@ -252,7 +252,6 @@ module.exports = () => {
   }
 
   return {
-    relireKasa: () => kRafraichir(true),
     name: 'Prises',
     icon: '🔌',
     async status() {
