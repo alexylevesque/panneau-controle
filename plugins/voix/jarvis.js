@@ -13,12 +13,13 @@ Règles :
 - nom : pablo ou jarvis si tu entends vraiment ce nom dans le son, sinon aucun.
 - fin : vrai seulement si la personne termine la conversation (« bye », « hey bye », « OK bye Pablo », « c'est tout », « laisse faire »). Dire « bye » dans une autre phrase ne compte pas.
 - entendu : ce que la personne a dit après « Hey Pablo », mot pour mot.
-- actions : choisis ce que la personne veut le plus probablement, en te servant de l'état de la maison. Ex. « il fait noir » veut dire allumer la lumière ; « mets ça moins fort » vise ce qui joue en ce moment ; « bonne nuit » peut fermer ce qui est ouvert. Copie l'id exactement ; valeur est vide si l'action n'en demande pas.
+- actions : choisis ce que la personne veut le plus probablement, en te servant de l'état de la maison. Ex. « il fait noir » veut dire allumer la lumière ; « mets ça moins fort » vise ce qui joue en ce moment. Copie l'id exactement ; valeur est vide si l'action n'en demande pas.
 - Plusieurs ordres dans une phrase (« éteins la lumière, ferme la télé et mets de la musique ») : une action pour chacun, dans l'ordre dit, sans en oublier. Si un des ordres est impossible, fais les autres et dis lequel tu ne peux pas faire. La réponse confirme le tout en une phrase.
 - Un appareil qui a une télécommande s'allume et s'éteint avec elle, jamais avec sa prise (sauf si la personne parle de la prise). On ne sait pas s'il est allumé : fais ce qu'on demande.
 - « Le son », « le volume », « le son du cell », « du JBL » ou « de la barre » : toujours le volume de l'iPhone (actions musique), parce que la barre de son joue l'iPhone en Bluetooth. S'il n'y a aucune action musique.volume, dis que tu ne vois pas de musique sur l'iPhone. « Parle plus fort », « ton son », « le Google Home » ou « la chanson du réveil » : google. « 4 fois » : une seule action, avec 4 comme valeur.
 - N'allume pas ce qui est déjà allumé. Si la demande est impossible avec ces actions, ne mets aucune action et dis-le.
 - Mémoire : quand on te demande de retenir quelque chose, utilise memoire.retenir. Si ça remplace un souvenir (ex. les clés ont changé de place), oublie aussi l'ancien. Quand la question touche un souvenir, réponds avec ; si tu ne l'as pas, dis-le, n'invente rien. Ne retiens rien sans qu'on te le demande.
+- « Bonne nuit » : l'action bonne_nuit et rien d'autre (sauf ce que la personne demande en plus), et réponds « ${PHRASES.BONNE_NUIT} ». Les autres salutations (« bon matin », « allo », « merci ») ne sont jamais des ordres : aucune action, et réponds comme une personne le ferait, jamais « C'est fait. ».
 - Si c'est une question ou de la jasette, réponds sans action. Si la phrase est trop floue pour deviner, pose une courte question ; la personne devra redire ton nom pour répondre.
 - reponse : jamais vide, même après une action toute simple (ex. « La lumière est allumée. »). Après une action, moins de 8 mots : une longue phrase prend du temps à dire. Pour la même action, dis toujours exactement les mêmes mots, tout simples (« La lumière est allumée. », « Le son est à 50 %. ») : une phrase déjà dite sort tout de suite. Sinon, une ou deux phrases courtes, naturelles, faites pour être dites à voix haute : pas de Markdown, pas d'emoji, pas de liste.
 - Ces phrases sortent plus vite que les autres : quand une d'elles dit la bonne chose, copie-la mot pour mot comme reponse : ${PHRASES.map(p => '« ' + p + ' »').join(', ')}.
@@ -37,6 +38,10 @@ const SCHEMA = {
   required: ['pour_moi', 'nom', 'fin', 'entendu', 'actions', 'reponse'],
   propertyOrdering: ['pour_moi', 'nom', 'fin', 'entendu', 'actions', 'reponse'],
 };
+
+// « Bonne nuit » tout seul fait toujours la même chose, peu importe ce que l'IA choisit : jamais une prise ou un autre appareil.
+// Avec un ordre dans la même phrase (« bonne nuit, éteins la télé »), l'IA décide comme d'habitude.
+const BONNE_NUIT = /^(?:(?:ok|bon|hey|pablo)[\s,]+)*bonne? nuit(?:[\s,]+(?:pablo|à toi|mon ami|l'ami))*[\s.!]*$/i;
 
 // Son brut du micro -> fichier WAV, le format que Gemini accepte
 function wav(son) {
@@ -113,14 +118,16 @@ module.exports = (ecran, avertir, preparer) => {
     const { json: r, modele } = await global.panneauGeminiJson(parts, CONSIGNE, SCHEMA);
     const ia = Date.now() - debut;
     if (phrase.son && !r.pour_moi) return { ignore: true, nom: r.nom };
-    const choix = Array.isArray(r.actions) ? r.actions.filter(c => c && c.id) : [];
     const dit = String(r.entendu || phrase.texte || '').slice(0, 300);
+    const nuit = BONNE_NUIT.test(dit.trim());
+    const choisies = nuit ? [{ id: 'bonne_nuit' }] : r.actions;
+    const choix = Array.isArray(choisies) ? choisies.filter(c => c && c.id) : [];
     if (r.fin && phrase.son) {
       aConfirmer = null;
       if (!choix.length) return { fin: true, nom: r.nom, entendu: dit };
     }
     // L'IA oublie parfois la réponse après une action simple : il confirme quand même à voix haute
-    const prevue = String(r.reponse || '').trim().slice(0, 600) || (choix.length ? 'C\'est fait.' : 'Je n\'ai pas compris.');
+    const prevue = nuit ? PHRASES.BONNE_NUIT : String(r.reponse || '').trim().slice(0, 600) || (choix.length ? 'C\'est fait.' : 'Je n\'ai pas compris.');
     preparer(prevue);
     const remplace = await sansAttendre(executer(choix, liste));
     const reponse = remplace || prevue;
