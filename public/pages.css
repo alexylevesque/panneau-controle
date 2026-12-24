@@ -387,9 +387,40 @@ button.tv-t:active { opacity: .7; }
 #pg-notifs { padding: 14px; }
 .nt { align-items: center; padding: 16px; margin-bottom: 10px; border-radius: 18px; background: var(--glass); }
 .nt .nicon { width: 50px; height: 50px; }
-#pg-stats .stats { display: grid; grid-gap: 14px; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 14px; }
-#pg-stats .st { width: auto; padding: 18px 20px; border-radius: 18px; background: var(--glass); }
-#pg-stats .st small { font-size: 15px; } #pg-stats .st b { font-size: 44px; line-height: 48px; }
+/* Mac mini et serveur : jauges rondes */
+.sx { min-height: 100%; box-sizing: border-box; padding: 14px; display: flex; flex-direction: column; }
+.sx-j { flex: 1 0 auto; display: grid; grid-gap: 14px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.sx-t { min-width: 0; min-height: 190px; box-sizing: border-box; padding: 14px 16px 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 22px; background: var(--glass); text-align: center; }
+.sx-t svg.cadran { flex: 1 1 130px; min-height: 0; width: 100%; max-height: 210px; }
+.sx-t b { font-size: 18px; font-weight: 500; }
+.sx-t small { min-height: 18px; font-size: 14px; color: var(--muted); }
+.sx-b { flex: none; display: flex; margin-top: 14px; }
+.sx-p { flex: 1; min-width: 0; display: flex; align-items: center; padding: 18px 20px; border-radius: 22px; background: var(--glass); }
+.sx-p + .sx-p { margin-left: 14px; }
+.sx-p .li { flex: none; width: 32px; height: 32px; margin: 0 16px 0 0; color: var(--orange); }
+.sx-p small { font-size: 14px; color: var(--muted); }
+.sx-p b { display: block; font-family: var(--titres); font-size: 30px; font-weight: 400; line-height: 34px; white-space: nowrap; }
+.sx-p i { font-style: normal; font-size: 16px; color: var(--muted); margin-left: 6px; }
+/* Réglages : Système */
+.sy-h { margin: 0 0 14px; padding: 26px 28px; display: flex; align-items: center; justify-content: space-between; background: radial-gradient(ellipse at 85% 50%, rgba(240,161,107,.28), rgba(240,161,107,0) 60%), var(--c2); }
+.sy-n small, .sy-n span { display: block; font-size: 14px; color: var(--muted); }
+.sy-n b { display: block; margin: 4px 0; font-family: var(--titres); font-size: 38px; font-weight: 400; line-height: 44px; }
+.sy-b { flex: none; width: 230px; }
+.sy-b button { -webkit-appearance: none; display: flex; align-items: center; justify-content: center; width: 100%; height: 48px; border: 0; border-radius: 18px; background: var(--glass-on); color: var(--txt); font: inherit; font-size: 15px; font-weight: 500; }
+.sy-b .sy-go { height: 66px; margin-bottom: 10px; border-radius: 22px; background: linear-gradient(150deg, #f3a873, #cf6b3c); color: var(--cuivre-t); font-size: 18px; }
+.sy-go .li { width: 26px; height: 26px; margin: 0 12px 0 0; }
+.sy-b button:active { opacity: .6; }
+.sy-s { display: grid; grid-gap: 14px; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 14px; }
+.sy-s .sx-t { height: 190px; border: 1px solid var(--glass-b); background: var(--c1); }
+@media (max-width: 1100px) { .sy-s { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sy-h { flex-wrap: wrap; } .sy-n { margin-bottom: 16px; } }
+.sy-o .li { flex: none; width: 54px; height: 54px; margin: 0 0 14px; stroke-width: 1.3; color: var(--orange); }
+.sy-l { margin: 0; padding: 20px 26px 10px; }
+.sy-l > b { font-size: 18px; font-weight: 500; }
+.sy-l > div { margin-top: 8px; }
+.sy-l > div > div { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-top: 1px solid var(--glass-b); font-size: 15px; }
+.sy-l > div > div:first-child { border-top: 0; }
+.sy-l span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sy-l small { flex: none; margin-left: 20px; font-size: 13px; color: var(--muted); }
 
 /* ---- Réglages : lignes, et le réglage « − 75 % + » ---- */
 .rg-side { margin-right: 14px; }
@@ -446,7 +477,8 @@ button.tv-t:active { opacity: .7; }
   .imp-main { min-height: 400px; }
   .ph-bat { flex: none; height: 300px; flex-direction: row; flex-wrap: wrap; justify-content: center; } .ph-bat .dev-im { max-width: 130px; max-height: 170px; margin-right: 30px; } .ph-bat .dev-ring { width: 110px; height: 110px; margin: 0; }
   .mac-tabs { align-self: stretch; } .mac-tabs a { flex: 1; padding: 9px 4px; text-align: center; font-size: 14px; }
-  #pg-stats .stats { grid-gap: 10px; padding: 10px; } #pg-stats .st { padding: 14px; }
+  .sx { padding: 10px; } .sx-j { grid-gap: 10px; } .sx-t { min-height: 170px; padding: 10px; } .sx-p { padding: 14px; } .sx-p b { font-size: 24px; } .sx-p .li { width: 26px; height: 26px; margin-right: 12px; }
+  .sy-h { display: block; padding: 20px; } .sy-n b { font-size: 32px; } .sy-b { width: auto; margin-top: 18px; } .sy-s { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sy-l { padding: 18px 18px 8px; } .sy-l span { white-space: normal; }
   .rg-side { margin: 0 0 12px !important; }
   .rg-row > div:first-child { flex: 1 1 200px; } .rg-row > .rg-seg { flex: 0 1 auto; }
   /* Télé : la manette d'abord, c'est elle qu'on prend sur le cell */

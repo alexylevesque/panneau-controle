@@ -1564,6 +1564,8 @@
   <symbol id="i-horloge" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" /></symbol>
   <symbol id="i-temp" viewBox="0 0 24 24"><path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0" /></symbol>
   <symbol id="i-imp" viewBox="0 0 24 24"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></symbol>
+  <symbol id="i-maj" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14-4.5L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4.5l2-2.5m0 5v-5h-5"/></symbol>
+  <symbol id="i-pale" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M12 10c-3-2-3-7 0-7 4 0 3 5 0 7zM14 12c2-3 7-3 7 0 0 4-5 3-7 0zM12 14c3 2 3 7 0 7-4 0-3-5 0-7zM10 12c-2 3-7 3-7 0 0-4 5-3 7 0z"/></symbol>
   <symbol id="i-goutte" viewBox="0 0 24 24"><path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5S5 13 5 15a7 7 0 0 0 7 7" /></symbol>
   <symbol id="i-ampoule" viewBox="0 0 24 24"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5" /><path d="M9 18h6" /><path d="M10 22h4" /></symbol>
   <symbol id="i-pause" viewBox="0 0 24 24"><rect x="14" y="3" width="5" height="18" rx="1" /><rect x="5" y="3" width="5" height="18" rx="1" /></symbol>
@@ -2295,7 +2297,12 @@
         <div class="rg-row" style="color:var(--muted);font-size:14px;min-height:0">Demande à Claude quand tu veux en faire une.</div>
       </div>
       <div class="rg-page" id="rg-systeme"><h1>Système</h1>
-        <div class="rg-grp"><div class="rg-row"><div>Version<small class="reg-ver" id="ver">…</small></div><button class="rg-btn" id="updBtn">Mettre à jour</button></div></div>
+        <div class="ph-card sy-h">
+          <div class="sy-n"><small>Ton panneau</small><b id="syDate">…</b><span class="reg-ver" id="ver"></span></div>
+          <div class="sy-b"><button class="sy-go" id="updBtn"><svg class="li"><use href="#i-maj"/></svg>Mettre à jour</button><button id="syRecharger">Recharger la page</button></div>
+        </div>
+        <div id="syServeur"></div>
+        <div class="ph-card sy-l" id="syCarte" style="display:none"><b>Dernières nouveautés</b><div id="syNouv"></div></div>
       </div>
     </div>
   </div>
@@ -2716,9 +2723,25 @@
     });
   }
   // ---- Réglages : mise à jour ----
+  var SY_MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+  function syJour(j) { var p = j.split('-'); return +p[2] + ' ' + SY_MOIS[p[1] - 1]; }
   function refreshVer() {
-    api('GET', '/api/systeme/status', null, function (r) { if (r && r.texte) $('ver').textContent = r.texte; });
+    api('GET', '/api/systeme/status', null, function (r) {
+      var m = r && /(\d{4}-\d\d-\d\d) (\d+):(\d\d)/.exec(r.texte || ''); if (!m) return;
+      $('syDate').textContent = 'Version du ' + syJour(m[1]);
+      $('ver').textContent = 'Installée avec les changements de ' + (+m[2]) + ' h ' + m[3];
+      var n = r.nouveautes || [];
+      $('syCarte').style.display = n.length ? '' : 'none';
+      $('syNouv').innerHTML = n.map(function (x) { return '<div><span>' + esc(x.titre) + '</span><small>' + syJour(x.jour) + '</small></div>'; }).join('');
+    });
   }
+  // L'ordi qui fait rouler le panneau, vu dans la page Système
+  function syServeur() {
+    var d = premier(devices, function (x) { return x.type === 'serveur' && x.stats; }), t = d && d.stats;
+    $('syServeur').innerHTML = !t ? '' : '<div class="sy-s">' + jaugeHtml('Processeur', t.cpu, 60, 85) + jaugeHtml('Mémoire', t.ram, 70, 90) + jaugeHtml('Disque', t.disque, 75, 90) +
+      '<div class="sx-t sy-o">' + LI('serveur') + '<b>' + esc(d.nom) + '</b><small>Allumé depuis ' + dureeTxt(t.allume || 0) + '</small></div></div>';
+  }
+  $('syRecharger').onclick = function () { location.reload(); };
   $('updBtn').onclick = function () {
     toast('Mise à jour…');
     api('POST', '/api/systeme/action/update', {}, function (r) {
@@ -2886,6 +2909,7 @@
     for (var i = 0; i < as.length; i++) as[i].className = as[i] === a ? 'on' : '';
     var ps = document.querySelectorAll('.rg-page');
     for (var j = 0; j < ps.length; j++) ps[j].className = 'rg-page' + (ps[j].id === 'rg-' + k ? ' on' : '');
+    if (k === 'systeme') { refreshVer(); syServeur(); }
   };
   function veilleReglage(champ, v) {
     var corps = {}; corps[champ] = v;
@@ -4001,25 +4025,29 @@
   function statsMac(d) {
     var t = d.stats;
     if (!t || !d.bluetooth) return '<div class="bt-vide">Les stats s\'afficheront ici quand le Mac sera allumé.</div>';
-    function tuile(nom, pct, extra) {
-      var c = pct >= 85 ? '#ff6b6b' : pct >= 60 ? '#ffb86b' : '#5fd39a';
-      return '<div class="st"><small>' + nom + '</small><b>' + (pct === undefined ? '–' : pct + '%') + (extra ? '<i>' + extra + '</i>' : '') + '</b>' +
-             '<div class="barre"><div style="width:' + Math.min(100, pct || 0) + '%;background:' + c + '"></div></div></div>';
-    }
-    var a = t.allume || 0, j = Math.floor(a / 86400), hh = Math.floor(a % 86400 / 3600), mm = Math.floor(a % 3600 / 60);
-    var up = j > 0 ? j + ' j ' + hh + ' h' : hh > 0 ? hh + ' h ' + mm + ' min' : mm + ' min';
-    return '<div class="stats">' + tuile('Processeur', t.cpu) +
-      tuile('Mémoire', t.ram, t.memGo ? 'de ' + t.memGo + ' Go' : '') +
-      tuile('Disque', t.disque, t.libreGo !== undefined ? t.libreGo + ' Go libres' : '') +
-      (t.temp !== undefined ? tuileVal('Température', t.temp + '°C', Math.round(t.temp), t.temp >= 90 ? '#ff6b6b' : t.temp >= 70 ? '#ffb86b' : '#5fd39a') : '') +
-      (t.ventilos > 0 ? tuileVal('Ventilateurs', (t.ventilo || 0) + '<i>tr/min</i>', t.ventiloMax ? Math.round(100 * (t.ventilo || 0) / t.ventiloMax) : 0, '#e8935c')
-        : t.ventilos === 0 ? '<div class="st"><small>Ventilateurs</small><b>Aucun</b></div>' : '') +
-      '<div class="st"><small>Allumé depuis</small><b>' + up + '</b></div></div>';
-    function tuileVal(nom, texte, pct, c) {
-      return '<div class="st"><small>' + nom + '</small><b>' + texte + '</b>' +
-             '<div class="barre"><div style="width:' + Math.min(100, pct || 0) + '%;background:' + c + '"></div></div></div>';
-    }
+    var h = jaugeHtml('Processeur', t.cpu, 60, 85) + jaugeHtml('Mémoire', t.ram, 70, 90, t.memGo ? 'de ' + t.memGo + ' Go' : '') +
+      jaugeHtml('Disque', t.disque, 75, 90, t.libreGo !== undefined ? t.libreGo + ' Go libres' : '');
+    if (t.temp !== undefined) h += jaugeHtml('Température', Math.round(t.temp), 70, 90, '', '°');
+    h = '<div class="sx-j">' + h + '</div><div class="sx-b">' + tuileHtml('horloge', 'Allumé depuis', dureeTxt(t.allume || 0));
+    if (t.ventilos > 0) h += tuileHtml('pale', 'Ventilateurs', (t.ventilo || 0) + '<i>tr/min</i>');
+    else if (t.ventilos === 0) h += tuileHtml('pale', 'Ventilateurs', 'Aucun');
+    return '<div class="sx">' + h + '</div></div>';
   }
+  function dureeTxt(a) {
+    var j = Math.floor(a / 86400), hh = Math.floor(a % 86400 / 3600), mm = Math.floor(a % 3600 / 60);
+    if (j > 0) return j + ' j' + (hh ? ' ' + hh + ' h' : '');
+    return (hh > 0 ? hh + ' h ' : '') + mm + ' min';
+  }
+  // Une jauge ronde : cuivre quand tout va bien, jaune à partir de « moyen », rouge à partir de « haut »
+  function jaugeHtml(nom, v, moyen, haut, extra, unite) {
+    var c = 'var(--orange)', n = Math.max(0, Math.min(100, v || 0)) / 100;
+    if (v >= moyen) c = '#ffb84d';
+    if (v >= haut) c = '#ff6b6b';
+    return '<div class="sx-t"><svg class="cadran" viewBox="20 10 260 230" role="img" aria-label="' + nom + '"><path class="piste" d="' + cadranArc(1, 112) + '"/>' +
+      (n ? '<path class="plein" style="stroke:' + c + '" d="' + cadranArc(n, 112) + '"/>' : '') +
+      '<text x="150" y="168">' + (v === undefined ? '–' : v + '<tspan class="u" dy="-26">' + (unite || '%') + '</tspan>') + '</text></svg><b>' + nom + '</b><small>' + (extra || '') + '</small></div>';
+  }
+  function tuileHtml(icone, nom, texte) { return '<div class="sx-p">' + LI(icone) + '<div><small>' + nom + '</small><b>' + texte + '</b></div></div>'; }
 
   // ---- Messages de l'iPhone : le Mac lit ses conversations (chat.db, même compte iMessage) et envoie à ta place ----
   var MS = { convos: [], v: '', raison: 'attente', mac: '', chat: null, envois: [], cherche: '', sigListe: '', sigFil: '', lus: {}, contacts: null };
