@@ -1,8 +1,10 @@
 // Écoute un micro (son 16 kHz, 16 bits, mono) : attend « Hey Pablo », puis garde la phrase jusqu'au silence.
 // La suite de calculs vient d'openWakeWord : son -> spectre (mel) -> empreintes -> score de « hey jarvis » (0 à 1).
-// openWakeWord n'a pas de modèle « Hey Pablo » : il est reconnu en comparant à la voix apprise de la maison (voix.js).
+// openWakeWord n'a pas de modèle « Pablo » : le nom est reconnu par un petit modèle à nous (nom.js), et « Hey Pablo »
+// aussi en comparant à la voix apprise de la maison (voix.js).
 // « Hey Jarvis » (modèle général) sert seulement tant que « Hey Pablo » n'est pas appris.
 const Voix = require('./voix');
+const scoreNom = require('./nom');
 
 const BLOC = 1280;                       // 80 ms de son à la fois
 const HZ = 16000;
@@ -123,7 +125,7 @@ class Ecouteur {
     const spectre = await un(mel, this.contexte, [1, this.contexte.length]);
     decaler(this.mels, spectre.map(v => v / 10 + 2));
     decaler(this.empreintes, await un(empreinte, this.mels, [1, MEL_LONG, MEL, 1]));
-    const general = !this.jarvis ? 0 : (await un(jarvis, this.empreintes, [1, EMP_LONG, EMP]))[0];
+    const general = this.jarvis ? (await un(jarvis, this.empreintes, [1, EMP_LONG, EMP]))[0] : scoreNom(Voix.extraire(this.empreintes));
     return Math.max(general, this.voix.score(this.empreintes, !this.jarvis));   // les refus sont ceux de « Hey Pablo »
   }
 
