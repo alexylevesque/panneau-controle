@@ -1,7 +1,8 @@
 // Réveil Pablo : quand l'alarme de l'iPhone sonne (ou est arrêtée), l'appli Raccourcis appelle « reveil » (voir GUIDE-REVEIL.md).
 // La lumière s'allume à fond et une chanson part dans le Google Home. Quand elle finit, Pablo dit l'heure, la météo et les rendez-vous.
 // Les rendez-vous arrivent de l'iPhone avec l'appel : ils sont dits, jamais gardés, et ne sortent pas de la maison.
-// Ensuite la lumière ne peut pas être éteinte pendant un moment, pour ne pas se rendormir. Le panneau ne l'éteint jamais lui-même.
+// Ensuite le panneau et Pablo refusent d'éteindre la lumière pendant un moment, pour ne pas se rendormir. L'interrupteur au mur marche toujours.
+// Le panneau n'éteint jamais la lumière lui-même.
 // Réglages gardés dans reveil.json : { source, derniere, lumiere, garder, lumiereJusqua, volume }.
 const fs = require('fs');
 const path = require('path');
@@ -13,7 +14,6 @@ const PATIENCE = 60000;            // une phrase attend que celle d'avant soit f
 const APRES_ARRET = 1500;          // Pablo confirme d'abord que l'alarme est arrêtée, puis il dit bonjour
 const VOLUME_MAX = 75;             // % : le réveil ne joue jamais plus fort que ça
 const GARDER = 10 * 60000, GARDER_ESSAI = 60000;   // la lumière ne s'éteint pas pendant ce temps-là
-const SURVEILLER = 10000;          // éteinte au mur ou avec l'appli Kasa : on la rallume
 const VOLUME_APRES = 50;           // % : une fois la chanson finie ou arrêtée
 const SOURCES = ['top', 'fichiers', 'aucune'];
 
@@ -44,15 +44,6 @@ module.exports = () => {
     reg.lumiereJusqua = Date.now() + (essai ? GARDER_ESSAI : GARDER);
     sauver();
   }
-  async function surveillerLumiere() {
-    if (!lumiereGardee()) return;
-    const p = plugin('prises');
-    if (!p) return;
-    await p.relireKasa();
-    const l = ((await p.status()).kasa || []).filter(k => k.enLigne && !k.on);
-    await Promise.all(l.map(k => p.actions.kasaBasculer.run({ id: k.id, on: true })));
-  }
-  setInterval(() => surveillerLumiere().catch(e => console.error('[reveil] ' + e.message)), SURVEILLER).unref();
 
   // Résout quand la chanson est finie (ou tout de suite s'il n'y en a pas)
   async function chanter(moi, encore) {
