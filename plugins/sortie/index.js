@@ -452,7 +452,6 @@ module.exports = () => {
     jouer,
     arreter: arreterSon,
     ecouter, volume,
-    silencieux: () => file,        // résout quand plus rien n'est en train d'être dit
     nom: () => (reg.actif ? reg.nom : ''),
     fichier(req, res, url) {
       const s = sons[url.pathname.split('/')[3]];

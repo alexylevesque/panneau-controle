@@ -225,7 +225,7 @@ module.exports = () => {
     const n = lum === undefined ? undefined : Math.max(1, Math.min(100, Math.round(+lum || 1)));
     const { reveil } = global.panneauPlugins || {}, reste = reveil ? reveil.minutesLumiere() : 0;
     if (reste && (on === false || n < LUM_MATIN)) {
-      throw new Error('C\'est le matin : la lumière reste allumée encore ' + (reste > 1 ? reste + ' minutes' : 'une minute'));
+      throw new Error('Le réveil garde la lumière allumée encore ' + (reste > 1 ? reste + ' minutes' : 'une minute'));
     }
     try {
       // Une deuxième chance si l'interrupteur était occupé (ex. encore en train de faire un fondu)
