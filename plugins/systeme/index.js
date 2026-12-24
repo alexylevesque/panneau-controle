@@ -39,6 +39,14 @@ function git(args) {
   });
 }
 
+// Les derniers changements fusionnés : la première ligne de la description porte le titre
+async function nouveautes() {
+  try {
+    const t = await git(['log', '-6', '--merges', '--date=format-local:%Y-%m-%d', '--format=%cd%x1f%b%x1e']);
+    return t.split('\x1e').map(x => x.trim().split('\x1f')).filter(x => x[1]).map(x => ({ jour: x[0], titre: x[1].split('\n')[0].slice(0, 120) }));
+  } catch (e) { return []; }
+}
+
 module.exports = () => ({
   name: 'Système',
   icon: '⚙️',
@@ -84,8 +92,8 @@ module.exports = () => ({
     let demenage = '';
     try { demenage = JSON.parse(fs.readFileSync(path.join(ROOT, 'demenage.json'), 'utf8')).adresse || ''; } catch (e) {}
     try {
-      const d = await git(['log', '-1', '--format=%cd', '--date=format:%Y-%m-%d %H:%M']);
-      return { texte: `Version du ${d}`, demenage };
+      const d = await git(['log', '-1', '--format=%cd', '--date=format-local:%Y-%m-%d %H:%M']);
+      return { texte: `Version du ${d}`, demenage, nouveautes: await nouveautes() };
     } catch (e) { return { texte: '', demenage }; }
   },
 });
