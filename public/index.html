@@ -1927,22 +1927,24 @@
       <a class="m-retour" id="mRetour">‹ <b>Maison</b> / Wi-Fi</a>
       <div class="wf">
         <div class="wf-g">
-          <div class="ph-card wf-net">
-            <div class="wf-tete"><span id="wfEtat"></span><div class="wf-ms" id="wfMs">–</div></div>
-            <svg class="wf-graph" id="wfGraph" viewBox="0 0 300 70" preserveAspectRatio="none"></svg>
-            <div class="wf-ch"><div>Moyenne<b id="wfMoy">–</b></div><div>Gigue<b id="wfGigue">–</b></div><div>Pertes<b id="wfPertes">–</b></div><div>Routeur<b id="wfGw">–</b></div></div>
-            <div class="wf-ch"><div>Coupures<b id="wfCoup">–</b></div><div style="flex:1.6">Fournisseur<b id="wfFai">–</b></div><div style="flex:1.4">IP publique<b id="wfIp">–</b></div></div>
+          <div class="ph-card bx" id="bx">
+            <div class="wx-h"><span id="wfEtat"></span></div>
+            <div class="wx-im"><img data-produit="gigahub" alt=""><svg class="li m-gros"><use href="#i-wifi"/></svg></div>
+            <div class="bx-n"><b>Box Internet Bell</b><small id="bxSous">…</small><div class="bx-barre" id="bxBarre" style="display:none"><i id="bxProg"></i></div></div>
+            <button class="bx-btn" id="bxBtn"><svg viewBox="0 0 24 24"><path d="M17.65 6.35A7.96 7.96 0 0 0 12 4a8 8 0 1 0 7.73 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4z"/></svg>Redémarrer</button>
           </div>
           <div class="ph-card wf-qr" id="wfQr"></div>
         </div>
         <div class="wf-d">
-          <div class="ph-card bx" id="bx">
-            <div class="bx-ic"><svg viewBox="0 0 24 24"><path d="M17.65 6.35A7.96 7.96 0 0 0 12 4a8 8 0 1 0 7.73 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4z"/></svg></div>
-            <div class="bx-n"><b>Box Internet Bell</b><small id="bxSous">…</small><div class="bx-barre" id="bxBarre" style="display:none"><i id="bxProg"></i></div></div>
-            <button class="bx-btn" id="bxBtn"><svg viewBox="0 0 24 24"><path d="M17.65 6.35A7.96 7.96 0 0 0 12 4a8 8 0 1 0 7.73 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4z"/></svg>Redémarrer</button>
+          <div class="ph-card wf-net">
+            <div class="wx-v"><small>Vitesse de réponse</small><div class="wf-ms" id="wfMs">–</div><span id="wfMot"></span></div>
+            <div class="wx-c"><svg class="wf-graph" id="wfGraph" role="img" aria-label="Vitesse de réponse des 3 dernières minutes" viewBox="0 0 300 70" preserveAspectRatio="none"></svg><small>3 dernières minutes</small></div>
+          </div>
+          <div class="wx-st">
+            <div class="ph-card">Moyenne<b id="wfMoy">–</b></div><div class="ph-card">Gigue<b id="wfGigue">–</b></div><div class="ph-card">Pertes<b id="wfPertes">–</b></div><div class="ph-card">Routeur<b id="wfGw">–</b></div><div class="ph-card">Coupures<b id="wfCoup">–</b></div>
           </div>
           <div class="ph-card wf-app">
-            <div class="wf-app-t"><b id="wfNb">Appareils sur le Wi-Fi</b><a id="wfScan">Rechercher</a></div>
+            <div class="wf-app-t"><b id="wfNb">Appareils sur le Wi-Fi</b><span><small><span id="wfFai">–</span> · <span id="wfIp">–</span></small><a id="wfScan">Rechercher</a></span></div>
             <div class="wf-liste" id="wfListe"></div>
           </div>
         </div>
@@ -3943,6 +3945,28 @@
   function majPct(v) { if ($('musPct')) $('musPct').textContent = Math.round(100 * v) + ' %'; }
   // L'iPhone a 16 crans de volume : le cran le plus proche d'un pourcentage (jamais muet avant 0 %)
   function volCran(v) { return v > 0 ? Math.max(1, Math.round(v * 16)) : 0; }
+  function LI(n) { return '<svg class="li"><use href="#i-' + n + '"/></svg>'; }
+  function premier(l, ok) { for (var i = 0; i < l.length; i++) if (ok(l[i])) return l[i]; return null; }   // Array.find manque sur la vieille tablette
+  // Grands cadrans (volume, lumières) : arc de 270° ouvert en bas, 0 en bas à gauche, 1 en bas à droite, dans un dessin de 300 × 250
+  function cadranPoint(v, rayon) { var a = (135 + 270 * v) * Math.PI / 180; return (150 + rayon * Math.cos(a)).toFixed(1) + ' ' + (140 + rayon * Math.sin(a)).toFixed(1); }
+  function cadranArc(v, rayon) { return 'M' + cadranPoint(0, rayon) + 'A' + rayon + ' ' + rayon + ' 0 ' + (v > .667 ? 1 : 0) + ' 1 ' + cadranPoint(v, rayon); }
+  function cadranCrans() {
+    var t = '';
+    for (var i = 0; i <= 54; i++) t += 'M' + cadranPoint(i / 54, 92) + 'L' + cadranPoint(i / 54, i % 9 ? 98 : 102);
+    return t;
+  }
+  // Où est le doigt : x et y depuis le centre, et v sur l'arc (dans l'ouverture du bas, le bout le plus proche)
+  function cadranDoigt(svg, e) {
+    var p = e;
+    if (e.touches && e.touches.length) p = e.touches[0];
+    else if (e.changedTouches && e.changedTouches.length) p = e.changedTouches[0];
+    var r = svg.getBoundingClientRect(), k = Math.min(r.width / 300, r.height / 250);   // le dessin est centré dans son cadre
+    var x = (p.clientX - r.left - r.width / 2) / k, y = (p.clientY - r.top - r.height / 2) / k - 15;
+    var a = (Math.atan2(y, x) * 180 / Math.PI + 225) % 360;
+    var v = Math.min(1, a / 270);
+    if (a > 315) v = 0;
+    return { loin: Math.hypot(x, y), v: v };
+  }
   // Un doigt qui reste sur − ou + continue tout seul ; fait() est aussi appelé au premier toucher
   function maintenir(el, fait) {
     var t = null;
@@ -4856,13 +4880,29 @@
   $('mWifi').onclick = function () { wfOuvert = true; prOuvert = false; irMode = ''; maisonVue(); renderWifi(); };
   $('mRetour').onclick = function () { wfOuvert = false; maisonVue(); };
 
-  function iconeAppareil(a) {
+  // Vraie photo quand on connaît l'appareil, sinon une icône : [photo, icône]
+  var WF_TYPES = [[/iphone/, 'iphone', 'cell'], [/mac ?-?mini/, 'macmini', 'ordi'], [/rm4|broadlink/, 'rm4mini', 'telecommande'], [/hs220|kasa/, 'hs220', 'lampe'], [/android|galaxy|pixel|cell|ipad|tab/, '', 'cell'],
+    [/tv|fire|roku|chromecast|télé/, '', 'tele'], [/echo|alexa|home|nest|sonos|speaker|jbl/, '', 'hp'], [/xbox|playstation|ps[345]|switch|nintendo/, '', 'manette'], [/mac|book|pc|ordi|desktop|laptop/, '', 'ordi'], [/z200|serveur|server/, '', 'serveur'], [/^(re\d+|répéteur|extender)/, '', 'wifi']];
+  var WF_ROLES = { routeur: ['gigahub', 'wifi'], imprimante: ['imprimante', 'imp'], tablette: ['', 'cell'] };
+  function wfType(a) {
+    if (WF_ROLES[a.role]) return WF_ROLES[a.role];
     var n = (a.nom || '').toLowerCase();
-    if (a.role === 'routeur') return '📡'; if (a.role === 'imprimante') return '🖨️'; if (a.role === 'tablette') return '📟';
-    if (/iphone|android|galaxy|pixel|cell/.test(n)) return '📱'; if (/ipad|tab/.test(n)) return '📱';
-    if (/mac|book|pc|ordi|desktop|laptop/.test(n)) return '💻'; if (/tv|fire|roku|chromecast|apple-tv|appletv|télé/.test(n)) return '📺';
-    if (/echo|alexa|home|nest|sonos|speaker/.test(n)) return '🔊'; if (/xbox|playstation|ps[345]|switch|nintendo/.test(n)) return '🎮';
-    return '🔌';
+    var t = premier(WF_TYPES, function (x) { return x[0].test(n); });
+    return t ? [t[1], t[2]] : ['', 'prise'];
+  }
+  // Un appareil sans nom donne parfois son adresse MAC comme nom
+  function wfConnu(a) { return !!a.nom && !/^([0-9a-f]{2}[:-]){5}[0-9a-f]{2}$/i.test(a.nom); }
+  var wfListeVue = '';
+  function wfMot(r) {
+    if (!r.enLigne || r.latence === null) return '';
+    if (r.latence < 40) return 'Excellent';
+    return r.latence < 100 ? 'Correct' : 'Lent';
+  }
+  // Ordre de la liste : la box, les appareils qu'on a en photo, ceux qui ont un nom, puis les inconnus
+  function wfRang(d) {
+    if (d.role === 'routeur') return 0;
+    if (wfType(d)[0]) return 1;
+    return wfConnu(d) ? 2 : 3;
   }
   function renderWifi() {
     var r = wf; if (!r) return;
@@ -4871,6 +4911,7 @@
     $('mWifiSous').textContent = (r.enLigne ? msTxt(r.latence) + ' · ' : '') + (r.appareils || []).length + ' appareils';
     if (!wfOuvert) return;
     $('wfEtat').innerHTML = '<span class="etat' + (r.enLigne ? ' ok' : '') + '"><span class="dot ' + (r.enLigne ? 'ok' : 'bad') + '"></span>' + (r.enLigne ? 'Internet en ligne' : 'Internet coupé') + '</span>';
+    $('wfMot').textContent = wfMot(r);
     $('wfMs').innerHTML = r.enLigne && r.latence !== null ? r.latence + '<i>ms</i>' : '–';
     $('wfMs').style.color = c;
     // Graphique de latence (3 dernières minutes)
@@ -4879,7 +4920,7 @@
     max = Math.ceil(max * 1.2);
     var g = '<line x1="0" y1="69" x2="300" y2="69" style="stroke:rgba(var(--w),.14)"/>';
     for (i = 0; i < h.length; i++) {
-      var x = Math.round(300 * i / 89);
+      var x = Math.round(300 * i / Math.max(1, h.length - 1));
       if (h[i] === null) { g += '<rect x="' + (x - 1) + '" y="0" width="3" height="70" fill="rgba(255,107,107,.45)"/>'; continue; }
       pts += x + ',' + (68 - Math.round(62 * h[i] / max)) + ' ';
     }
@@ -4892,20 +4933,23 @@
     $('wfCoup').textContent = r.coupures24h; $('wfCoup').style.color = r.coupures24h ? '#ffb86b' : '';
     $('wfFai').textContent = r.fai || '–'; $('wfIp').textContent = r.ipPublique || '–';
     // Appareils
-    var l = r.appareils || [], hh = '';
+    var l = [], hh = '', rangs = [[], [], [], []];
+    (r.appareils || []).forEach(function (d) { rangs[wfRang(d)].push(d); });
+    rangs.forEach(function (x) { l = l.concat(x); });
     for (i = 0; i < l.length; i++) {
-      var d = l[i];
-      hh += '<div class="wf-it" data-i="' + i + '"><div class="ic">' + iconeAppareil(d) + '</div><div class="n"><b' + (d.nom ? '' : ' class="inc"') + '>' + esc(d.nom || 'Appareil inconnu') + '</b>' +
-            '<small>' + esc(d.ip) + (d.mac ? ' · ' + esc(d.mac.toUpperCase()) : '') + '</small></div>' + (d.nouveau ? '<span class="nv">Nouveau</span>' : '') + '</div>';
+      var d = l[i], t = wfType(d), connu = wfConnu(d);
+      hh += '<div class="wf-it" data-i="' + i + '"><div class="ic' + (t[0] ? ' photo' : '') + '">' + (t[0] ? '<img data-produit="' + t[0] + '" src="' + photoProduit(t[0]) + '" alt="">' : LI(t[1])) + '</div><div class="n"><b' + (connu ? '' : ' class="inc"') + '>' + esc(connu ? d.nom : 'Appareil inconnu') + '</b>' +
+            '<small>' + (d.nouveau ? '<span class="nv">Nouveau</span> · ' : '') + esc(d.ip) + '</small></div></div>';
     }
-    $('wfListe').innerHTML = hh || '<div class="bt-vide">' + (r.scan && r.scan.enCours ? 'Recherche des appareils…' : 'Aucun appareil trouvé pour l\'instant.') + '</div>';
+    hh = hh || '<div class="bt-vide">' + (r.scan && r.scan.enCours ? 'Recherche des appareils…' : 'Aucun appareil trouvé pour l\'instant.') + '</div>';
+    if (hh !== wfListeVue) { wfListeVue = hh; $('wfListe').innerHTML = hh; }
     $('wfNb').textContent = 'Appareils sur le Wi-Fi' + (l.length ? ' (' + l.length + ')' : '');
     $('wfScan').textContent = r.scan && r.scan.enCours ? 'Recherche…' : 'Rechercher';
     var its = $('wfListe').getElementsByClassName('wf-it');
     for (i = 0; i < its.length; i++) its[i].onclick = function () {
       var d = l[+this.getAttribute('data-i')];
       if (d.role) return toast('Celui-là est nommé automatiquement');
-      var nom = prompt('Nom de cet appareil (' + d.ip + ')', d.nom || '');
+      var nom = prompt('Nom de cet appareil (' + d.ip + (d.mac ? ', ' + d.mac.toUpperCase() : '') + ')', d.nom || '');
       if (nom === null) return;
       api('POST', '/api/wifi/action/nommer', { cle: d.cle, nom: nom }, function (x) { if (!x || !x.ok) toast((x && x.error) || 'Erreur', true); refreshWifi(); });
     };
@@ -5059,24 +5103,31 @@
            '<img data-produit="geeni" src="' + photoProduit('geeni') + '" alt=""><div class="pr-act">' + tout + '<button class="pr-mod" data-b="' + i + '">' + PR_CRAYON + 'Modifier</button></div></div>' +
            '<div class="pr-sorties' + (x.sorties.length > 4 ? ' trois' : '') + '">' + sw + '</div></div>';
   }
-  // Kasa : un gros bouton (allumer/éteindre) et, pour un gradateur comme la HS220, une barre d'intensité
-  var PR_SOLEIL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM11 1h2v3h-2zm0 19h2v3h-2zM1 11h3v2H1zm19 0h3v2h-3zM4.2 5.6l1.4-1.4 2.1 2.1-1.4 1.4zm12.1 12.1 1.4-1.4 2.1 2.1-1.4 1.4zM4.2 18.4l2.1-2.1 1.4 1.4-2.1 2.1zM16.3 6.3l2.1-2.1 1.4 1.4-2.1 2.1z"/></svg>';
-  function prKasaType(x) {
-    var t = prType(x.nom, '');
-    return t.svg === PR_IC ? { c: PR_TYPES[1].c, svg: prSvg(PR_TYPES[1].d) } : t;   // par défaut : une lumière
+  // Kasa : le grand cadran d'intensité (gradateur comme la HS220), un gros bouton et des ambiances
+  // Ambiances : un toucher règle l'intensité
+  var LUM_AMB = [['Veilleuse', 10, 'lune'], ['Douce', 35, 'lampe'], ['Normale', 65, 'ampoule'], ['Pleine', 100, 'soleil']];
+  function lumCadranHtml(i, v, on) {
+    return '<div class="cadran lx-cad' + (on ? '' : ' off') + '" data-k="' + i + '"><svg viewBox="0 0 300 250"><defs><radialGradient id="lxG' + i + '"><stop stop-color="#f0a15f" stop-opacity=".6"/><stop offset="1" stop-color="#d9743c" stop-opacity="0"/></radialGradient>' +
+      '<linearGradient id="lxA' + i + '" x2="1"><stop stop-color="#cf6b3c"/><stop offset="1" stop-color="#ffc48f"/></linearGradient></defs><circle class="halo" cx="150" cy="140" r="90" fill="url(#lxG' + i + ')" style="opacity:' + (on ? v / 100 : 0) + '"/>' +
+      '<path class="piste" d="' + cadranArc(1, 118) + '"/><path class="crans" d="' + cadranCrans() + '"/><path class="plein" stroke="url(#lxA' + i + ')" d="' + cadranArc(v / 100, 118) + '"/>' +
+      '<g class="bout" transform="translate(' + cadranPoint(v / 100, 118) + ')"><circle r="15" fill="#fff"/><circle r="5" fill="#d9743c"/></g>' +
+      '<text x="150" y="168"><tspan class="val">' + v + '</tspan><tspan class="u" dy="-26">%</tspan></text><text class="p" x="66" y="244">0</text><text class="p" x="234" y="244">100</text></svg></div>';
   }
   function prKasaHtml(x, i) {
-    var t = prKasaType(x), sous, v = x.lum == null ? 100 : x.lum, bas, on = !!(x.on && x.enLigne);
-    if (x.verrou) sous = '<span class="dot bad"></span>Entre ton compte Kasa pour le contrôler';
+    var sous, v = x.lum == null ? 100 : x.lum, on = !!(x.on && x.enLigne), gauche, droite = '';
+    if (x.verrou) sous = '<span class="dot bad"></span>Entre ton compte Kasa pour la contrôler';
     else if (!x.enLigne) sous = '<span class="dot bad"></span>Ne répond pas' + (x.erreur ? ' : ' + esc(x.erreur) : ' (pas de courant ou Wi-Fi coupé)');
     else if (!x.pret) sous = 'Connexion…';
-    else sous = '<span class="dot ok"></span>' + (x.on ? 'Allumé' : 'Éteint') + ' · ' + esc(x.modele || 'Kasa');
-    if (x.gradateur) bas = '<div class="pr-lum lum-pil' + (x.on ? '' : ' off') + '" data-k="' + i + '"><div class="pr-lum-z"><div class="pr-lum-b"><div style="width:' + v + '%"><svg class="li"><use href="#i-ampoule"/></svg><s></s></div></div></div><b>' + v + ' %</b></div>';
-    else bas = '<button class="t-gros" data-k="' + i + '">' + (x.on ? 'Éteindre' : 'Allumer') + '</button>';
-    return '<div class="ph-card pr-kasa' + (on ? ' on' : '') + (x.enLigne ? '' : ' horsligne') + (prAttente['k|' + x.id] ? ' attend' : '') + '" style="--c:' + t.c + '">' +
-           '<img class="k-img" data-k="' + i + '" data-produit="hs220" src="' + photoProduit('hs220') + '" alt=""><div class="pr-s-h"><div class="n"><b>' + esc(x.nom) + '</b><small>' + sous + '</small></div>' +
-           '<a class="t-sw' + (on ? ' on' : '') + '" data-k="' + i + '" role="switch" aria-checked="' + on + '" aria-label="' + esc(x.nom) + '"><i></i></a></div>' +
-           '<div class="k-bas">' + bas + '<button class="pr-mod" data-k="' + i + '">' + PR_CRAYON + 'Modifier</button></div></div>';
+    else sous = '<span class="dot ' + (on ? 'ok' : '') + '"></span>' + (on ? 'Allumée' : 'Éteinte') + ' · Kasa ' + esc(x.modele || '');
+    if (x.gradateur) {
+      gauche = lumCadranHtml(i, v, on) + '<div class="lx-pm"><button data-k="' + i + '" data-d="-1" aria-label="Moins">' + LI('moins') + '</button><span>Intensité</span><button data-k="' + i + '" data-d="1" aria-label="Plus">' + LI('plus') + '</button></div>';
+      droite = '<div class="lx-amb">' + LUM_AMB.map(function (a) {
+        return '<button data-k="' + i + '" data-v="' + a[1] + '"' + (on && v === a[1] ? ' class="on"' : '') + '>' + LI(a[2]) + '<b>' + a[0] + '</b><small>' + a[1] + ' %</small></button>';
+      }).join('') + '</div>';
+    } else gauche = '<div class="lx-amp' + (on ? ' on' : '') + '">' + LI('ampoule') + '</div>';
+    return '<div class="lx' + (x.enLigne ? '' : ' horsligne') + (prAttente['k|' + x.id] ? ' attend' : '') + '">' +
+      '<div class="ph-card lx-g"><div class="lx-t"><div><b>' + esc(x.nom) + '</b><small>' + sous + '</small></div><button class="pr-mod" data-k="' + i + '">' + PR_CRAYON + 'Modifier</button></div>' + gauche + '</div>' +
+      '<div class="lx-d"><button class="lx-p' + (on ? ' on' : '') + '" data-k="' + i + '">' + LI('power') + '<span><b>' + (on ? 'Éteindre' : 'Allumer') + '</b><small>' + (on ? 'La lumière est allumée' : 'La lumière est éteinte') + '</small></span></button>' + droite + '</div></div>';
   }
   function prLumieresHtml(r) {
     var h = '', k = r.kasa || [];
@@ -5168,8 +5219,9 @@
     prBrancher('.pr-tout', prClicTout);
     prBrancher('.pr-mod', prClicModifier);
     if ($('prKasaGo')) $('prKasaGo').onclick = function () { prKasaFeuille(); };
-    prBrancher('.pr-kasa .t-sw, .pr-kasa .k-img, .pr-kasa .t-gros', prClicKasa);
-    var ls = $('prGrille').querySelectorAll('.pr-lum');
+    prBrancher('.lx-p', prClicKasa);
+    prBrancher('.lx-amb button', prClicAmbiance);
+    var ls = $('prGrille').querySelectorAll('.lx-cad');
     for (var i = 0; i < ls.length; i++) prSliderLum(ls[i]);
   }
   function prKasaPret(x) {
@@ -5188,12 +5240,28 @@
       renderPrises();
     });
   }
-  // Barre d'intensité : on glisse, la lumière suit (au plus aux 250 ms), et la valeur finale part quand on lâche
+  function prClicAmbiance() {
+    var x = pr.kasa[+this.dataset.k], v = +this.dataset.v, avant = { on: x.on, lum: x.lum }, k = 'k|' + x.id;
+    if (prAttente[k] || !prKasaPret(x)) return;
+    prAttente[k] = 1; x.on = true; x.lum = v; prKasaGarder(x); renderPrises();
+    api('POST', '/api/prises/action/kasaLum', { id: x.id, lum: v }, function (res) {
+      delete prAttente[k];
+      if (!res || !res.ok) { x.on = avant.on; x.lum = avant.lum; delete prKasaLocal[x.id]; toast((res && res.error) || 'L\'interrupteur ne répond pas', true); }
+      renderPrises();
+    });
+  }
+  // Barre ou cadran d'intensité : on glisse, la lumière suit (au plus aux 250 ms), et la valeur finale part quand on lâche
   var prGlisse = false;
   function prSliderLum(el) {
-    var x = pr.kasa[+el.dataset.k], zone = el.getElementsByClassName('pr-lum-z')[0], barre = zone.getElementsByTagName('div')[1], txt = el.getElementsByTagName('b')[0];
+    var x = pr.kasa[+el.dataset.k], rond = el.classList.contains('lx-cad');
+    var zone = rond ? el.firstChild : el.getElementsByClassName('pr-lum-z')[0], barre = rond ? null : zone.getElementsByTagName('div')[1], txt = el.getElementsByTagName('b')[0];
     var tire = false, minuterie = null, envoye = x.lum, cible = x.lum;
     function pos(e) {
+      if (rond) {
+        var n = Math.max(1, Math.round(100 * cadranDoigt(zone, e).v));
+        if (tire && Math.abs(n - cible) > 50) return cible > 50 ? 100 : 1;   // on ne saute pas de 100 à 1 en passant par le bas
+        return n;
+      }
       var t = e.touches && e.touches.length ? e.touches[0] : e.changedTouches && e.changedTouches.length ? e.changedTouches[0] : e;
       var r = zone.getBoundingClientRect();
       return Math.max(1, Math.min(100, Math.round(100 * (t.clientX - r.left) / r.width)));
@@ -5213,7 +5281,17 @@
         if (!ok && !tire) toast((r && r.error) || 'L\'interrupteur ne répond pas', true);
       });
     }
-    function afficher(v) { barre.style.width = v + '%'; txt.textContent = v + ' %'; el.classList.remove('off'); el.classList.add('tire'); }
+    function afficher(v) {
+      if (rond) return afficherRond(v);
+      barre.style.width = v + '%'; txt.textContent = v + ' %'; el.classList.remove('off'); el.classList.add('tire');
+    }
+    function afficherRond(v) {
+      el.classList.remove('off');
+      el.querySelector('.plein').setAttribute('d', cadranArc(v / 100, 118));
+      el.querySelector('.bout').setAttribute('transform', 'translate(' + cadranPoint(v / 100, 118) + ')');
+      el.querySelector('.halo').style.opacity = v / 100;
+      el.querySelector('.val').textContent = v;
+    }
     function bouge(e) {
       if (!tire) return;
       e.preventDefault();
@@ -5224,19 +5302,34 @@
       if (!tire) return;
       tire = false; prGlisse = false;
       if (minuterie) { clearTimeout(minuterie); minuterie = null; }
-      cible = pos(e); envoyer(); x.lum = cible; prKasaGarder(x);
+      if (e) cible = pos(e);
+      envoyer(); x.lum = cible; prKasaGarder(x);
       document.removeEventListener('touchmove', bouge); document.removeEventListener('mousemove', bouge);
       document.removeEventListener('touchend', lache); document.removeEventListener('mouseup', lache);
       renderPrises();
     }
     function debut(e) {
+      if (rond && cadranDoigt(zone, e).loin < 80) return;   // seulement sur l'anneau
       if (!prKasaPret(x)) return;
+      if (rond) cible = Math.max(1, Math.round(100 * cadranDoigt(zone, e).v));
       tire = true; prGlisse = true; envoye = x.on ? x.lum : null;
       document.addEventListener('touchmove', bouge, { passive: false }); document.addEventListener('mousemove', bouge);
       document.addEventListener('touchend', lache); document.addEventListener('mouseup', lache);
       bouge(e);
     }
     zone.addEventListener('touchstart', debut); zone.addEventListener('mousedown', debut);
+    if (!rond) return;
+    // − et + : 1 % à la fois ; la page attend que le doigt lâche avant de se redessiner
+    var fin = null;
+    Array.prototype.forEach.call(el.parentNode.querySelectorAll('.lx-pm button'), function (b) {
+      maintenir(b, function () {
+        if (!prKasaPret(x)) return;
+        prGlisse = true; if (!x.on) envoye = null;
+        cible = Math.max(1, Math.min(100, (cible == null ? 100 : cible) + Number(b.dataset.d))); afficher(cible); x.lum = cible;
+        if (!minuterie) minuterie = setTimeout(function () { minuterie = null; envoyer(); }, 250);
+        clearTimeout(fin); fin = setTimeout(function () { prGlisse = false; renderPrises(); }, 900);
+      });
+    });
   }
   // Fenêtre Kasa : chercher sur le Wi-Fi, ajouter par IP, compte Kasa
   function prKasaFeuille() {
@@ -5435,14 +5528,14 @@
   function irClicGarder() {
     irAction('ledChoisir', { tel: ir.telecommandes[+this.dataset.t].id, modele: this.dataset.garder }, function (m) { irLedEssai = ''; toast(m); });
   }
-  var IR_ICONES = [[/^volume \+/i, 'plus'], [/^volume/i, 'moins'], [/marche|arr[êe]t|teindre|allumer/i, 'power'], [/muet/i, 'muet'], [/basses/i, 'basses'], [/bluetooth/i, 'bluetooth'], [/source/i, 'tele'], [/froid/i, 'neige'], [/minuterie/i, 'horloge']];
+  var IR_ICONES = [[/^volume \+/i, 'plus'], [/^volume/i, 'moins'], [/power|marche|arr[êe]t|teindre|allumer/i, 'power'], [/muet/i, 'muet'], [/basses/i, 'basses'], [/bluetooth/i, 'bluetooth'], [/source/i, 'tele'], [/froid/i, 'neige'], [/minuterie/i, 'horloge']];
   function irIcone(nom) {
     for (var k = 0; k < IR_ICONES.length; k++) if (IR_ICONES[k][0].test(nom)) return '<svg class="li"><use href="#i-' + IR_ICONES[k][1] + '"/></svg>';
     return '';
   }
   // ---- Une télécommande : photo ou bande allumée, gros boutons ronds, bascule du volume, pastilles de couleur ----
   var irCouleur = {};   // dernière couleur touchée sur chaque bande LED
-  var IR_POWER = /marche|arr[êe]t|teindre|allumer/i, IR_PLUS = /^(volume \+|plus fort)/i, IR_MOINS = /^(volume [−-]|moins fort)/i;
+  var IR_POWER = /power|marche|arr[êe]t|teindre|allumer/i, IR_PLUS = /^(volume \+|plus fort)/i, IR_MOINS = /^(volume [−-]|moins fort)/i;
   function irTouche(t, i, j, cls, dedans) {
     var b = t.boutons[j];
     return '<button class="' + cls + (b.appris ? '' : ' vide') + '" data-t="' + i + '" data-j="' + j + '" aria-label="' + esc(b.nom) + '"' + (b.couleur ? ' style="--c:' + esc(b.couleur) + '"' : '') + '>' + dedans + '</button>';
@@ -5473,7 +5566,6 @@
     if (t.genre === 'led' && !t.boutons.length) return irLedHtml(t, i);
     if (irModif === t.id) return irTelModifHtml(t, i);
     var g = irTrier(t), rang = '', h = '';
-    rang += g.power.map(function (j, k) { return irTouche(t, i, j, 'tc-rond' + (k ? '' : ' or'), '<svg class="li"><use href="#i-power"/></svg>' + irTexte(t.boutons[j])); }).join('');
     if (g.plus >= 0) {
       rang += '<div class="tc-bascule">' + irTouche(t, i, g.moins, 'tc-cote', '<svg class="li"><use href="#i-moins"/></svg>') +
         '<b>' + (t.genre === 'led' ? 'Intensité' : 'Volume') + (t.boutons[g.plus].appris && t.boutons[g.moins].appris ? '' : '<small>À apprendre</small>') + '</b>' +
@@ -5484,6 +5576,7 @@
       return irTouche(t, i, j, 'tc-past' + (irCouleur[t.id] === t.boutons[j].couleur ? ' on' : ''), '');
     }).join('') + '</div>';
     if (g.autres.length) h += '<div class="tc-autres">' + g.autres.map(function (j) { return irTouche(t, i, j, 'tc-b', irIcone(t.boutons[j].nom) + irTexte(t.boutons[j])); }).join('') + '</div>';
+    if (g.power.length) h += '<div class="tc-power">' + g.power.map(function (j, k) { return irTouche(t, i, j, 'tc-rond' + (k ? '' : ' or'), LI('power') + '<div>' + irTexte(t.boutons[j]) + '</div>'); }).join('') + '</div>';
     return '<div class="ph-card tc"><div class="tc-h"><b>' + esc(t.nom) + '</b><button class="pr-mod" data-modif="' + i + '">' + PR_CRAYON + 'Modifier</button></div>' + irVisuel(t) + h + '</div>';
   }
   function irTelModifHtml(t, i) {

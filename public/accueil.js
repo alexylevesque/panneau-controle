@@ -215,19 +215,15 @@
   // ---- Barre de son : le cadran est le volume de l'iPhone (il joue dans la barre par Bluetooth), le reste passe par la télécommande ----
   var tire = null, volT = 0;
   function telephone() { var d = wIphone(true); return d && d.bluetooth && d.musique && d.musique.volume !== undefined ? d : null; }
-  // Arc de 270° ouvert en bas : 0 en bas à gauche, 100 en bas à droite
-  function point(v, rayon) { var a = (135 + 270 * v) * Math.PI / 180; return (150 + rayon * Math.cos(a)).toFixed(1) + ' ' + (140 + rayon * Math.sin(a)).toFixed(1); }
-  function arc(v, rayon) { return 'M' + point(0, rayon) + 'A' + rayon + ' ' + rayon + ' 0 ' + (v > .667 ? 1 : 0) + ' 1 ' + point(v, rayon); }
   (function () {
-    var t = ''; for (var i = 0; i <= 54; i++) t += 'M' + point(i / 54, 92) + 'L' + point(i / 54, i % 9 ? 98 : 102);
     $('asCadran').innerHTML = '<svg viewBox="0 0 300 250"><defs><radialGradient id="asG"><stop stop-color="#d9743c" stop-opacity=".42"/><stop offset="1" stop-color="#d9743c" stop-opacity="0"/></radialGradient>' +
-      '<linearGradient id="asA" x2="1"><stop stop-color="#cf6b3c"/><stop offset="1" stop-color="#f3a873"/></linearGradient></defs><circle cx="150" cy="140" r="88" fill="url(#asG)"/><path class="piste" d="' + arc(1, 118) + '"/><path class="crans" d="' + t + '"/>' +
+      '<linearGradient id="asA" x2="1"><stop stop-color="#cf6b3c"/><stop offset="1" stop-color="#f3a873"/></linearGradient></defs><circle cx="150" cy="140" r="88" fill="url(#asG)"/><path class="piste" d="' + cadranArc(1, 118) + '"/><path class="crans" d="' + cadranCrans() + '"/>' +
       '<path class="plein" id="asArc" stroke="url(#asA)"/><g id="asBout"><circle r="15" fill="#fff"/><circle r="5" fill="#d9743c"/></g><text x="150" y="168" id="asPct"></text><text class="p" x="66" y="244">0</text><text class="p" x="234" y="244">100</text></svg>';
   })();
   var volCible = 0, volAff = -1, volCrans = 0;   // le % choisi, celui qu'on montre, et le cran où on a mis l'iPhone
   function afficherVolume(v) {
     var n = v === null ? 0 : v;
-    if (vus.vol !== n) { vus.vol = n; $('asArc').setAttribute('d', n > .005 ? arc(n, 118) : ''); $('asBout').setAttribute('transform', 'translate(' + point(n, 118) + ')'); }
+    if (vus.vol !== n) { vus.vol = n; $('asArc').setAttribute('d', n > .005 ? cadranArc(n, 118) : ''); $('asBout').setAttribute('transform', 'translate(' + cadranPoint(n, 118) + ')'); }
     mettre('asPct', v === null ? '–' : Math.round(v * 100) + '<tspan class="u" dy="-26">%</tspan>');
   }
   function sonnerie() { var l = (ir && ir.telecommandes) || []; for (var i = 0; i < l.length; i++) if (l[i].genre === 'son') return l[i]; return null; }
@@ -263,19 +259,11 @@
     if (!volMinuterie) volMinuterie = setTimeout(envoyerVolume, 150);   // le son suit le doigt
   }
   function sansTelephone() { toast('Mets de la musique sur ton iPhone pour régler le volume', true); }
-  // Où est le doigt sur l'arc (0 à 1) ; dans l'ouverture du bas, on prend le bout le plus proche
-  function ecart(e) {
-    var p = e.touches ? e.touches[0] : e, r = $('asCadran').firstChild.getBoundingClientRect(), k = 300 / r.width;
-    return { x: (p.clientX - r.left) * k - 150, y: (p.clientY - r.top) * k - 140 };
-  }
-  function angle(e) {
-    var p = ecart(e), a = (Math.atan2(p.y, p.x) * 180 / Math.PI + 225) % 360;
-    return a > 315 ? 0 : a > 270 ? 1 : a / 270;
-  }
+  function doigt(e) { return cadranDoigt($('asCadran').firstChild, e); }
   function tourne(e) {
     if (!tire) return;
     e.preventDefault();
-    var v = angle(e);
+    var v = doigt(e).v;
     if (Math.abs(v - tire.v) > .5) v = tire.v > .5 ? 1 : 0;   // on ne saute pas de 100 à 0 en passant par le bas
     tire.v = v;
     reglerVolume(v);
@@ -287,17 +275,18 @@
   }
   function prend(e) {
     var d = telephone(); if (!d) return sansTelephone();
-    var p = ecart(e), loin = Math.sqrt(p.x * p.x + p.y * p.y);
+    var p = doigt(e);
     tire = { v: volumeVu(d) };
     document.addEventListener('touchmove', tourne, { passive: false }); document.addEventListener('mousemove', tourne);
     document.addEventListener('touchend', lache); document.addEventListener('touchcancel', lache); document.addEventListener('mouseup', lache);
     if (e.cancelable) e.preventDefault();
-    if (loin > 80) { tire.v = angle(e); tourne(e); }   // au centre, on attend que le doigt bouge
+    if (p.loin > 80) { tire.v = p.v; tourne(e); }   // au centre, on attend que le doigt bouge
   }
   $('asCadran').addEventListener('touchstart', prend, { passive: false });
   $('asCadran').addEventListener('mousedown', prend);
   function envoyerIr(nom, el) {
-    var t = sonnerie(), b = t && t.boutons.filter(function (x) { return x.nom === nom; })[0];
+    var t = sonnerie(), b = t && premier(t.boutons, function (x) { return x.nom === nom; });
+    if (t && !b && nom === 'Marche / Arrêt') b = premier(t.boutons, function (x) { return IR_POWER.test(x.nom); });   // le bouton peut s'appeler « Power »
     if (!b || !b.appris) {
       toast(!t ? 'Ajoute d\'abord ta barre de son ici' : 'Le bouton « ' + nom + ' » reste à apprendre ici', true);
       show('maison'); return irOuvrir('tel');
