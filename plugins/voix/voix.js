@@ -2,6 +2,7 @@
 // Un modèle = les 7 dernières empreintes (560 ms) du mot, tirées d'openWakeWord. Ce ne sont pas des enregistrements.
 const EMP = 96, PAS = 7;
 const HEY = require('./hey.json');       // « Hey » tout seul, dit par 3 voix de synthèse, de près et de loin
+const PAREIL = 0.5;                      // un exemple appris tout seul doit ressembler au moins à ça aux exemples dits exprès
 const MARGE = 0.05;                      // il faut ressembler à « Hey Pablo » plus qu'à « Hey » tout seul, d'au moins ça
 // Empreinte moyenne d'une voix qui parle français : on l'enlève pour ne comparer que les différences
 const MOYENNE = [-6.68, 14.19, 4.70, -0.86, 7.84, 22.93, 8.98, -5.80, -0.08, 14.15, -18.88, -4.71, 7.95, -3.78, -6.05, 0.82, 3.74, -0.21, 2.75, -13.66, 6.55, 18.02, -12.59, 1.45, -5.84, 15.64, -15.58, 4.01, 5.56, 3.13, -16.90, 13.28, -24.93, -2.45, -13.36, 5.97, 29.86, 16.28, 0.94, 27.15, -4.65, 2.48, 42.98, -15.74, -9.91, -9.28, -16.48, 4.05, 12.03, 3.50, -12.96, 9.09, 12.45, -1.07, -13.22, -15.22, -6.36, 25.28, -18.50, -3.50, 8.54, 5.78, 4.59, -7.21, 22.63, 14.64, -0.14, -12.30, -2.39, -4.45, -0.39, 14.22, 8.23, -7.64, 18.14, 4.74, 2.15, -0.34, -22.15, -30.29, 8.23, 14.28, 15.55, -11.92, 12.89, 1.47, 5.29, -7.50, 3.51, 34.17, 5.49, 22.45, 20.88, -24.01, -0.41, 17.47];
@@ -41,6 +42,13 @@ class Voix {
     if (modeles.length < 2) return 1;
     const meilleurs = modeles.map((m, i) => Math.max(...modeles.filter((_, j) => j !== i).map(x => ressemblance(m, x))));
     return meilleurs.reduce((a, b) => a + b, 0) / meilleurs.length;
+  }
+
+  // Un exemple appris tout seul est-il vraiment le mot ? Un bout de silence appris par erreur réveille Pablo sans arrêt,
+  // et baisse ce qu'on exige pour tout le reste.
+  static fiable(modele, expres) {
+    const l = valides(expres), [m] = valides([modele]);
+    return !!m && (!l.length || Math.max(...l.map(x => ressemblance(m, x))) >= PAREIL);
   }
 
   brut(empreintes, liste = this.modeles) {

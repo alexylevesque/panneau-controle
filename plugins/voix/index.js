@@ -14,6 +14,7 @@ const { Worker } = require('worker_threads');
 const modeles = require('./modeles');
 const creerJarvis = require('./jarvis');
 const memoire = require('./memoire');
+const Voix = require('./voix');
 const creerCalme = require('./calme');
 
 const FICHIER = path.join(__dirname, '..', '..', 'voix.json');
@@ -30,11 +31,21 @@ module.exports = () => {
     reg.refus = [];
     if (reg.mot === 'pablo') reg.modeles = reg.modeles.filter(m => !m.auto);
   }
+  // Les exemples appris par erreur (du silence, un autre mot) sont oubliés
+  const expres = () => reg.modeles.filter(m => !m.auto).map(m => m.v);
+  reg.modeles = reg.modeles.filter(m => !m.auto || Voix.fiable(m.v, expres()));
   if (!SEUILS[reg.sensibilite]) reg.sensibilite = 'normale';
   const noter = e => console.error('[voix] ' + e.message);
   const sauver = () => fs.writeFileSync(FICHIER, JSON.stringify(reg));
 
   const pont = { etat: '', vu: 0, version: '', flux: false };
+  const reveils = [];             // les 20 derniers réveils, et ce qu'ils ont donné : pour comprendre un faux réveil
+  const refuses = { nombre: 0, dernier: null };   // ressemblait à « Hey Pablo », mais personne ne parlait
+  function noterReveil(m) {
+    reveils.push({ quand: new Date().toLocaleString('fr-CA'), score: Math.round(m.score * 100), voix: Math.round(m.voix), db: m.db, suite: '' });
+    if (reveils.length > 20) reveils.shift();
+  }
+  function noterSuite(suite) { if (reveils.length) reveils[reveils.length - 1].suite = suite; }
   const micros = {};              // source -> { vu, db, score, meilleur, meilleurA }
   const etatsEnCours = {};        // source -> état du panneau, lu pendant que la personne parle
   let worker = null, pret = false, lancement = false, erreur = '', dernier = null, demandes = [];
@@ -52,6 +63,7 @@ module.exports = () => {
   }
   const arrondir = v => v.map(x => Math.round(x * 1000) / 1000);
   function apprendreTout(modele) {
+    if (!Voix.fiable(modele, expres())) return;
     const auto = reg.modeles.filter(m => m.auto).concat([{ auto: true, v: arrondir(modele) }]).slice(-AUTO_MAX);
     garderVoix(reg.modeles.filter(m => !m.auto).concat(auto));
   }
@@ -126,14 +138,16 @@ module.exports = () => {
     if (m.type === 'niveau') { noterNiveau(m); return; }
     if (!reg.actif) return;
     if (m.type === 'mot') { motAppris(m); return; }
+    if (m.type === 'faux') { refuses.nombre++; refuses.dernier = new Date().toLocaleString('fr-CA'); return; }
     if (m.type === 'eveil') {
+      noterReveil(m);
       etatsEnCours[m.source] = jarvis.lireEtats();
       if (global.panneauGeminiReveil) global.panneauGeminiReveil();   // ouvre la connexion pendant que la personne parle
       const sortie = (global.panneauPlugins || {}).sortie;
       if (sortie) sortie.reveiller();   // le Google Home se prépare à répondre
       calme.baisser();                  // ce qui joue baisse, pour bien entendre la personne
       evenement(m.source, { type: 'ecoute' });
-    } else if (m.type === 'rien') { calme.remonter(0); evenement(m.source, { type: 'rien' }); }
+    } else if (m.type === 'rien') { noterSuite('rien dit'); calme.remonter(0); evenement(m.source, { type: 'rien' }); }
     else if (m.type === 'phrase') traiter(m.source, { son: Buffer.from(m.son), modele: m.modele, score: m.score }).catch(noter);
   }
 
@@ -187,6 +201,7 @@ module.exports = () => {
     jarvis.source = source;
     try {
       const r = await jarvis.repondre(phrase, etats);
+      if (phrase.son) noterSuite(r.ignore ? 'pas pour Pablo (' + r.nom + ')' : 'compris');
       if (r.ignore) {
         calme.remonter(0);
         // Un son aussi proche que les vrais « Hey Pablo » : l'IA s'est peut-être trompée, on ne le refuse pas
@@ -274,6 +289,7 @@ module.exports = () => {
         if (worker) worker.postMessage({ type: 'repos', source: String(source || TABLETTE), ms: APRES_PAROLE });
         return 'OK';
       } },
+      reveils: { label: 'Derniers réveils', run: async () => ({ reveils, refuses, exemples: reg.modeles.length }) },
       oublierSouvenir: { label: 'Oublier un souvenir', run: async ({ id }) => { memoire.oublier(id); return 'OK'; } },
       oublierVoix: { label: 'Oublier ma voix', run: async () => { finApprentissage(); reg.mot = 'jarvis'; reg.refus = []; garderVoix([]); return 'OK'; } },
       reglages: { label: 'Réglages', run: async (p) => {
