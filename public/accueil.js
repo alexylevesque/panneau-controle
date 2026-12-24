@@ -16,33 +16,74 @@
   if (!ONGLETS[onglet]) onglet = 'photos';
 
   $('acc').innerHTML =
-    '<section class="ac a-hero"><div class="ac-l bouts"><h2 id="ahSalut"></h2><div class="ah-ong" id="ahOng">' +
-      Object.keys(ONGLETS).map(function (k) { return '<a data-o="' + k + '">' + ONGLETS[k] + '</a>'; }).join('') + '</div></div>' +
-      '<div class="ah-img" id="ahImg"><div id="ahVide"></div><div class="ah-puces" id="ahPuces"></div><div id="ahCarte"></div></div></section>' +
-    '<section class="ac a-lum"><img class="im" id="alImg" src="/images/lampes.png" alt=""><div class="ac-l bouts haut"><div id="alNom"></div>' + interrupteur('alSw', 'Lumière') + '</div><div class="bas" id="alBas"></div></section>' +
-    '<section class="ac mauve a-son"><div class="ac-l bouts"><div class="ac-l" style="min-width:0"><span class="rond" style="width:38px;height:38px;margin-right:12px">' + ico('hp') + '</span><div class="ac-t" id="asNom"></div></div>' +
-      '<a class="rond plein" data-ir="Marche / Arrêt" aria-label="Allumer ou éteindre la barre de son">' + ico('power') + '</a></div>' +
-      '<div class="ac-l bouts"><a class="rond" data-vol="-1" aria-label="Moins fort">' + ico('moins') + '</a><div class="cadran" id="asCadran"></div><a class="rond" data-vol="1" aria-label="Plus fort">' + ico('plus') + '</a></div>' +
-      '<div class="ac-l duo"><a data-ir="Muet">' + ico('muet') + 'Muet</a><a data-ir="Basses">' + ico('basses') + 'Basses</a></div><div class="trait"></div>' +
-      '<div class="ac-l bouts cinq"><a data-ir="Source"><span class="rond">' + ico('tele') + '</span>Source</a><a data-ir="Bluetooth"><span class="rond">' + ico('bluetooth') + '</span>Bluetooth</a>' +
-      '<a data-va="led"><span class="rond">' + ico('led') + '</span>LED</a><a data-va="prises"><span class="rond">' + ico('prise') + '</span>Prises</a><a data-va="tel"><span class="rond">' + ico('manette') + '</span>Plus</a></div></section>' +
-    '<div class="a-droite"><section class="ac mauve a-imp"><img class="im" src="/images/imprimante.png" alt=""><div class="ac-l bouts"><div class="ac-t">Imprimante 3D</div><a class="rond plein" id="aiCam" aria-label="Voir la caméra">' + ico('video') + '</a></div>' +
-      '<div class="cad" id="aiCad"></div><div class="ac-l trois"><button id="aiPause"></button><button id="aiLum">' + ico('ampoule') + 'Lumière</button><button id="aiStop">' + ico('stop') + 'Arrêter</button></div></section>' +
-      '<section class="ac mauve a-mac"><img class="im" id="amImg" src="/images/macmini.png" alt=""><div class="ac-l bouts"><div><div class="ac-t">Mac mini</div><div class="ac-s" id="amEtat"></div></div>' + interrupteur('amSw', 'Mac mini') + '</div><div id="amCo"></div></section></div>';
+    '<header class="a-tete"><div class="at-t"><h2 id="ahSalut"></h2><p id="atSous"></p></div><div class="ah-ong" id="ahOng">' +
+      Object.keys(ONGLETS).map(function (k) { return '<a data-o="' + k + '">' + ONGLETS[k] + '</a>'; }).join('') + '</div><b class="serif" id="atHeure"></b></header>' +
+    '<section class="ac a-son"><div class="ac-l bouts haut"><div style="min-width:0"><div class="ac-t" id="asNom"></div><div class="ac-s" id="asSous"></div></div><a class="puce" data-ir="Bluetooth">' + ico('bluetooth') + 'Bluetooth</a></div>' +
+      '<div class="cadran" id="asCadran"></div>' +
+      '<div class="ac-l as-vol"><a class="rond" data-vol="-1" aria-label="Moins fort">' + ico('moins') + '</a><span id="asChanson"></span><a class="rond" data-vol="1" aria-label="Plus fort">' + ico('plus') + '</a></div>' +
+      '<div class="ac-l quatre"><a class="creme" data-ir="Marche / Arrêt">' + ico('power') + 'Marche</a><a data-ir="Muet">' + ico('muet') + 'Muet</a><a data-ir="Basses">' + ico('basses') + 'Basses</a><a data-ir="Source">' + ico('tele') + 'Source</a></div></section>' +
+    '<section class="ac a-lum"><div class="ac-l bouts haut"><div style="min-width:0"><div class="ac-t">Lumières et prises</div><div class="ac-s" id="alSous"></div></div><a class="puce" id="alTout">Tout voir</a></div><div class="al-liste" id="alListe"></div></section>' +
+    '<div class="a-droite"><section class="ah-img" id="ahImg"><canvas id="ahPhotos"></canvas><div id="ahVide"></div><div class="ah-puces" id="ahPuces"></div><div id="ahCarte"></div></section>' +
+      '<section class="ac a-imp" id="aImp"><div class="ac-l ai-h"><div class="ai-r" id="aiR"></div><div style="min-width:0;flex:1"><div class="ac-t">Imprimante 3D</div><div class="ac-s" id="aiEtat"></div></div><a class="rond" id="aiCam" aria-label="Voir la caméra">' + ico('video') + '</a></div>' +
+      '<div class="ai-l" id="aiL"></div><div class="ac-l trois"><button id="aiPause"></button><button id="aiLum">' + ico('ampoule') + 'Lumière</button><button id="aiStop">' + ico('stop') + 'Arrêter</button></div></section></div>' +
+    '<section class="ac a-rac"><div class="ac-l bouts"><div class="ac-t">Raccourcis</div></div><div class="ar-g">' +
+      '<div class="ar" id="arMac"><div class="ac-l bouts"><span class="ar-i">' + ico('ordi') + '</span>' + interrupteur('amSw', 'Mac mini') + '</div><b>Mac mini</b><small id="amEtat"></small></div>' +
+      '<a class="ar" id="arTele"><span class="ar-i">' + ico('tele') + '</span><b>Télé</b><small id="arTeleS"></small></a>' +
+      '<a class="ar" id="arLed"><span class="ar-i">' + ico('led') + '</span><b>Télécommandes</b><small id="arLedS"></small></a>' +
+      '<a class="ar" id="arNotif"><span class="ar-i">' + ico('cloche') + '</span><b>Notifications</b><small id="arNotifS"></small></a></div></section>' +
+    '<section class="ac a-temp" id="aTemp"><div class="ac-l haut at-h"><div><div class="ac-t">Température de la maison</div><b class="serif" id="atNb"></b></div><div class="at-s" id="atS"></div><span class="puce" id="atMeteo"></span></div><div class="at-g" id="atG"></div></section>';
 
   // ---- Grande tuile ----
-  var photos = [], iPhoto = -1, photoT = 0, photoUrl = '', camUrl = '', camT = 0, camAttend = false;
+  var photos = [], iPhoto = -1, photoT = 0, photoPrete = false, photoCharge = 0, camUrl = '', camT = 0, camAttend = false;
+  // La tuile est très large : on y met une à quatre photos côte à côte, pour les voir presque en entier
   function photoSuivante() {
-    photoT = Date.now();
     if (photos.join() !== veillePhotos.join()) {
       photos = veillePhotos.slice();
       iPhoto = Math.floor(Math.random() * photos.length) - 1;
     }
-    if (!photos.length) { photoUrl = ''; return; }
-    iPhoto = (iPhoto + 1) % photos.length;
-    var im = new Image(), url = photos[iPhoto];
-    im.onload = function () { photoUrl = url; if (onglet === 'photos') majHero(); };
-    im.src = url;
+    var W = $('ahImg').clientWidth, H = $('ahImg').clientHeight;
+    if (!photos.length) { photoPrete = false; return; }
+    if (!W || Date.now() - photoCharge < 20000) return;
+    photoT = photoCharge = Date.now();
+    var but = W / H, ims = [], somme = 0, essais = 0, tour = photoCharge;
+    function finir() {
+      if (tour !== photoCharge) return;
+      photoCharge = 0;
+      if (ims.length) { dessinerPhotos(ims, somme, W, H); photoPrete = true; if (onglet === 'photos') majHero(); }
+    }
+    (function prochaine() {
+      if (ims.length > 3 || essais >= Math.min(photos.length, 6)) return finir();
+      essais++; iPhoto = (iPhoto + 1) % photos.length;
+      var im = new Image();
+      im.onload = function () {
+        var r = im.naturalWidth / im.naturalHeight || 1;
+        // Elle déborderait plus qu'elle ne remplirait : on la garde pour la prochaine fois
+        if (ims.length && somme + r - but > but - somme) { iPhoto = (iPhoto - 1 + photos.length) % photos.length; return finir(); }
+        ims.push({ im: im, r: r }); somme += r;
+        if (somme >= but * .9) finir(); else prochaine();
+      };
+      im.onerror = prochaine;
+      im.src = photos[iPhoto];
+    })();
+  }
+  // Une seule image à la taille de la tuile : après, la tablette n'a plus rien à calculer
+  function dessinerPhotos(ims, somme, W, H) {
+    var c = $('ahPhotos'), d = Math.min(globalThis.devicePixelRatio || 1, 2), x, jeu = 6, k, gauche;
+    c.width = Math.round(W * d); c.height = Math.round(H * d);
+    x = c.getContext('2d'); x.scale(d, d); x.imageSmoothingQuality = 'high';
+    k = Math.min((W - jeu * (ims.length - 1)) / (somme * H), 1.2);   // plus de 1,2 : on couperait trop, on laisse de la place autour
+    gauche = (W - somme * H * k - jeu * (ims.length - 1)) / 2;
+    if (gauche > 1) {   // autour : les couleurs de la photo, étirées
+      var p = document.createElement('canvas'); p.width = p.height = 4;
+      p.getContext('2d').drawImage(ims[0].im, 0, 0, 4, 4);
+      x.drawImage(p, 0, 0, W, H); x.fillStyle = 'rgba(16,15,22,.45)'; x.fillRect(0, 0, W, H);
+    }
+    ims.forEach(function (o) {
+      var l = o.r * H * k, nw = o.im.naturalWidth, nh = o.im.naturalHeight, sw = nw, sh = nh;
+      if (l / H > o.r) sh = nw * H / l; else sw = nh * l / H;
+      x.drawImage(o.im, (nw - sw) / 2, (nh - sh) * .35, sw, sh, gauche, 0, l, H);   // on coupe surtout le bas : les visages sont en haut
+      gauche += l + jeu;
+    });
   }
   function camera() {
     if (camAttend || Date.now() - camT < 3000 || !imp || !imp.connecte) return;
@@ -54,10 +95,8 @@
     });
   }
   function puces() {
-    var d = new Date(), h = '<span>' + ico('horloge') + d.getHours() + ':' + two(d.getMinutes()) + '</span>', e = ir && ir.etat;
-    if (e && e.temp !== null && e.temp !== undefined) h += '<span>' + ico('temp') + Math.round(e.temp) + ' °C</span><span>' + ico('goutte') + Math.round(e.hum) + ' %</span>';
-    if (METEO && METEO.temp !== undefined) h += '<span>' + ico(iconeMeteo(METEO.icone || '')) + String(METEO.temp).replace(/\s*°C?$/, '') + ' °C</span>';
-    return h;
+    if (onglet === 'imprimante') return camUrl ? '<span class="direct">En direct</span>' : '';
+    return '';
   }
   // La chanson de l'iPhone, ou null quand rien ne joue
   function chanson() {
@@ -77,7 +116,7 @@
     var c = chanson();
     if (!c) return '';
     var b = '<a data-m="precedent" aria-label="Précédente">' + ico('precedent') + '</a><a class="pp" data-m="basculer" aria-label="Lecture ou pause">' + ico(c.joue ? 'pause' : 'lecture') + '</a><a data-m="suivant" aria-label="Suivante">' + ico('suivant') + '</a>';
-    if (onglet !== 'musique') b = b.replace(/^<a data-m="precedent".*?<\/a>/, '');
+    if (onglet !== 'musique') b = b.replace(/<a data-m="(precedent|suivant)".*?<\/a>/g, '');
     return carte(c.m.image, c.m.titre, c.m.artiste, b, barre(c.ecoule, c.m.duree));
   }
   function carteTele() {
@@ -89,16 +128,18 @@
     return carte(logo, r.titre || app, r.titre ? r.sous || app : r.joue ? 'En lecture' : 'Ouvert', b, r.joue !== undefined && r.duree ? barre(ec, r.duree) : '', true);
   }
   function majHero() {
-    mettre('ahSalut', (function () { var h = new Date().getHours(); return h < 5 ? 'Bonne nuit' : h < 12 ? 'Bon matin' : h < 18 ? 'Salut' : 'Bonsoir'; })() + ' Alexy !');
+    mettre('ahSalut', (function () { var h = new Date().getHours(); return h < 5 ? 'Bonne nuit' : h < 12 ? 'Bon matin' : h < 18 ? 'Salut' : 'Bonsoir'; })() + ', Alexy');
     var as = $('ahOng').children;
     for (var i = 0; i < as.length; i++) { var on = as[i].getAttribute('data-o') === onglet ? 'on' : ''; if (as[i].className !== on) as[i].className = on; }
     mettre('ahPuces', puces());
+    var d = new Date(); mettre('atHeure', d.getHours() + ':' + two(d.getMinutes()));
     classe('ahImg', 'ah-img' + (onglet === 'musique' ? ' mus' : ''));
     var vide = '', c = '', url = '/images/salon.jpg';
-    if (onglet === 'photos') { if (photoUrl) url = photoUrl; c = carteMusique(); }
+    if (onglet === 'photos') { if (photoPrete) url = ''; c = carteMusique(); }
     if (onglet === 'musique') { c = carteMusique(); url = ''; if (!c) vide = 'Rien ne joue sur l\'iPhone en ce moment'; }
     if (onglet === 'tele') { var r = npInfo && npInfo.r; url = (r && r.image) || ''; c = carteTele(); }
     if (onglet === 'imprimante') { url = camUrl; if (!camUrl) vide = !imp || !imp.configure ? 'Imprimante pas encore branchée' : imp.connecte ? 'La caméra se prépare…' : 'L\'imprimante est éteinte'; }
+    $('ahPhotos').style.display = onglet === 'photos' && photoPrete ? 'block' : 'none';
     fond('ahImg', url);
     mettre('ahCarte', c);
     mettre('ahVide', vide ? '<div class="ah-vide">' + vide + '</div>' : '');
@@ -121,69 +162,72 @@
     photoSuivante();
   };
 
-  // ---- Lumière ----
-  var choix = lire('accLumiere', ''), prVu = null;
-  function lumiere() {
-    var k = (pr && pr.kasa) || [], i;
-    for (i = 0; i < k.length; i++) if (String(k[i].id) === choix) return i;
-    for (i = 0; i < k.length; i++) if (k[i].gradateur) return i;
-    return k.length ? 0 : -1;
+  // ---- Lumières et prises : une ligne chacune ----
+  var prVu = null;
+  function ligne(genre, i, j, on, icone, nom, sous, droite) {
+    return '<div class="al ' + genre + (on ? ' on' : '') + '" data-i="' + i + '" data-j="' + j + '"><a class="al-b" role="switch" aria-checked="' + on + '" aria-label="' + esc(nom) + '"><span class="al-i">' + icone + '</span>' +
+      '<span class="al-n"><b>' + esc(nom) + '</b><small>' + esc(sous) + '</small></span></a>' + droite + '</div>';
   }
   function majLumiere() {
-    var i = lumiere(), x = i < 0 ? null : pr.kasa[i], k = (pr && pr.kasa) || [];
-    var on = !!(x && x.on && x.enLigne !== false);
-    mettre('alNom', '<div class="ac-t">Lumière</div><div class="ac-s">' + (x ? esc(x.nom) + (x.enLigne === false ? ' · hors ligne' : '') : 'À connecter') + '</div>' +
-      (k.length > 1 ? '<div class="choix">' + k.map(function (y, j) { return '<a data-l="' + j + '" class="' + (j === i ? 'on' : '') + '" aria-label="' + esc(y.nom) + '"></a>'; }).join('') + '</div>' : ''));
-    classe('alSw', 'ac-sw' + (on ? ' on' : ''));
-    $('alSw').setAttribute('aria-checked', on);
-    classe('alImg', 'im' + (on ? '' : ' off'));
-    if (prGlisse) return;   // le doigt est sur la barre : on n'y touche pas
-    var cle = x ? [x.id, x.on, x.lum, x.gradateur, x.enLigne].join() : '';
-    if (prVu && prVu.x === x && prVu.cle === cle) return;
-    prVu = { x: x, cle: cle };
-    if (!x || !x.gradateur) {
-      $('alBas').innerHTML = '<button class="ac-gros">' + (!x ? 'Connecter une lumière' : on ? 'Éteindre' : 'Allumer') + '</button>';
-      $('alBas').firstChild.onclick = x ? basculerLumiere : function () { show('maison'); prOuvrir('lumieres'); };
-      return;
-    }
-    $('alBas').innerHTML = '<div class="pr-lum" data-k="' + i + '"><div class="pr-lum-z"><div class="pr-lum-b"><div style="width:' + (x.on ? x.lum || 100 : 0) + '%">' + ico('ampoule') + '<s></s></div></div></div><b>' + (x.on ? (x.lum || 100) + ' %' : 'Éteinte') + '</b></div>';
-    prSliderLum($('alBas').firstChild);
+    if (prGlisse) return;   // le doigt est sur une barre : on n'y touche pas
+    var k = (pr && pr.kasa) || [], ba = (pr && pr.barres) || [], n = 0, h = '';
+    k.forEach(function (x, i) {
+      var on = !!(x.on && x.enLigne !== false), v = on ? (x.gradateur ? x.lum || 100 : 100) : 0;
+      if (on) n++;
+      h += ligne('lum', i, '', on, ico('ampoule'), x.nom, x.enLigne === false ? 'Hors ligne' : x.modele || 'Kasa',
+        '<div class="pr-lum ' + (x.gradateur ? 'glisse' : '') + '" data-k="' + i + '"><div class="pr-lum-z"><div class="pr-lum-b"><div style="width:' + v + '%"></div></div></div><b>' + (!on ? 'Éteinte' : x.gradateur ? v + ' %' : 'Allumée') + '</b></div>');
+    });
+    ba.forEach(function (x, i) {
+      x.sorties.forEach(function (o, j) {
+        var on = !!(o.on && x.enLigne);
+        if (on) n++;
+        h += ligne('prise', i, j, on, prType(o.nom, o.code).svg, o.nom, x.enLigne ? 'Prise · ' + x.nom : 'Hors ligne',
+          '<div class="pr-lum"><div class="pr-lum-z"><div class="pr-lum-b"><div style="width:' + (on ? 100 : 0) + '%"></div></div></div><b>' + (on ? 'Allumée' : 'Éteinte') + '</b></div>');
+      });
+    });
+    mettre('alSous', h ? prPluriel(n, 'allumée') : 'À connecter');
+    if (prVu && prVu.pr === pr && prVu.h === h) return;
+    prVu = { pr: pr, h: h };
+    $('alListe').innerHTML = h || '<button class="ac-gros">Connecter une lumière</button>';
+    var gs = $('alListe').querySelectorAll('.glisse');
+    for (var g = 0; g < gs.length; g++) prSliderLum(gs[g]);
   }
-  function basculerLumiere() {
-    var i = lumiere(); if (i < 0) { show('maison'); return prOuvrir('lumieres'); }
-    prClicKasa.call({ dataset: { k: i } }); majLumiere();
-  }
-  $('alSw').onclick = basculerLumiere;
-  $('alNom').onclick = function (e) {
-    var a = e.target.closest('[data-l]');
-    if (a) { choix = String(pr.kasa[+a.getAttribute('data-l')].id); garder('accLumiere', choix); return majLumiere(); }
-    show('maison'); prOuvrir('lumieres');
+  $('alListe').onclick = function (e) {
+    if (e.target.closest('.ac-gros')) { show('maison'); return prOuvrir('lumieres'); }
+    var l = e.target.closest('.al'); if (!l || e.target.closest('.glisse')) return;
+    var i = +l.getAttribute('data-i');
+    if (l.classList.contains('lum')) prClicKasa.call({ dataset: { k: i } });
+    else { var x = pr.barres[i]; prBasculer(x, x.sorties[+l.getAttribute('data-j')]); }
+    majLumiere();
   };
+  $('alTout').onclick = function () { show('maison'); $('mPrises').onclick(); };
 
   // ---- Barre de son : le cadran est le volume de l'iPhone (il joue dans la barre par Bluetooth), le reste passe par la télécommande ----
   var CRANS = 16, tire = null, volT = 0;
   function telephone() { var d = wIphone(true); return d && d.bluetooth && d.musique && d.musique.volume !== undefined ? d : null; }
-  function trait(i) {
-    var a = (i * 9 + 4.5 + 90) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
-    return '<path d="M' + (100 + 68 * c).toFixed(1) + ' ' + (100 + 68 * s).toFixed(1) + 'L' + (100 + 83 * c).toFixed(1) + ' ' + (100 + 83 * s).toFixed(1) + '"/>';
-  }
+  // Arc de 270° ouvert en bas : 0 en bas à gauche, 100 en bas à droite
+  function point(v, rayon) { var a = (135 + 270 * v) * Math.PI / 180; return (150 + rayon * Math.cos(a)).toFixed(1) + ' ' + (140 + rayon * Math.sin(a)).toFixed(1); }
+  function arc(v, rayon) { return 'M' + point(0, rayon) + 'A' + rayon + ' ' + rayon + ' 0 ' + (v > .667 ? 1 : 0) + ' 1 ' + point(v, rayon); }
   (function () {
-    var t = ''; for (var i = 0; i < 40; i++) t += trait(i);
-    $('asCadran').innerHTML = '<svg viewBox="10 10 180 180"><defs><linearGradient id="asG" x2="0" y2="1"><stop stop-color="#7f709f"/><stop offset="1" stop-color="#4a3f6c"/></linearGradient></defs>' + t +
-      '<circle cx="100" cy="100" r="52" fill="url(#asG)"/><text x="100" y="104" id="asPct"></text><text class="p" x="100" y="124">iPhone</text></svg>';
+    var t = ''; for (var i = 0; i <= 54; i++) t += 'M' + point(i / 54, 92) + 'L' + point(i / 54, i % 9 ? 98 : 102);
+    $('asCadran').innerHTML = '<svg viewBox="0 0 300 250"><defs><radialGradient id="asG"><stop stop-color="#d9743c" stop-opacity=".42"/><stop offset="1" stop-color="#d9743c" stop-opacity="0"/></radialGradient>' +
+      '<linearGradient id="asA" x2="1"><stop stop-color="#cf6b3c"/><stop offset="1" stop-color="#f3a873"/></linearGradient></defs><circle cx="150" cy="140" r="88" fill="url(#asG)"/><path class="piste" d="' + arc(1, 118) + '"/><path class="crans" d="' + t + '"/>' +
+      '<path class="plein" id="asArc" stroke="url(#asA)"/><g id="asBout"><circle r="15" fill="#fff"/><circle r="5" fill="#d9743c"/></g><text x="150" y="168" id="asPct"></text><text class="p" x="66" y="244">0</text><text class="p" x="234" y="244">100</text></svg>';
   })();
-  var traits = $('asCadran').getElementsByTagName('path'), volCible = 0;
+  var volCible = 0;
   function afficherVolume(v) {
-    var n = v === null ? 0 : Math.round(v * 40);
-    for (var i = 0; i < 40; i++) { var c = i < n ? 'on' : ''; if ((traits[i].getAttribute('class') || '') !== c) traits[i].setAttribute('class', c); }
-    mettre('asPct', v === null ? '–' : Math.round(v * 100) + ' %');
+    var n = v === null ? 0 : v;
+    if (vus.vol !== n) { vus.vol = n; $('asArc').setAttribute('d', n > .005 ? arc(n, 118) : ''); $('asBout').setAttribute('transform', 'translate(' + point(n, 118) + ')'); }
+    mettre('asPct', v === null ? '–' : Math.round(v * 100) + '<tspan class="u" dy="-26">%</tspan>');
   }
   function sonnerie() { var l = (ir && ir.telecommandes) || []; for (var i = 0; i < l.length; i++) if (l[i].genre === 'son') return l[i]; return null; }
   function majSon() {
     var t = sonnerie();
     mettre('asNom', t ? esc(t.nom) : 'Barre de son');
+    var d = telephone(), c = chanson();
+    mettre('asSous', d ? 'Volume de l\'iPhone' : 'iPhone pas connecté');
+    mettre('asChanson', c ? '<b>' + esc(c.m.titre) + '</b><small>' + esc(c.m.artiste || '') + '</small>' : '<small>Rien ne joue</small>');
     if (tire) return;
-    var d = telephone();
     afficherVolume(!d ? null : Date.now() - volT < 4000 ? volCible : d.musique.volume);
   }
   // L'iPhone ne connaît que « plus fort » et « moins fort » : on envoie le nombre de crans à faire
@@ -197,11 +241,14 @@
     });
   }
   function sansTelephone() { toast('Mets de la musique sur ton iPhone pour régler le volume', true); }
-  // On tourne autour du cadran : le bas, c'est 0 (à gauche) et 100 % (à droite)
+  // Où est le doigt sur l'arc (0 à 1) ; dans l'ouverture du bas, on prend le bout le plus proche
+  function ecart(e) {
+    var p = e.touches ? e.touches[0] : e, r = $('asCadran').firstChild.getBoundingClientRect(), k = 300 / r.width;
+    return { x: (p.clientX - r.left) * k - 150, y: (p.clientY - r.top) * k - 140 };
+  }
   function angle(e) {
-    var p = e.touches ? e.touches[0] : e, r = $('asCadran').getBoundingClientRect();
-    var x = p.clientX - r.left - r.width / 2, y = p.clientY - r.top - r.height / 2;
-    return ((Math.atan2(y, x) * 180 / Math.PI + 270) % 360) / 360;
+    var p = ecart(e), a = (Math.atan2(p.y, p.x) * 180 / Math.PI + 225) % 360;
+    return a > 315 ? 0 : a > 270 ? 1 : a / 270;
   }
   function tourne(e) {
     if (!tire) return;
@@ -219,13 +266,12 @@
   }
   function prend(e) {
     var d = telephone(); if (!d) return sansTelephone();
-    var r = $('asCadran').getBoundingClientRect(), p = e.touches ? e.touches[0] : e;
-    var loin = Math.sqrt(Math.pow(p.clientX - r.left - r.width / 2, 2) + Math.pow(p.clientY - r.top - r.height / 2, 2)) / r.width;
+    var p = ecart(e), loin = Math.sqrt(p.x * p.x + p.y * p.y);
     tire = { v: Date.now() - volT < 4000 ? volCible : d.musique.volume, bouge: false };
     document.addEventListener('touchmove', tourne, { passive: false }); document.addEventListener('mousemove', tourne);
     document.addEventListener('touchend', lache); document.addEventListener('touchcancel', lache); document.addEventListener('mouseup', lache);
     if (e.cancelable) e.preventDefault();
-    if (loin > .3) { tire.v = angle(e); tourne(e); }   // au centre, on attend que le doigt bouge
+    if (loin > 80) { tire.v = angle(e); tourne(e); }   // au centre, on attend que le doigt bouge
   }
   $('asCadran').addEventListener('touchstart', prend, { passive: false });
   $('asCadran').addEventListener('mousedown', prend);
@@ -242,61 +288,95 @@
     });
   }
   document.querySelector('.a-son').onclick = function (e) {
-    var i = e.target.closest('[data-ir]'), v = e.target.closest('[data-vol]'), a = e.target.closest('[data-va]');
+    var i = e.target.closest('[data-ir]'), v = e.target.closest('[data-vol]');
     if (i) return envoyerIr(i.getAttribute('data-ir'), i);
     if (v) { var d = telephone(); return d ? reglerVolume(Math.round((Date.now() - volT < 4000 ? volCible : d.musique.volume) * CRANS) + Number(v.getAttribute('data-vol'))) : sansTelephone(); }
-    if (a) { show('maison'); if (a.getAttribute('data-va') === 'prises') $('mPrises').onclick(); else irOuvrir('tel'); }
   };
 
   // ---- Imprimante ----
-  function cadran(pc, haut, gros, bas) {
-    var R = 88, a = Math.PI / 2 + 2 * Math.PI * Math.min(pc, 99.9) / 100, x = (130 + R * Math.cos(a)).toFixed(1), y = (115 + R * Math.sin(a)).toFixed(1);
-    return '<svg viewBox="0 0 260 230"><defs><linearGradient id="aiG" x2="0" y2="1"><stop stop-color="#2d9fe0"/><stop offset="1" stop-color="#4b7ba0"/></linearGradient></defs><circle class="fond" cx="130" cy="115" r="98"/>' +
-      (pc > 0 ? '<path class="arc" d="M130 203A88 88 0 ' + (pc > 50 ? 1 : 0) + ' 1 ' + x + ' ' + y + '"/><circle cx="' + x + '" cy="' + y + '" r="8" fill="#fff" stroke="#1a2430" stroke-width="2"/>' : '') +
-      '<circle cx="130" cy="115" r="74" fill="url(#aiG)"/><circle cx="98" cy="80" r="9" fill="#2388c4" opacity=".6"/><circle cx="162" cy="142" r="17" fill="#2b93d0" opacity=".45"/>' +
-      '<text x="130" y="96" font-size="14">' + haut + '</text><text x="130" y="' + (gros.length > 6 ? 125 : 129) + '" font-size="' + (gros.length > 9 ? 18 : gros.length > 6 ? 23 : 33) + '">' + esc(gros) + '</text><text x="130" y="151" font-size="13">' + bas + '</text></svg>';
-  }
+  function rangee(nom, valeur) { return '<div class="ac-l bouts"><span>' + nom + '</span><b>' + valeur + '</b></div>'; }
+  function chaleur(v, cible) { return v === undefined ? '–' : Math.round(v) + '°' + (cible > 0 ? ' / ' + Math.round(cible) + '°' : ''); }
   function majImprimante() {
-    var r = imp, en = r && r.connecte && (r.etat === 'RUNNING' || r.etat === 'PAUSE' || r.etat === 'PREPARE'), h;
-    if (!r || !r.configure) h = cadran(0, '', 'À brancher', '');
-    else if (!r.connecte) h = cadran(0, '', 'Éteinte', '');
-    else if (!en) h = cadran(r.etat === 'FINISH' ? 100 : 0, '', IMP_ETATS[r.etat] || 'Prête', '');
-    else {
-      var m = r.restant > 0 ? r.restant : 0;
-      h = cadran(r.pourcent || 0, r.etat === 'PAUSE' ? 'En pause' : 'Impression', (r.pourcent || 0) + ' %', m ? 'reste ' + (m >= 60 ? Math.floor(m / 60) + ' h ' + two(m % 60) : m + ' min') : '');
-    }
-    mettre('aiCad', h);
+    var r = imp, ok = r && r.configure && r.connecte, en = ok && (r.etat === 'RUNNING' || r.etat === 'PAUSE' || r.etat === 'PREPARE'), e, pc = 0, m = en && r.restant > 0 ? r.restant : 0;
+    if (!r || !r.configure) e = 'À brancher';
+    else if (!r.connecte) e = 'Éteinte';
+    else { e = IMP_ETATS[r.etat] || 'Prête'; pc = en ? r.pourcent || 0 : r.etat === 'FINISH' ? 100 : 0; }
+    if (m) e = (r.etat === 'PAUSE' ? 'En pause' : 'Reste') + ' ' + (m >= 60 ? Math.floor(m / 60) + ' h ' + two(m % 60) : m + ' min');
+    mettre('aiEtat', esc(e));
+    classe('aImp', 'ac a-imp' + (en ? ' encours' : ''));
+    mettre('aiR', '<svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="26"/>' + (pc ? '<circle class="fait" cx="30" cy="30" r="26" stroke-dasharray="' + (163.4 * pc / 100).toFixed(1) + ' 200"/>' : '') + '</svg><b>' + (pc ? pc + '<i>%</i>' : ico('imp')) + '</b>');
+    mettre('aiL', rangee('Buse', ok ? chaleur(r.buse, r.buseCible) : '–') + rangee('Plateau', ok ? chaleur(r.plateau, r.plateauCible) : '–') + rangee('Couche', en && r.couches ? (r.couche || 0) + ' / ' + r.couches : '–'));
     var pause = r && r.etat === 'PAUSE';
     mettre('aiPause', ico(pause ? 'lecture' : 'pause') + (pause ? 'Reprendre' : 'Pause'));
     $('aiPause').disabled = $('aiStop').disabled = !en;
-    $('aiLum').disabled = !(r && r.connecte);
-    classe('aiLum', r && r.connecte && r.lumiere ? 'on' : '');
+    $('aiLum').disabled = !ok;
+    classe('aiLum', ok && r.lumiere ? 'on' : '');
   }
   // Les mêmes gestes que sur la page Imprimante (avec la même question avant d'arrêter)
   $('aiPause').onclick = function () { $('impPause').onclick(); };
   $('aiStop').onclick = function () { $('impStop').onclick(); };
   $('aiLum').onclick = function () { $('impLum').onclick(); };
-  $('aiCad').onclick = function () { show('imprimante'); };
+  $('aiL').onclick = $('aiR').onclick = function () { show('imprimante'); };
   $('aiCam').onclick = function () { onglet = 'imprimante'; maj(); $('v-accueil').scrollTop = 0; };
 
   // ---- Mac mini ----
   function etatMac(d) { var e = d.alim || (d.bluetooth ? 'allume' : 'eteint'); return e === 'allume' && Date.now() - alimAttente < 4000 ? 'arret' : e; }
   function majMac() {
-    var d = wAppareil('macmini'), e = d ? etatMac(d) : '', on = e === 'allume', t = d && d.stats, h = '';
-    mettre('amEtat', !d ? 'Pas encore relié' : on ? 'En marche' : e === 'arret' ? 'Arrêt en cours…' : 'Éteint');
+    var d = wAppareil('macmini'), e = d ? etatMac(d) : '', on = e === 'allume', t = d && d.stats;
+    mettre('amEtat', !d ? 'Pas encore relié' : on && t && t.cpu !== undefined ? 'Processeur ' + Math.round(t.cpu) + ' %' : on ? 'En marche' : e === 'arret' ? 'Arrêt en cours…' : 'Éteint');
     classe('amSw', 'ac-sw' + (on ? ' on' : ''));
     $('amSw').setAttribute('aria-checked', on);
-    classe('amImg', 'im' + (on ? '' : ' off'));
-    if (on && t) h = '<div class="co" style="left:16px;top:88px">' + (t.cpu === undefined ? '–' : Math.round(t.cpu)) + ' %<small>Processeur</small></div><div class="co" style="right:16px;bottom:16px">' + (t.ram === undefined ? '–' : Math.round(t.ram)) + ' %<small>Mémoire</small></div>';
-    mettre('amCo', h);
+    classe('arMac', 'ar' + (on ? ' on' : ''));
   }
-  $('amSw').onclick = function () {
+  $('amSw').onclick = function (ev) {
+    ev.stopPropagation();
     var d = wAppareil('macmini'), e = d && etatMac(d);
     if (!d) return toast('Le Mac mini n\'est pas encore relié', true);
     if (e === 'allume') return macEteindre(d);
     toast(e === 'arret' ? 'Il est en train de s\'éteindre' : 'Rallume-le avec son bouton');
   };
-  $('amImg').onclick = function () { var d = wAppareil('macmini'); if (d) { devSel = d.id; garder('appareil', d.id); renderDevices(); } show('appareils'); };
+  $('arMac').onclick = function () { var d = wAppareil('macmini'); if (d) { devSel = d.id; garder('appareil', d.id); renderDevices(); } show('appareils'); };
+
+  // ---- Autres raccourcis ----
+  function majRaccourcis() {
+    var r = npInfo && npInfo.r, app = r && !r.erreur ? r.titre || r.bouton || r.appNom || '' : '', n = (ir && ir.telecommandes || []).length, p = wIphone();
+    mettre('arTeleS', esc(app || 'Manette et applis'));
+    classe('arTele', 'ar' + (app && r.joue ? ' on' : ''));
+    mettre('arLedS', n ? esc(ir.telecommandes.map(function (t) { return t.nom; }).join(', ')) : 'À ajouter');
+    var l = (p && p.notifs) || [], neuves = l.filter(function (x) { return x.nonLu; }).length;
+    mettre('arNotifS', neuves ? prPluriel(neuves, 'nouvelle') : l.length ? 'Rien de nouveau' : 'Aucune');
+    classe('arNotif', 'ar' + (neuves ? ' on' : ''));
+  }
+  $('arTele').onclick = function () { show('tele'); };
+  $('arLed').onclick = function () { show('maison'); irOuvrir('tel'); };
+  $('arNotif').onclick = function () { wOuvrirIphone(wIphone(), 0); };
+
+  // ---- Température : une barre par heure, les 24 dernières heures ----
+  function majTemp() {
+    var e = ir && ir.etat, ok = e && e.temp !== null && e.temp !== undefined, hist = (ir && ir.hist) || [], M = METEO && METEO.temp !== undefined ? METEO : null;
+    mettre('atNb', ok ? irNb(e.temp, 1) + '<i>°C</i>' : '–');
+    mettre('atMeteo', M ? ico(iconeMeteo(M.icone || '')) + 'Dehors ' + String(M.temp).replace(/\s*°C?$/, '').replace('-', '−') + ' °C' + (M.description ? '<small>' + esc(M.description) + '</small>' : '') : '');
+    var H = 3600e3, cette = Math.floor(Date.now() / H), sac = {}, i, k, v = [], bas = 99, haut = -99;
+    hist.forEach(function (x) { k = Math.floor(x[0] / H); (sac[k] = sac[k] || []).push(x[1]); bas = Math.min(bas, x[1]); haut = Math.max(haut, x[1]); });
+    for (i = 23; i >= 0; i--) { var l = sac[cette - i]; v.push(l ? l.reduce(function (a, b) { return a + b; }, 0) / l.length : null); }
+    if (v[23] === null && ok) v[23] = e.temp;
+    mettre('atS', (ok ? '<span>Humidité<b>' + Math.round(e.hum) + ' %</b></span>' : '') + (haut > -99 ? '<span>Plus bas<b>' + irNb(bas, 1) + '°</b></span><span>Plus haut<b>' + irNb(haut, 1) + '°</b></span>' : ''));
+    if (haut === -99) return mettre('atG', '<p>' + (ok ? 'Le graphique se remplit tout seul, une mesure aux 10 minutes.' : 'Touche ici pour connecter le capteur de température.') + '</p>');
+    var mn = Math.min(bas, v[23] === null ? 99 : v[23]) - 1, mx = Math.max(haut, v[23] === null ? -99 : v[23]);
+    mettre('atG', v.map(function (t, j) {
+      var h = new Date((cette - 23 + j) * H).getHours();
+      return '<div class="' + (j === 23 ? 'la' : j > 20 ? 'chaud' : '') + '">' + (j === 23 ? '<em>Maintenant</em>' : '') + '<i style="height:calc((100% - 20px) * ' + (t === null ? 0 : (.08 + .92 * (t - mn) / (mx - mn)).toFixed(2)) + ')"></i><span>' + (h % 3 ? '' : two(h)) + '</span></div>';
+    }).join(''));
+  }
+  $('aTemp').onclick = function () { show('maison'); irOuvrir('temp'); };
+  function majTete() {
+    var p = [], c = chanson();
+    if (c && c.joue) p.push(c.m.titre + ' joue sur l\'iPhone');
+    if (imp && imp.connecte && imp.etat === 'RUNNING') p.push('impression à ' + (imp.pourcent || 0) + ' %');
+    if (METEO && METEO.description) p.push(String(METEO.description).toLowerCase() + ' dehors');
+    var t = p.join(' · ') || 'Tout est calme à la maison';
+    mettre('atSous', esc(t.charAt(0).toUpperCase() + t.slice(1)));
+  }
 
   // ---- Menu : cloche et micro ----
   $('navCloche').onclick = function () { wOuvrirIphone(wIphone(), 0); };
@@ -321,9 +401,9 @@
   function maj() {
     var tele = onglet === 'tele' && visible();
     if (tele !== npAccueil) { npAccueil = tele; if (tele) npCharger(); }
-    if (onglet === 'photos' && Date.now() - photoT > (photoUrl ? VEILLE_PHOTO : 5000)) photoSuivante();
+    if (onglet === 'photos' && Date.now() - photoT > (photoPrete ? VEILLE_PHOTO : 5000)) photoSuivante();
     if (onglet === 'imprimante') camera();
-    majHero(); majLumiere(); majSon(); majImprimante(); majMac();
+    majTete(); majHero(); majLumiere(); majSon(); majImprimante(); majMac(); majRaccourcis(); majTemp();
   }
   setInterval(function () {
     var d = wIphone();
@@ -331,4 +411,5 @@
     if (visible()) maj(); else npAccueil = false;
   }, 1000);
   maj();
+  globalThis.accueilMaj = function () { if (visible()) maj(); };   // appelée dès que l'iPhone envoie du nouveau
 })();

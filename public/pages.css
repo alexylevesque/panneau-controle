@@ -1,0 +1,218 @@
+/* Pages autres que l'accueil. Les couleurs viennent des variables d'index.html (jour et soir) :
+   pour changer le style de tout le panneau, on change les variables, pas ce fichier.
+   La tablette est vieille : pas de flou, pas d'ombre lourde, pas d'animation. */
+
+/* ---- Pièces communes ---- */
+.ph-card, .rg-grp, .rg-side { border: 1px solid var(--glass-b); }
+.top h1 { font-family: var(--titres); font-size: 42px; font-weight: 400; letter-spacing: -.5px; }
+.rg-page h1, .st b, .imp-ring .centre b, .imp-temps b, .dev-ring-in b, .ir-t b, .t-nb, .wf-ms, .ia-accueil h3, .ia-cfg h3, .dev-title, .mus-d .mus-t, .es-hero b, .tp-g b { font-family: var(--titres); font-weight: 400; }
+.rg-page h1 { font-size: 34px; }
+.mac-tabs, .rg-seg, .imp-vit, .cm-ong, .es-type { border: 1px solid var(--glass-b); }
+.mac-tabs a.on, .rg-seg a.on, .imp-vitesse .imp-vit a.on, .cm-ong a.on, .es-type a.on { background: var(--creme); color: var(--creme-t); font-weight: 600; }
+.pw.on, .ring-btn { background: var(--violet); }
+.ph-card.mauve { background: var(--c2); }
+.section, .mac-tabs a, .st small, .mus-app, .nt-a, .rep-lbl, .imp-ring .centre small, .pr-ed-t, .te-k, .wf-ch div, .wf-qr .lbl, .np-k, .rg-lbl, .es-hero .k, #veille .vm-app { text-transform: none; letter-spacing: 0; }
+.section, .te-k, .rg-lbl { font-size: 16px; }
+.t-titre { font-size: 18px; line-height: 24px; }
+.t-sw { flex: none; display: block; width: 54px; height: 30px; border-radius: 15px; padding: 3px; background: var(--rail-pale); }
+.t-sw i { display: block; width: 24px; height: 24px; border-radius: 12px; background: #fff; }
+.t-sw.on { background: var(--orange); }
+.t-sw.on i { margin-left: 24px; }
+.t-gros { flex: 1; height: 62px; border: 0; border-radius: 20px; background: var(--glass); color: var(--txt); font-size: 17px; }
+/* Onglets : une pilule, comme sur la grande tuile de l'accueil */
+.mac-tabs { flex: none; align-self: flex-start; margin: 0 0 14px; padding: 4px; border-radius: 16px; background: var(--c1); }
+.mac-tabs a { padding: 9px 20px; margin: 0; border-radius: 12px; font-size: 15px; color: var(--muted); }
+.pr-mod, .pr-tout { height: 48px; border: 0; }
+.pr-mod, .pr-tout { border-radius: 14px; }
+.pr-tout.on { background: var(--creme); color: var(--creme-t); }
+
+/* ---- Maison : une tuile par sujet, avec son objet ---- */
+.m-grille { flex: 1; min-height: 520px; margin: 0; display: grid; grid-gap: 14px; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); }
+.m-tuile { width: auto; height: auto; margin: 0; padding: 20px 22px; overflow: hidden; }
+.m-tuile:nth-child(even) { background: var(--c2); }
+.m-tuile:active { transform: none; opacity: .7; }
+.m-tuile b { margin: 0; padding-right: 116px; font-size: 21px; line-height: 28px; }
+.m-tuile small { font-size: 15px; margin: 2px 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.m-tuile .m-live { top: 20px; right: 20px; }
+.m-tuile .m-im { position: absolute; left: 50%; bottom: 20px; height: 62%; -webkit-transform: translateX(-50%); transform: translateX(-50%); }
+.m-tuile .im-lampes { height: auto; width: 250px; bottom: auto; top: 70px; }
+.m-tuile .im-multiprise { height: auto; width: 270px; bottom: 44px; }
+
+/* ---- Prises : la barre à gauche, une grosse tuile par prise ---- */
+.pr-grille { display: flex; flex-direction: column; }
+.pr-grille > * { flex: none; }
+.pr-bloc { display: flex; min-height: 330px; margin-bottom: 14px; }
+.pr-bloc:only-child { flex: 1; margin-bottom: 0; }
+.pr-bloc.horsligne { opacity: .5; }
+.pr-tete { width: 324px; flex: none; margin-right: 14px; padding: 20px 22px; display: flex; flex-direction: column; justify-content: space-between; }
+.pr-tete b, .pr-kasa .n b { display: block; font-size: 24px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pr-tete small, .pr-kasa .n small { display: block; margin-top: 2px; font-size: 15px; color: var(--muted); }
+.pr-tete small .dot, .pr-kasa .n small .dot { display: inline-block; vertical-align: middle; margin: -2px 7px 0 0; }
+.pr-tete img { align-self: center; width: 280px; max-width: 100%; }
+.pr-act { display: flex; }
+.pr-act button { flex: 1; display: flex; align-items: center; justify-content: center; margin: 0; padding: 0 8px; font-size: 15px; white-space: nowrap; }
+.pr-act button + button { margin-left: 10px; }
+.pr-act .pr-tout i { display: none; }
+.pr-sorties { flex: 1; min-width: 0; display: grid; grid-gap: 14px; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(158px, 1fr); }
+.pr-sorties.trois { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.pr-s, .pr-s.usb { position: relative; overflow: hidden; margin: 0; padding: 20px 22px; border: 0; border-radius: 22px; background: var(--c1); display: flex; flex-direction: column; align-items: stretch; justify-content: space-between; text-align: left; }
+.pr-s.on { background: var(--c2); }
+.pr-s:active { transform: none; opacity: .7; }
+.pr-s > * { position: relative; }
+/* Allumée : la tuile prend un peu de la couleur de l'appareil */
+.pr-s:before { content: ''; position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: var(--c); opacity: 0; }
+.pr-s.on:before { opacity: .13; }
+.pr-s-h { position: relative; display: flex; align-items: flex-start; justify-content: space-between; }
+.pr-s .ic, .pr-s.usb .ic { width: 72px; height: 72px; background: var(--glass); color: var(--muted); }
+.pr-s.on .ic { background: var(--c); color: #0b1020; box-shadow: none; }
+.pr-s .ic svg, .pr-s.usb .ic svg { width: 34px; height: 34px; }
+.pr-s .nm { margin: 0; font-size: 21px; }
+.pr-s .et { margin: 2px 0 0; font-size: 15px; }
+
+/* ---- Lumières ---- */
+
+.pr-lum.lum-pil { flex: 1; }
+.pr-lum .li { fill: none; }
+.pr-lums { flex: 1 0 auto; display: grid; grid-gap: 14px; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(330px, 1fr); }
+.pr-lums.une { grid-template-columns: minmax(0, 1fr); }
+.pr-kasa { position: relative; overflow: hidden; padding: 20px 22px; display: flex; flex-direction: column; justify-content: space-between; }
+.pr-kasa.horsligne { opacity: .5; }
+.pr-kasa.attend { opacity: .7; }
+.pr-kasa .n { min-width: 0; }
+.pr-kasa .k-img { position: absolute; left: 50%; top: 0; height: 74%; max-height: 420px; opacity: .35; -webkit-transform: translateX(-50%); transform: translateX(-50%); }
+.pr-kasa.on .k-img { opacity: 1; }
+.k-bas { position: relative; display: flex; align-items: center; }
+.k-bas .pr-mod { height: 62px; margin-left: 12px; }
+
+/* ---- Télécommandes et température ---- */
+#irGrille .pr-barre { padding: 20px 22px 24px; margin-bottom: 14px; }
+.ir-b { height: 108px; border: 0; background: var(--glass); }
+.ir-b .li { width: 44px; height: 44px; padding: 11px; margin: 0 auto 8px; border-radius: 22px; background: var(--glass-on); }
+.ir-b.vide { border: 1px dashed var(--glass-b); }
+.ir-b:active, .ir-b.envoi { background: var(--violet); border-color: var(--violet); color: #fff; }
+.ir-t { align-items: center; padding: 24px 30px; margin-bottom: 14px; }
+.ir-t .ir-im { flex: none; position: relative; margin-right: 40px; }
+.ir-t img { display: block; width: 190px; }
+.t-nb { color: #fff; font-size: 58px; text-align: center; }
+.ir-im .t-nb { position: absolute; left: 0; right: 6px; top: 50%; line-height: 60px; margin-top: -30px; }
+.m-tuile .t-nb { position: absolute; left: 0; right: 0; bottom: 20px; height: 62%; display: flex; align-items: center; justify-content: center; }
+.ir-t b { font-size: 76px; line-height: 1; }
+.ir-g { flex: 1 0 auto; display: flex; flex-direction: column; margin: 0; }
+.ir-g svg { flex: 1; min-height: 150px; }
+
+/* ---- Imprimante ---- */
+.imp { padding: 0; }
+.imp-g { flex: 1; min-width: 0; display: flex; flex-direction: column; margin-right: 14px; }
+.imp-d { width: 340px; flex: none; display: flex; flex-direction: column; }
+.imp-cam { margin-bottom: 14px; background: #101014; }
+.imp-carte { position: absolute; left: 14px; bottom: 14px; max-width: calc(100% - 28px); display: flex; align-items: center; padding: 10px 20px 10px 10px; border-radius: 18px; background: rgba(24,22,30,.88); color: #f4f3f8; --w: 255,255,255; --muted: #c9c6d4; --ok: #5fd39a; }
+.imp-carte img, .imp-carte img.on { display: block; flex: none; width: 58px; height: auto; margin-right: 12px; }
+.imp-carte > div { min-width: 0; }
+.imp-cam .imp-carte span { position: static; }
+.imp-carte .imp-nom { margin: 0; font-size: 17px; }
+.imp-carte .imp-sub { margin-top: 5px; }
+.imp-bas .imp-card { flex: 1 1 0; min-width: 0; padding: 18px 20px; display: flex; flex-direction: column; justify-content: space-between; }
+.imp-bas .imp-card + .imp-card { margin-left: 14px; }
+.imp-card .stats { padding: 0; margin: 10px 0 14px; }
+.imp-card .st { padding: 0 18px 0 0; } .imp-card .st + .st { padding: 0; }
+.imp-card .st b { font-size: 38px; line-height: 40px; }
+.imp-fans { margin: 0; padding: 12px 0 0; }
+.imp-assez { margin: 10px 0 0; } .imp-assez b, .imp-iapause div b, .imp-iapause .pq { color: var(--txt); }
+.ams { padding: 12px 0 4px; }
+.fil { padding: 0 4px 8px; }
+/* Une bobine vue de face : le trou au milieu */
+.fil .bob { width: 68px; height: 68px; border-width: 4px; }
+.fil .bob:after { content: ''; position: absolute; left: 50%; top: 50%; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 10px; background: var(--fen); }
+.imp-main { flex: 1; margin: 0 0 14px; padding: 18px 20px 20px; justify-content: space-between; }
+.imp-main .imp-ring { flex: none; width: 186px !important; height: 186px !important; }
+.imp-ring .rail { stroke: var(--piste); stroke-width: 7; } 
+.imp-ring .arc { stroke-width: 7; filter: none; transition: none; }
+.imp-ring .centre { left: 25px !important; top: 25px !important; right: 25px !important; bottom: 25px !important; width: auto !important; height: auto !important; border-radius: 50% !important; background: radial-gradient(closest-side, rgba(217,116,60,.4), rgba(217,116,60,0)) !important; }
+.imp-ring .centre b { font-size: 68px; }
+.imp-ring .centre b i { color: var(--txt); font-size: 28px; vertical-align: 22px; }
+.imp-ring .centre small { font-size: 13px; margin-top: 2px; }
+.imp-temps { width: 100%; justify-content: space-between; margin: 0; }
+.imp-temps div { margin: 0; flex: 1; }
+.imp-temps b { font-size: 27px; line-height: 32px; }
+.imp-main .imp-btns { width: 100%; margin: 0; padding: 0; border: 0; background: none; }
+#v-imprimante .imp-btns button { padding: 0; height: 72px; margin: 0; border-radius: 14px; background: var(--glass); font-size: 14px; }
+#v-imprimante .imp-btns button + button { margin-left: 10px; }
+#v-imprimante .imp-btns .ic { width: 26px; height: 26px; margin-bottom: 5px; background: none !important; box-shadow: none !important; }
+#v-imprimante .imp-btns .lum.on { background: var(--creme); color: var(--creme-t); } #v-imprimante .imp-btns .lum.on .ic { color: var(--creme-t); }
+.imp-vitesse { padding: 14px 16px 16px; }
+.imp-vitesse .imp-vit { margin-top: 10px; padding: 4px; border: 0; background: var(--glass); }
+.imp-vitesse .imp-vit a { padding: 9px 0; font-size: 14px; }
+.imp-duo { margin-top: 14px; }
+.imp-duo .imp-ia { padding: 14px 16px; }
+.imp-ia .ia-txt b { font-size: 14px; }
+
+/* ---- Appareils ---- */
+.ph { padding: 0; }
+.ph-left { width: 324px; margin-right: 14px; }
+.ph-bat { flex: 1; min-height: 0; height: auto; position: relative; flex-direction: column; justify-content: center; padding: 24px 22px; text-align: center; }
+.ph-bat .dev-im { flex: 0 1 auto; min-height: 0; max-width: 220px; max-height: 320px; object-fit: contain; }
+.ph-bat .dev-ring { width: 128px; height: 128px; margin: 14px 0; }
+.ph-bat .dev-ring[style*="none"] + div { margin-bottom: auto; }
+.ph-bat .dev-im[src*="macmini"] { margin-top: auto; width: 220px; }
+.ph-bat > div:last-child { flex: none; width: 100%; }
+.dev-ring-in b { font-size: 42px; } .dev-title { font-size: 32px; }
+.dev-sub { margin-top: 8px; }
+.ring-btn, .mac-off { border-radius: 18px !important; }
+#pg-notifs { padding: 14px; }
+.nt { align-items: center; padding: 16px; margin-bottom: 10px; border-radius: 18px; background: var(--glass); }
+.nt .nicon { width: 50px; height: 50px; }
+#pg-stats .stats { display: grid; grid-gap: 14px; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 14px; }
+#pg-stats .st { width: auto; padding: 18px 20px; border-radius: 18px; background: var(--glass); }
+#pg-stats .st small { font-size: 15px; } #pg-stats .st b { font-size: 44px; line-height: 48px; }
+
+/* ---- Réglages : lignes, et le réglage « − 75 % + » ---- */
+.rg-side { margin-right: 14px; }
+.rg-side a.on { background: var(--glass-on); }
+.rg-row > .rg-seg, .rg-row > .rg-btn, .rg-row > .rg-sw, .rg-row > .v { flex: none; }
+.rg-row > div:first-child { min-width: 0; padding-right: 18px; }
+.rg-row > .v { max-width: 60%; }
+.rg-seg a { min-width: 46px; text-align: center; white-space: nowrap; }
+.rg-seg a[data-d] { width: 44px; min-width: 44px; height: 44px; padding: 0; border-radius: 13px; background: var(--creme); color: var(--creme-t); font-size: 26px; font-weight: 400; line-height: 42px; }
+.rg-seg a[data-d]:active { opacity: .6; }
+.rg-seg a[id$="V"] { min-width: 92px; padding: 0 8px; background: none; color: var(--txt); font-family: var(--titres); font-size: 29px; font-weight: 400; line-height: 44px; }
+.rg-seg { border-radius: 16px; } .rg-seg a { border-radius: 12px; }
+
+/* ---- iPad debout et petits écrans ---- */
+@media (max-width: 1100px) and (min-width: 701px) and (min-height: 521px) {
+  .m-grille { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); }
+  .pr-bloc { flex-direction: column; }
+  .pr-tete { width: auto; min-height: 300px; margin: 0 0 14px; }
+  .ph-left { width: 240px; }
+  .imp { flex-direction: column; overflow-y: auto; }
+  .imp-g { flex: none; margin: 0 0 14px; } .imp-d { width: auto; }
+  .imp-cam { height: 360px; } .imp-bas { flex-direction: row; }
+  .imp-main { min-height: 400px; }
+  .rg-row { flex-wrap: wrap; } .rg-row > div:first-child { flex: 1 1 240px; }
+}
+/* ---- Téléphone : tout s'empile ---- */
+@media (max-width: 700px), (max-height: 520px) {
+  .top h1 { font-size: 34px; }
+  .m-grille { flex: none; min-height: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; grid-auto-rows: 200px; }
+  .m-tuile { padding: 14px 16px; }
+  .m-tuile b { padding: 0; font-size: 17px; line-height: 22px; }
+  .m-tuile .m-live { top: auto; bottom: 12px; left: 12px; right: auto; z-index: 1; }
+  .m-tuile .m-im { height: 100px; bottom: 34px; } .m-tuile .im-lampes { width: 130px; height: auto; top: 58px; bottom: auto; } .m-tuile .im-multiprise { width: 150px; height: auto; bottom: 46px; }
+  .pr-grille { overflow: visible; }
+  .pr-bloc { flex-direction: column; min-height: 0; }
+  .pr-tete { width: auto; min-height: 270px; margin: 0 0 14px; }
+  .pr-sorties, .pr-sorties.trois { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pr-s, .pr-s.usb { padding: 14px 16px; } .pr-s .ic, .pr-s.usb .ic { width: 54px; height: 54px; } .pr-s .nm { font-size: 17px; }
+  .pr-lums { grid-template-columns: minmax(0, 1fr); }
+  .pr-kasa .k-img { height: auto; width: 96%; }
+  .k-bas { flex-wrap: wrap; } .k-bas .pr-lum { flex: 1 1 100%; padding: 0 14px 0 0; } .k-bas .pr-mod { height: 46px; margin: 12px 0 0; }
+  .ir-t { flex-wrap: wrap; } .ir-t img { width: 110px; } .ir-t .ir-im { margin-right: 20px; } .ir-im .t-nb { font-size: 28px; } .m-tuile .t-nb { font-size: 24px; height: 100px; bottom: 34px; } .ir-t b { font-size: 34px; }
+  .imp-g { flex: none; margin: 0 0 14px; } .imp-d { width: auto; }
+  .imp-cam { height: 260px; flex: none; }
+  .imp-bas .imp-card + .imp-card { margin: 14px 0 0; }
+  .imp-main { min-height: 400px; }
+  .ph-bat { flex: none; height: 300px; flex-direction: row; flex-wrap: wrap; justify-content: center; } .ph-bat .dev-im { max-width: 130px; max-height: 170px; margin-right: 30px; } .ph-bat .dev-ring { width: 110px; height: 110px; margin: 0; }
+  .mac-tabs { align-self: stretch; } .mac-tabs a { flex: 1; padding: 9px 4px; text-align: center; font-size: 14px; }
+  #pg-stats .stats { grid-gap: 10px; padding: 10px; } #pg-stats .st { padding: 14px; }
+  .rg-side { margin: 0 0 12px !important; }
+  .rg-row > div:first-child { flex: 1 1 200px; } .rg-row > .rg-seg { flex: 0 1 auto; }
+}
