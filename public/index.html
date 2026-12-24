@@ -13,40 +13,44 @@
 <link rel="icon" type="image/png" href="/icones/panneau-192.png">
 <title>Panneau</title>
 <style>
-  @font-face { font-family: Poppins; font-weight: 400; src: url(/polices/poppins-400.woff2) format("woff2"); }
-  @font-face { font-family: Poppins; font-weight: 500; src: url(/polices/poppins-500.woff2) format("woff2"); }
-  @font-face { font-family: Poppins; font-weight: 600; src: url(/polices/poppins-500.woff2) format("woff2"); }
-  @font-face { font-family: Poppins; font-weight: 700; src: url(/polices/poppins-500.woff2) format("woff2"); }
-  /* Couleurs du soir. --w sert à tous les voiles clairs : blanc le soir, mauve foncé le jour. */
+  @font-face { font-family: Inter; font-weight: 400; src: url(/polices/inter-400.woff2) format("woff2"); }
+  @font-face { font-family: Inter; font-weight: 500; src: url(/polices/inter-500.woff2) format("woff2"); }
+  @font-face { font-family: Inter; font-weight: 600; src: url(/polices/inter-600.woff2) format("woff2"); }
+  @font-face { font-family: "Instrument Serif"; src: url(/polices/instrument-serif-400.woff2) format("woff2"); }
+  /* Tout le style du panneau part d'ici : couleurs du soir, puis du jour plus bas.
+     --w sert à tous les voiles clairs. --titres est la police des titres et des gros chiffres. */
   :root {
-    --w: 255,255,255; --v: 149,102,220;
-    --violet: #8f5fd8; --orange: #e0922a;
-    --cadre: linear-gradient(150deg, #4b515e 0%, #343843 38%, #262932 70%, #3a3f4b 100%);
-    --c1: linear-gradient(165deg, #1c1e23, #0a0a0d 60%); --c2: linear-gradient(160deg, #17151f, #1b1632 55%, #0d0b16);
-    --rail: #0a0a0d; --rail-pale: #3a3844; --fen: #17181d; --champ: rgba(255,255,255,.07);
-    --glass: rgba(255,255,255,.075); --glass-b: rgba(255,255,255,.09); --glass-on: rgba(255,255,255,.15);
-    --txt: #f4f3f8; --muted: #aaa7b8; --accent: #bda3f2; --warm: #ffb86b; --ok: #5fd39a; --bad: #ff6b6b;
-    --ambre-t: #ffd9ae; --rouge-t: #ff9d9d; --vert-t: #9fe6c3;
+    --titres: "Instrument Serif", Georgia, serif;
+    --w: 255,240,235; --v: 107,87,196;
+    --violet: #6653bd; --orange: #df8450; --cuivre: linear-gradient(90deg, #cf6f3f, #f2a570); --mauve: linear-gradient(90deg, #6552bd, #9a88e6);
+    --creme: #ece2dc; --creme-t: #2a1c22; --piste: #342a3c;
+    --cadre: linear-gradient(160deg, #150f1b, #100b15 60%, #1b1118);
+    --c1: #211924; --c2: #251b2b;
+    --rail: transparent; --rail-pale: #43374a; --fen: #211924; --champ: rgba(255,240,235,.06);
+    --glass: rgba(255,235,240,.065); --glass-b: rgba(255,235,240,.08); --glass-on: rgba(255,235,240,.13);
+    --txt: #f4ebe6; --muted: #a4969f; --accent: #f0a372; --warm: #ffb86b; --ok: #6fc18d; --bad: #ff7a6b;
+    --ambre-t: #ffd0a8; --rouge-t: #ff9d92; --vert-t: #9fdcb4;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent;
       -webkit-user-select: none; user-select: none; }
   html, body { height: 100%; }
   button, input, textarea { font-family: inherit; }
   body {
-    font-family: Poppins, Roboto, -apple-system, "Segoe UI", system-ui, sans-serif;
+    font-family: Inter, Roboto, -apple-system, "Segoe UI", system-ui, sans-serif;
     color: var(--txt); background: #343843; background-image: var(--cadre);
     overflow: hidden;
   }
-  .app { position: relative; height: 100%; display: flex; flex-direction: column; padding: 18px 18px 18px 136px; }
+  .app { position: relative; height: 100%; display: flex; flex-direction: column; padding: 18px 18px 18px 92px; }
 
   /* ---- Thème jour, du lever au coucher du soleil : même disposition, tuiles blanches ---- */
   body.jour {
-    --w: 60,45,120; --v: 143,95,216;
-    --cadre: linear-gradient(150deg, #c9d6ec, #a9bddf 45%, #bccbe6);
-    --c1: linear-gradient(165deg, #fff, #eff2fa); --c2: linear-gradient(160deg, #fff, #ece8fb);
-    --rail: #fff; --rail-pale: #c9c5d8; --fen: #fff; --champ: rgba(60,45,120,.07);
-    --glass: rgba(60,45,120,.07); --glass-b: rgba(60,45,120,.10); --glass-on: rgba(90,60,190,.13);
-    --txt: #1d1a2b; --muted: #625e74; --accent: #7446c4; --warm: #c46a00; --ok: #14875a; --bad: #cc3344;
+    --w: 58,34,50; --v: 107,87,196;
+    --violet: #6653bd; --orange: #d4713a; --creme: #33232f; --creme-t: #fff; --piste: #e3dce3;
+    --cadre: linear-gradient(160deg, #cfe0f2, #b4cdea 60%, #d9dfea);
+    --c1: #fdfbfa; --c2: #f8f4f7;
+    --rail: transparent; --rail-pale: #cbc1cc; --fen: #fdfbfa; --champ: rgba(58,34,50,.06);
+    --glass: rgba(58,34,50,.06); --glass-b: rgba(58,34,50,.09); --glass-on: rgba(58,34,50,.12);
+    --txt: #2a1a26; --muted: #6d5d69; --accent: #a94d1c; --warm: #b35a00; --ok: #1d7a49; --bad: #bf3325;
     --ambre-t: #8a4b00; --rouge-t: #b3202f; --vert-t: #12704a;
   }
 
@@ -156,16 +160,17 @@
 
   /* Navigation */
   .li { display: block; flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-  .nav { position: absolute; left: 18px; top: 18px; bottom: 18px; width: 104px; border-radius: 22px; background: var(--rail); display: flex; flex-direction: column; align-items: center;
+  .nav { position: absolute; left: 14px; top: 18px; bottom: 18px; width: 64px; border-radius: 22px; background: var(--rail); display: flex; flex-direction: column; align-items: center;
          padding: 20px 0 18px; overflow-y: auto; scrollbar-width: none; }
   .nav::-webkit-scrollbar { display: none; }
   .nav a { position: relative; flex: none; width: 56px; height: 54px; margin-bottom: 7px; border-radius: 14px; display: flex; align-items: center; justify-content: center; color: var(--txt); }
   .nav a .li { width: 27px; height: 27px; }
   .nav a span { display: none; }
-  .nav a.on { background: var(--violet); color: #fff; }
+  .nav a.on { background: var(--glass-on); }
+  .nav a[data-v="accueil"] { background: linear-gradient(150deg, #f3a873, #cf6b3c); color: #fff; }
   .nav a:active { opacity: .7; }
   .nav .vide { flex: 1; }
-  .nav a i { position: absolute; right: 9px; top: 8px; width: 11px; height: 11px; border-radius: 50%; background: #ef7132; border: 2px solid var(--rail); display: none; }
+  .nav a i { position: absolute; right: 9px; top: 8px; width: 11px; height: 11px; border-radius: 50%; background: #ef7132; display: none; }
   .nav a i.on { display: block; }
   .nav a.mic { border-radius: 28px; height: 56px; background: var(--glass); margin: 4px 0 0; }
 
@@ -283,7 +288,7 @@
   /* Serveur (Z200) : terminal */
   .term { display: flex; flex-direction: column; height: 100%; padding: 10px; box-sizing: border-box; gap: 8px; }
   .term pre { flex: 1; margin: 0; overflow: auto; background: #07080a; border-radius: 12px; padding: 12px; font: 13px/1.45 Menlo, 'DejaVu Sans Mono', monospace; color: #d7dde8; white-space: pre-wrap; word-break: break-all; -webkit-overflow-scrolling: touch; }
-  .term pre .tc { color: #9a72e0; }
+  .term pre .tc { color: #e8935c; }
   .term pre .te { color: #ff8b8b; }
   .term form { display: flex; gap: 8px; margin: 0; }
   .term input { flex: 1; min-width: 0; background: rgba(var(--w),.08); border: 0; border-radius: 10px; color: var(--txt); padding: 12px; font: 15px Menlo, 'DejaVu Sans Mono', monospace; outline: none; }
@@ -370,7 +375,7 @@
   .reply-row button { margin-left: 10px; padding: 0 22px; border: 0; border-radius: 14px; background: var(--violet); color: #fff; font-weight: 600; font-size: 16px; font-family: inherit; }
   .call { background: radial-gradient(circle at 50% 35%, #1c2a5e, #0b1020 70%); }
   .call-box { text-align: center; }
-  .call-av { width: 120px; height: 120px; border-radius: 50%; margin: 0 auto 18px; background: linear-gradient(135deg, #9a72e0, #8e6bff);
+  .call-av { width: 120px; height: 120px; border-radius: 50%; margin: 0 auto 18px; background: linear-gradient(135deg, #e8935c, #8e6bff);
              display: flex; align-items: center; justify-content: center; font-size: 52px; font-weight: 300; }
   .call-lbl { color: var(--muted); font-size: 16px; }
   .call-name { font-size: 46px; font-weight: 300; margin: 6px 0 4px; }
@@ -1528,6 +1533,7 @@
   }
 </style>
 <link rel="stylesheet" href="/accueil.css">
+<link rel="stylesheet" href="/pages.css">
 <script src="/lib/qrcode.js"></script>
 </head>
 <body>
@@ -1549,6 +1555,7 @@
   <symbol id="i-micro" viewBox="0 0 24 24"><path d="M12 19v3" /><path d="M19 10v2a7 7 0 0 1-14 0v-2" /><rect x="9" y="2" width="6" height="13" rx="3" /></symbol>
   <symbol id="i-horloge" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" /></symbol>
   <symbol id="i-temp" viewBox="0 0 24 24"><path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0" /></symbol>
+  <symbol id="i-imp" viewBox="0 0 24 24"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></symbol>
   <symbol id="i-goutte" viewBox="0 0 24 24"><path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5S5 13 5 15a7 7 0 0 0 7 7" /></symbol>
   <symbol id="i-ampoule" viewBox="0 0 24 24"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5" /><path d="M9 18h6" /><path d="M10 22h4" /></symbol>
   <symbol id="i-pause" viewBox="0 0 24 24"><rect x="14" y="3" width="5" height="18" rx="1" /><rect x="5" y="3" width="5" height="18" rx="1" /></symbol>
@@ -1741,7 +1748,8 @@
     <div class="ph">
       <!-- Colonne gauche : pile, sonner, Bluetooth -->
       <div class="ph-left">
-        <div class="ph-card ph-bat">
+        <div class="ph-card mauve ph-bat">
+          <img class="dev-im" id="devIm" alt="">
           <div class="dev-ring" id="devRing"><div class="ring-chg" id="ringChg"><div></div></div><div class="dev-ring-in"><b id="devPct">–</b></div></div>
           <div>
             <div class="dev-title" id="devTitle">iPhone</div>
@@ -1851,33 +1859,31 @@
   <div class="view" id="v-imprimante">
     <a class="m-retour" id="impRetour">‹ <b>Maison</b> / Imprimante</a>
     <div class="imp" id="impVue" style="display:none">
-      <div class="imp-left">
-        <div class="ph-card imp-main">
-          <div class="imp-ring" id="impRing"><svg viewBox="0 0 100 100"><defs><linearGradient id="impGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" id="impG1" stop-color="#b795f0"/><stop offset="1" id="impG2" stop-color="#8f5fd8"/></linearGradient></defs><circle class="rail" cx="50" cy="50" r="44"/><circle class="arc" id="impArc" cx="50" cy="50" r="44" stroke="url(#impGrad)" stroke-dasharray="276.46" stroke-dashoffset="276.46"/></svg><div class="centre"><b id="impPct">–</b><small id="impCouche"></small></div></div>
-          <div class="imp-nom" id="impNom">Imprimante</div>
-          <div class="imp-sub" id="impEtat"></div>
-          <div class="imp-temps"><div>Reste<b id="impReste">–</b></div><div>Fin vers<b id="impFin">–</b></div><div>Filament<b id="impFil">–</b></div></div>
+      <div class="imp-g">
+        <div class="imp-iapause" id="impIaPause" style="display:none"><img id="impIaImg" alt=""><div><b>L'IA a mis l'impression en pause</b><span id="impIaRaison"></span><span class="pq" id="impIaPq"></span></div><button class="go" id="impIaRep">Reprendre</button><button id="impIaX">Fermer</button></div>
+        <div class="imp-err" id="impErr" style="display:none"></div>
+        <div class="ph-card imp-cam" id="impCam"><img id="impImg" alt=""><span id="impCamTxt">Caméra</span>
+          <div class="imp-carte"><img src="/images/imprimante.png" alt=""><div><div class="imp-nom" id="impNom">Imprimante</div><div class="imp-sub" id="impEtat"></div></div></div>
         </div>
-        <div class="imp-btns">
+        <div class="imp-bas">
+          <div class="ph-card imp-card"><div class="t-titre">Températures</div><div class="stats" id="impTemp"></div><div class="imp-fans imp-amsi" id="impFans"></div></div>
+          <div class="ph-card imp-card"><div class="t-titre">Filament</div><div class="imp-assez" id="impAssez" style="display:none"></div><div class="ams" id="impAms"></div><div class="imp-fans imp-amsi" id="impHum"></div></div>
+        </div>
+      </div>
+      <div class="imp-d">
+        <div class="ph-card mauve imp-main">
+          <div class="imp-ring" id="impRing"><svg viewBox="0 0 100 100"><defs><linearGradient id="impGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" id="impG1" stop-color="#f3a873"/><stop offset="1" id="impG2" stop-color="#cf6b3c"/></linearGradient></defs><circle class="rail" cx="50" cy="50" r="44"/><circle class="arc" id="impArc" cx="50" cy="50" r="44" stroke="url(#impGrad)" stroke-dasharray="276.46" stroke-dashoffset="276.46"/></svg><div class="centre"><b id="impPct">–</b><small id="impCouche"></small></div></div>
+          <div class="imp-temps"><div>Reste<b id="impReste">–</b></div><div>Fin vers<b id="impFin">–</b></div><div>Filament<b id="impFil">–</b></div></div>
+          <div class="imp-btns">
           <button id="impPause"><span class="ic"><svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg></span>Pause</button>
           <button id="impStop" class="stop"><span class="ic"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2.5"/></svg></span>Arrêter</button>
           <button id="impLum" class="lum"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-4 12.74V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.26A7 7 0 0 0 12 2zM9 20h6v1a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1z"/></svg></span>Lumière</button>
         </div>
-        <div class="section">Vitesse</div>
-        <div class="imp-vit" id="impVit"><a data-n="1">Silencieux</a><a data-n="2">Standard</a><a data-n="3">Sport</a><a data-n="4">Fou</a></div>
+        </div>
+        <div class="ph-card imp-vitesse"><div class="t-titre">Vitesse</div><div class="imp-vit" id="impVit"><a data-n="1">Silencieux</a><a data-n="2">Standard</a><a data-n="3">Sport</a><a data-n="4">Fou</a></div></div>
         <div class="imp-duo">
           <div class="ph-card imp-ia" id="impIa"><div class="ia-haut"><span class="ia-ic"><svg viewBox="0 0 24 24"><path d="M12 5C6.5 5 2.7 9.2 1.5 11.4a1.2 1.2 0 0 0 0 1.2C2.7 14.8 6.5 19 12 19s9.3-4.2 10.5-6.4a1.2 1.2 0 0 0 0-1.2C21.3 9.2 17.5 5 12 5zm0 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm0-6a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg></span><span class="ia-sw" id="impIaSw"></span></div><div class="ia-txt"><b><span class="ia-pt" id="impIaPt"></span>Surveillance IA</b><small id="impIaTxt">…</small></div></div>
-          <div class="ph-card imp-ia" id="impHistCarte"><div class="ia-haut"><span class="ia-ic vert"><svg viewBox="0 0 24 24"><path d="M13 3a9 9 0 0 0-9 9H1l3.9 3.9L9 12H6a7 7 0 1 1 2.05 4.95l-1.42 1.42A9 9 0 1 0 13 3zm-1 5v5l4.25 2.52.77-1.28-3.52-2.09V8z"/></svg></span><span class="ia-chev">›</span></div><div class="ia-txt"><b>Historique et filament</b><small id="impHistTxt">Impressions, filament, IA</small></div></div>
-        </div>
-        
-      </div>
-      <div class="imp-right">
-        <div class="imp-iapause" id="impIaPause" style="display:none"><img id="impIaImg" alt=""><div><b>L'IA a mis l'impression en pause</b><span id="impIaRaison"></span><span class="pq" id="impIaPq"></span></div><button class="go" id="impIaRep">Reprendre</button><button id="impIaX">Fermer</button></div>
-        <div class="imp-err" id="impErr" style="display:none"></div>
-        <div class="ph-card imp-cam" id="impCam"><img id="impImg" alt=""><span id="impCamTxt">Caméra</span></div>
-        <div class="imp-bas">
-          <div class="imp-col1"><div class="section">Températures</div><div class="ph-card imp-card"><div class="stats" id="impTemp"></div><div class="imp-fans imp-amsi" id="impFans"></div></div></div>
-          <div class="imp-col2"><div class="section">Filament</div><div class="ph-card imp-card"><div class="imp-assez" id="impAssez" style="display:none"></div><div class="ams" id="impAms"></div><div class="imp-fans imp-amsi" id="impHum"></div></div></div>
+          <div class="ph-card imp-ia" id="impHistCarte"><div class="ia-haut"><span class="ia-ic vert"><svg viewBox="0 0 24 24"><path d="M13 3a9 9 0 0 0-9 9H1l3.9 3.9L9 12H6a7 7 0 1 1 2.05 4.95l-1.42 1.42A9 9 0 1 0 13 3zm-1 5v5l4.25 2.52.77-1.28-3.52-2.09V8z"/></svg></span><span class="ia-chev">›</span></div><div class="ia-txt"><b>Historique</b><small id="impHistTxt">Impressions, filament, IA</small></div></div>
         </div>
       </div>
     </div>
@@ -1895,12 +1901,12 @@
   <!-- Maison -->
   <div class="view" id="v-maison">
     <div class="m-grille" id="mAccueil">
-      <div class="ph-card m-tuile" id="mWifi"><div class="m-ic"><svg viewBox="0 0 24 24"><path d="M12 18.5a1.75 1.75 0 1 0 0 3.5 1.75 1.75 0 0 0 0-3.5zM12 13c-2.1 0-4 .8-5.4 2.2l1.6 1.6A5.4 5.4 0 0 1 12 15.3c1.5 0 2.8.6 3.8 1.5l1.6-1.6A7.6 7.6 0 0 0 12 13zm0-4.6c-3.4 0-6.5 1.4-8.7 3.6l1.6 1.6A10 10 0 0 1 12 10.7c2.8 0 5.3 1.1 7.1 2.9l1.6-1.6A12.3 12.3 0 0 0 12 8.4zm0-4.6C7.3 3.8 3 5.7 0 8.8l1.6 1.6A14.6 14.6 0 0 1 12 6.1c4.1 0 7.8 1.6 10.4 4.3L24 8.8c-3-3.1-7.3-5-12-5z"/></svg></div><span class="m-live" id="mWifiEtat"></span><b>Wi-Fi</b><small id="mWifiSous">…</small></div>
-      <div class="ph-card m-tuile" id="mImp"><div class="m-ic"><svg viewBox="0 0 24 24"><path d="M3 2h18a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zm1 2v16h16V4zm2 2h12v2h-5v1.5h1.5L12 12l-2.5-2.5H11V8H6zm1 10h10v2H7z"/></svg></div><span class="m-live" id="mImpEtat"></span><b>Imprimante 3D</b><small id="mImpSous">…</small></div>
-      <div class="ph-card m-tuile" id="mLum"><div class="m-ic"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-4 12.74V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.26A7 7 0 0 0 12 2zM9 20h6v1a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1z"/></svg></div><span class="m-live" id="mLumEtat"></span><b>Lumières</b><small id="mLumSous">…</small></div>
-      <div class="ph-card m-tuile" id="mTemp"><div class="m-ic"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M14 14.8V5a2 2 0 1 0-4 0v9.8a4 4 0 1 0 4 0zM12 20a2 2 0 0 1-1-3.73V9h2v7.27A2 2 0 0 1 12 20z"/></svg></div><span class="m-live" id="mTempEtat"></span><b>Température</b><small id="mTempSous">…</small></div>
-      <div class="ph-card m-tuile" id="mPrises"><div class="m-ic"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M16 7V3h-2v4h-4V3H8v4a2 2 0 0 0-2 2v4a6 6 0 0 0 5 5.91V22h2v-3.09A6 6 0 0 0 18 13V9a2 2 0 0 0-2-2z"/></svg></div><span class="m-live" id="mPrisesEtat"></span><b>Prises</b><small id="mPrisesSous">À connecter</small></div>
-      <div class="ph-card m-tuile" id="mTel"><div class="m-ic"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 2h6a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm3 2.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM9.5 11v2h2v-2zm3 0v2h2v-2zm-3 3.5v2h2v-2zm3 0v2h2v-2z"/></svg></div><span class="m-live" id="mTelEtat"></span><b>Télécommandes</b><small id="mTelSous">…</small></div>
+      <div class="ph-card m-tuile" id="mWifi"><img class="m-im im-routeur" src="/images/routeur.png" alt=""><span class="m-live" id="mWifiEtat"></span><b>Wi-Fi</b><small id="mWifiSous">…</small></div>
+      <div class="ph-card m-tuile" id="mImp"><img class="m-im im-imprimante" src="/images/imprimante.png" alt=""><span class="m-live" id="mImpEtat"></span><b>Imprimante 3D</b><small id="mImpSous">…</small></div>
+      <div class="ph-card m-tuile" id="mLum"><img class="m-im im-lampes" src="/images/lampes.png" alt=""><span class="m-live" id="mLumEtat"></span><b>Lumières</b><small id="mLumSous">…</small></div>
+      <div class="ph-card m-tuile" id="mTemp"><img class="m-im im-thermostat" src="/images/thermostat.png" alt=""><span class="t-nb" id="mTempNb"></span><span class="m-live" id="mTempEtat"></span><b>Température</b><small id="mTempSous">…</small></div>
+      <div class="ph-card m-tuile" id="mPrises"><img class="m-im im-multiprise" src="/images/multiprise.png" alt=""><span class="m-live" id="mPrisesEtat"></span><b>Prises</b><small id="mPrisesSous">À connecter</small></div>
+      <div class="ph-card m-tuile" id="mTel"><img class="m-im im-telecommande" src="/images/telecommande.png" alt=""><span class="m-live" id="mTelEtat"></span><b>Télécommandes</b><small id="mTelSous">…</small></div>
     </div>
     <div id="mWifiPage" style="display:none; flex: 1; min-height: 0; flex-direction: column">
       <a class="m-retour" id="mRetour">‹ <b>Maison</b> / Wi-Fi</a>
@@ -3946,7 +3952,7 @@
       tuile('Mémoire', t.ram, t.memGo ? 'de ' + t.memGo + ' Go' : '') +
       tuile('Disque', t.disque, t.libreGo !== undefined ? t.libreGo + ' Go libres' : '') +
       (t.temp !== undefined ? tuileVal('Température', t.temp + '°C', Math.round(t.temp), t.temp >= 90 ? '#ff6b6b' : t.temp >= 70 ? '#ffb86b' : '#5fd39a') : '') +
-      (t.ventilos > 0 ? tuileVal('Ventilateurs', (t.ventilo || 0) + '<i>tr/min</i>', t.ventiloMax ? Math.round(100 * (t.ventilo || 0) / t.ventiloMax) : 0, '#9a72e0')
+      (t.ventilos > 0 ? tuileVal('Ventilateurs', (t.ventilo || 0) + '<i>tr/min</i>', t.ventiloMax ? Math.round(100 * (t.ventilo || 0) / t.ventiloMax) : 0, '#e8935c')
         : t.ventilos === 0 ? '<div class="st"><small>Ventilateurs</small><b>Aucun</b></div>' : '') +
       '<div class="st"><small>Allumé depuis</small><b>' + up + '</b></div></div>';
     function tuileVal(nom, texte, pct, c) {
@@ -4158,6 +4164,9 @@
 
     var pct = d.batterie, deg = Math.round((pct || 0) * 3.6);
     $('devTitle').textContent = d.nom;
+    var im = '/images/' + (d.type === 'serveur' ? 'routeur' : /^mac/.test(d.type) ? 'macmini' : 'iphone') + '.png';
+    if ($('devIm').getAttribute('src') !== im) $('devIm').src = im;
+    $('devRing').style.display = pct === undefined && !d.aucun ? 'none' : '';
     $('devPct').textContent = pct === undefined ? (d.type === 'macmini' || d.type === 'serveur' ? '🔌' : '–') : pct + '%';
     // En charge : rayures qui tournent dans la partie remplie de la roue
     $('devRing').className = 'dev-ring' + (d.enCharge ? ' chg' : '');
@@ -4193,9 +4202,11 @@
            '<div class="nt-x">' + esc(t.texte) + '</div></div><a class="nt-del" data-i="' + n + '">✕</a></div>';
     }
     if (shown.notifs.length > 1) h = '<div class="nt-tout"><a id="ntTout">Tout effacer</a></div>' + h;
-    $('pg-notifs').innerHTML = h || (mac ? '<div class="bt-vide">Pas de notifications pour le Mac : juste sa pile et « Faire sonner ».</div>'
+    h = h || (mac ? '<div class="bt-vide">Pas de notifications pour le Mac : juste sa pile et « Faire sonner ».</div>'
       : d.bluetooth ? '<div class="bt-vide">Aucune notification.</div>'
       : '<div class="bt-vide">Les notifications s\'afficheront ici quand l\'iPhone sera connecté. <a id="howBtn">Comment faire</a></div>');
+    // Rien de neuf : on ne redessine pas (la tablette est lente, et ça revient souvent)
+    if ($('pg-notifs').ntVu !== h) { $('pg-notifs').ntVu = h; $('pg-notifs').innerHTML = h; }
     if ($('howBtn')) $('howBtn').onclick = function () { $('how').className = 'sheet show'; };
     var nts = $('pg-notifs').getElementsByClassName('nt');
     for (var k = 0; k < nts.length; k++) nts[k].onclick = function () { openNotif(shown.notifs[+this.getAttribute('data-i')]); };
@@ -4390,6 +4401,7 @@
         toast('Pont iPhone ' + r.pontMaj + ' est prête : ouvre l\'appli Pont iPhone et touche « Mettre à jour »');
       }
       renderDevices();
+      if (globalThis.accueilMaj) accueilMaj();
     });
   }
   $('devBtn').onclick = function (e) {
@@ -4402,6 +4414,16 @@
   // L'appel entrant s'affiche par-dessus tout, peu importe la section ouverte
   document.body.appendChild($('call'));
   refreshDevices(); setInterval(refreshDevices, 3000);
+  // Le serveur répond dès que quelque chose change (chanson, volume, notif, appel, pile) : l'écran suit tout de suite
+  var devSigne = '';
+  (function suivre() {
+    if (document.hidden) return setTimeout(suivre, 1000);
+    api('POST', '/api/appareils/action/changement', { depuis: devSigne }, function (r) {
+      var ok = r && r.ok && r.result;
+      if (ok && ok.signe !== devSigne) { devSigne = ok.signe; refreshDevices(); }
+      setTimeout(suivre, ok ? 150 : 5000);
+    });
+  })();
 
   // ---- Imprimante 3D ----
   var imp = null, impCfgOuvert = false;
@@ -4417,8 +4439,8 @@
     if (cfg || !r) return;
     var enCours = r.etat === 'RUNNING' || r.etat === 'PAUSE' || r.etat === 'PREPARE';
     var pct = enCours || r.etat === 'FINISH' ? (r.pourcent || 0) : 0, deg = Math.round(pct * 3.6);
-    var c = r.etat === 'FAILED' ? '#ff6b6b' : r.etat === 'PAUSE' ? '#ffb86b' : r.etat === 'FINISH' ? '#5fd39a' : '#9a72e0';
-    var c2 = r.etat === 'FAILED' ? '#e04848' : r.etat === 'PAUSE' ? '#ff9a3c' : r.etat === 'FINISH' ? '#2fbf86' : '#7446c4';
+    var c = r.etat === 'FAILED' ? '#ff6b6b' : r.etat === 'PAUSE' ? '#9a88e6' : r.etat === 'FINISH' ? '#5fd39a' : '#e8935c';
+    var c2 = r.etat === 'FAILED' ? '#e04848' : r.etat === 'PAUSE' ? '#6552bd' : r.etat === 'FINISH' ? '#2fbf86' : '#cf6b3c';
     $('impG1').setAttribute('stop-color', c); $('impG2').setAttribute('stop-color', c2);
     $('impArc').style.strokeDashoffset = (276.46 * (1 - pct / 100)).toFixed(1);
     $('impArc').style.opacity = pct > 0 ? 1 : 0;
@@ -4447,7 +4469,7 @@
     var flPct = fl && fl.length ? fl.reduce(function (a, b) { return a + b.pct; }, 0) : null;
     $('impFil').textContent = flPct === null ? '–' : (Math.round(flPct * 10) / 10) + ' %';
     var fv = r.ventilos || {};
-    function fan(n, x) { return x === undefined ? '' : '<div>' + n + '<b>' + x + ' %</b><div class="barre"><i style="width:' + x + '%;background:#9a72e0"></i></div></div>'; }
+    function fan(n, x) { return x === undefined ? '' : '<div>' + n + '<b>' + x + ' %</b><div class="barre"><i style="width:' + x + '%;background:#e8935c"></i></div></div>'; }
     $('impFans').innerHTML = r.connecte ? fan('Ventilo pièce', fv.piece) + fan('Auxiliaire', fv.aux) + fan('Caisson', fv.caisson) : '';
     $('impFans').style.display = $('impFans').innerHTML ? '' : 'none';
     var errs = (r.hms || []).slice();
@@ -4456,7 +4478,7 @@
     $('impErr').textContent = '⚠️ L\'imprimante signale un problème (code ' + errs.join(', ') + '). Regarde son écran pour le détail.';
     function t(nom, v, cible, max) {
       if (v === undefined) return '';
-      var pc = Math.round(100 * v / max), col = v >= 45 ? '#ffb86b' : '#9a72e0';
+      var pc = Math.round(100 * v / max), col = v >= 45 ? '#ffb86b' : '#e8935c';
       return '<div class="st"><small>' + nom + '</small><b>' + Math.round(v) + '°' + (cible > 0 ? '<i>→ ' + Math.round(cible) + '°</i>' : '') + '</b>' +
              '<div class="barre"><div style="width:' + Math.min(100, pc) + '%;background:' + col + '"></div></div></div>';
     }
@@ -4475,8 +4497,8 @@
     }
     if (r.connecte && hu) {
       if (hu.pct !== undefined) ht += info('Humidité AMS', hu.pct + ' %', hu.pct, hu.pct >= 40 ? '#ff6b6b' : hu.pct >= 25 ? '#ffb86b' : '#5fd39a');
-      else if (hu.niveau) ht += info('Humidité AMS', hu.niveau + ' / 5', hu.niveau * 20, '#9a72e0');
-      if (hu.temp !== undefined) ht += info('Température AMS', Math.round(hu.temp) + '°', hu.temp * 2, hu.temp >= 40 ? '#ffb86b' : '#9a72e0');
+      else if (hu.niveau) ht += info('Humidité AMS', hu.niveau + ' / 5', hu.niveau * 20, '#e8935c');
+      if (hu.temp !== undefined) ht += info('Température AMS', Math.round(hu.temp) + '°', hu.temp * 2, hu.temp >= 40 ? '#ffb86b' : '#e8935c');
     }
     $('impHum').innerHTML = ht;
     $('impHum').style.display = ht ? '' : 'none';
@@ -4825,7 +4847,7 @@
       pts += x + ',' + (68 - Math.round(62 * h[i] / max)) + ' ';
     }
     if (pts) g += '<polyline points="' + pts + '300,69 ' + pts.split(' ')[0].split(',')[0] + ',69" fill="rgba(122,162,255,.14)" stroke="none"/>' +
-                  '<polyline points="' + pts + '" fill="none" stroke="#9a72e0" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>';
+                  '<polyline points="' + pts + '" fill="none" stroke="#e8935c" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>';
     $('wfGraph').innerHTML = g;
     $('wfMoy').textContent = msTxt(r.latenceMoy); $('wfGigue').textContent = msTxt(r.gigue);
     $('wfPertes').textContent = r.pertes + ' %'; $('wfPertes').style.color = r.pertes > 2 ? '#ff6b6b' : '';
@@ -4962,7 +4984,7 @@
   // Icône et couleur selon le nom de ce qui est branché
   function prSvg(d) { return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>'; }
   var PR_TYPES = [
-    { re: /mac|ordi|pc\b|imac|mini|laptop|portable|écran|ecran|moniteur/i, c: '#9a72e0', d: 'M21 2H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h7l-2 3v1h8v-1l-2-3h7c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 12H3V4h18v10z' },
+    { re: /mac|ordi|pc\b|imac|mini|laptop|portable|écran|ecran|moniteur/i, c: '#a796ee', d: 'M21 2H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h7l-2 3v1h8v-1l-2-3h7c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 12H3V4h18v10z' },
     { re: /lamp|lumi|light|led|veilleuse|ampoule|néon|neon/i, c: '#ffd36b', d: 'M9 21c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-1H9v1zm3-19C8.14 2 5 5.14 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.86-3.14-7-7-7z' },
     { re: /t[ée]l[ée]|\btv\b|fire ?tv|roku|apple ?tv|chromecast/i, c: '#b48cff', d: 'M21 3H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h5v2h8v-2h5c1.1 0 1.99-.9 1.99-2L23 5c0-1.1-.9-2-2-2zm0 14H3V5h18v12z' },
     { re: /impri|3d|bambu|p1s/i, c: '#ffb86b', d: 'M19 8H5c-1.66 0-3 1.34-3 3v6h4v4h12v-4h4v-6c0-1.66-1.34-3-3-3zm-3 11H8v-5h8v5zm3-7c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm-1-9H6v4h12V3z' },
@@ -4982,9 +5004,9 @@
   function prSortieHtml(x, i, s, j) {
     var t = prType(s.nom, s.code), usb = /usb/.test(s.code);
     var cls = 'pr-s' + (s.on ? ' on' : '') + (usb ? ' usb' : '') + (prAttente[x.id + '|' + s.code] ? ' attend' : '');
-    return '<div class="' + cls + '" style="--c:' + t.c + '" data-b="' + i + '" data-s="' + j + '">' +
-           '<div class="ic">' + t.svg + '</div><div class="nm">' + esc(s.nom) + '</div>' +
-           '<div class="et"><i></i>' + (s.on ? 'Allumée' : 'Éteinte') + '</div></div>';
+    return '<div class="ph-card ' + cls + '" style="--c:' + t.c + '" data-b="' + i + '" data-s="' + j + '" role="switch" aria-checked="' + !!s.on + '" aria-label="' + esc(s.nom) + '">' +
+           '<div class="pr-s-h"><div class="ic">' + t.svg + '</div><span class="t-sw' + (s.on ? ' on' : '') + '"><i></i></span></div>' +
+           '<div><div class="nm">' + esc(s.nom) + '</div><div class="et">' + (s.on ? 'Allumée' : 'Éteinte') + '</div></div></div>';
   }
   var PR_CRAYON = prSvg('M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z');
   function prBarreHtml(x, i) {
@@ -4996,8 +5018,9 @@
     if (x.enLigne) sous = '<span class="dot ok"></span>' + allu + ' sur ' + x.sorties.length + ' allumée' + (allu > 1 ? 's' : '');
     else sous = '<span class="dot bad"></span>Hors ligne (débranchée ou Wi-Fi coupé)';
     if (x.sorties.length > 1) tout = '<button class="pr-tout' + (allu ? ' on' : '') + '" data-b="' + i + '" data-on="' + (allu ? 0 : 1) + '"><i></i>' + (allu ? 'Tout éteindre' : 'Tout allumer') + '</button>';
-    return '<div class="ph-card pr-barre' + (x.enLigne ? '' : ' horsligne') + '"><div class="pr-bt"><div class="n"><b>' + esc(x.nom) + '</b><small>' + sous + '</small></div>' +
-           '<button class="pr-mod" data-b="' + i + '">' + PR_CRAYON + 'Modifier</button>' + tout + '</div><div class="pr-boitier">' + sw + '</div></div>';
+    return '<div class="pr-bloc' + (x.enLigne ? '' : ' horsligne') + '"><div class="ph-card mauve pr-tete"><div class="n"><b>' + esc(x.nom) + '</b><small>' + sous + '</small></div>' +
+           '<img src="/images/multiprise.png" alt=""><div class="pr-act">' + tout + '<button class="pr-mod" data-b="' + i + '">' + PR_CRAYON + 'Modifier</button></div></div>' +
+           '<div class="pr-sorties' + (x.sorties.length > 4 ? ' trois' : '') + '">' + sw + '</div></div>';
   }
   // Kasa : un gros bouton (allumer/éteindre) et, pour un gradateur comme la HS220, une barre d'intensité
   var PR_SOLEIL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM11 1h2v3h-2zm0 19h2v3h-2zM1 11h3v2H1zm19 0h3v2h-3zM4.2 5.6l1.4-1.4 2.1 2.1-1.4 1.4zm12.1 12.1 1.4-1.4 2.1 2.1-1.4 1.4zM4.2 18.4l2.1-2.1 1.4 1.4-2.1 2.1zM16.3 6.3l2.1-2.1 1.4 1.4-2.1 2.1z"/></svg>';
@@ -5006,25 +5029,22 @@
     return t.svg === PR_IC ? { c: PR_TYPES[1].c, svg: prSvg(PR_TYPES[1].d) } : t;   // par défaut : une lumière
   }
   function prKasaHtml(x, i) {
-    var t = prKasaType(x), sous, cls = 'pr-s' + (x.on ? ' on' : '') + (prAttente['k|' + x.id] ? ' attend' : ''), lum = '';
+    var t = prKasaType(x), sous, v = x.lum == null ? 100 : x.lum, bas, on = !!(x.on && x.enLigne);
     if (x.verrou) sous = '<span class="dot bad"></span>Entre ton compte Kasa pour le contrôler';
     else if (!x.enLigne) sous = '<span class="dot bad"></span>Ne répond pas' + (x.erreur ? ' : ' + esc(x.erreur) : ' (pas de courant ou Wi-Fi coupé)');
     else if (!x.pret) sous = 'Connexion…';
-    else sous = '<span class="dot ok"></span>' + (x.on ? 'Allumé' + (x.gradateur && x.lum != null ? ' · ' + x.lum + ' %' : '') : 'Éteint');
-    if (x.gradateur) {
-      var v = x.lum == null ? 100 : x.lum;
-      lum = '<div class="pr-lum' + (x.on ? '' : ' off') + '" data-k="' + i + '">' + PR_SOLEIL + '<div class="pr-lum-z"><div class="pr-lum-b"><div style="width:' + v + '%"><i></i></div></div></div>' +
-            PR_SOLEIL.replace('<svg ', '<svg class="g" ') + '<b>' + v + ' %</b></div>';
-    }
-    return '<div class="ph-card pr-barre' + (x.enLigne ? '' : ' horsligne') + '" style="--c:' + t.c + '"><div class="pr-bt"><div class="n"><b>' + esc(x.nom) + '</b><small>' + sous + '</small></div>' +
-           '<button class="pr-mod" data-k="' + i + '">' + PR_CRAYON + 'Modifier</button></div>' +
-           '<div class="pr-boitier pr-kasa"><div class="' + cls + '" style="--c:' + t.c + '" data-k="' + i + '"><div class="ic">' + t.svg + '</div><div class="nm">' + (x.on ? 'Allumé' : 'Éteint') + '</div>' +
-           '<div class="et"><i></i>' + esc(x.modele || 'Kasa') + '</div></div>' + lum + '</div></div>';
+    else sous = '<span class="dot ok"></span>' + (x.on ? 'Allumé' : 'Éteint') + ' · ' + esc(x.modele || 'Kasa');
+    if (x.gradateur) bas = '<div class="pr-lum lum-pil' + (x.on ? '' : ' off') + '" data-k="' + i + '"><div class="pr-lum-z"><div class="pr-lum-b"><div style="width:' + v + '%"><svg class="li"><use href="#i-ampoule"/></svg><s></s></div></div></div><b>' + v + ' %</b></div>';
+    else bas = '<button class="t-gros" data-k="' + i + '">' + (x.on ? 'Éteindre' : 'Allumer') + '</button>';
+    return '<div class="ph-card pr-kasa' + (on ? ' on' : '') + (x.enLigne ? '' : ' horsligne') + (prAttente['k|' + x.id] ? ' attend' : '') + '" style="--c:' + t.c + '">' +
+           '<img class="k-img" data-k="' + i + '" src="/images/lampes.png" alt=""><div class="pr-s-h"><div class="n"><b>' + esc(x.nom) + '</b><small>' + sous + '</small></div>' +
+           '<a class="t-sw' + (on ? ' on' : '') + '" data-k="' + i + '" role="switch" aria-checked="' + on + '" aria-label="' + esc(x.nom) + '"><i></i></a></div>' +
+           '<div class="k-bas">' + bas + '<button class="pr-mod" data-k="' + i + '">' + PR_CRAYON + 'Modifier</button></div></div>';
   }
   function prLumieresHtml(r) {
     var h = '', k = r.kasa || [];
     if (r.kasaBesoinCompte) h += '<div class="ph-card pr-vide">⚠️ Ton interrupteur Kasa demande le courriel et le mot de passe de ton compte Kasa.<button class="pw on" id="prKasaGo">Entrer mon compte Kasa</button></div>';
-    k.forEach(function (x, i) { h += prKasaHtml(x, i); });
+    if (k.length) h += '<div class="pr-lums' + (k.length === 1 ? ' une' : '') + '">' + k.map(prKasaHtml).join('') + '</div>';
     if (!k.length) h += '<div class="ph-card pr-vide">' + (r.kasaRecherche ? 'Recherche des interrupteurs Kasa sur le réseau… (jusqu\'à 30 secondes)' :
       '<b>Aucune lumière trouvée.</b><br>Les interrupteurs <b>Kasa</b> (comme la HS220) apparaissent ici tout seuls s\'ils sont sur le même réseau. Sinon touche <b>Ajouter / Kasa</b> en haut.') + '</div>';
     return h;
@@ -5111,7 +5131,7 @@
     prBrancher('.pr-tout', prClicTout);
     prBrancher('.pr-mod', prClicModifier);
     if ($('prKasaGo')) $('prKasaGo').onclick = function () { prKasaFeuille(); };
-    prBrancher('.pr-kasa .pr-s', prClicKasa);
+    prBrancher('.pr-kasa .t-sw, .pr-kasa .k-img, .pr-kasa .t-gros', prClicKasa);
     var ls = $('prGrille').querySelectorAll('.pr-lum');
     for (var i = 0; i < ls.length; i++) prSliderLum(ls[i]);
   }
@@ -5156,7 +5176,7 @@
         if (!ok && !tire) toast((r && r.error) || 'L\'interrupteur ne répond pas', true);
       });
     }
-    function afficher(v) { barre.style.width = v + '%'; txt.textContent = v + ' %'; el.className = 'pr-lum tire'; }
+    function afficher(v) { barre.style.width = v + '%'; txt.textContent = v + ' %'; el.classList.remove('off'); el.classList.add('tire'); }
     function bouge(e) {
       if (!tire) return;
       e.preventDefault();
@@ -5331,6 +5351,7 @@
     if (a && e.enLigne !== null) pastille = prEtatHtml(e.enLigne, e.enLigne ? 'En ligne' : 'Hors ligne');
     var attente = ir.recherche ? 'Recherche…' : 'À connecter';
     $('mTempEtat').innerHTML = pastille; $('mTelEtat').innerHTML = pastille;
+    $('mTempNb').textContent = mesure ? Math.round(e.temp) + '°' : '';
     if (mesure) $('mTempSous').textContent = irDegre(e.temp) + ' · ' + Math.round(e.hum) + ' % d\'humidité';
     else $('mTempSous').textContent = a ? 'Aucune mesure' : attente;
     if (n) $('mTelSous').textContent = prPluriel(n, 'télécommande');
@@ -5351,7 +5372,7 @@
   function irTempHtml() {
     var e = ir.etat;
     if (e.temp === null) return irVideHtml(e.capteur === false ? '<b>Le RM4 répond, mais pas son capteur.</b><br>Branche-le avec le câble USB à capteur fourni avec lui.' : 'Lecture du capteur…');
-    return '<div class="ph-card ir-t"><div><span class="te-k">Température</span><b>' + irDegre(e.temp) + '</b><small>Mesure ' + ago(Math.floor((Date.now() - e.maj) / 60000)) + '</small></div>' +
+    return '<div class="ph-card mauve ir-t"><div class="ir-im"><img src="/images/thermostat.png" alt=""><span class="t-nb">' + Math.round(e.temp) + '°</span></div><div><span class="te-k">Température</span><b>' + irDegre(e.temp) + '</b><small>Mesure ' + ago(Math.floor((Date.now() - e.maj) / 60000)) + '</small></div>' +
       '<div><span class="te-k">Humidité</span><b>' + Math.round(e.hum) + ' %</b></div></div>' + irGraphHtml(ir.hist);
   }
   function irSupHtml(i) { return '<button class="pr-mod ir-sup" data-sup="' + i + '">Supprimer</button>'; }
@@ -5854,7 +5875,7 @@
     // Échelle en racine carrée : les stations du coin s'étalent, celles plus loin restent sur le radar
     var rp = function (km) { return R * Math.sqrt(Math.min(km, rmax) / rmax); };
     var cos = Math.cos(r.lieu.lat * Math.PI / 180);
-    var o = '<circle cx="' + cx + '" cy="' + cy + '" r="' + R + '" fill="#9a72e0" fill-opacity=".07"/>' +
+    var o = '<circle cx="' + cx + '" cy="' + cy + '" r="' + R + '" fill="#e8935c" fill-opacity=".07"/>' +
       '<line x1="' + (cx - R) + '" y1="' + cy + '" x2="' + (cx + R) + '" y2="' + cy + '" stroke="#fff" stroke-opacity=".08"/>' +
       '<line x1="' + cx + '" y1="' + (cy - R) + '" x2="' + cx + '" y2="' + (cy + R) + '" stroke="#fff" stroke-opacity=".08"/>';
     [rmax / 9, rmax * 4 / 9, rmax].forEach(function (d, i) {

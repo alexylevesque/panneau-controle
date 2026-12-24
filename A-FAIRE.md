@@ -40,6 +40,7 @@ Idées notées pour le panneau, à faire quand Alexy le demande.
 - [x] Écran de veille après 5 min : photos d'un album partagé iCloud (Réglages > Choisir l'album photos), heure, météo. Toucher pour réveiller.
 - [x] Accueil en widgets : appui long ou Réglages > Modifier les widgets. 3 tailles, glisser pour déplacer.
 - [x] Nouveau design (23 déc. 2026) : menu à gauche, accueil en grosses tuiles fixes (remplace les widgets), pages et écran de veille assortis, plus de glissement entre les pages.
+- [x] Style « Hearth » (24 déc. 2026) : fond prune, accent cuivre, titres à empattements. Les couleurs et les polices se changent au début d'index.html ; l'accueil est dans accueil.css / accueil.js, les autres pages dans pages.css.
 - [x] « Hey Pablo » : la tablette envoie le son, la Z200 reconnaît le mot (openWakeWord), Gemini choisit l'action avec l'état du panneau. Remplace « Hé iPad ».
 - [x] Google Home : la voix du panneau, les réponses de Pablo et le son des vidéos sortent du haut-parleur choisi dans Réglages > Tablette.
 - [x] Pablo : plusieurs ordres dans une phrase, et mémoire (« souviens-toi que… »).

@@ -490,6 +490,16 @@ module.exports = (cfg) => {
       return o;
     }).sort((a, b) => b.vu - a.vu).concat(serveurIci());
   }
+  // Résumé de ce qui se voit à l'écran : s'il n'a pas bougé, rien à redessiner
+  function signe() {
+    const now = Date.now();
+    const x = Object.keys(liste).map(id => {
+      const a = liste[id], m = a.musique || {};
+      return [id, !!(a.bt && now - pontVu < 15000), a.batterie, a.enCharge, a.appel && a.appel.uid, m.titre, m.artiste, m.etat, m.volume, m.duree, m.ecoule,
+        (a.notifs || []).map(n => n.id + (n.nonLu ? '*' : '')).join()];
+    });
+    return require('crypto').createHash('sha256').update(JSON.stringify(x)).digest('hex').slice(0, 16);
+  }
   // L'ordi qui fait rouler le panneau (ex. la Z200) apparaît à la fin de la liste, avec ses stats en direct
   function serveurIci() { try { const a = require('../serveur/stats').appareil(); return a ? [a] : []; } catch (e) { return []; } }
 
@@ -966,6 +976,16 @@ module.exports = (cfg) => {
         const a = liste[id]; if (!a || !estMac(a)) throw new Error('Mac inconnu');
         if (Date.now() - (a.vu || 0) > 20000) throw new Error('Le Mac est déjà éteint');
         a.arret = Date.now(); delete a.erreurArret; return 'OK';
+      } },
+      // La page attend ici jusqu'à ce que quelque chose change (25 s au plus), au lieu de redemander sans arrêt
+      changement: { label: 'Prochain changement', run: async ({ depuis }) => {
+        const fin = Date.now() + 25000;
+        let s = signe();
+        while (s === String(depuis || '') && Date.now() < fin) {
+          await new Promise(r => setTimeout(r, 200));
+          s = signe();
+        }
+        return { signe: s };
       } },
       oublier: { label: 'Oublier', run: async ({ id }) => { delete liste[id]; save(); return 'Oublié'; } },
     },
