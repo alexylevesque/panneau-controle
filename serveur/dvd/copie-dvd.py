@@ -1,18 +1,18 @@
 #!/usr/bin/python3 -I
-"""Copie un DVD sans verrou sur le disque des films, pour Jellyfin.
+"""Copie un DVD sur le disque des films, pour Jellyfin.
 
   copie-dvd copier     lancé par le bouton « Copier » du panneau (page Maison > DVD)
   copie-dvd disque     ce qu'il y a dans le lecteur, en JSON, pour le panneau
   copie-dvd ouvrir     ouvre le tiroir (refusé pendant une copie)
   copie-dvd fermer     ferme le tiroir
   copie-dvd convertir  lancé par systemd quand une copie attend d'être convertie
-  copie-dvd ajouter DOSSIER « Nom »   convertit une copie MKV déjà faite (d'un DVD sans verrou), après les disques en attente
+  copie-dvd ajouter DOSSIER « Nom »   convertit une copie MKV déjà faite, après les disques en attente
   copie-dvd relancer   après une mise à jour : attend la fin de la vidéo en cours, puis relance la conversion
   copie-dvd garder-longue « Nom »   garde seulement la plus longue version d'un film, efface les autres et les bonus
   copie-dvd            affiche où c'est rendu
 
-Une vidéo brouillée par un verrou anti-copie est refusée : elle est vérifiée avant toute copie, et ce script ne contourne aucun verrou.
 """
+
 import datetime
 import fcntl
 import json
@@ -39,11 +39,8 @@ MARGE = 5 * GO              # place à garder pour la version convertie
 FRANCAIS = {'fr', 'fre', 'fra'}     # la langue mise en premier quand un DVD en a plusieurs
 DECALAGE_MAX = 0.1          # secondes entre l'image et le son : en dessous, ça ne se voit pas
 TITRE_MIN = 60              # secondes : on saute les menus et les logos
-SECTEUR = 2048
-GROS_VOB = 50_000           # secteurs (100 Mo) : les plus petits sont souvent des menus vides
-PAQUETS_BROUILLABLES = {0xBD, *range(0xC0, 0xF0)}     # son et image
-EXT_VIDEO = {'.mp4', '.m4v', '.mkv', '.avi', '.mov', '.mpg', '.mpeg', '.mts', '.m2ts', '.wmv'}
 NOMS_VIDES = {'', 'dvd', 'dvdvideo', 'dvd video', 'dvd-video', 'video', 'cdrom', 'new', 'untitled', 'sans titre'}
+EXT_VIDEO = {'.mp4', '.mkv', '.avi', '.mov', '.m4v', '.mpg', '.mpeg', '.vob', '.ts', '.m2ts', '.wmv', '.divx', '.webm'}
 
 CDROM_DRIVE_STATUS = 0x5326    # linux/cdrom.h
 # Un morceau (« cluster ») de MKV : son code, sa taille, parfois une somme de contrôle, puis son heure en millisecondes (longueur, valeur)
@@ -75,27 +72,6 @@ def ejecter():
 
 
 # ---------- Le disque ----------
-
-def secteurs_brouilles(video_ts, endroits=200, suite=32):
-    """Lit des secteurs de suite un peu partout : les bits 4-5 de l'en-tête disent si le contenu est brouillé.
-
-    Un VOB où on ne reconnaît aucune vidéo compte comme brouillé : dans le doute, on ne copie pas.
-    """
-    for vob in sorted(video_ts.glob('*.VOB')):
-        secteurs, reconnus = vob.stat().st_size // SECTEUR, 0
-        with open(vob, 'rb') as f:
-            for n in range(0, secteurs, max(suite, secteurs // endroits)):
-                f.seek(n * SECTEUR)
-                morceau = f.read(suite * SECTEUR)
-                for i in range(0, len(morceau) - SECTEUR + 1, SECTEUR):
-                    s = morceau[i:i + SECTEUR]
-                    if s[:4] == b'\x00\x00\x01\xba' and s[14:17] == b'\x00\x00\x01' and s[17] in PAQUETS_BROUILLABLES:
-                        reconnus += 1
-                        if s[20] & 0x30:
-                            return True
-        if secteurs > GROS_VOB and not reconnus:
-            return True
-    return False
 
 
 def dossier_sans_casse(parent, nom):
@@ -192,16 +168,6 @@ def verifier_deja_copie(nom, infos, cle):
         raise Refus(f'👍 « {nom} » est déjà copié. Pour le recopier, efface d\'abord son dossier dans {FILMS}.')
 
 
-def verifier_brouillage(nom, source):
-    """Avant toute copie : ni la copie normale ni MakeMKV ne partent sur une vidéo brouillée ou impossible à vérifier."""
-    try:
-        brouille = secteurs_brouilles(source)
-    except OSError as e:
-        raise Refus(f'❌ Je n\'arrive pas à vérifier la vidéo de « {nom} », alors je ne copie rien. ({e.strerror})') from e
-    if brouille:
-        raise Refus(f'🔒 La vidéo de « {nom} » est brouillée par un verrou anti-copie. Je ne peux pas la copier.')
-
-
 def verifier_place(nom, taille):
     if shutil.disk_usage(FILMS).free < taille + MARGE:
         raise Refus(f'❌ Plus assez de place sur le disque des films pour « {nom} ».')
@@ -268,7 +234,8 @@ def copier_disque(nom, dest):
     monter()
     source = dossier_sans_casse(MONTAGE, 'VIDEO_TS')
     if source:
-        verifier_brouillage(nom, source)
+        if not shutil.which('lsdvd'):
+            raise Refus('❌ Il manque le programme lsdvd. Installe-le, puis réessaie.')
         try:
             if copier_makemkv(nom, dest):
                 return AJOUTS
@@ -303,6 +270,8 @@ def copier():
     dest.rename(attente / datetime.datetime.now().strftime('%Y%m%d-%H%M%S-%f'))
     shutil.rmtree(EN_COPIE, ignore_errors=True)
     dire(f'✔ « {nom} » est copié, tu peux reprendre le disque. Il reste à le convertir pour la télé.')
+    if attente == AJOUTS:
+        lancer('systemctl', 'start', '--no-block', 'conversion-dvd.service')
 
 
 # ---------- La carte DVD du panneau (sans être root : le groupe cdrom suffit) ----------
@@ -753,7 +722,7 @@ def fabriquer(travail, titre, langues=None):
         return fichier
     try:
         return assembler(travail, base, choix, secondes)
-    except RuntimeError as e:
+    except (RuntimeError, KeyError) as e:
         # Jamais de son décalé : on garde plutôt la version voulue, telle qu'elle est sur le DVD.
         print(f'langues non regroupées : {e}', flush=True)
         return convertir_une_fois(travail, voulu['numero'], secondes)
@@ -774,6 +743,7 @@ def convertir_dvd(travail, infos):
     """Range chaque vidéo dès qu'elle est prête, la plus longue en premier. Après une panne, reprend où c'était rendu."""
     nom, faits = infos['nom'], infos.setdefault('faits', {})    # numéro du titre -> dossier dans les films
     titres = titres_a_convertir(travail)
+    ordre = sorted(int(cle_titre(t)) for t in titres)
     rates = []
     for rang, titre in enumerate(titres, 1):
         if cle_titre(titre) in faits:
@@ -784,7 +754,7 @@ def convertir_dvd(travail, infos):
         except RuntimeError as e:
             rates.append(str(e))
             continue
-        faits[cle_titre(titre)] = ranger(temp, nom if len(titres) == 1 else f'{nom} {rang}', '.mkv')
+        faits[cle_titre(titre)] = ranger(temp, nom if len(titres) == 1 else f'{nom} {ordre.index(int(cle_titre(titre))) + 1}', '.mkv')
         ecrire_infos(travail, infos)
     if rates and not faits:
         raise RuntimeError(rates[0])
@@ -795,6 +765,7 @@ def convertir_dvd(travail, infos):
 
 def ajouter(dossier, nom):
     """Prend le plus gros MKV du dossier. L'original reste où il est."""
+    verifier_disque_films()
     while lancer('pgrep', '-x', 'makemkvcon').returncode == 0:
         time.sleep(10)      # la copie n'est pas finie
     fichiers = sorted(Path(dossier).glob('*.mkv'), key=lambda p: p.stat().st_size)
@@ -857,20 +828,35 @@ def convertir_disque(travail):
     dire(f'✔ « {infos["nom"]} » est complet dans Jellyfin.')
 
 
+def verifier_disque_films():
+    if not os.path.ismount(FILMS):
+        raise Refus(f'❌ Le disque des films ({FILMS}) n\'est pas branché.')
+
+
+def essayer_demandes():
+    try:
+        traiter_demandes()
+    except Exception as e:  # une demande ratée ne doit pas arrêter les conversions
+        dire(f'⚠️ Une demande « garder-longue » a raté ({e}).')
+
+
 def convertir():
+    if not TRAVAIL.is_dir():
+        raise Refus(f'❌ Rien à convertir, ou le disque des films ({FILMS}) n\'est pas branché.')
+    A_CONVERTIR.mkdir(parents=True, exist_ok=True)
     regrouper_anciens()
-    traiter_demandes()
+    essayer_demandes()
     prendre_ajouts()
     while attente := sorted(A_CONVERTIR.iterdir()):
         travail = attente[0]
         try:
             convertir_disque(travail)
-            traiter_demandes()
-            prendre_ajouts()
         except Exception as e:  # une copie ratée ne doit pas bloquer les suivantes
             ECHECS.mkdir(exist_ok=True)
             travail.rename(ECHECS / travail.name)
             dire(f'❌ La conversion a raté ({e}). La copie du disque est gardée dans {ECHECS / travail.name}.')
+        essayer_demandes()
+        prendre_ajouts()
 
 
 def conversion_en_cours():
@@ -906,6 +892,9 @@ def main():
             copier()
         except Refus as e:
             dire(str(e))
+        except Exception as e:
+            dire(f'❌ Erreur imprévue pendant la copie ({e!r}).')
+            raise
         finally:
             ejecter()
     elif action == 'disque':
@@ -916,7 +905,10 @@ def main():
         except Refus as e:
             sys.exit(str(e))
     elif action == 'convertir':
-        convertir()
+        try:
+            convertir()
+        except Refus as e:
+            dire(str(e))
     elif action == 'ajouter' and len(sys.argv) > 3:
         try:
             ajouter(sys.argv[2], sys.argv[3])
