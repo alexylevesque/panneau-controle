@@ -132,6 +132,42 @@ def noter_copie(cle, dossiers):
     temp.replace(ETAT / 'copies.json')
 
 
+def monter():
+    MONTAGE.mkdir(parents=True, exist_ok=True)
+    lancer('umount', MONTAGE)
+    # Presque tous les DVD ont les deux formats : si le noyau n'a pas UDF, ISO 9660 fait l'affaire.
+    for systeme in ('udf', 'iso9660'):
+        r = lancer('mount', '-t', systeme, '-o', 'ro,nosuid,nodev,noexec', LECTEUR, MONTAGE)
+        if r.returncode == 0:
+            return
+    raise Refus(f'❌ Je n\'arrive pas à lire ce disque. ({r.stderr.strip()})')
+
+
+def verifier_deja_copie(nom, infos, cle):
+    deja = deja_copies().get(cle)
+    if infos.get('UUID') and deja and all((FILMS / d).exists() for d in deja):
+        raise Refus(f'👍 « {nom} » est déjà copié. Pour le recopier, efface d\'abord son dossier dans {FILMS}.')
+
+
+def copier_fichiers(nom, dest):
+    """Copie tout ce qu'il y a de vidéo sur le disque monté."""
+    source = dossier_sans_casse(MONTAGE, 'VIDEO_TS')
+    fichiers = [p for p in sorted(source.iterdir()) if p.is_file()] if source else videos_du_disque(MONTAGE)
+    if not fichiers:
+        raise Refus(f'❌ Il n\'y a pas de vidéo sur « {nom} ».')
+    if source and secteurs_brouilles(source):
+        raise Refus(f'🔒 « {nom} » a un verrou anti-copie. Je ne peux pas le copier.')
+    taille = sum(p.stat().st_size for p in fichiers)
+    if shutil.disk_usage(FILMS).free < taille + MARGE:
+        raise Refus(f'❌ Plus assez de place sur le disque des films pour « {nom} ».')
+
+    dire(f'📀 Copie de « {nom} » ({taille / GO:.1f} Go)…')
+    for p in fichiers:
+        cible = dest / 'VIDEO_TS' / p.name.upper() if source else dest / 'fichiers' / p.relative_to(MONTAGE)
+        cible.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(p, cible)
+
+
 def copier():
     if not os.path.ismount(FILMS):
         raise Refus(f'❌ Le disque des films ({FILMS}) n\'est pas branché. Rien n\'a été copié.')
@@ -140,41 +176,15 @@ def copier():
         raise Refus('❌ Ce disque est vide, ou ce n\'est pas un disque de vidéos (un CD de musique, par exemple).')
     nom = beau_nom(infos.get('LABEL'))
     cle = f"{infos.get('UUID', '')}|{infos.get('LABEL', '')}"
-
-    deja = deja_copies().get(cle)
-    if infos.get('UUID') and deja and all((FILMS / d).exists() for d in deja):
-        raise Refus(f'👍 « {nom} » est déjà copié. Pour le recopier, efface d\'abord son dossier dans {FILMS}.')
+    verifier_deja_copie(nom, infos, cle)
     if disque_protege(LECTEUR):
         raise Refus(f'🔒 « {nom} » a un verrou anti-copie. Je ne peux pas le copier.')
 
-    MONTAGE.mkdir(parents=True, exist_ok=True)
-    lancer('umount', MONTAGE)
-    # Presque tous les DVD ont les deux formats : si le noyau n'a pas UDF, ISO 9660 fait l'affaire.
-    for systeme in ('udf', 'iso9660'):
-        r = lancer('mount', '-t', systeme, '-o', 'ro,nosuid,nodev,noexec', LECTEUR, MONTAGE)
-        if r.returncode == 0:
-            break
-    else:
-        raise Refus(f'❌ Je n\'arrive pas à lire ce disque. ({r.stderr.strip()})')
-
-    source = dossier_sans_casse(MONTAGE, 'VIDEO_TS')
-    fichiers = [p for p in sorted(source.iterdir()) if p.is_file()] if source else videos_du_disque(MONTAGE)
-    if not fichiers:
-        raise Refus(f'❌ Il n\'y a pas de vidéo sur « {nom} ».')
+    monter()
+    shutil.rmtree(EN_COPIE, ignore_errors=True)
+    dest = EN_COPIE / 'disque'
     try:
-        if source and secteurs_brouilles(source):
-            raise Refus(f'🔒 « {nom} » a un verrou anti-copie. Je ne peux pas le copier.')
-        taille = sum(p.stat().st_size for p in fichiers)
-        if shutil.disk_usage(FILMS).free < taille + MARGE:
-            raise Refus(f'❌ Plus assez de place sur le disque des films pour « {nom} ».')
-
-        dire(f'📀 Copie de « {nom} » ({taille / GO:.1f} Go)…')
-        shutil.rmtree(EN_COPIE, ignore_errors=True)
-        dest = EN_COPIE / 'disque'
-        for p in fichiers:
-            cible = dest / 'VIDEO_TS' / p.name.upper() if source else dest / 'fichiers' / p.relative_to(MONTAGE)
-            cible.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(p, cible)
+        copier_fichiers(nom, dest)
     except OSError as e:
         shutil.rmtree(EN_COPIE, ignore_errors=True)
         raise Refus(f'❌ Le disque « {nom} » se lit mal. Nettoie-le et réessaie. ({e.strerror})') from e
@@ -272,7 +282,7 @@ def convertir_disque(travail):
 
 
 def convertir():
-    while attente := sorted(p for p in A_CONVERTIR.iterdir()):
+    while attente := sorted(A_CONVERTIR.iterdir()):
         travail = attente[0]
         try:
             convertir_disque(travail)
@@ -291,7 +301,6 @@ def etat():
 
 
 def main():
-    os.umask(0o022)     # Jellyfin doit pouvoir lire les films
     action = sys.argv[1] if len(sys.argv) > 1 else 'etat'
     if action == 'copier':
         try:

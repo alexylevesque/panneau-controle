@@ -21,7 +21,7 @@ fi
 echo "▶ 2/5 Jellyfin"
 . /etc/os-release
 sudo install -d -m 755 /etc/apt/keyrings
-curl -fsSL https://repo.jellyfin.org/jellyfin_team.gpg.key | sudo gpg --dearmor --yes -o /etc/apt/keyrings/jellyfin.gpg
+curl --proto '=https' -fsSL https://repo.jellyfin.org/jellyfin_team.gpg.key | sudo gpg --dearmor --yes -o /etc/apt/keyrings/jellyfin.gpg
 sudo chmod 644 /etc/apt/keyrings/jellyfin.gpg
 sudo tee /etc/apt/sources.list.d/jellyfin.sources >/dev/null <<SRC
 Types: deb
@@ -67,7 +67,7 @@ for _ in $(seq 60); do
   if curl -fs -m 3 http://127.0.0.1:8096/health >/dev/null; then
     IP=$(hostname -I | awk '{print $1}')
     echo
-    echo "✔ Installé! Sur ton Mac, ouvre http://$IP:8096 pour créer ton compte Jellyfin."
+    echo "✔ Installé! Sur ton Mac, dans Safari, tape cette adresse pour créer ton compte Jellyfin :  $IP:8096"
     if sudo blkid -p /dev/sr0 >/dev/null 2>&1; then
       sudo systemctl start --no-block copie-dvd.service
       echo "  Il y a déjà un disque dans la tour : je m'en occupe tout de suite."
