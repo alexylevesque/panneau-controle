@@ -23,14 +23,31 @@ export const App = () => {
     return () => abonnement.remove();
   }, [panne]);
 
+  // La fenêtre signale aussi les petites erreurs, comme un bout de vidéo annulé quand on avance dans le film.
+  // C'est une vraie panne seulement si la page ne donne plus signe de vie après (elle le fait toutes les 4 secondes).
+  const signe = useRef(false);
+  const doute = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const oublier = useCallback(() => {
+    if (doute.current) clearTimeout(doute.current);
+    doute.current = null;
+  }, []);
+  const erreur = useCallback(() => {
+    if (doute.current) return;
+    doute.current = setTimeout(() => { doute.current = null; signe.current = false; setPanne(true); }, signe.current ? 15000 : 3000);
+  }, []);
+  const message = useCallback((e: any) => {
+    if (e.nativeEvent.data === 'fermer') { BackHandler.exitApp(); return; }
+    signe.current = true;
+    oublier();
+  }, [oublier]);
+  useEffect(() => oublier, [oublier]);
+
   // La tour redémarre ou le Wi-Fi a coupé : on réessaie toutes les 5 secondes
   useEffect(() => {
     if (!panne) return undefined;
     const t = setTimeout(() => { setPanne(false); setEssai(n => n + 1); }, 5000);
     return () => clearTimeout(t);
   }, [panne]);
-
-  const enPanne = useCallback(() => setPanne(true), []);
 
   if (panne) {
     return (
@@ -53,8 +70,8 @@ export const App = () => {
         allowSystemKeyEvents={true}
         allowsDefaultMediaControl={true}
         mediaPlaybackRequiresUserAction={false}
-        onError={enPanne}
-        onMessage={e => { if (e.nativeEvent.data === 'fermer') BackHandler.exitApp(); }}
+        onError={erreur}
+        onMessage={message}
       />
     </View>
   );

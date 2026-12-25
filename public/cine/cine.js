@@ -311,7 +311,9 @@
 
   function jouer(f, depart) {
     let l = null, hls = null, ferme = false, tour = 0, cible = null, nbSauts = 0, dernierSaut = 0;
-    let mCible = 0, mCache = 0, mAttend = 0, menu = null, rang = null, reculDirect = false;
+    let mCible = 0, mCache = 0, mAttend = 0, mReprise = 0, menu = null, rang = null, reculDirect = false;
+    let rendu = depart || 0;   // où on est dans le film, même quand la vidéo a planté ou se recharge
+    let choixIci = {}, aJoue = false, reprises = 0, panneA = -1;
     const video = e('video');
     video.autoplay = true;
     const roue = e('div', 'attend');
@@ -363,6 +365,7 @@
     function sauter() {
       if (cible === null) return;
       clearTimeout(mCible);
+      rendu = cible;
       video.currentTime = cible;
       cible = null;
       montrer();
@@ -370,7 +373,7 @@
 
     async function envoyerSuivi(quoi) {
       if (!l) return;
-      const position = ici();
+      const position = cible === null ? rendu : cible;
       if (quoi !== 'debut' && position > 0) f.position = Math.round(position);
       f.quand = new Date().toISOString();
       await api('suivi', { quoi, id: f.id, session: l.session, source: l.source, type: l.type, piste: l.piste, position, pause: video.paused }, quoi === 'fin');
@@ -378,13 +381,31 @@
     // Un suivi raté n'arrête pas le film : le prochain rattrape
     function suivre(quoi) { envoyerSuivi(quoi).catch(() => {}); }
 
-    function lancer(position, choix) { preparer(position, choix).catch(error => echec(error.message)); }
+    function lancer(position, choix) {
+      const moi = tour + 1;
+      preparer(position, choix).catch(error => { if (moi === tour) incident(error.message); });
+    }
+    // La tour est lente ou le Wi-Fi a hoqueté : on reprend au même endroit, en attendant de plus en plus (30 secondes en tout)
+    function incident(texte) {
+      if (ferme) return;
+      if (Math.abs(rendu - panneA) > 30) reprises = 0;
+      panneA = rendu;
+      if (reprises >= 5 || /ne peut pas lire|plus branché/.test(texte)) { echec(texte); return; }
+      roue.hidden = false;
+      clearTimeout(mReprise);
+      mReprise = setTimeout(() => lancer(rendu, choixIci), 1000 * 2 ** reprises);
+      reprises++;
+    }
     async function preparer(position, choix) {
       const moi = ++tour;
+      clearTimeout(mReprise);
+      rendu = position || 0;
+      choixIci = choix;
       roue.hidden = false;
       const avant = envoyerSuivi('fin').catch(() => {});
       if (hls) { hls.destroy(); hls = null; }
-      await avant;
+      await Promise.race([avant, new Promise(ok => { setTimeout(ok, 3000); })]);
+      if (ferme || moi !== tour) return;
       const suite = await api('lecture', { id: f.id, video: VIDEO, audio: AUDIO, position, direct: !reculDirect, ...choix });
       if (ferme || moi !== tour) return;
       l = suite;
@@ -399,7 +420,7 @@
         s.onload = () => { for (const c of s.track.cues) c.line = -1 - c.text.split('\n').length; };
         video.append(s);
       }
-      video.onloadedmetadata = () => { if (position > 0 && l.type === 'direct') video.currentTime = position; };
+      video.onloadedmetadata = () => { if (rendu > 0 && l.type === 'direct') video.currentTime = rendu; };
       if (l.type === 'direct') { video.src = avecJeton(l.url); }
       else {
         const Hls = await chargerHls();
@@ -414,7 +435,7 @@
         hls.on(Hls.Events.ERROR, (_, x) => {
           if (!x.fatal) return;
           if (x.type === Hls.ErrorTypes.MEDIA_ERROR && reparations++ < 2) hls.recoverMediaError();
-          else echec('La lecture a arrêté');
+          else incident('La lecture a arrêté');
         });
         hls.loadSource(l.url);
         hls.attachMedia(video);
@@ -433,7 +454,7 @@
     function quitter() {
       if (ferme) return;
       ferme = true;
-      [mCible, mCache, mAttend].forEach(clearTimeout);
+      [mCible, mCache, mAttend, mReprise].forEach(clearTimeout);
       clearInterval(regulier);
       suivre('fin');
       if (hls) hls.destroy();
@@ -444,17 +465,23 @@
 
     video.onerror = () => {
       if (ferme || l?.type !== 'direct') return;
+      // Un film qui jouait est lisible : c'est la connexion qui a coupé
+      const code = video.error?.code;
+      if (code === MediaError.MEDIA_ERR_NETWORK || (aJoue && code === MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED)) { incident('La tour ne répond plus'); return; }
       // La télé ne lit pas ce fichier tel quel : la tour change le contenant, sans refaire l'image si possible
       if (reculDirect) return echec('La télé ne peut pas lire ce fichier');
       reculDirect = true;
-      lancer(video.currentTime || f.position || depart, { piste: l.piste, sousTitre: l.sousTitre });
+      lancer(rendu, { piste: l.piste, sousTitre: l.sousTitre });
     };
     video.onwaiting = () => { clearTimeout(mAttend); mAttend = setTimeout(() => { roue.hidden = false; }, 500); };
-    video.onplaying = () => { clearTimeout(mAttend); roue.hidden = true; montrer(2500); };
+    video.onplaying = () => { aJoue = true; clearTimeout(mAttend); roue.hidden = true; montrer(2500); };
     video.onseeked = video.oncanplay = () => { clearTimeout(mAttend); roue.hidden = true; };
     video.onplay = () => { etatPause(); suivre('avance'); };
     video.onpause = () => { etatPause(); if (!ferme && !video.ended) suivre('avance'); };
-    video.ontimeupdate = () => { if (osd.classList.contains('on')) dessiner(); };
+    video.ontimeupdate = () => {
+      if (!video.error && !video.seeking && video.readyState >= 2) rendu = video.currentTime;
+      if (osd.classList.contains('on')) dessiner();
+    };
     video.onended = () => { f.vu = true; quitter(); f.position = 0; vueFiche(f); };
     const regulier = setInterval(() => { if (!video.paused) suivre('avance'); }, 10000);
 
@@ -526,7 +553,7 @@
       const choix = await pisteVoulue();
       if (!ferme) await preparer(depart, choix);
     }
-    commencer().catch(error => echec(error.message));
+    commencer().catch(error => incident(error.message));
   }
 
   // ---- Messages plein écran ----
@@ -603,6 +630,12 @@
     if (ev.repeat && (t === 'ok' || t === 'retour' || t === 'lecture')) return;
     touche(t);
   });
+  // L'app de la télé recharge la page seulement si elle ne donne plus signe de vie
+  if (window.ReactNativeWebView) {
+    const vivant = () => window.ReactNativeWebView.postMessage('vivant');
+    vivant();
+    setInterval(vivant, 4000);
+  }
   window.cineTouche = touche;   // appelé par l'app de la télé (vega/cine/App.tsx)
 
   document.addEventListener('visibilitychange', () => {
