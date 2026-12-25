@@ -67,7 +67,8 @@
     if (m < 60) return m + ' min';
     return Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + deuxChiffres(m % 60) : '');
   }
-  const enCours = f => f.position > 30 && !(f.duree && f.position > f.duree - 60);
+  // Les dernières minutes sont le générique : le film est fini
+  const enCours = f => f.position > 30 && !(f.duree && f.position > f.duree - Math.max(60, 0.04 * f.duree));
 
   // ---- L'image du fond ----
   let fondVoulu = '';
@@ -475,7 +476,8 @@
     };
     video.onwaiting = () => { clearTimeout(mAttend); mAttend = setTimeout(() => { roue.hidden = false; }, 500); };
     video.onplaying = () => { aJoue = true; clearTimeout(mAttend); roue.hidden = true; montrer(2500); };
-    video.onseeked = video.oncanplay = () => { clearTimeout(mAttend); roue.hidden = true; };
+    video.oncanplay = () => { clearTimeout(mAttend); roue.hidden = true; };
+    video.onseeked = () => { clearTimeout(mAttend); roue.hidden = true; rendu = video.currentTime; suivre('avance'); };
     video.onplay = () => { etatPause(); suivre('avance'); };
     video.onpause = () => { etatPause(); if (!ferme && !video.ended) suivre('avance'); };
     video.ontimeupdate = () => {
