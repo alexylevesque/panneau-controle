@@ -155,6 +155,7 @@ button.tv-t:active { opacity: .7; }
 .dv-g { flex: 1.15; min-width: 0; margin: 0 14px 0 0; padding: 24px 28px 28px; display: flex; flex-direction: column; text-align: center; }
 .dv-vue { flex: 1 1 160px; min-height: 140px; position: relative; margin-bottom: 18px; }
 .dv-vue .dv-disque { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: contain; }
+.dv-pct { position: absolute; left: 0; top: 0; width: 100%; height: 100%; } .dv-pct circle { fill: #f4f5fa; stroke: #969bac; stroke-width: .6; } .dv-pct text { fill: #2b2331; font-family: var(--titres); font-size: 12px; }
 .dv-g > b { font-family: var(--titres); font-size: 38px; font-weight: 400; line-height: 44px; overflow-wrap: break-word; }
 .dv-g > small { margin-top: 6px; color: var(--muted); font-size: 16px; line-height: 22px; min-height: 22px; }
 .dv-g .bx-barre { height: 8px; border-radius: 4px; margin-top: 14px; }

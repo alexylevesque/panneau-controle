@@ -1965,7 +1965,7 @@
       <a class="m-retour" id="dvRetour">‹ <b>Maison</b> / DVD</a>
       <div class="dv">
         <div class="ph-card dv-g">
-          <div class="dv-vue"><img class="dv-disque" id="dvDisque" src="/dvd.png" alt=""></div>
+          <div class="dv-vue"><img class="dv-disque" id="dvDisque" src="/dvd.png" alt=""><svg class="dv-pct" id="dvPct" viewBox="0 0 100 100" aria-hidden="true" style="display:none"><circle cx="50" cy="50" r="18.2"/><text id="dvPctNb" x="50" y="54" text-anchor="middle"></text></svg></div>
           <b id="dvNom" role="status">…</b><small id="dvSous"></small>
           <div class="bx-barre" id="dvBarre" style="display:none"><i id="dvProg"></i></div>
           <button class="dv-copier" id="dvCopier">Copier</button>
@@ -5807,6 +5807,8 @@
     if (!dvOuvert) return;
     $('dvDisque').className = 'dv-disque' + (plein ? '' : ' vide') + (copie ? ' tourne' : '');
     $('dvNom').textContent = t[0]; $('dvSous').textContent = t[1];
+    $('dvPct').style.display = copie ? '' : 'none';
+    $('dvPctNb').textContent = copie ? r.copie.pct + ' %' : '';
     $('dvBarre').style.display = copie ? '' : 'none';
     $('dvProg').style.width = (copie ? r.copie.pct : 0) + '%';
     $('dvCopier').disabled = !!dvAttend || r.etat !== 'disque' || !!r.deja;
