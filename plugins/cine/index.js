@@ -5,11 +5,20 @@ const fs = require('node:fs');
 const http = require('node:http');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const { execFile } = require('node:child_process');
+const commande = require('../../outils/commande');
 
 const ROOT = path.join(__dirname, '..', '..');
 const FICHIER = path.join(ROOT, 'cine.json');
 const titres = require('./titres');
 const PLACES = path.join(ROOT, 'cine-places.json');
+// La version montrée dans Ciné : le numéro du dernier changement fusionné et sa date. Lue au démarrage, comme le reste du code.
+let versionCine = '';
+execFile(commande('git'), ['log', '-1', '--date=format-local:%Y-%m-%d %H:%M', '--format=%cd %s'], { cwd: ROOT, timeout: 10000 }, (err, sortie) => {
+  if (err) { console.error('[cine] version : ' + err.message); return; }
+  const numero = /\(#(\d+)\)\s*$/.exec(sortie);
+  versionCine = 'Version ' + (numero ? numero[1] + ' · ' : '') + sortie.slice(0, 16);
+});
 const JOURNAL_DVD = '/var/lib/copie-dvd/journal.txt';
 const ID = /^[0-9a-f]{32}$/i;
 const IMAGES = new Set(['Primary', 'Backdrop', 'Logo', 'Thumb']);
@@ -218,7 +227,7 @@ module.exports = (cfg) => {
     const champs = 'Overview,Genres,DateCreated,PrimaryImageAspectRatio,ProviderIds,OriginalTitle,Taglines,MediaStreams,Settings';
     const r = await demander('GET', `/Items?userId=${reg.utilisateur}&recursive=true&includeItemTypes=Movie,Video&mediaTypes=Video&fields=${champs}&sortBy=SortName&limit=2000&enableTotalRecordCount=false`);
     reconnaitre(r.Items).catch(error => console.warn('[cine] recherche des titres :', error.message));
-    return { films: r.Items.map((x, i, tous) => ({ ...filmPlace(x), version: version(x, tous) })), dvd: dvd() };
+    return { films: r.Items.map((x, i, tous) => ({ ...filmPlace(x), version: version(x, tous) })), dvd: dvd(), versionCine };
   }
 
   // Le même film copié dans deux langues : on montre laquelle est laquelle

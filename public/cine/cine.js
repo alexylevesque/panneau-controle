@@ -164,7 +164,7 @@
   function vueAccueil() {
     const rangees = rangeesDe(liste.films);
     const info = e('div', 'info'), corps = e('div', 'rangees'), heure = e('div', 'heure');
-    const tete = e('div', 'tete', e('div', 'marque', 'Ciné'));
+    const tete = e('div', 'tete', e('div', 'marque', 'Ciné'), e('div', 'numero', liste.versionCine || ''));
     if (liste.dvd) { const d = e('div', 'dvd', e('span', '', liste.dvd)); d.prepend(icone('disque')); tete.append(d); }
     tete.append(heure);
     ecran.replaceChildren(tete, info, e('div', 'voir', corps));
@@ -172,11 +172,14 @@
     dire();
     const tic = setInterval(dire, 5000);
     // Un film prêt ou une affiche trouvée apparaît tout seul
-    const apparence = l => JSON.stringify([l.dvd, l.films.map(f => [f.id, f.titre, f.affiche, f.fond, f.logo, f.resume, f.version])]);
+    const apparence = l => JSON.stringify([l.versionCine, l.dvd, l.films.map(f => [f.id, f.titre, f.affiche, f.fond, f.logo, f.resume, f.version])]);
     const neuf = setInterval(async () => {
       try {
         const l = await api('films');
-        if (vue !== moiVue || apparence(l) === apparence(liste)) return;
+        if (vue !== moiVue) return;
+        // Le panneau a été mis à jour : on prend la nouvelle version sans fermer l'app
+        if (liste.versionCine && l.versionCine && l.versionCine !== liste.versionCine) { location.reload(); return; }
+        if (apparence(l) === apparence(liste)) return;
         liste = l;
         if (liste.films.length) vueAccueil();
       } catch (error) { console.warn(error); }
