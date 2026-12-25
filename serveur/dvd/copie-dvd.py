@@ -1,7 +1,8 @@
 #!/usr/bin/python3 -I
 """Copie un DVD sur le disque des films, pour Jellyfin.
 
-  copie-dvd copier     lancé par le bouton « Copier » du panneau (page Maison > DVD)
+  copie-dvd auto       lancé par udev quand on met un disque : part la copie, sauf s'il est déjà copié ou déjà essayé
+  copie-dvd copier     lancé par « auto », ou par le bouton « Copier » du panneau (page Maison > DVD)
   copie-dvd disque     ce qu'il y a dans le lecteur, en JSON, pour le panneau
   copie-dvd ouvrir     ouvre le tiroir (refusé pendant une copie)
   copie-dvd fermer     ferme le tiroir
@@ -351,6 +352,27 @@ def copier():
     dire(f'✔ « {nom} » est copié, tu peux reprendre le disque. Il reste à le convertir pour la télé.')
     if attente == AJOUTS:
         lancer('systemctl', 'start', '--no-block', 'conversion-dvd.service')
+
+
+def auto():
+    """Part la copie d'un disque qu'on vient de mettre. Le tiroir peut se refermer tout seul après une copie, et le
+    lecteur se manifeste plusieurs fois : on ne prend donc jamais deux fois de suite le même disque."""
+    for _ in range(15):
+        infos = infos_udev()
+        if infos['pret'] and infos['TYPE'] and etat_lecteur() == 'disque':
+            break
+        time.sleep(2)
+    else:
+        return
+    cle = cle_disque(infos)
+    if service_actif('copie-dvd.service') or makemkv_en_cours() or deja_copie(infos, cle):
+        return
+    dernier = ETAT / 'dernier-auto.txt'
+    if dernier.exists() and dernier.read_text(encoding='utf-8') == cle:
+        return      # déjà essayé : le bouton Copier reste là pour recommencer
+    ETAT.mkdir(parents=True, exist_ok=True)
+    dernier.write_text(cle, encoding='utf-8')
+    lancer('systemctl', 'start', '--no-block', 'copie-dvd.service')
 
 
 # ---------- La carte DVD du panneau (sans être root : le groupe cdrom suffit) ----------
@@ -968,7 +990,7 @@ def journal():
 
 
 def etat():
-    print('\n'.join(journal()[-8:]) or 'Aucun disque copié pour l\'instant. Mets un DVD dans la tour, puis appuie sur Copier dans le panneau.')
+    print('\n'.join(journal()[-8:]) or 'Aucun disque copié pour l\'instant. Mets un DVD dans la tour, la copie part toute seule.')
 
 
 def main():
@@ -983,6 +1005,8 @@ def main():
             raise
         finally:
             ejecter()
+    elif action == 'auto':
+        auto()
     elif action == 'disque':
         print(json.dumps(disque(), ensure_ascii=False))
     elif action in ('ouvrir', 'fermer'):
