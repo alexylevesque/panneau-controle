@@ -44,6 +44,8 @@ SANS_PERTE = re.compile(r'pcm_[suf]\d|flac$|alac$|ape$|wavpack$|tta$')
 SYSTEMES = {'vfat': [('vfat', 'utf8=1')], 'exfat': [('exfat', '')], 'ntfs': [('ntfs3', 'iocharset=utf8'), ('ntfs', '')],
             'ext4': [('ext4', 'noload')], 'ext3': [('ext4', 'noload')], 'ext2': [('ext4', '')], 'hfsplus': [('hfsplus', '')]}
 
+SON = '0:a:0'               # pour ffmpeg : la première piste de son du fichier
+
 # L'empreinte du son (Chromaprint) : un nombre de 32 bits à peu près aux 0,124 seconde
 ECART = 24                  # environ 3 secondes de silence en plus ou en moins au début ou à la fin
 EMPREINTE_MIN = 80          # environ 10 secondes : plus court, on ne se fie pas à l'empreinte
@@ -84,12 +86,24 @@ def pluriel(n, un, plusieurs):
 
 # ───────── La clé (en root) ─────────
 
+def vrai_appareil(demande):
+    """Le disque demandé, seulement s'il est dans la liste de ceux que le noyau connaît."""
+    for nom in os.listdir('/sys/class/block'):
+        if demande == f'/dev/{nom}':
+            return f'/dev/{nom}'
+    raise Refus('❌ La clé a été retirée avant que je puisse la lire.')
+
+
 def infos_cle(appareil):
     """Ce que dit la clé elle-même : son format, son numéro et son nom."""
     r = subprocess.run(['blkid', '-p', '-o', 'export', appareil], capture_output=True, text=True, errors='replace')
     if not os.path.exists(appareil):
         raise Refus('❌ La clé a été retirée avant que je puisse la lire.')
-    return dict(ligne.split('=', 1) for ligne in r.stdout.splitlines() if '=' in ligne)
+    infos = {}
+    for ligne in r.stdout.splitlines():
+        cle, _, valeur = ligne.partition('=')
+        infos[cle] = valeur
+    return infos
 
 
 def deja_montee(appareil):
@@ -109,7 +123,8 @@ def monter(appareil, systeme, dossier):
     raise Refus(f'❌ La clé ne s\'ouvre pas : {r.stderr.strip()}')
 
 
-def lire_cle(appareil):
+def lire_cle(demande):
+    appareil = vrai_appareil(demande)
     montee = deja_montee(appareil)
     if montee:
         if montee[0].startswith(('/media/', '/run/media/')):
@@ -163,8 +178,8 @@ def analyser(fichier):
         return None
     with tempfile.TemporaryDirectory(dir=IMPORT) as temp:
         # Une seule lecture donne les deux : la somme de contrôle du son exact, et son empreinte
-        r = ffmpeg('ffmpeg', *entree(fichier), '-map', '0:a:0', '-c:a', 'pcm_s24le', '-f', 'md5', f'{temp}/md5',
-                   '-map', '0:a:0', '-ac', '2', '-f', 'chromaprint', '-fp_format', 'raw', f'{temp}/empreinte')
+        r = ffmpeg('ffmpeg', *entree(fichier), '-map', SON, '-c:a', 'pcm_s24le', '-f', 'md5', f'{temp}/md5',
+                   '-map', SON, '-ac', '2', '-f', 'chromaprint', '-fp_format', 'raw', f'{temp}/empreinte')
         if r is None or r.returncode:
             return None
         md5 = Path(temp, 'md5').read_text().strip()
@@ -223,7 +238,7 @@ def en_flac(source, sortie, infos, tags):
     """Convertit en FLAC, puis vérifie que le son est resté exactement le même."""
     image = [] if infos['pochette'] is None else ['-map', f'0:{infos["pochette"]}', '-c:v', 'copy', '-disposition:v', 'attached_pic']
     noms = [x for k, v in tags.items() for x in ('-metadata', f'{k}={v}')]
-    r = ffmpeg('ffmpeg', '-y', *entree(source), '-map', '0:a:0', *image, '-c:a', 'flac', '-compression_level', '8',
+    r = ffmpeg('ffmpeg', '-y', *entree(source), '-map', SON, *image, '-c:a', 'flac', '-compression_level', '8',
                '-sample_fmt', 's16' if infos['bits16'] else 's32', *noms, '-f', 'flac', f'file:{sortie}')
     if r is None or r.returncode:
         return None
@@ -240,8 +255,9 @@ def nom_de_fichier(texte):
 
 def deviner(nom):
     """« 03 - Artiste - Titre » donne l'artiste et le titre. Sinon, on ne sait pas."""
-    nom = re.sub(r'^\d{1,3}\s*[-._)]\s*', '', nom.replace('_', ' ')).strip()
-    morceaux = re.split(r'\s+[-–—]\s+', nom, maxsplit=1)
+    nom = ' '.join(nom.replace('_', ' ').split())
+    nom = re.sub(r'^\d{1,3} ?[-._)] ?', '', nom)
+    morceaux = re.split(' [-–—] ', nom, maxsplit=1)
     return {'artist': morceaux[0], 'title': morceaux[1]} if len(morceaux) == 2 and all(morceaux) else {}
 
 
@@ -340,6 +356,24 @@ def chansons_du_dossier(racine):
 
 # ───────── L'importation (jamais en root) ─────────
 
+def convertir(temp, infos, tags, extension):
+    """Le fichier à ranger, ce qu'on en sait et son extension. Si la conversion n'est pas parfaite, l'original est gardé."""
+    if infos['a_convertir']:
+        sortie = temp.with_name('converti.flac')
+        convertie = en_flac(temp, sortie, infos, {k: tags[k] for k in ('artist', 'title') if k in tags})
+        if convertie:
+            return sortie, convertie, '.flac'
+    return temp, infos, extension
+
+
+def mettre_de_cote(ancienne, chemin):
+    """Range l'ancienne version à part, sans l'effacer. Sans nom d'artiste, la nouvelle prend sa place exacte."""
+    vieux = Path(os.fsdecode(ancienne['chemin']))
+    a_cote = REMPLACEES / f'{ancienne["id"]}-{datetime.datetime.now():%Y%m%d%H%M%S} {vieux.name}'
+    os.replace(MUSIQUE / vieux, a_cote)
+    return vieux.with_suffix(chemin.suffix) if chemin.parts[0] == 'À trier' else chemin
+
+
 def importer_une(liste, nom, temp):
     """Range une chanson déjà copiée dans « temp ». Donne (ce qui s'est passé, son numéro, son chemin)."""
     infos = analyser(temp)
@@ -351,27 +385,19 @@ def importer_une(liste, nom, temp):
 
     base, extension = os.path.splitext(nom)
     extension = '.wav' if extension.lower() == '.waz' else extension.lower()
-    tags = infos['tags'] if infos['tags'].get('artist') and infos['tags'].get('title') else {**infos['tags'], **deviner(base)}
-    pret = temp
-    if infos['a_convertir']:
-        sortie = temp.with_name('converti.flac')
-        convertie = en_flac(temp, sortie, infos, {k: tags[k] for k in ('artist', 'title') if k in tags})
-        if convertie:
-            infos, pret, extension = convertie, sortie, '.flac'
+    tags = infos['tags']
+    if not (tags.get('artist') and tags.get('title')):
+        tags = {**tags, **deviner(base)}
+    pret, infos, extension = convertir(temp, infos, tags, extension)
     chemin = ou_ranger(tags, base, extension)
+    quoi = 'abimee' if infos['abimee'] else 'nouvelle'
     if ancienne:
-        # L'ancienne version est mise de côté, pas effacée. Sans nom d'artiste, la nouvelle prend sa place exacte.
-        vieux = Path(os.fsdecode(ancienne['chemin']))
-        if chemin.parts[0] == 'À trier':
-            chemin = vieux.with_suffix(extension)
-        a_cote = REMPLACEES / f'{ancienne["id"]}-{datetime.datetime.now():%Y%m%d%H%M%S} {vieux.name}'
-        os.replace(MUSIQUE / vieux, a_cote)
+        quoi = 'meilleure'
+        chemin = mettre_de_cote(ancienne, chemin)
     chemin = place_libre(chemin)
     (MUSIQUE / chemin).parent.mkdir(parents=True, exist_ok=True)
-    os.chmod(pret, 0o644)
     os.replace(pret, MUSIQUE / chemin)
-    numero = liste.noter(str(chemin), infos, ancienne['id'] if ancienne else None)
-    return ('meilleure' if ancienne else 'abimee' if infos['abimee'] else 'nouvelle'), numero, str(chemin)
+    return quoi, liste.noter(str(chemin), infos, ancienne['id'] if ancienne else None), str(chemin)
 
 
 MOTS = {'nouvelle': '✔ nouvelle', 'meilleure': '⬆ meilleure qualité', 'abimee': '⚠ gardée, mais un peu abîmée', 'deja': '＝ déjà là',
@@ -392,6 +418,35 @@ def copier(source, dest, appareil):
         return False
 
 
+def prendre(liste, source, relatif, appareil):
+    """Copie une chanson de la clé, la range, et note ce qui a été fait."""
+    with tempfile.TemporaryDirectory(dir=IMPORT) as dossier:
+        temp = Path(dossier, 'copie')
+        lue = copier(source, temp, appareil)
+        quoi, numero, chemin = importer_une(liste, os.path.basename(source), temp) if lue else ('illisible', None, None)
+    horodater(DETAILS, f'{MOTS[quoi]} : {relatif}' + (f'  →  {chemin}' if chemin else ''))
+    return quoi, numero
+
+
+def prendre_toutes(liste, racine, cle, appareil, a_lire, compte):
+    """Vrai si la clé est restée branchée jusqu'au bout."""
+    for i, (source, s) in enumerate(a_lire, 1):
+        if shutil.disk_usage(MUSIQUE).free < 2 * s.st_size + RESERVE:   # la copie et sa version FLAC, le temps de vérifier
+            compte['place'] += 1
+            continue
+        relatif = os.path.relpath(source, racine)
+        try:
+            quoi, numero = prendre(liste, source, relatif, appareil)
+        except CleRetiree:
+            return False
+        compte[quoi] += 1
+        if numero:
+            liste.noter_vue(cle, os.fsencode(relatif), s, numero)
+        if i % 50 == 0:
+            print(f'⏳ {i} chansons regardées sur {len(a_lire)}…', flush=True)
+    return True
+
+
 def importer(racine, cle, appareil=None):
     if not os.path.ismount(MUSIQUE):
         raise Refus(f'❌ L\'espace musique ({MUSIQUE}) n\'est pas branché. Je n\'ai rien copié.')
@@ -407,37 +462,15 @@ def importer(racine, cle, appareil=None):
         if not chansons:
             print('Aucune chanson sur cette clé.', flush=True)
             return
+        a_lire = [(source, s) for source, s in chansons
+                  if not liste.deja_vue(cle, os.fsencode(os.path.relpath(source, racine)), s)]
         compte = dict.fromkeys([*MOTS, 'place'], 0)
-        a_lire = []
-        for source, s in chansons:
-            if liste.deja_vue(cle, os.fsencode(os.path.relpath(source, racine)), s):
-                compte['deja'] += 1
-            else:
-                a_lire.append((source, s))
+        compte['deja'] = len(chansons) - len(a_lire)
         if a_lire:
             print(f'⏳ {pluriel(len(a_lire), "chanson", "chansons")} à regarder. Laisse la clé branchée.', flush=True)
-        retiree = False
-        for i, (source, s) in enumerate(a_lire, 1):
-            relatif = os.path.relpath(source, racine)
-            if shutil.disk_usage(MUSIQUE).free < 2 * s.st_size + RESERVE:   # la copie et sa version FLAC, le temps de vérifier
-                compte['place'] += 1
-                continue
-            with tempfile.TemporaryDirectory(dir=IMPORT) as dossier:
-                temp = Path(dossier, 'copie')
-                try:
-                    lue = copier(source, temp, appareil)
-                except CleRetiree:
-                    retiree = True
-                    break
-                quoi, numero, chemin = importer_une(liste, os.path.basename(source), temp) if lue else ('illisible', None, None)
-            compte[quoi] += 1
-            if numero:
-                liste.noter_vue(cle, os.fsencode(relatif), s, numero)
-            horodater(DETAILS, f'{MOTS[quoi]} : {relatif}' + (f'  →  {chemin}' if chemin else ''))
-            if i % 50 == 0:
-                print(f'⏳ {i} chansons regardées sur {len(a_lire)}…', flush=True)
+        complete = prendre_toutes(liste, racine, cle, appareil, a_lire, compte)
         os.sync()
-        print(bilan(compte, retiree), flush=True)
+        print(bilan(compte, not complete), flush=True)
 
 
 def bilan(compte, retiree):
@@ -467,7 +500,6 @@ def montrer(fichier, lignes, rien):
 
 def main():
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))   # range les fichiers temporaires et démonte la clé
-    os.umask(0o022)
     action = sys.argv[1] if len(sys.argv) > 1 else 'etat'
     if action == 'cle' and len(sys.argv) == 3:
         try:

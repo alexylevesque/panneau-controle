@@ -4,6 +4,8 @@ After=mnt-musique.mount
 
 [Service]
 Type=oneshot
+# Jellyfin doit pouvoir lire les chansons
+UMask=0022
 ExecStart=/usr/local/bin/importer-musique cle /dev/%I
 StateDirectory=importer-musique
 RuntimeDirectory=importer-musique
