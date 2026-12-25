@@ -1,0 +1,9 @@
+[Unit]
+Description=Attend des DVD à convertir (reprend aussi après une panne de courant)
+RequiresMountsFor=/mnt/films
+
+[Path]
+DirectoryNotEmpty=/mnt/films/.copie-dvd/a-convertir
+
+[Install]
+WantedBy=multi-user.target

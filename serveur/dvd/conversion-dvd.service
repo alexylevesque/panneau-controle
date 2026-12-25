@@ -1,0 +1,13 @@
+[Unit]
+Description=Conversion des DVD copiés, pour la télé
+RequiresMountsFor=/mnt/films
+
+[Service]
+Type=oneshot
+# Jellyfin doit pouvoir lire les films
+UMask=0022
+ExecStart=/usr/local/bin/copie-dvd convertir
+# Le panneau et Pablo passent toujours en premier
+Nice=19
+CPUWeight=10
+IOSchedulingClass=idle

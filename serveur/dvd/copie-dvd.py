@@ -1,0 +1,319 @@
+#!/usr/bin/python3 -I
+"""Copie un DVD sans verrou sur le disque des films, pour Jellyfin.
+
+  copie-dvd copier     lancé par udev quand on met un disque
+  copie-dvd convertir  lancé par systemd quand une copie attend d'être convertie
+  copie-dvd            affiche où c'est rendu
+
+Un DVD avec un verrou anti-copie est refusé : ce script ne contourne aucun verrou.
+"""
+import datetime
+import fcntl
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+LECTEUR = os.environ.get('DVD_LECTEUR', '/dev/sr0')
+FILMS = Path(os.environ.get('DVD_FILMS', '/mnt/films'))
+ETAT = Path(os.environ.get('DVD_ETAT', '/var/lib/copie-dvd'))
+MONTAGE = Path('/run/copie-dvd/disque')
+TRAVAIL = FILMS / '.copie-dvd'
+EN_COPIE = TRAVAIL / 'en-copie'
+A_CONVERTIR = TRAVAIL / 'a-convertir'
+ECHECS = TRAVAIL / 'echecs'
+
+GO = 1024 ** 3
+MARGE = 5 * GO              # place à garder pour la version convertie
+TITRE_MIN = 60              # secondes : on saute les menus et les logos
+SECTEUR = 2048
+EXT_VIDEO = {'.mp4', '.m4v', '.mkv', '.avi', '.mov', '.mpg', '.mpeg', '.mts', '.m2ts', '.wmv'}
+NOMS_VIDES = {'', 'dvd', 'dvdvideo', 'dvd video', 'dvd-video', 'video', 'cdrom', 'new', 'untitled', 'sans titre'}
+
+DVD_READ_STRUCT = 0x5390    # linux/cdrom.h
+DVD_STRUCT_COPYRIGHT = 0x01
+
+
+class Refus(Exception):
+    """Un problème à expliquer simplement à la personne."""
+
+
+def dire(message):
+    """Garde le dernier message pour « copie-dvd », et l'écrit dans le journal."""
+    print(message, flush=True)
+    ETAT.mkdir(parents=True, exist_ok=True)
+    heure = datetime.datetime.now().strftime('%Y-%m-%d %H:%M')
+    with open(ETAT / 'journal.txt', 'a', encoding='utf-8') as f:
+        f.write(f'{heure}  {message}\n')
+
+
+def lancer(*cmd):
+    return subprocess.run([str(c) for c in cmd], capture_output=True, text=True, errors='replace')
+
+
+def ejecter():
+    lancer('umount', MONTAGE)
+    lancer('eject', LECTEUR)
+
+
+# ---------- Le disque ----------
+
+def disque_protege(lecteur):
+    """Demande au lecteur si le disque annonce une protection (CSS, CPRM). None : le lecteur ne le dit pas."""
+    tampon = bytearray(4096)
+    tampon[0] = DVD_STRUCT_COPYRIGHT
+    try:
+        fd = os.open(lecteur, os.O_RDONLY | os.O_NONBLOCK)
+    except OSError:
+        return None
+    try:
+        fcntl.ioctl(fd, DVD_READ_STRUCT, tampon)
+    except OSError:
+        return None
+    finally:
+        os.close(fd)
+    return tampon[2] != 0
+
+
+def secteurs_brouilles(video_ts, echantillons=200):
+    """Regarde des secteurs un peu partout : les bits 4-5 de l'en-tête disent si le contenu est brouillé."""
+    for vob in sorted(video_ts.glob('*.VOB')):
+        secteurs = vob.stat().st_size // SECTEUR
+        pas = max(1, secteurs // echantillons)
+        with open(vob, 'rb') as f:
+            for n in range(0, secteurs, pas):
+                f.seek(n * SECTEUR)
+                s = f.read(SECTEUR)
+                debut_paquet = s[:4] == b'\x00\x00\x01\xba' and s[14:17] == b'\x00\x00\x01'
+                if debut_paquet and len(s) > 20 and s[17] in (0xBD, *range(0xC0, 0xF0)) and s[20] & 0x30:
+                    return True
+    return False
+
+
+def dossier_sans_casse(parent, nom):
+    return next((p for p in parent.iterdir() if p.is_dir() and p.name.upper() == nom), None)
+
+
+def videos_du_disque(racine):
+    return [p for p in sorted(racine.rglob('*')) if p.is_file() and p.suffix.lower() in EXT_VIDEO]
+
+
+def beau_nom(etiquette):
+    nom = re.sub(r'[_\s]+', ' ', etiquette or '').strip()
+    nom = re.sub(r'[^\w \-\'().,&!]', '', nom).strip(' .')
+    if nom.lower() in NOMS_VIDES:
+        return 'DVD ' + datetime.datetime.now().strftime('%Y-%m-%d %Hh%M')
+    return nom[:1].upper() + nom[1:].lower() if nom.isupper() else nom
+
+
+def infos_disque():
+    infos = {}
+    for ligne in lancer('blkid', '-p', '-o', 'export', LECTEUR).stdout.splitlines():
+        cle, _, valeur = ligne.partition('=')
+        infos[cle] = valeur.replace('\\ ', ' ')
+    return infos
+
+
+def deja_copies():
+    try:
+        return json.loads((ETAT / 'copies.json').read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return {}
+
+
+def noter_copie(cle, dossiers):
+    copies = deja_copies()
+    copies[cle] = dossiers
+    temp = ETAT / 'copies.json.tmp'
+    temp.write_text(json.dumps(copies, ensure_ascii=False, indent=1), encoding='utf-8')
+    temp.replace(ETAT / 'copies.json')
+
+
+def monter():
+    MONTAGE.mkdir(parents=True, exist_ok=True)
+    lancer('umount', MONTAGE)
+    # Presque tous les DVD ont les deux formats : si le noyau n'a pas UDF, ISO 9660 fait l'affaire.
+    for systeme in ('udf', 'iso9660'):
+        r = lancer('mount', '-t', systeme, '-o', 'ro,nosuid,nodev,noexec', LECTEUR, MONTAGE)
+        if r.returncode == 0:
+            return
+    raise Refus(f'❌ Je n\'arrive pas à lire ce disque. ({r.stderr.strip()})')
+
+
+def verifier_deja_copie(nom, infos, cle):
+    deja = deja_copies().get(cle)
+    if infos.get('UUID') and deja and all((FILMS / d).exists() for d in deja):
+        raise Refus(f'👍 « {nom} » est déjà copié. Pour le recopier, efface d\'abord son dossier dans {FILMS}.')
+
+
+def copier_fichiers(nom, dest):
+    """Copie tout ce qu'il y a de vidéo sur le disque monté."""
+    source = dossier_sans_casse(MONTAGE, 'VIDEO_TS')
+    fichiers = [p for p in sorted(source.iterdir()) if p.is_file()] if source else videos_du_disque(MONTAGE)
+    if not fichiers:
+        raise Refus(f'❌ Il n\'y a pas de vidéo sur « {nom} ».')
+    if source and secteurs_brouilles(source):
+        raise Refus(f'🔒 « {nom} » a un verrou anti-copie. Je ne peux pas le copier.')
+    taille = sum(p.stat().st_size for p in fichiers)
+    if shutil.disk_usage(FILMS).free < taille + MARGE:
+        raise Refus(f'❌ Plus assez de place sur le disque des films pour « {nom} ».')
+
+    dire(f'📀 Copie de « {nom} » ({taille / GO:.1f} Go)…')
+    for p in fichiers:
+        cible = dest / 'VIDEO_TS' / p.name.upper() if source else dest / 'fichiers' / p.relative_to(MONTAGE)
+        cible.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(p, cible)
+
+
+def copier():
+    if not os.path.ismount(FILMS):
+        raise Refus(f'❌ Le disque des films ({FILMS}) n\'est pas branché. Rien n\'a été copié.')
+    infos = infos_disque()
+    if not infos.get('TYPE'):
+        raise Refus('❌ Ce disque est vide, ou ce n\'est pas un disque de vidéos (un CD de musique, par exemple).')
+    nom = beau_nom(infos.get('LABEL'))
+    cle = f"{infos.get('UUID', '')}|{infos.get('LABEL', '')}"
+    verifier_deja_copie(nom, infos, cle)
+    if disque_protege(LECTEUR):
+        raise Refus(f'🔒 « {nom} » a un verrou anti-copie. Je ne peux pas le copier.')
+
+    monter()
+    shutil.rmtree(EN_COPIE, ignore_errors=True)
+    dest = EN_COPIE / 'disque'
+    try:
+        copier_fichiers(nom, dest)
+    except OSError as e:
+        shutil.rmtree(EN_COPIE, ignore_errors=True)
+        raise Refus(f'❌ Le disque « {nom} » se lit mal. Nettoie-le et réessaie. ({e.strerror})') from e
+
+    (dest / 'infos.json').write_text(json.dumps({'nom': nom, 'cle': cle}), encoding='utf-8')
+    A_CONVERTIR.mkdir(parents=True, exist_ok=True)
+    dest.rename(A_CONVERTIR / datetime.datetime.now().strftime('%Y%m%d-%H%M%S-%f'))
+    dire(f'✔ « {nom} » est copié, tu peux reprendre le disque. Il reste à le convertir pour la télé.')
+
+
+# ---------- La conversion ----------
+
+def titres_du_dvd(dossier):
+    """[(numéro, secondes)] des titres à garder."""
+    r = lancer('lsdvd', '-Oj', dossier)
+    try:
+        pistes = json.loads(r.stdout)['track']
+    except (ValueError, KeyError) as e:
+        raise RuntimeError('lsdvd : ' + (r.stderr.strip()[-300:] or 'pas de réponse')) from e
+    titres = [(t['ix'], t['length']) for t in pistes if t['length'] >= TITRE_MIN]
+    return sans_tout_lire(titres)
+
+
+def sans_tout_lire(titres):
+    """Certains DVD ont un titre « tout lire » qui répète les autres : on garde seulement celui-là."""
+    if len(titres) < 3:
+        return titres
+    long = max(titres, key=lambda t: t[1])
+    reste = sum(t[1] for t in titres) - long[1]
+    return [long] if abs(reste - long[1]) <= 0.03 * long[1] else titres
+
+
+def duree(fichier):
+    r = lancer('ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', fichier)
+    try:
+        return float(r.stdout.strip())
+    except ValueError:
+        return 0.0
+
+
+def nouveau_dossier(nom):
+    n, dossier = 1, FILMS / nom
+    while dossier.exists():
+        n += 1
+        dossier = FILMS / f'{nom} ({n})'
+    return dossier
+
+
+def ranger(temp, nom, suffixe):
+    """Met le fichier fini dans son dossier d'un seul coup, pour que Jellyfin ne voie jamais un film à moitié."""
+    dossier = nouveau_dossier(nom)
+    prepare = TRAVAIL / 'pret'
+    shutil.rmtree(prepare, ignore_errors=True)
+    prepare.mkdir()
+    temp.rename(prepare / (dossier.name + suffixe))
+    prepare.rename(dossier)
+    return dossier.name
+
+
+def convertir_titre(video_ts, titre, secondes, sortie):
+    # H.264 + AAC : la télé le lit directement, la tour n'a pas à convertir pendant l'écoute.
+    r = lancer('ffmpeg', '-nostdin', '-v', 'error', '-y', '-f', 'dvdvideo', '-title', titre, '-i', video_ts,
+               '-map', '0:v:0', '-map', '0:a?', '-map', '0:s?',
+               '-vf', 'bwdif=mode=send_frame:deint=interlaced',
+               '-c:v', 'libx264', '-preset', 'fast', '-crf', '18', '-pix_fmt', 'yuv420p',
+               '-c:a', 'aac', '-b:a', '256k', '-c:s', 'copy', sortie)
+    obtenu = duree(sortie) if sortie.exists() else 0
+    if r.returncode or abs(obtenu - secondes) > max(5, 0.02 * secondes):
+        raise RuntimeError(f'titre {titre} : {obtenu:.0f} s au lieu de {secondes:.0f} s. {r.stderr.strip()[-300:]}')
+
+
+def convertir_disque(travail):
+    infos = json.loads((travail / 'infos.json').read_text(encoding='utf-8'))
+    nom, dossiers = infos['nom'], []
+    if (travail / 'VIDEO_TS').is_dir():
+        titres = titres_du_dvd(travail)
+        if not titres:
+            raise RuntimeError('aucune vidéo de plus d\'une minute')
+        temps = []
+        for i, (titre, secondes) in enumerate(titres, 1):
+            dire(f'⏳ Conversion de « {nom} » ({i} de {len(titres)}, {secondes / 60:.0f} minutes de vidéo)…')
+            temp = travail / f'titre-{titre}.mkv'
+            convertir_titre(travail, titre, secondes, temp)
+            temps.append(temp)
+        for i, temp in enumerate(temps, 1):
+            dossiers.append(ranger(temp, nom if len(temps) == 1 else f'{nom} {i}', '.mkv'))
+    else:
+        for p in videos_du_disque(travail / 'fichiers'):
+            dossiers.append(ranger(p, beau_nom(p.stem), p.suffix.lower()))
+    if not dossiers:
+        raise RuntimeError('aucune vidéo dans la copie')
+    noter_copie(infos['cle'], dossiers)
+    shutil.rmtree(travail)
+    dire(f'✔ « {nom} » est prêt dans Jellyfin.')
+
+
+def convertir():
+    while attente := sorted(A_CONVERTIR.iterdir()):
+        travail = attente[0]
+        try:
+            convertir_disque(travail)
+        except Exception as e:  # une copie ratée ne doit pas bloquer les suivantes
+            ECHECS.mkdir(exist_ok=True)
+            travail.rename(ECHECS / travail.name)
+            dire(f'❌ La conversion a raté ({e}). La copie du disque est gardée dans {ECHECS / travail.name}.')
+
+
+def etat():
+    try:
+        lignes = (ETAT / 'journal.txt').read_text(encoding='utf-8').splitlines()
+    except OSError:
+        lignes = []
+    print('\n'.join(lignes[-8:]) or 'Aucun disque copié pour l\'instant. Mets un DVD dans la tour.')
+
+
+def main():
+    action = sys.argv[1] if len(sys.argv) > 1 else 'etat'
+    if action == 'copier':
+        try:
+            copier()
+        except Refus as e:
+            dire(str(e))
+        finally:
+            ejecter()
+    elif action == 'convertir':
+        convertir()
+    else:
+        etat()
+
+
+if __name__ == '__main__':
+    main()
