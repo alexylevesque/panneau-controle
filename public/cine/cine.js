@@ -618,11 +618,11 @@
     }
 
     // Un DVD est agrandi par nous (image.js). Les sous-titres en texte sont dessinés par la télé, sous notre image : on la laisse faire.
-    const petite = () => video.videoHeight > 0 && video.videoHeight < 900 && !l?.vtt;
+    // Jamais dans l'app de la télé : lire l'image du film avec la carte graphique ferme l'app (vu sur la Fire TV le 25 déc. 2026).
+    const petite = () => !window.ReactNativeWebView && video.videoHeight > 0 && video.videoHeight < 900 && !l?.vtt;
     function reglerImage() {
       if (netteArret) { netteArret(); netteArret = null; }
-      if (ferme || !petite() || lireLocal('image') !== 'essai') return;   // pas de lui-même : sur la vraie télé, les films ne partaient plus
-      ecrireLocal('image', 'normale');   // l'essai vaut pour ce film seulement : s'il bloque la télé, le prochain départ est normal
+      if (ferme || !petite() || lireLocal('image') !== 'essai') return;
       netteArret = window.agrandirImage(video, () => { netteArret = null; ecrireLocal('image', 'normale'); });
     }
 
@@ -682,7 +682,7 @@
       const boiteMenu = e('div', 'choix');
       if (p.audio.length > 1) boiteMenu.append(e('h2', '', 'Langue'), e('div', '', ...p.audio.map(a => op(a.nom, a.index === l.piste, () => changerPiste(a.index, l.sousTitre)))));
       if (p.sousTitres.length) boiteMenu.append(e('h2', '', 'Sous-titres'), e('div', '', op('Aucun', l.sousTitre < 0, () => changerPiste(l.piste, -1)), ...p.sousTitres.map(s => op(s.nom, s.index === l.sousTitre, () => changerPiste(l.piste, s.index)))));
-      if (petite()) boiteMenu.append(e('h2', '', 'Image'), e('div', '', ...[['Normale', 'normale'], ['Plus nette (essai)', 'essai']].map(([nom, choix]) => op(nom, !!netteArret === (choix === 'essai'), () => { ecrireLocal('image', choix); reglerImage(); }))));
+      if (petite()) boiteMenu.append(e('h2', '', 'Image'), e('div', '', ...[['Normale', 'normale'], ['Plus nette', 'essai']].map(([nom, choix]) => op(nom, !!netteArret === (choix === 'essai'), () => { ecrireLocal('image', choix); reglerImage(); }))));
       if (!ops.length) boiteMenu.append(e('h2', '', 'Langue'), e('div', '', op(p.audio[0]?.nom || 'Une seule piste', true, () => {})));
       boite.append(boiteMenu);
       menu = { noeud: boiteMenu, b: boutons(ops, Math.max(0, ops.findIndex(o => o.querySelector('svg')))) };
