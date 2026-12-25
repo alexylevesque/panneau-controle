@@ -19,8 +19,10 @@ import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -38,6 +40,7 @@ GO = 1024 ** 3
 MARGE = 5 * GO              # place à garder pour la version convertie
 FRANCAIS = {'fr', 'fre', 'fra'}     # la langue mise en premier quand un DVD en a plusieurs
 DECALAGE_MAX = 0.1          # secondes entre l'image et le son : en dessous, ça ne se voit pas
+PATIENCE = 20 * 60          # secondes sans rien de nouveau : le disque est pris, on arrête
 TITRE_MIN = 60              # secondes : on saute les menus et les logos
 NOMS_VIDES = {'', 'dvd', 'dvdvideo', 'dvd video', 'dvd-video', 'video', 'cdrom', 'new', 'untitled', 'sans titre'}
 EXT_VIDEO = {'.mp4', '.mkv', '.avi', '.mov', '.m4v', '.mpg', '.mpeg', '.vob', '.ts', '.m2ts', '.wmv', '.divx', '.webm'}
@@ -64,6 +67,37 @@ def dire(message):
 
 def lancer(*cmd):
     return subprocess.run([str(c) for c in cmd], capture_output=True, text=True, errors='replace')
+
+
+def surveiller(cmd, dossier=None):
+    """Lance MakeMKV, et l'arrête si rien ne s'écrit dans « dossier » pendant trop longtemps."""
+    with tempfile.TemporaryFile('w+', errors='replace') as sortie:
+        p = subprocess.Popen([str(c) for c in cmd], stdout=sortie, stderr=subprocess.STDOUT, start_new_session=True)
+        avant, depuis = 0, time.monotonic()
+        while True:
+            try:
+                p.wait(timeout=2)
+                break
+            except subprocess.TimeoutExpired:
+                fait = taille_dossier(dossier) if dossier else 0
+                if fait != avant:
+                    avant, depuis = fait, time.monotonic()
+                elif time.monotonic() - depuis > PATIENCE:
+                    os.killpg(p.pid, signal.SIGKILL)    # MakeMKV et ses petits programmes
+                    raise Refus(f'❌ Le disque ne répond plus depuis {PATIENCE // 60} minutes. Nettoie-le et réessaie.') from None
+        sortie.seek(0)
+        return subprocess.CompletedProcess(cmd, p.returncode, sortie.read(), '')
+
+
+def taille_dossier(dossier):
+    """Un fichier peut changer de nom pendant qu'on regarde : on le saute."""
+    total = 0
+    for p in dossier.rglob('*'):
+        try:
+            total += p.stat().st_size if p.is_file() else 0
+        except OSError:
+            continue
+    return total
 
 
 def ejecter():
@@ -177,7 +211,14 @@ def annoncer(nom, taille, dest, avec=''):
     """Écrit le message, et ce qu'il faut à la carte du panneau pour montrer le progrès."""
     dire(f'📀 Copie de « {nom} »{avec} ({taille / GO:.1f} Go)…')
     dest.mkdir(parents=True, exist_ok=True)
-    (EN_COPIE / 'progres.json').write_text(json.dumps({'nom': nom, 'taille': taille}, ensure_ascii=False), encoding='utf-8')
+    noter_progres(nom, taille)
+
+
+def noter_progres(nom, taille):
+    EN_COPIE.mkdir(parents=True, exist_ok=True)
+    temp = EN_COPIE / 'progres.json.tmp'
+    temp.write_text(json.dumps({'nom': nom, 'taille': taille}, ensure_ascii=False), encoding='utf-8')
+    temp.replace(EN_COPIE / 'progres.json')
 
 
 def copier_fichiers(nom, dest, source):
@@ -197,7 +238,7 @@ def copier_fichiers(nom, dest, source):
 def titres_makemkv(source):
     """{numéro du titre sur le DVD: (numéro chez MakeMKV, taille)}"""
     titres = {}
-    for ligne in lancer('makemkvcon', '-r', f'--minlength={TITRE_MIN}', 'info', source).stdout.splitlines():
+    for ligne in surveiller(['makemkvcon', '-r', f'--minlength={TITRE_MIN}', 'info', source]).stdout.splitlines():
         if m := re.match(r'TINFO:(\d+),(\d+),\d+,"(.*)"', ligne):
             titres.setdefault(m[1], {})[m[2]] = m[3]
     return {int(t['24']): (n, int(t['11'])) for n, t in titres.items() if '24' in t and '11' in t}
@@ -211,22 +252,56 @@ def copier_makemkv(nom, dest):
     films = titres_a_convertir(MONTAGE)
     if len(films) != 1 or len(films[0]['versions']) != 1:
         return False
+    film = films[0]
+    minimum, taille = duree_minimum(film), taille_du_film(film)
     lancer('umount', MONTAGE)
     lancer('modprobe', 'sg')        # MakeMKV en a besoin pour voir le lecteur
     source = f'dev:{LECTEUR}' if Path(LECTEUR).is_block_device() else f'iso:{LECTEUR}'
-    titre = titres_makemkv(source).get(films[0]['versions'][0]['numero'])
+    if minimum and taille:
+        # Un seul titre est assez long : pas besoin de faire lire le disque deux fois pour le trouver.
+        verifier_place(nom, taille)
+        annoncer(nom, taille, dest, ' avec MakeMKV')
+        if extraire(source, 0, minimum, film['secondes'], dest):
+            return True
+        print('copie directe ratée : je cherche le titre avec MakeMKV', flush=True)
+        shutil.rmtree(dest, ignore_errors=True)
+    titre = titres_makemkv(source).get(film['versions'][0]['numero'])
     if not titre:
         raise RuntimeError('il ne trouve pas le film')
     numero, taille = titre
     verifier_place(nom, taille)
     annoncer(nom, taille, dest, ' avec MakeMKV')
-    r = lancer('makemkvcon', '-r', f'--minlength={TITRE_MIN}', 'mkv', source, numero, dest)
-    fichiers = list(dest.glob('*.mkv'))
-    if len(fichiers) != 1 or not bonne_duree(duree(fichiers[0]), films[0]['secondes']):
-        print(r.stdout[-2000:], flush=True)
+    if not extraire(source, numero, TITRE_MIN, film['secondes'], dest):
         raise RuntimeError('la copie n\'est pas complète')
+    return True
+
+
+def extraire(source, numero, minimum, secondes, dest):
+    """Copie un titre dans « source.mkv ». Faux si la copie n'est pas complète."""
+    r = surveiller(['makemkvcon', '-r', f'--minlength={minimum}', 'mkv', source, numero, dest], dest)
+    fichiers = list(dest.glob('*.mkv'))
+    if len(fichiers) != 1 or not bonne_duree(duree(fichiers[0]), secondes):
+        print(r.stdout[-2000:], flush=True)
+        return False
     fichiers[0].rename(dest / 'source.mkv')
     return True
+
+
+def duree_minimum(film):
+    """Une durée que seul le film dépasse, ou None si un autre titre est presque aussi long."""
+    if film['secondes'] - film['autre'] < max(60, 0.02 * film['secondes']):
+        return None
+    return max(TITRE_MIN, int((film['secondes'] + film['autre']) / 2))
+
+
+def taille_du_film(film):
+    """La taille sur le disque, d'après les morceaux du film. Le MKV est à peu près pareil."""
+    vts, *morceaux = film['versions'][0]['image']
+    source = dossier_sans_casse(MONTAGE, 'VIDEO_TS')
+    fichiers = sum(p.stat().st_size for p in source.iterdir()
+                   if re.fullmatch(rf'VTS_{int(vts):02d}_[1-9]\.VOB', p.name.upper()))
+    film = sum(int(fin) - int(debut) + 1 for debut, fin in morceaux) * 2048
+    return min(film, fichiers) if film > 0 else fichiers
 
 
 def copier_disque(nom, dest):
@@ -258,9 +333,13 @@ def copier():
     verifier_deja_copie(nom, infos, cle)
 
     shutil.rmtree(EN_COPIE, ignore_errors=True)
+    noter_progres(nom, 0)       # la carte montre « Analyse » tant que rien n'est copié
     dest = EN_COPIE / 'disque'
     try:
         attente = copier_disque(nom, dest)
+    except Refus:
+        shutil.rmtree(EN_COPIE, ignore_errors=True)
+        raise
     except OSError as e:
         shutil.rmtree(EN_COPIE, ignore_errors=True)
         raise Refus(f'❌ Le disque « {nom} » se lit mal. Nettoie-le et réessaie. ({e.strerror})') from e
@@ -316,9 +395,11 @@ def copie_en_cours():
         return None
     try:
         progres = json.loads((EN_COPIE / 'progres.json').read_text(encoding='utf-8'))
-        fait = sum(p.stat().st_size for p in (EN_COPIE / 'disque').rglob('*') if p.is_file())
     except (OSError, ValueError):
-        return {'nom': '', 'pct': 0}    # la copie commence
+        return {'nom': 'Analyse du disque…', 'pct': 0}      # la copie commence
+    fait = taille_dossier(EN_COPIE / 'disque')
+    if not fait:
+        return {'nom': f'Analyse de « {progres["nom"]} »…', 'pct': 0}
     return {'nom': progres['nom'], 'pct': min(99, int(100 * fait / max(1, progres['taille'])))}
 
 
@@ -378,14 +459,19 @@ def titres_du_dvd(dossier):
         pistes = json.loads(r.stdout)['track']
     except (ValueError, KeyError) as e:
         raise RuntimeError('lsdvd : ' + (r.stderr.strip()[-300:] or 'pas de réponse')) from e
-    groupes = {}
+    groupes, longueurs = {}, {p['ix']: p['length'] for p in pistes}
     for p in pistes:
         if p['length'] >= TITRE_MIN:
             # Même durée et mêmes chapitres à la milliseconde près : c'est le même film.
             film = (p['length'], *(c['length'] for c in p.get('chapter', [])))
             image = (p['vts'], *((c['first_sector'], c['last_sector']) for c in p.get('cell', [])))
             groupes.setdefault(film, []).append({'numero': p['ix'], 'image': image})
-    return sans_tout_lire([{'secondes': film[0], 'chapitres': film[1:], 'versions': v} for film, v in groupes.items()])
+    titres = []
+    for film, v in groupes.items():
+        numeros = {x['numero'] for x in v}
+        autre = max((s for n, s in longueurs.items() if n not in numeros), default=0)     # le plus long des autres titres
+        titres.append({'secondes': film[0], 'chapitres': film[1:], 'versions': v, 'autre': autre})
+    return sans_tout_lire(titres)
 
 
 def sans_tout_lire(titres):
