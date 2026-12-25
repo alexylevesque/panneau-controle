@@ -123,7 +123,10 @@ module.exports = (cfg) => {
           demandeCode = null; sauver();
           return { etape: 'pret', nom: reg.nom };
         }
-      } catch (e) { demandeCode = null; }   // code expiré : on en demande un autre
+      } catch (error) {
+        console.log(`[cine] code expiré, on en demande un autre (${error.message})`);
+        demandeCode = null;
+      }
     }
     if (!demandeCode) {
       const q = await demander('POST', '/QuickConnect/Initiate');

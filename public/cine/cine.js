@@ -258,7 +258,12 @@
     if (f.duree) barre.firstChild.style.transform = 'scaleX(' + f.position / f.duree + ')';
     const bVu = bouton(f.vu ? 'Vu' : 'Marquer comme vu', 'coche', async () => {
       const vu = !f.vu;
-      try { await api('vu', { id: f.id, vu }); } catch (x) { avis(x.message); return; }
+      try {
+        await api('vu', { id: f.id, vu });
+      } catch (error) {
+        avis(error.message);
+        return;
+      }
       f.vu = vu; f.position = 0;
       vueFiche(f);
       avis(vu ? 'Marqué comme vu' : 'Marqué comme pas vu');
@@ -373,7 +378,7 @@
     // Un suivi raté n'arrête pas le film : le prochain rattrape
     function suivre(quoi) { envoyerSuivi(quoi).catch(() => {}); }
 
-    function lancer(position, choix) { preparer(position, choix).catch(x => echec(x.message)); }
+    function lancer(position, choix) { preparer(position, choix).catch(error => echec(error.message)); }
     async function preparer(position, choix) {
       const moi = ++tour;
       roue.hidden = false;
@@ -509,10 +514,19 @@
     async function pisteVoulue() {
       const langue = lireLocal('langue');
       if (!langue) return {};
-      const a = (await api('film', { id: f.id })).pistes.audio.find(x => x.langue === langue);
-      return a ? { piste: a.index } : {};
+      try {
+        const a = (await api('film', { id: f.id })).pistes.audio.find(x => x.langue === langue);
+        return a ? { piste: a.index } : {};
+      } catch (error) {
+        console.warn(error);   // tant pis pour la langue, le film joue quand même
+        return {};
+      }
     }
-    pisteVoulue().catch(() => ({})).then(choix => { if (!ferme) lancer(depart, choix); });
+    async function commencer() {
+      const choix = await pisteVoulue();
+      if (!ferme) await preparer(depart, choix);
+    }
+    commencer().catch(error => echec(error.message));
   }
 
   // ---- Messages plein écran ----
@@ -542,7 +556,10 @@
     try {
       r = await api('etat');
       if (r.etape === 'pret') { liste = await api('films'); return arriver(); }
-    } catch (x) { r = { etape: 'injoignable' }; }
+    } catch (error) {
+      console.warn(error);
+      r = { etape: 'injoignable' };
+    }
     if (r.etape === 'code') {
       if (r.code !== codeMontre) { codeMontre = r.code; vueCode(r); changer({ touche(t) { if (t === 'retour') fermerApp(); } }); }
     } else {
@@ -570,7 +587,11 @@
   let dernierRetour = 0;
   function touche(t) {
     // Le Retour de la télé peut arriver par la page et par l'app : un seul compte
-    if (t === 'retour') { if (Date.now() - dernierRetour < 250) return; dernierRetour = Date.now(); }
+    if (t === 'retour') {
+      const double = Date.now() - dernierRetour < 250;
+      dernierRetour = Date.now();
+      if (double) return;
+    }
     vue.touche(t);
   }
   document.addEventListener('keydown', ev => {
@@ -584,8 +605,9 @@
   window.cineTouche = touche;   // appelé par l'app de la télé (vega/cine/App.tsx)
 
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) { if (window.ReactNativeWebView) vue.cachee?.(); return; }
-    if (boite.hidden) demarrer().catch(x => avis(x.message));   // de retour : la liste a pu changer
+    if (document.hidden) {
+      if (window.ReactNativeWebView) vue.cachee?.();
+    } else if (boite.hidden) demarrer().catch(error => avis(error.message));   // de retour : la liste a pu changer
   });
-  demarrer().catch(x => avis(x.message));
+  demarrer().catch(error => avis(error.message));
 })();
