@@ -45,7 +45,6 @@ Idées notées pour le panneau, à faire quand Alexy le demande.
 - [x] Google Home : la voix du panneau, les réponses de Pablo et le son des vidéos sortent du haut-parleur choisi dans Réglages > Tablette.
 - [x] Pablo : plusieurs ordres dans une phrase, et mémoire (« souviens-toi que… »).
 - [x] Imprimante qui parle : Pablo annonce dans le Google Home quand l'impression est finie, et quand il y a un problème (avec la cause), même si aucune page n'est ouverte. Pas la nuit.
-- [x] Maison > Porte : une caméra USB sur la Z200 allume la lumière quand ça bouge, à certaines heures, et dit si la porte est ouverte ou fermée. Voir GUIDE-PORTE.md.
 - [ ] « Hey Pablo » depuis les autres appareils (iPhone, ordi) : le serveur accepte déjà plusieurs micros, mais un navigateur exige HTTPS pour ouvrir le sien.
 - [ ] Plus tard : bouton dans Réglages pour changer le thème à la main.
 
