@@ -8,6 +8,11 @@
   const ecrireLocal = (c, v) => { try { localStorage.setItem(c, v); } catch (e) { /* pas grave : le choix ne sera pas retenu */ } };
   const jeton = new URLSearchParams(location.search).get('token') || lireLocal('token');
 
+  // Les polices du panneau
+  for (const [nom, fichier, weight] of [['Inter', 'inter-400', '400'], ['Inter', 'inter-500', '500'], ['Inter', 'inter-600', '600'], ['Instrument Serif', 'instrument-serif-400', '400']]) {
+    document.fonts.add(new FontFace(nom, 'url(/polices/' + fichier + '.woff2) format("woff2")', { weight }));
+  }
+
   const DESSINS = {
     joue: '<path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.500 3.640A1 1 0 0 0 7 4.500z"/>',
     pause: '<rect x="5" y="4" width="5" height="16" rx="1.500"/><rect x="14" y="4" width="5" height="16" rx="1.500"/>',

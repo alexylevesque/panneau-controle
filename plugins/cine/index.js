@@ -138,7 +138,7 @@ module.exports = (cfg) => {
   function dvd() {
     try {
       const ligne = fs.readFileSync(JOURNAL_DVD, 'utf8').trim().split('\n').pop();
-      const m = /^(\S+ \S+) {2}(?:📀|⏳) (.+)$/u.exec(ligne);
+      const m = /^(\S+ \S+) {2}[📀⏳] (.+)$/u.exec(ligne);
       // Une conversion prend quelques heures au plus : une vieille ligne veut dire que la tour a été fermée en chemin
       if (m && Date.now() - new Date(m[1].replace(' ', 'T')).getTime() < 24 * 3600e3) return m[2].replace(/…$/, '');
     } catch (e) { /* la copie des DVD n'est pas installée */ }
