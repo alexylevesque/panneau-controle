@@ -1,6 +1,6 @@
 # Regarder tes DVD sur la télé
 
-La Z200 copie tes DVD sur le Toshiba, et tu les regardes sur la télé avec l'app **Astra**.
+La Z200 copie tes DVD sur le Toshiba, et tu les regardes sur la télé avec notre app **Ciné** ([guide](GUIDE-CINE.md)). Astra marche aussi, comme plus bas.
 
 > Un DVD avec un verrou anti-copie (presque tous les films du commerce) est refusé : le tiroir s'ouvre tout de suite.
 

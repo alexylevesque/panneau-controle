@@ -1,0 +1,304 @@
+// Ciné : notre app de films pour la télé (page /cine/). Les films viennent du Jellyfin de la Z200.
+// Ce plugin garde l'accès à Jellyfin (dans cine.json) : la télé n'a jamais de mot de passe à taper, et ne voit pas la clé.
+// Réglage possible dans config.json : "cine": { "jellyfin": "http://127.0.0.1:8096" }
+const fs = require('node:fs');
+const http = require('node:http');
+const path = require('node:path');
+const crypto = require('node:crypto');
+
+const ROOT = path.join(__dirname, '..', '..');
+const FICHIER = path.join(ROOT, 'cine.json');
+const JOURNAL_DVD = '/var/lib/copie-dvd/journal.txt';
+const ID = /^[0-9a-f]{32}$/i;
+const IMAGES = new Set(['Primary', 'Backdrop', 'Logo', 'Thumb']);
+// Seulement la lecture d'un film : rien d'autre de Jellyfin n'est accessible par ici
+const FLUX = [
+  /^\/videos\/[0-9a-f-]{32,36}\/(stream|master\.m3u8|main\.m3u8)$/i,
+  /^\/videos\/[0-9a-f-]{32,36}\/hls1\/main\/-?\d+\.ts$/i,
+  /^\/videos\/[0-9a-f-]{32,36}\/[0-9a-f-]{32,36}\/subtitles\/\d+\/0\/stream\.vtt$/i,
+];
+const SEC = 1e7;   // Jellyfin compte en dixièmes de microseconde
+
+class Deconnecte extends Error {}
+
+function idValide(id) {
+  if (!ID.test(String(id))) throw new Error('Film inconnu');
+  return String(id);
+}
+
+function film(x) {
+  const u = x.UserData || {};
+  const images = x.ImageTags || {};
+  return {
+    id: x.Id,
+    titre: x.Name,
+    annee: x.ProductionYear || 0,
+    duree: Math.round((x.RunTimeTicks || 0) / SEC),
+    genres: x.Genres || [],
+    resume: x.Overview || '',
+    note: x.CommunityRating || 0,
+    classement: x.OfficialRating || '',
+    ajoute: x.DateCreated || '',
+    position: Math.round((u.PlaybackPositionTicks || 0) / SEC),
+    vu: !!u.Played,
+    quand: u.LastPlayedDate || '',
+    affiche: images.Primary || '',
+    capture: (x.PrimaryImageAspectRatio || 0) > 1,   // pas une vraie affiche : une image prise dans le film
+    fond: (x.BackdropImageTags || [])[0] || '',
+  };
+}
+
+const CODECS_VIDEO = new Set(['h264', 'hevc', 'vp8', 'vp9', 'av1']);
+const CODECS_AUDIO = new Set(['aac', 'mp3', 'opus', 'flac', 'vorbis', 'ac3', 'eac3']);
+const garder = (liste, permis) => (Array.isArray(liste) ? liste : []).filter(c => permis.has(c)).join(',');
+
+function profil(video, audio, dessiner) {
+  return {
+    MaxStreamingBitrate: 120000000,
+    DirectPlayProfiles: [{ Type: 'Video', Container: 'mp4,m4v,mov,mkv,webm', VideoCodec: video, AudioCodec: audio }],
+    TranscodingProfiles: [{ Type: 'Video', Container: 'ts', Protocol: 'hls', Context: 'Streaming', VideoCodec: 'h264', AudioCodec: 'aac,mp3', MaxAudioChannels: '2', MinSegments: 1, BreakOnNonKeyFrames: false }],
+    CodecProfiles: [{ Type: 'Video', Codec: 'h264', Conditions: [{ Condition: 'EqualsAny', Property: 'VideoProfile', Value: 'high|main|baseline|constrained baseline', IsRequired: false }] }],
+    SubtitleProfiles: [
+      { Format: 'vtt', Method: 'External' },
+      // Jellyfin choisit parfois des sous-titres de lui-même : on les dessine dans l'image seulement s'ils sont demandés
+      ...['dvdsub', 'dvbsub', 'pgssub'].map(Format => ({ Format, Method: dessiner ? 'Encode' : 'External' })),
+    ],
+  };
+}
+
+module.exports = (cfg) => {
+  if (fs.existsSync('/system/build.prop')) return null;   // pas sur la tablette Android
+  const base = new URL(cfg.jellyfin || 'http://127.0.0.1:8096');   // NOSONAR : Jellyfin roule sur la même machine
+  const agent = new http.Agent({ keepAlive: true });
+
+  let reg = { appareil: '', cle: '', utilisateur: '', nom: '' };
+  try { reg = Object.assign(reg, JSON.parse(fs.readFileSync(FICHIER, 'utf8'))); } catch (e) { /* premier départ */ }
+  const sauver = () => fs.writeFileSync(FICHIER, JSON.stringify(reg), { mode: 0o600 });
+  if (!reg.appareil) { reg.appareil = 'cine-' + crypto.randomBytes(8).toString('hex'); sauver(); }
+
+  const entete = () => `MediaBrowser Client="Cine", Device="Tele", DeviceId="${reg.appareil}", Version="1"` + (reg.cle ? `, Token="${reg.cle}"` : '');
+
+  function demander(methode, chemin, corps) {
+    return new Promise((resolve, reject) => {
+      const data = corps ? JSON.stringify(corps) : '';
+      const headers = { Authorization: entete(), Accept: 'application/json' };
+      if (corps) { headers['Content-Type'] = 'application/json'; headers['Content-Length'] = Buffer.byteLength(data); }
+      const req = http.request({ host: base.hostname, port: base.port || 80, method: methode, path: chemin, agent, headers, timeout: 20000 }, res => {
+        const morceaux = [];
+        res.on('data', c => morceaux.push(c));
+        res.on('end', () => {
+          if (res.statusCode === 401) return reject(new Deconnecte('Ciné n\'est plus branché à Jellyfin'));
+          if (res.statusCode >= 400) return reject(new Error(`Jellyfin a répondu ${res.statusCode}`));
+          const texte = Buffer.concat(morceaux).toString('utf8');
+          try { resolve(texte ? JSON.parse(texte) : null); } catch (e) { reject(new Error('Réponse de Jellyfin illisible')); }
+        });
+      });
+      req.on('timeout', () => req.destroy(new Error('Jellyfin ne répond pas')));
+      req.on('error', reject);
+      req.end(data);
+    });
+  }
+
+
+  // ---- Connexion rapide : la télé montre un code, alexy l'accepte dans Jellyfin ----
+  let demandeCode = null;   // { secret, code, quand }
+  async function etat() {
+    let infos;
+    try { infos = await demander('GET', '/System/Info/Public'); }
+    catch (e) { return { etape: 'injoignable' }; }
+    if (!infos.StartupWizardCompleted) return { etape: 'compte', port: Number(base.port) || 80 };
+    if (reg.cle) {
+      try { await demander('GET', '/Users/Me'); return { etape: 'pret', nom: reg.nom }; }
+      catch (e) {
+        if (!(e instanceof Deconnecte)) return { etape: 'injoignable' };
+        reg.cle = ''; sauver();
+      }
+    }
+    if (demandeCode) {
+      try {
+        const r = await demander('GET', '/QuickConnect/Connect?secret=' + encodeURIComponent(demandeCode.secret));
+        if (r.Authenticated) {
+          const a = await demander('POST', '/Users/AuthenticateWithQuickConnect', { Secret: demandeCode.secret });
+          Object.assign(reg, { cle: a.AccessToken, utilisateur: a.User.Id, nom: a.User.Name });
+          demandeCode = null; sauver();
+          return { etape: 'pret', nom: reg.nom };
+        }
+      } catch (error) {
+        console.log(`[cine] code expiré, on en demande un autre (${error.message})`);
+        demandeCode = null;
+      }
+    }
+    if (!demandeCode) {
+      const q = await demander('POST', '/QuickConnect/Initiate');
+      demandeCode = { secret: q.Secret, code: q.Code };
+    }
+    return { etape: 'code', code: demandeCode.code, port: Number(base.port) || 80 };
+  }
+
+  // ---- Films ----
+
+  // Une copie ou une conversion de DVD en cours (voir serveur/dvd) : dernière ligne du journal
+  function dvd() {
+    try {
+      const ligne = fs.readFileSync(JOURNAL_DVD, 'utf8').trim().split('\n').pop();
+      const m = /^(\S+ \S+) {2}[📀⏳] (.+)$/u.exec(ligne);
+      // Une conversion prend quelques heures au plus : une vieille ligne veut dire que la tour a été fermée en chemin
+      if (m && Date.now() - new Date(m[1].replace(' ', 'T')).getTime() < 24 * 3600e3) return m[2].replace(/…$/, '');
+    } catch (e) { /* la copie des DVD n'est pas installée */ }
+    return '';
+  }
+
+  async function films() {
+    const champs = 'Overview,Genres,DateCreated,PrimaryImageAspectRatio';
+    const r = await demander('GET', `/Items?userId=${reg.utilisateur}&recursive=true&includeItemTypes=Movie,Video&mediaTypes=Video&fields=${champs}&sortBy=SortName&limit=2000&enableTotalRecordCount=false`);
+    return { films: r.Items.map(film), dvd: dvd() };
+  }
+
+  async function details(id) {
+    const x = await demander('GET', `/Items/${idValide(id)}?userId=${reg.utilisateur}`);
+    const gens = x.People || [];
+    const noms = type => gens.filter(p => p.Type === type).map(p => p.Name);
+    const source = (x.MediaSources || [])[0] || {};
+    return Object.assign(film(x), {
+      realisation: noms('Director').slice(0, 2),
+      acteurs: noms('Actor').slice(0, 4),
+      pistes: pistes(source),
+    });
+  }
+
+  const LANGUES = {
+    fr: 'Français', en: 'Anglais', es: 'Espagnol', de: 'Allemand', it: 'Italien', ja: 'Japonais', pt: 'Portugais',
+  };
+  const COURT = { fre: 'fr', fra: 'fr', eng: 'en', spa: 'es', ger: 'de', deu: 'de', ita: 'it', jpn: 'ja', por: 'pt' };
+  function pistes(source) {
+    const flux = source.MediaStreams || [];
+    const video = flux.find(s => s.Type === 'Video') || {};
+    const decrire = type => {
+      const vus = {};
+      return flux.filter(s => s.Type === type).map(s => {
+        const langue = COURT[s.Language] || s.Language || '';
+        let nom = LANGUES[langue] || s.Title || s.DisplayTitle || 'Piste';
+        if (s.IsForced) nom += ' (forcés)';
+        vus[nom] = (vus[nom] || 0) + 1;
+        if (vus[nom] > 1) nom += ' ' + vus[nom];
+        return { index: s.Index, langue, nom, texte: !!s.IsTextSubtitleStream };
+      });
+    };
+    return {
+      audio: decrire('Audio'),
+      // Les sous-titres d'un DVD sont des images : la tour doit les dessiner dans le film. Elle suit en format DVD, pas en HD.
+      sousTitres: decrire('Subtitle').filter(s => s.texte || (video.Width || 0) <= 1024),
+      audioDefaut: source.DefaultAudioStreamIndex,
+    };
+  }
+
+  // ---- Lecture ----
+
+  // Jellyfin met la clé dans les adresses qu'il donne : on l'enlève, le relais la remet
+  const sansCle = u => u.replace(/([?&])(?:api_key|apikey)=[^&\s"]*&?/gi, '$1').replace(/[?&](?=$|["\s])/g, '');
+
+  async function lecture({ id, video, audio, piste, sousTitre, direct, position }) {
+    idValide(id);
+    const infos = await details(id);
+    const p = infos.pistes;
+    const choisie = Number.isInteger(piste) ? piste : p.audioDefaut;
+    // Un navigateur joue seulement la première piste audio d'un fichier : pour une autre, la tour refait le contenant
+    const premiere = !p.audio.length || choisie === undefined || choisie === p.audio[0].index;
+    const st = p.sousTitres.find(s => s.index === sousTitre);
+    const auto = direct !== false && premiere && (!st || st.texte);
+    const r = await demander('POST', `/Items/${id}/PlaybackInfo?userId=${reg.utilisateur}`, {
+      UserId: reg.utilisateur,
+      StartTimeTicks: Math.round((position || 0) * SEC),
+      AudioStreamIndex: choisie,
+      SubtitleStreamIndex: st ? st.index : -1,
+      EnableDirectPlay: auto, EnableDirectStream: auto, EnableTranscoding: true,
+      AllowVideoStreamCopy: true, AllowAudioStreamCopy: true, AutoOpenLiveStream: true,
+      DeviceProfile: profil(garder(video, CODECS_VIDEO) || 'h264', garder(audio, CODECS_AUDIO) || 'aac,mp3', !!st && !st.texte),
+    });
+    const s = (r.MediaSources || [])[0];
+    if (!s) throw new Error('Jellyfin ne peut pas lire ce film');
+    const enDirect = auto && s.SupportsDirectPlay;
+    if (!enDirect && !s.TranscodingUrl) throw new Error('Jellyfin ne peut pas lire ce film');
+    return {
+      film: infos,
+      session: r.PlaySessionId,
+      source: s.Id,
+      type: enDirect ? 'direct' : 'hls',
+      url: '/f/cine' + (enDirect ? `/videos/${id}/stream?static=true&mediaSourceId=${encodeURIComponent(s.Id)}` : sansCle(s.TranscodingUrl)),
+      piste: choisie,
+      sousTitre: st ? st.index : -1,
+      vtt: st?.texte ? `/f/cine/videos/${id}/${s.Id}/subtitles/${st.index}/0/stream.vtt` : '',
+    };
+  }
+
+  const SUIVI = { debut: '/Sessions/Playing', avance: '/Sessions/Playing/Progress', fin: '/Sessions/Playing/Stopped' };
+  async function suivi({ quoi, id, session, source, type, position, pause, piste }) {
+    const chemin = Object.hasOwn(SUIVI, quoi) ? SUIVI[quoi] : '';
+    if (!chemin) throw new Error('Suivi inconnu');
+    await demander('POST', chemin, {
+      ItemId: idValide(id), PlaySessionId: String(session || ''), MediaSourceId: String(source || ''),
+      PositionTicks: Math.max(0, Math.round((Number(position) || 0) * SEC)), IsPaused: !!pause, CanSeek: true,
+      AudioStreamIndex: Number.isInteger(piste) ? piste : undefined,
+      PlayMethod: type === 'direct' ? 'DirectPlay' : 'Transcode',
+    });
+    // On arrête la conversion tout de suite, la tour n'a que 2 cœurs
+    if (quoi === 'fin' && type !== 'direct') {
+      await demander('DELETE', `/Videos/ActiveEncodings?deviceId=${encodeURIComponent(reg.appareil)}&playSessionId=${encodeURIComponent(session || '')}`);
+    }
+  }
+
+  // ---- Relais : images et vidéo ----
+  function relayer(req, res, chemin, cache) {
+    const headers = { Authorization: entete() };
+    if (req.headers.range) headers.Range = req.headers.range;
+    const amont = http.request({ host: base.hostname, port: base.port || 80, method: req.method === 'HEAD' ? 'HEAD' : 'GET', path: chemin, agent, headers }, r => {
+      const h = {};
+      for (const k of ['content-type', 'content-length', 'content-range', 'accept-ranges', 'last-modified', 'etag']) if (r.headers[k]) h[k] = r.headers[k];
+      if (r.statusCode < 400) h['cache-control'] = cache ? 'private, max-age=31536000, immutable' : 'no-store';
+      if (!/\.m3u8(\?|$)/i.test(chemin) || r.statusCode >= 400) { res.writeHead(r.statusCode, h); r.pipe(res); return; }
+      const morceaux = [];
+      r.on('data', c => morceaux.push(c));
+      r.on('end', () => {
+        const liste = Buffer.from(Buffer.concat(morceaux).toString('utf8').split('\n').map(sansCle).join('\n'));
+        delete h['accept-ranges'];
+        h['content-length'] = liste.length;
+        res.writeHead(r.statusCode, h);
+        res.end(liste);
+      });
+    });
+    amont.on('error', () => { if (res.headersSent) res.destroy(); else { res.writeHead(502); res.end('Jellyfin ne répond pas'); } });
+    res.on('close', () => amont.destroy());   // la télé a quitté le film ou sauté ailleurs
+    amont.end();
+  }
+
+  async function fichier(req, res, url) {
+    const refuser = () => { res.writeHead(404); res.end('Introuvable'); };
+    if (req.method !== 'GET' && req.method !== 'HEAD') return refuser();
+    const chemin = url.pathname.slice('/f/cine'.length);
+    const image = /^\/image\/([0-9a-f]{32})\/(\w+)$/i.exec(chemin);
+    if (image) {
+      if (!IMAGES.has(image[2])) return refuser();
+      const largeur = Math.min(1920, Math.max(40, Number.parseInt(url.searchParams.get('l'), 10) || 400));
+      const tag = encodeURIComponent(url.searchParams.get('tag') || '');
+      return relayer(req, res, `/Items/${image[1]}/Images/${image[2]}?maxWidth=${largeur}&quality=85&tag=${tag}`, !!tag);
+    }
+    if (!FLUX.some(f => f.test(chemin))) return refuser();
+    url.searchParams.delete('token');   // le jeton du panneau reste ici
+    const q = url.searchParams.toString();
+    relayer(req, res, chemin + (q ? '?' + q : ''), false);
+  }
+
+  return {
+    name: 'Ciné',
+    icon: '🎬',
+    fichier,
+    actions: {
+      etat: { label: 'État', run: etat },
+      films: { label: 'Films', run: films },
+      film: { label: 'Film', run: ({ id }) => details(id) },
+      lecture: { label: 'Lire un film', run: lecture },
+      suivi: { label: 'Suivi de la lecture', run: suivi },
+      vu: { label: 'Marquer comme vu', run: ({ id, vu }) => demander(vu ? 'POST' : 'DELETE', `/UserPlayedItems/${idValide(id)}?userId=${reg.utilisateur}`).then(() => null) },
+    },
+  };
+};

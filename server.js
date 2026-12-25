@@ -100,7 +100,7 @@ const serveur = http.createServer(async (req, res) => {
   }
 
   // Fichiers statiques
-  let file = path.normalize(path.join(ROOT, 'public', url.pathname === '/' ? 'index.html' : url.pathname));
+  let file = path.normalize(path.join(ROOT, 'public', url.pathname.endsWith('/') ? url.pathname + 'index.html' : url.pathname));
   if (!file.startsWith(path.join(ROOT, 'public'))) return send(res, 403, {});
   fs.readFile(file, (err, data) => {
     if (err) { res.writeHead(404); return res.end('Introuvable'); }
