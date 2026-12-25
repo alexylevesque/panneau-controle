@@ -2,8 +2,9 @@
 # Ajoute un disque au complet à l'espace des films de la Z200. /mnt/films reste le même dossier, en plus gros.
 # À lancer sur la Z200 (en SSH), avec ton utilisateur normal, en donnant un bout du modèle montré par « lsblk -o NAME,SIZE,MODEL » :
 #   curl -fsSL https://raw.githubusercontent.com/alexylevesque/panneau-controle/main/serveur/ajouter-disque-films.sh | bash -s -- WD10EZEX
-# Pour donner aux films la place que la sauvegarde n'utilise pas (ici, elle garde 64 Go, et rien n'est effacé dedans) :
-#   … | bash -s -- --sauvegarde 64
+# Pour donner aux films la place que la sauvegarde n'utilise pas (rien n'est effacé dedans).
+# Ici, elle garde 32 Go, et 32 Go vont à la musique, dans /mnt/musique :
+#   … | bash -s -- --sauvegarde 32 32
 # Le nouveau disque est effacé, après une confirmation. Les films déjà là ne bougent pas.
 # Chaque film reste entier sur un des disques : si un disque brise, on perd seulement les films qui étaient dessus.
 set -euo pipefail
@@ -13,10 +14,12 @@ FSTAB="/etc/fstab"
 UNITE="/etc/systemd/system/mnt-films.mount"
 ANCIEN="/mnt/stockage"      # où le disque a pu être branché avant d'être donné aux films
 SAUVEGARDE="/mnt/sauvegarde"
+MUSIQUE="/mnt/musique"
 SERVICES=(jellyfin.service conversion-dvd.path)
 AVANT=""                    # copie de fstab : remplie seulement pendant le changement
 TEMP=""
 NEUFS=()                    # les dossiers de disques à ajouter
+UUID_MUSIQUE=""
 REMETTRE=()                 # ceux à rebrancher si ça rate
 
 refuser() { echo "❌ $* Je n'ai rien changé." >&2; exit 1; }
@@ -116,16 +119,18 @@ verifier_sauvegarde() {
   mountpoint -q "$SAUVEGARDE" || refuser "$SAUVEGARDE n'est pas branché."
   [[ "$(findmnt -n -o SOURCE "$SAUVEGARDE")" = "$(partition "$1" 1)" && -n "$(partition "$1" 2)" && -z "$(partition "$1" 3)" ]] \
     || refuser "Les partitions du disque ne sont pas comme prévu."
+  [[ "$3" =~ ^[0-9]+$ ]] || refuser "La place de la musique doit être un nombre de Go, par exemple 32."
+  if (( $3 > 0 )) && { mountpoint -q "$MUSIQUE" || [[ -n "$(ls -A "$MUSIQUE" 2>/dev/null)" ]]; }; then refuser "$MUSIQUE sert déjà."; fi
   local utilise taille
   utilise=$(df -BG --output=used "$SAUVEGARDE" | tail -n 1 | tr -dc 0-9)
   taille=$(df -BG --output=size "$SAUVEGARDE" | tail -n 1 | tr -dc 0-9)
   (( utilise * 2 < $2 )) || refuser "La sauvegarde utilise déjà $utilise Go : $2 Go, c'est trop serré."
-  (( $2 + 10 < taille )) || refuser "La sauvegarde a déjà seulement $taille Go."
+  (( $2 + $3 + 10 < taille )) || refuser "La sauvegarde a seulement $taille Go à partager."
 }
 
 # Réduit la sauvegarde sans rien effacer, puis prépare la place libérée. La partition des films n'est jamais déplacée.
 partager_sauvegarde() {
-  local disque="$1" go="$2" part secteurs debut fin code=0
+  local disque="$1" go="$2" musique="$3" part secteurs debut fin code=0 films=3
   part=$(partition "$disque" 1)
   sudo sfdisk -d "$disque" | tee "$HOME/partitions-avant-films.txt" >/dev/null
   sudo e2fsck -f -p "$part" || code=$?
@@ -136,10 +141,19 @@ partager_sauvegarde() {
   debut=$(( (secteurs + 2047) / 2048 * 2048 ))
   fin=$(champ "$disque" 2 start)
   (( fin - debut > 2048 * 1024 )) || { echo "❌ Pas de place libre entre la sauvegarde et les films." >&2; exit 1; }
+  if (( musique > 0 )); then
+    echo "start=$debut, size=$(( musique * 2097152 )), type=linux" | sudo sfdisk -q --append "$disque"
+    debut=$(( debut + musique * 2097152 ))
+    films=4
+  fi
   echo "start=$debut, size=$(( fin - debut )), type=linux" | sudo sfdisk -q --append "$disque"
   sudo udevadm settle
   sudo resize2fs "$(partition "$disque" 1)"
-  PART=$(partition "$disque" 3)
+  if (( musique > 0 )); then
+    sudo mkfs.ext4 -q -F -m 0 -L musique "$(partition "$disque" 3)"
+    UUID_MUSIQUE=$(sudo blkid -s UUID -o value "$(partition "$disque" 3)")
+  fi
+  PART=$(partition "$disque" "$films")
   sudo mkfs.ext4 -q -F -m 0 -L stockage "$PART"
   UUID_NEUF=$(sudo blkid -s UUID -o value "$PART")
 }
@@ -183,6 +197,7 @@ ecrire_fstab() {
     $2 == films { $2 = films "-1" }
     { print }' "$FSTAB" > "$TEMP/fstab"
   echo "UUID=$UUID_NEUF $1 ext4 defaults,nofail 0 2" >> "$TEMP/fstab"
+  if [[ -n "$UUID_MUSIQUE" ]]; then echo "UUID=$UUID_MUSIQUE $MUSIQUE ext4 defaults,nofail 0 2" >> "$TEMP/fstab"; fi
   sudo install -m 644 "$TEMP/fstab" "$FSTAB"
 }
 
@@ -223,15 +238,16 @@ fin() {
 principal() {
   [[ "$(id -u)" != 0 ]] || refuser "Lance ce script avec ton utilisateur normal, pas avec sudo."
   [[ -n "${1:-}" ]] || refuser "Il manque le modèle du disque, par exemple WD10EZEX."
-  local disque branches=() n b go=""
+  local disque branches=() n b go="" musique=0
   mountpoint -q "$FILMS" || refuser "Le disque des films n'est pas branché sur $FILMS."
   if [[ ! -f "$UNITE" ]]; then
     awk -v f="$FILMS" '$2 == f { trouve = 1 } END { exit !trouve }' "$FSTAB" || refuser "$FILMS n'est pas dans $FSTAB."
   fi
   if [[ "$1" = --sauvegarde ]]; then
     go="${2:-64}"
+    musique="${3:-0}"
     disque=$(lsblk -npo PKNAME "$(findmnt -n -o SOURCE "$SAUVEGARDE")" | awk 'NR == 1')
-    verifier_sauvegarde "$disque" "$go"
+    verifier_sauvegarde "$disque" "$go" "$musique"
   else
     disque=$(trouver_disque "$1")
     verifier_disque "$disque"
@@ -260,7 +276,7 @@ principal() {
 
   echo "▶ 2/4 Nouveau disque"
   if [[ -n "$go" ]]; then
-    echo "   La sauvegarde passe à $go Go, le reste va aux films. Rien n'est effacé."
+    echo "   Sauvegarde : $go Go. Musique : $musique Go. Le reste va aux films. Rien n'est effacé."
   else
     confirmer "$disque"
     verifier_repos
@@ -281,15 +297,17 @@ principal() {
     REMETTRE=("$SAUVEGARDE")
     while read -r b; do if [[ -n "$b" && "$b" != "$SAUVEGARDE" ]]; then REMETTRE+=("$b"); fi; done < <(lsblk -nro MOUNTPOINT "$disque")
     for b in "${REMETTRE[@]}"; do sudo umount "$b"; done
-    partager_sauvegarde "$disque" "$go"
+    partager_sauvegarde "$disque" "$go" "$musique"
     for b in "${REMETTRE[@]}"; do sudo mount "$b"; done
   fi
+  if [[ -n "$UUID_MUSIQUE" ]]; then NEUFS+=("$MUSIQUE"); fi
   for b in "${NEUFS[@]}"; do creer_point "$b"; done
   ecrire_fstab "$FILMS-$n"
   ecrire_unite "${branches[@]}"
   sudo systemctl daemon-reload
   for b in "${NEUFS[@]}"; do sudo mount "$b"; done
   sudo chmod 755 "$FILMS-$n"
+  if [[ -n "$UUID_MUSIQUE" ]]; then sudo chown "$USER": "$MUSIQUE"; fi
   sudo systemctl enable -q mnt-films.mount
   sudo systemctl start mnt-films.mount
   # On écrit et on efface un petit fichier pour être sûr que l'espace réuni marche
@@ -302,6 +320,8 @@ principal() {
   sudo e2label "$PART" "films-$n"
   systemctl is-active "${SERVICES[@]}" || true
   df -h "$FILMS" "${branches[@]}"
+  if [[ -n "$go" ]]; then df -h --output=source,size,used,avail,target "$SAUVEGARDE"; fi
+  if [[ -n "$UUID_MUSIQUE" ]]; then df -h --output=source,size,used,avail,target "$MUSIQUE"; fi
   echo
   echo "✔ C'est fait! Tes films ont maintenant $(df -h --output=size "$FILMS" | tail -n 1 | tr -d ' ') en tout, et rien ne change dans Jellyfin."
 }

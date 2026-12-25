@@ -50,8 +50,8 @@ curl -fsSL https://raw.githubusercontent.com/alexylevesque/panneau-controle/main
 
 **Le nouveau disque est effacé**, après une confirmation. Chaque film est sur un seul des disques : si un disque brise, tu perds seulement les films qui étaient dessus.
 
-Pour donner aux films la place que la sauvegarde de nuit n'utilise pas (ici, elle garde 64 Go, et rien n'est effacé dedans), quand aucun film ne se convertit :
+Pour donner aux films la place que la sauvegarde de nuit n'utilise pas (ici, elle garde 32 Go, la musique prend 32 Go dans `/mnt/musique`, et rien n'est effacé), quand aucun film ne se convertit :
 
 ```
-curl -fsSL https://raw.githubusercontent.com/alexylevesque/panneau-controle/main/serveur/ajouter-disque-films.sh | bash -s -- --sauvegarde 64
+curl -fsSL https://raw.githubusercontent.com/alexylevesque/panneau-controle/main/serveur/ajouter-disque-films.sh | bash -s -- --sauvegarde 32 32
 ```
