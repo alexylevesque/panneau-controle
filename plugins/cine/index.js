@@ -66,6 +66,29 @@ function profil(video, audio, dessiner) {
   };
 }
 
+// Ce que chaque sorte de ligne du journal des DVD veut dire. Le journal mêle la copie et la conversion : un disque
+// remis dans le lecteur peut écrire une erreur pendant une conversion, donc la dernière ligne ne suffit pas.
+const LIGNE_DVD = /^(\d\S+) (\S+) {2}(.+)$/u;
+const FIN_CONVERSION = /(?:est complet dans Jellyfin|❌ La conversion a raté)/u;
+const SANS_EFFET = /^(🍿|⚠️)/u;
+
+function dvdEnCours(lignes) {
+  let copie = null;
+  let conversion = null;
+  for (const ligne of lignes) {
+    const m = LIGNE_DVD.exec(ligne);
+    if (!m) continue;   // la suite d'un message d'erreur
+    const vu = { quand: new Date(m[1] + 'T' + m[2]).getTime(), texte: m[3].replace(/^\S+ /u, '').replace(/…$/u, '') };
+    if (m[3].startsWith('⏳')) conversion = vu;
+    else if (m[3].startsWith('📀')) copie = vu;
+    else if (FIN_CONVERSION.test(m[3])) conversion = null;
+    else if (!SANS_EFFET.test(m[3])) copie = null;
+  }
+  // Une conversion prend quelques heures au plus : une vieille ligne veut dire que la tour a été fermée en chemin
+  const recent = x => x && Date.now() - x.quand < 24 * 3600e3;
+  return [conversion, copie].find(recent)?.texte || '';
+}
+
 module.exports = (cfg) => {
   if (fs.existsSync('/system/build.prop')) return null;   // pas sur la tablette Android
   const base = new URL(cfg.jellyfin || 'http://127.0.0.1:8096');   // NOSONAR : Jellyfin roule sur la même machine
@@ -137,24 +160,16 @@ module.exports = (cfg) => {
 
   // ---- Films ----
 
-  // Une copie ou une conversion de DVD en cours (voir serveur/dvd). Le journal mêle les deux : un disque remis dans
-  // le lecteur peut écrire une erreur pendant une conversion, donc la dernière ligne ne suffit pas.
+  // Une copie ou une conversion de DVD en cours (voir serveur/dvd)
   function dvd() {
-    let copie = null, conversion = null;
+    let lignes;
     try {
-      for (const ligne of fs.readFileSync(JOURNAL_DVD, 'utf8').trim().split('\n').slice(-60)) {
-        const m = /^(\d\S+ \S+) {2}(\S+) (.+)$/u.exec(ligne);
-        if (!m) continue;   // la suite d'un message d'erreur
-        const [, quand, signe, texte] = m;
-        if (signe === '⏳') conversion = { quand, texte };
-        else if (signe === '📀') copie = { quand, texte };
-        else if (/ est complet dans Jellyfin|^La conversion a raté/.test(texte)) conversion = null;
-        else if (signe !== '🍿' && signe !== '⚠️') copie = null;
-      }
-    } catch (e) { return ''; /* la copie des DVD n'est pas installée */ }
-    // Une conversion prend quelques heures au plus : une vieille ligne veut dire que la tour a été fermée en chemin
-    const enCours = [conversion, copie].find(x => x && Date.now() - new Date(x.quand.replace(' ', 'T')).getTime() < 24 * 3600e3);
-    return enCours ? enCours.texte.replace(/…$/, '') : '';
+      lignes = fs.readFileSync(JOURNAL_DVD, 'utf8').trim().split('\n').slice(-60);
+    } catch (error) {
+      if (error.code !== 'ENOENT') console.warn('[cine] journal des DVD :', error.message);
+      return '';   // la copie des DVD n'est pas installée
+    }
+    return dvdEnCours(lignes);
   }
 
   async function films() {
