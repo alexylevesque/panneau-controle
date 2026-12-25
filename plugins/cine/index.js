@@ -8,6 +8,7 @@ const crypto = require('node:crypto');
 
 const ROOT = path.join(__dirname, '..', '..');
 const FICHIER = path.join(ROOT, 'cine.json');
+const titres = require('./titres');
 const PLACES = path.join(ROOT, 'cine-places.json');
 const JOURNAL_DVD = '/var/lib/copie-dvd/journal.txt';
 const ID = /^[0-9a-f]{32}$/i;
@@ -36,7 +37,7 @@ function film(x) {
     annee: x.ProductionYear || 0,
     duree: Math.round((x.RunTimeTicks || 0) / SEC),
     genres: x.Genres || [],
-    resume: x.Overview || '',
+    resume: (x.Overview || '').replace(/ ([:;!?»])/g, '\u00a0$1'),
     note: x.CommunityRating || 0,
     classement: x.OfficialRating || '',
     ajoute: x.DateCreated || '',
@@ -46,6 +47,11 @@ function film(x) {
     affiche: images.Primary || '',
     capture: (x.PrimaryImageAspectRatio || 0) > 1,   // pas une vraie affiche : une image prise dans le film
     fond: (x.BackdropImageTags || [])[0] || '',
+    // Le titre dessiné est souvent en anglais : on le montre seulement si c'est le même titre
+    logo: titres.simple(x.OriginalTitle || x.Name) === titres.simple(x.Name) ? images.Logo || '' : '',
+    slogan: (x.Taglines || [])[0] || '',
+    tmdb: x.ProviderIds?.Tmdb || '',
+    propre: titres.nettoyer(x.Name).titre,   // pour commencer la recherche du vrai titre
   };
 }
 
@@ -102,16 +108,17 @@ module.exports = (cfg) => {
 
   const entete = () => `MediaBrowser Client="Cine", Device="Tele", DeviceId="${reg.appareil}", Version="1"` + (reg.cle ? `, Token="${reg.cle}"` : '');
 
-  function demander(methode, chemin, corps) {
+  function demander(methode, chemin, corps, attente = 20000) {
     return new Promise((resolve, reject) => {
       const data = corps ? JSON.stringify(corps) : '';
       const headers = { Authorization: entete(), Accept: 'application/json' };
       if (corps) { headers['Content-Type'] = 'application/json'; headers['Content-Length'] = Buffer.byteLength(data); }
-      const req = http.request({ host: base.hostname, port: base.port || 80, method: methode, path: chemin, agent, headers, timeout: 20000 }, res => {
+      const req = http.request({ host: base.hostname, port: base.port || 80, method: methode, path: chemin, agent, headers, timeout: attente }, res => {
         const morceaux = [];
         res.on('data', c => morceaux.push(c));
         res.on('end', () => {
           if (res.statusCode === 401) return reject(new Deconnecte('Ciné n\'est plus branché à Jellyfin'));
+          if (res.statusCode === 403) return reject(new Error('Ton compte Jellyfin n\'a pas le droit de faire ça'));
           if (res.statusCode >= 400) return reject(new Error(`Jellyfin a répondu ${res.statusCode}`));
           const texte = Buffer.concat(morceaux).toString('utf8');
           try { resolve(texte ? JSON.parse(texte) : null); } catch (e) { reject(new Error('Réponse de Jellyfin illisible')); }
@@ -194,9 +201,110 @@ module.exports = (cfg) => {
   }
 
   async function films() {
-    const champs = 'Overview,Genres,DateCreated,PrimaryImageAspectRatio';
+    const champs = 'Overview,Genres,DateCreated,PrimaryImageAspectRatio,ProviderIds,OriginalTitle,Taglines,MediaStreams,Settings';
     const r = await demander('GET', `/Items?userId=${reg.utilisateur}&recursive=true&includeItemTypes=Movie,Video&mediaTypes=Video&fields=${champs}&sortBy=SortName&limit=2000&enableTotalRecordCount=false`);
-    return { films: r.Items.map(filmPlace), dvd: dvd() };
+    reconnaitre(r.Items).catch(error => console.warn('[cine] recherche des titres :', error.message));
+    return { films: r.Items.map((x, i, tous) => ({ ...filmPlace(x), version: version(x, tous) })), dvd: dvd() };
+  }
+
+  // Le même film copié dans deux langues : on montre laquelle est laquelle
+  function version(x, tous) {
+    const numero = x.ProviderIds?.Tmdb;
+    if (!numero || tous.filter(y => y.ProviderIds?.Tmdb === numero).length < 2) return '';
+    const audio = pistes(x).audio;
+    return audio.length ? audio[0].nom : '';
+  }
+
+  // ---- Titres, affiches et descriptions ----
+  // Jellyfin va chercher les détails sur TheMovieDb ; ici on lui dit de quel film il s'agit
+
+  async function chercherLangue(id, titre, annee, langue) {
+    const r = await demander('POST', '/Items/RemoteSearch/Movie', { ItemId: id, SearchInfo: { Name: titre, Year: annee || undefined, MetadataLanguage: langue } });
+    return (r || []).filter(x => x.ProviderIds?.Tmdb).map(x => ({
+      id: x.ProviderIds.Tmdb, nom: x.Name, noms: [x.Name], annee: x.ProductionYear || 0, resume: x.Overview || '',
+      image: (x.ImageUrl || '').replace('/original/', '/w342/'),
+    }));
+  }
+  // Les titres du Québec (« Boréal Express »), sinon ceux de la France (« Le Pôle express »).
+  // Sans description en fr-CA, TheMovieDb n'a pas de version québécoise et rend le titre original.
+  const quebecois = new Set();
+  async function chercherFilms(id, titre, annee) {
+    const [ca, fr] = await Promise.all([chercherLangue(id, titre, annee, 'fr-CA'), chercherLangue(id, titre, annee, 'fr')]);
+    const parId = new Map(ca.map(f => [f.id, f]));
+    return fr.map(f => {
+      const q = parId.get(f.id);
+      if (!q?.resume) return f;
+      quebecois.add(f.id);
+      return { ...q, noms: [q.nom, f.nom], image: q.image || f.image };
+    });
+  }
+
+  async function modifier(id, changer) {
+    const x = await demander('GET', `/Items/${id}?userId=${reg.utilisateur}`);
+    changer(x);
+    await demander('POST', `/Items/${id}`, x);
+  }
+
+  // Le fichier et son dossier ne bougent pas : seule la fiche dans Jellyfin change
+  async function choisir({ id, tmdb }) {
+    idValide(id);
+    if (!/^\d{1,9}$/.test(String(tmdb))) throw new Error('Film inconnu');
+    await modifier(id, x => {
+      x.PreferredMetadataLanguage = quebecois.has(String(tmdb)) ? 'fr-CA' : 'fr';
+      x.LockedFields = (x.LockedFields || []).filter(c => c !== 'Name');
+    });
+    // Les images sont prises en pleine qualité : ça peut être long pendant une conversion
+    await demander('POST', `/Items/RemoteSearch/Apply/${id}?replaceAllImages=true`, { ProviderIds: { Tmdb: String(tmdb) }, SearchProviderName: 'TheMovieDb' }, 120000);
+    return details(id);
+  }
+
+  // Une vidéo de famille n'est pas sur internet : on garde juste le titre écrit
+  async function nommer({ id, titre }) {
+    idValide(id);
+    const nom = String(titre || '').trim().slice(0, 150);
+    if (!nom) throw new Error('Écris un titre');
+    await modifier(id, x => {
+      x.Name = nom;
+      x.LockedFields = [...new Set([...(x.LockedFields || []), 'Name'])];
+    });
+    return details(id);
+  }
+
+  // Les films que Jellyfin n'a pas reconnus à cause de l'étiquette du DVD : un seul essai par titre, et seulement si c'est sûr
+  const essayes = new Set();
+  let enRecherche = false;
+  async function reconnaitre(items) {
+    if (enRecherche) return;
+    enRecherche = true;
+    try {
+      await enFrancais(items);
+      for (const x of items) {
+        const { titre, annee } = titres.nettoyer(x.Name);
+        const long = (x.RunTimeTicks || 0) / SEC >= 40 * 60;
+        if (!titre || !long || x.ProviderIds?.Tmdb || (x.LockedFields || []).includes('Name') || essayes.has(x.Id + titre)) continue;
+        const bon = await pareil(x.Id, titre, annee);
+        essayes.add(x.Id + titre);
+        if (bon) await choisir({ id: x.Id, tmdb: bon.id });
+      }
+    } finally { enRecherche = false; }
+  }
+  // Un film que Jellyfin a reconnu tout seul : on reprend sa fiche une fois, avec le titre et la description du Québec
+  async function enFrancais(items) {
+    for (const x of items) {
+      const numero = x.ProviderIds?.Tmdb;
+      if (!numero || x.PreferredMetadataLanguage || (x.LockedFields || []).includes('Name') || essayes.has(x.Id)) continue;
+      essayes.add(x.Id);
+      await chercherFilms(x.Id, x.OriginalTitle || x.Name, x.ProductionYear);   // dit s'il y a une version québécoise
+      await choisir({ id: x.Id, tmdb: numero });
+    }
+  }
+  async function pareil(id, titre, annee) {
+    const voulu = titres.simple(titre);
+    const fr = await chercherFilms(id, titre, annee);
+    const bon = fr.find(f => f.noms.some(n => titres.simple(n) === voulu));
+    if (bon || !fr.length) return bon;
+    // Le DVD porte souvent le titre anglais
+    return (await chercherLangue(id, titre, annee, 'en')).find(f => titres.simple(f.nom) === voulu);
   }
 
   async function details(id) {
@@ -206,7 +314,7 @@ module.exports = (cfg) => {
     const source = (x.MediaSources || [])[0] || {};
     return Object.assign(filmPlace(x), {
       realisation: noms('Director').slice(0, 2),
-      acteurs: noms('Actor').slice(0, 4),
+      acteurs: gens.filter(p => p.Type === 'Actor').slice(0, 7).map(p => ({ id: p.Id, nom: p.Name, role: p.Role || '', photo: p.PrimaryImageTag || '' })),
       pistes: pistes(source),
     });
   }
@@ -331,9 +439,9 @@ module.exports = (cfg) => {
     const image = /^\/image\/([0-9a-f]{32})\/(\w+)$/i.exec(chemin);
     if (image) {
       if (!IMAGES.has(image[2])) return refuser();
-      const largeur = Math.min(1920, Math.max(40, Number.parseInt(url.searchParams.get('l'), 10) || 400));
+      const largeur = Math.min(3840, Math.max(40, Number.parseInt(url.searchParams.get('l'), 10) || 400));
       const tag = encodeURIComponent(url.searchParams.get('tag') || '');
-      return relayer(req, res, `/Items/${image[1]}/Images/${image[2]}?maxWidth=${largeur}&quality=85&tag=${tag}`, !!tag);
+      return relayer(req, res, `/Items/${image[1]}/Images/${image[2]}?maxWidth=${largeur}&quality=96&tag=${tag}`, !!tag);
     }
     if (!FLUX.some(f => f.test(chemin))) return refuser();
     url.searchParams.delete('token');   // le jeton du panneau reste ici
@@ -348,6 +456,10 @@ module.exports = (cfg) => {
     actions: {
       etat: { label: 'État', run: etat },
       films: { label: 'Films', run: films },
+      chercher: { label: 'Chercher un titre', run: ({ id, texte }) => titres.chercher(String(texte || '').slice(0, 100), (t, a, langue) => (langue === 'en' ? chercherLangue : chercherFilms)(idValide(id), t, a, langue)) },
+      gens: { label: 'Qui joue dedans', run: ({ ids }) => titres.gens((Array.isArray(ids) ? ids : []).map(String).filter(x => /^\d{1,9}$/.test(x)).slice(0, 6)) },
+      choisir: { label: 'Choisir le bon film', run: choisir },
+      nommer: { label: 'Changer le titre', run: nommer },
       film: { label: 'Film', run: ({ id }) => details(id) },
       lecture: { label: 'Lire un film', run: lecture },
       suivi: { label: 'Suivi de la lecture', run: suivi },

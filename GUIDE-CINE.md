@@ -27,9 +27,18 @@ Ciné montre un code. Scanne le code QR avec l'iPhone, connecte-toi à Jellyfin 
 | Bas | Langue, sous-titres, recommencer |
 | Retour | Sort du film, la place est gardée |
 
+## Changer le titre d'un film
+
+1. Ouvre le film, puis **Trouver le vrai titre** (ou **Changer le titre**).
+2. Écris le titre, même avec des fautes.
+3. Choisis le bon film dans **Tu voulais dire…**. L'affiche, la photo, la description et les acteurs arrivent tout seuls.
+
+Aucun bon choix ? Prends **Aucun de ceux-là** : Ciné garde le titre que tu as écrit.
+
 ## Bon à savoir
 
 - Les améliorations de Ciné arrivent avec le bouton **Mettre à jour** du panneau. L'app de la télé n'est pas à réinstaller.
 - Comme le panneau, Ciné s'ouvre sans mot de passe sur le Wi-Fi de la maison.
-- Un DVD sans affiche garde le nom du disque. Pour corriger le titre et trouver l'affiche : dans Jellyfin, ouvre le film, **⋮ > Identifier**.
+- Ciné reconnaît tout seul un film dont le titre est exact. Il lui faut internet sur la Z200.
+- Le changement de titre ne renomme aucun fichier sur la Z200.
 - Pour rebrancher Ciné à un autre compte Jellyfin : efface `cine.json` sur la Z200, puis `sudo systemctl restart panneau`.
