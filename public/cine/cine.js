@@ -487,16 +487,12 @@
     return promesseHls;
   }
 
-  // Le lecteur de la Fire TV est un essai, choisi dans le menu. S'il fait tomber l'app, le prochain film part avec celui de Ciné.
-  const parTele = () => !!window.cineTelePret && lireLocal('lecteur') === 'tele';
-  function jouer(f, depart, reprise) {
-    const tele = !reprise?.page && parTele();
+  function jouer(f, depart) {
     let l = null, hls = null, ferme = false, tour = 0, cible = null, nbSauts = 0, dernierSaut = 0;
-    let mCible = 0, mCache = 0, mAttend = 0, mReprise = 0, mTele = 0, menu = null, rang = null, reculDirect = false;
+    let mCible = 0, mCache = 0, mAttend = 0, mReprise = 0, menu = null, rang = null, reculDirect = false;
     let rendu = depart || 0;   // où on est dans le film, même quand la vidéo a planté ou se recharge
     let choixIci = {}, aJoue = false, reprises = 0, panneA = -1, netteArret = null;
-    const video = tele ? window.lecteurTele(boite) : e('video');
-    if (tele) ecrireLocal('lecteur', 'essai');
+    const video = e('video');
     video.autoplay = true;
     const roue = e('div', 'attend');
     const plein = e('i'), rond = e('em'), t1 = e('span'), t2 = e('span');
@@ -590,8 +586,6 @@
       if (ferme || moi !== tour) return;
       const suite = await api('lecture', { id: f.id, video: VIDEO, audio: AUDIO, position, direct: !reculDirect, ...choix });
       if (ferme || moi !== tour) return;
-      // Le lecteur de la télé prend le fichier tel quel : une autre langue ou des sous-titres passent par celui de Ciné
-      if (tele && (suite.type !== 'direct' || suite.vtt)) { ecrireLocal('lecteur', 'tele'); avis('Cette langue passe par le lecteur de Ciné'); parCine(choix); return; }
       l = suite;
       if (!f.duree) f.duree = l.film.duree;
       video.replaceChildren();
@@ -603,7 +597,7 @@
         video.append(s);
       }
       video.onloadedmetadata = () => { if (rendu > 0 && l.type === 'direct') video.currentTime = rendu; reglerImage(); };
-      if (l.type === 'direct') { video.src = avecJeton(l.url); if (tele) mTele = setTimeout(() => { if (!video.readyState) refusTele(); }, 20000); }
+      if (l.type === 'direct') { video.src = avecJeton(l.url); }
       else {
         const Hls = await chargerHls();
         if (ferme || moi !== tour) return;
@@ -628,25 +622,11 @@
 
     // Un DVD est agrandi par nous (image.js). Les sous-titres en texte sont dessinés par la télé, sous notre image : on la laisse faire.
     // Jamais dans l'app de la télé : lire l'image du film avec la carte graphique ferme l'app (vu sur la Fire TV le 25 déc. 2026).
-    const petite = () => !tele && !window.ReactNativeWebView && video.videoHeight > 0 && video.videoHeight < 900 && !l?.vtt;
+    const petite = () => !window.ReactNativeWebView && video.videoHeight > 0 && video.videoHeight < 900 && !l?.vtt;
     function reglerImage() {
       if (netteArret) { netteArret(); netteArret = null; }
       if (ferme || !petite() || lireLocal('image') !== 'essai') return;
       netteArret = window.agrandirImage(video, () => { netteArret = null; ecrireLocal('image', 'normale'); });
-    }
-
-    // Repart le même film au même endroit, avec l'autre lecteur
-    function parCine(choix) { quitter(); jouer(f, rendu, { page: true, choix }); }
-    function refusTele() {
-      if (ferme) return;
-      avis('Le lecteur de la télé ne prend pas ce film, celui de Ciné continue');
-      parCine(choixIci);
-    }
-    function changerLecteur(nom) {
-      const choix = { piste: l.piste, sousTitre: l.sousTitre }, p = ici();
-      quitter();
-      ecrireLocal('lecteur', nom);
-      jouer(f, p, { choix });
     }
 
     function echec(texte) {
@@ -659,11 +639,10 @@
     function quitter() {
       if (ferme) return;
       ferme = true;
-      [mCible, mCache, mAttend, mReprise, mTele].forEach(clearTimeout);
+      [mCible, mCache, mAttend, mReprise].forEach(clearTimeout);
       clearInterval(regulier);
       suivre('fin');
       if (netteArret) netteArret();
-      if (tele) { video.arreter(); if (lireLocal('lecteur') === 'essai' && video.readyState && !video.error) ecrireLocal('lecteur', 'tele'); }
       if (hls) hls.destroy();
       video.removeAttribute('src'); video.load();   // libère le décodeur de la télé
       boite.hidden = true; boite.replaceChildren();
@@ -672,7 +651,6 @@
 
     video.onerror = () => {
       if (ferme || l?.type !== 'direct') return;
-      if (tele) { refusTele(); return; }
       // Un film qui jouait est lisible : c'est la connexion qui a coupé
       const code = video.error?.code;
       if (code === MediaError.MEDIA_ERR_NETWORK || (aJoue && code === MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED)) { incident('La tour ne répond plus'); return; }
@@ -708,7 +686,6 @@
       if (p.audio.length > 1) boiteMenu.append(e('h2', '', 'Langue'), e('div', '', ...p.audio.map(a => op(a.nom, a.index === l.piste, () => changerPiste(a.index, l.sousTitre)))));
       if (p.sousTitres.length) boiteMenu.append(e('h2', '', 'Sous-titres'), e('div', '', op('Aucun', l.sousTitre < 0, () => changerPiste(l.piste, -1)), ...p.sousTitres.map(s => op(s.nom, s.index === l.sousTitre, () => changerPiste(l.piste, s.index)))));
       if (petite()) boiteMenu.append(e('h2', '', 'Image'), e('div', '', ...[['Normale', 'normale'], ['Plus nette', 'essai']].map(([nom, choix]) => op(nom, !!netteArret === (choix === 'essai'), () => { ecrireLocal('image', choix); reglerImage(); }))));
-      if (window.cineTelePret) boiteMenu.append(e('h2', '', 'Lecteur'), e('div', '', op('Ciné', !tele, () => changerLecteur('cine')), op('Fire TV (essai)', tele, () => changerLecteur('tele'))));
       if (!ops.length) boiteMenu.append(e('h2', '', 'Langue'), e('div', '', op(p.audio[0]?.nom || 'Une seule piste', true, () => {})));
       boite.append(boiteMenu);
       menu = { noeud: boiteMenu, b: boutons(ops, Math.max(0, ops.findIndex(o => o.querySelector('svg')))) };
@@ -762,7 +739,7 @@
       }
     }
     async function commencer() {
-      const choix = reprise?.choix || await pisteVoulue();
+      const choix = await pisteVoulue();
       if (!ferme) await preparer(depart, choix);
     }
     commencer().catch(error => incident(error.message));
