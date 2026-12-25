@@ -28,6 +28,20 @@ function idValide(id) {
   return String(id);
 }
 
+// L'âge conseillé, écrit au long : « CA-14A » ou « FR-12 » se lit mal, et un chiffre seul ressemble à une note
+const POUR_TOUS = new Set(['G', 'TP', 'U', 'AL', 'E', 'C', '0', 'TV-G', 'TV-Y']);
+const PARENTS = new Set(['PG', 'TV-PG']);
+const ADULTES = { R: '17 ans et +', 'CA-R': '18 ans et +', A: '18 ans et +', 'TV-MA': '18 ans et +' };
+function age(brut) {
+  const c = String(brut || '').trim().toUpperCase();
+  const sansPays = c.replace(/^(?!TV-|PG-|NC-)[A-Z]{2,4}-/, '');
+  if (POUR_TOUS.has(sansPays)) return 'Pour tous';
+  if (PARENTS.has(sansPays)) return 'Avec un parent';
+  if (ADULTES[c] || ADULTES[sansPays]) return ADULTES[c] || ADULTES[sansPays];
+  const ans = /\d+/.exec(sansPays);
+  return ans ? Number(ans[0]) + ' ans et +' : '';
+}
+
 function film(x) {
   const u = x.UserData || {};
   const images = x.ImageTags || {};
@@ -39,7 +53,7 @@ function film(x) {
     genres: x.Genres || [],
     resume: (x.Overview || '').replace(/ ([:;!?»])/g, '\u00a0$1'),
     note: x.CommunityRating || 0,
-    classement: x.OfficialRating || '',
+    classement: age(x.OfficialRating),
     ajoute: x.DateCreated || '',
     position: Math.round((u.PlaybackPositionTicks || 0) / SEC),
     vu: !!u.Played,

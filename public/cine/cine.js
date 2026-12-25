@@ -93,7 +93,7 @@
     if (f.annee) m.append(e('span', '', String(f.annee)));
     if (f.duree) m.append(e('span', '', duree(f.duree)));
     if (f.genres.length) m.append(e('span', '', f.genres.slice(0, 3).join(', ')));
-    if (f.classement) m.append(e('b', '', f.classement.replace(/^CA-/, '')));
+    if (f.classement) m.append(e('b', '', f.classement));
     if (f.version) m.append(e('span', '', 'Version : ' + f.version.toLowerCase()));
     return m;
   }
@@ -320,7 +320,7 @@
       ? [bouton('Reprendre à ' + horloge(f.position), 'joue', () => jouer(f, f.position)), bouton('Recommencer', 'debut', () => jouer(f, 0)), bVu, bTitre]
       : [bouton('Regarder', 'joue', () => jouer(f, 0)), bVu, bTitre];
     const infos = meta(f);
-    if (f.note) infos.prepend(e('span', 'note', f.note.toFixed(1).replace('.', ',') + ' sur 10'));
+    if (f.note) infos.prepend(e('span', 'note', 'Note : ' + f.note.toFixed(1).replace('.', ',') + ' sur 10'));
     if (f.duree) infos.append(e('span', 'fin', 'Finit à ' + finVers(f.duree - (enCours(f) ? f.position : 0))));
     const texte = f.resume || (f.tmdb ? '' : 'Je ne connais pas encore ce film. Trouve son vrai titre, et je vais chercher l’affiche, les photos et la description.');
     ecran.replaceChildren(e('section', 'fiche' + (f.titre.length > 32 ? ' long' : '') + (f.tmdb ? ' complete' : ''),
