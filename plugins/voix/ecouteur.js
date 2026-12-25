@@ -139,7 +139,7 @@ class Ecouteur {
     this.juges.push({ nom: scoreNom(modele), voix: this.voix.comparer(modele) });
     if (this.juges.length > ENSEMBLE) this.juges.shift();
     const nom = Math.max(...this.juges.map(j => j.nom));
-    const voix = this.juges.map(j => j.voix).reduce((a, b) => (b.mot > a.mot ? b : a));
+    const voix = this.juges.map(j => j.voix).reduce((a, b) => (b.mot > a.mot ? b : a), { mot: -1, refus: 1 });
     return Math.min(nom, Voix.scorePablo(voix));
   }
 

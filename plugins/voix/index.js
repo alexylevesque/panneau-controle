@@ -57,7 +57,10 @@ module.exports = () => {
     reveils.push({ quand: new Date().toLocaleString('fr-CA'), score: Math.round(m.score * 100), voix: Math.round(m.voix), db: m.db, suite: '', entendu: '' });
     if (reveils.length > 20) reveils.shift();
   }
-  function noterSuite(suite, entendu) { if (reveils.length) Object.assign(reveils[reveils.length - 1], { suite, entendu: entendu || '' }); }
+  function noterSuite(suite, entendu) {
+    const r = reveils.at(-1);
+    if (r) Object.assign(r, { suite, entendu: entendu || '' });
+  }
   const micros = {};              // source -> { vu, db, score, meilleur, meilleurA }
   const etatsEnCours = {};        // source -> état du panneau, lu pendant que la personne parle
   let worker = null, pret = false, lancement = false, erreur = '', dernier = null, demandes = [];
