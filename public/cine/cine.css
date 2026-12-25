@@ -1,0 +1,110 @@
+/* Ciné : l'app de films sur la télé. Mêmes couleurs et polices que le panneau, le soir.
+   Tout est dessiné pour 1920x1080 : 1rem = 10 px sur cet écran, et le reste suit.
+   La Fire TV est petite : pas de flou, et seulement des animations de transform et d'opacity. */
+@font-face { font-family: Inter; font-weight: 400; src: url(/polices/inter-400.woff2) format("woff2"); }
+@font-face { font-family: Inter; font-weight: 500; src: url(/polices/inter-500.woff2) format("woff2"); }
+@font-face { font-family: Inter; font-weight: 600; src: url(/polices/inter-600.woff2) format("woff2"); }
+@font-face { font-family: "Instrument Serif"; src: url(/polices/instrument-serif-400.woff2) format("woff2"); }
+
+:root { --nuit: #150e18; --prune: #2a1f2e; --creme: #f4ebe6; --pale: #b9aab2; --orange: #df8450; --bord: 9rem; }
+html { font-size: calc(100vw / 192); }
+@media (min-aspect-ratio: 16/9) { html { font-size: calc(100vh / 108); } }
+* { box-sizing: border-box; margin: 0; }
+body { width: 192rem; height: 108rem; margin: 0 auto; overflow: hidden; position: relative; background: var(--nuit); color: var(--creme); font: 400 2.6rem/1.4 Inter, sans-serif; cursor: default; user-select: none; }
+[hidden] { display: none !important; }
+h1, h2 { font-family: "Instrument Serif", Georgia, serif; font-weight: 400; }
+button { border: 0; padding: 0; background: none; color: inherit; font: inherit; outline: none; text-align: left; }
+svg { display: block; width: 100%; height: 100%; fill: currentColor; }
+
+/* L'image du film, à droite, qui se fond dans la nuit */
+#fond { position: absolute; inset: 0; background: radial-gradient(90rem 70rem at 82% 18%, #4a2b32, transparent 70%), var(--nuit); }
+#fond img { position: absolute; right: 0; top: 0; width: 150rem; height: 84.4rem; object-fit: cover; opacity: 0; transition: opacity .5s; }
+#fond img.on { opacity: 1; }
+#fond i { position: absolute; inset: 0; background: linear-gradient(90deg, var(--nuit) 22%, rgba(21,14,24,.72) 42%, rgba(21,14,24,0) 72%), linear-gradient(0deg, var(--nuit) 24%, rgba(21,14,24,.55) 48%, rgba(21,14,24,0) 74%); }
+
+/* Accueil */
+.tete { position: absolute; left: var(--bord); right: var(--bord); top: 4.6rem; display: flex; align-items: center; gap: 3rem; z-index: 2; }
+.marque { flex: 1; font: 400 5.6rem/1 "Instrument Serif", serif; }
+.heure { font: 400 5.6rem/1 "Instrument Serif", serif; }
+.dvd { display: flex; align-items: center; gap: 1.4rem; max-width: 84rem; padding: 1.2rem 2.4rem; border-radius: 1.8rem; background: var(--prune); font-size: 2.2rem; }
+.dvd span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.dvd svg { flex: none; width: 2.8rem; height: 2.8rem; color: var(--orange); animation: tourne 5s linear infinite; }
+@keyframes tourne { to { transform: rotate(360deg); } }
+
+.info { position: absolute; left: var(--bord); top: 14rem; width: 96rem; height: 41.5rem; display: flex; flex-direction: column; justify-content: flex-end; transition: opacity .2s; }
+.info.change { opacity: 0; }
+.info h1, .fiche h1 { font-size: 11rem; line-height: 1; letter-spacing: -.02em; padding-bottom: .08em; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.long h1 { font-size: 8rem; }
+.meta { display: flex; align-items: center; gap: 2.4rem; margin-top: 1.8rem; font-weight: 500; color: var(--creme); white-space: nowrap; }
+.meta b { padding: .2rem 1.1rem; border: .2rem solid var(--pale); border-radius: .7rem; font-size: 2.1rem; font-weight: 500; }
+.info p { margin-top: 1.8rem; max-width: 84rem; color: var(--pale); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+
+.voir { position: absolute; left: 0; right: 0; top: 59rem; bottom: 0; overflow: hidden; }
+.rangees { transition: transform .28s cubic-bezier(.2,.7,.2,1); padding-top: 2.4rem; }
+.rangee { transition: opacity .28s; }
+.rangee.passee { opacity: 0; }
+.rangee h2 { font: 600 2.6rem/1 Inter, sans-serif; padding: 0 var(--bord) 2.6rem; }
+.piste { display: flex; gap: 2.4rem; padding: 0 var(--bord) 3.4rem; width: max-content; transition: transform .28s cubic-bezier(.2,.7,.2,1); }
+.carte { position: relative; flex: none; width: 22.8rem; transition: transform .18s; }
+.carte .img { position: relative; height: 34.2rem; border-radius: 1.6rem; overflow: hidden; background: var(--prune); }
+.carte.large { width: 41.7rem; }
+.carte.large .img { height: 23.5rem; }
+.carte img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.carte .sans { position: absolute; inset: 0; display: flex; align-items: flex-end; padding: 2rem; background: linear-gradient(160deg, var(--t1), var(--t2)); font: 400 3.8rem/1.05 "Instrument Serif", serif; overflow-wrap: anywhere; }
+.carte img + .sans { background: linear-gradient(0deg, rgba(21,14,24,.94) 8%, rgba(21,14,24,0) 62%); }
+.carte .nom { margin-top: 1.4rem; font-size: 2.3rem; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.carte .reste { color: var(--pale); font-weight: 400; }
+.carte .av { position: absolute; left: 1.4rem; right: 1.4rem; bottom: 1.4rem; height: .7rem; border-radius: .4rem; background: rgba(21,14,24,.7); overflow: hidden; }
+.carte .av i { display: block; height: 100%; border-radius: .4rem; background: var(--orange); }
+.carte .coche { position: absolute; right: 1.2rem; top: 1.2rem; width: 4rem; height: 4rem; padding: .8rem; border-radius: 50%; background: var(--creme); color: var(--nuit); }
+.carte.la { transform: scale(1.06); z-index: 1; }
+.carte.large.la { transform: scale(1.03); }
+.carte.la .img { box-shadow: 0 0 0 .5rem var(--nuit), 0 0 0 1rem var(--creme); }
+
+/* Fiche d'un film */
+.fiche { position: absolute; left: var(--bord); bottom: 9rem; width: 112rem; }
+.fiche p { margin-top: 2.4rem; max-width: 98rem; font-size: 2.8rem; line-height: 1.5; color: #dccfd3; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden; }
+.fiche .gens { margin-top: 1.8rem; font-size: 2.4rem; color: var(--pale); }
+.bts { display: flex; gap: 2rem; margin-top: 4.4rem; }
+.bt { display: flex; align-items: center; gap: 1.4rem; height: 8rem; padding: 0 3.4rem; border-radius: 2.2rem; background: var(--prune); font-weight: 600; white-space: nowrap; transition: transform .15s; }
+.bt svg { width: 3rem; height: 3rem; }
+.bt.la { background: var(--creme); color: var(--nuit); transform: scale(1.05); }
+.fiche .barre { width: 52rem; margin-top: 3.2rem; }
+
+/* Lecteur */
+#lecteur { position: absolute; inset: 0; background: #000; z-index: 5; }
+#lecteur video { width: 100%; height: 100%; }
+#lecteur video::cue { background: rgba(0,0,0,.55); color: #fff; font: 500 1em Inter, sans-serif; }
+.osd { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; padding: 0 var(--bord) 6rem; background: linear-gradient(0deg, rgba(12,7,14,.94), rgba(12,7,14,.5) 26%, rgba(12,7,14,0) 48%); opacity: 0; transition: opacity .2s; }
+.osd.on { opacity: 1; }
+.osd h1 { font-size: 6.4rem; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.barre { position: relative; height: .9rem; border-radius: .5rem; background: rgba(244,235,230,.24); }
+.barre i { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; border-radius: .5rem; background: var(--orange); transform-origin: 0 50%; }
+.osd .barre { margin-top: 2.6rem; }
+.barre em { position: absolute; top: -.95rem; width: 2.8rem; height: 2.8rem; margin-left: -1.4rem; border-radius: 50%; background: var(--creme); }
+.temps { display: flex; justify-content: space-between; margin-top: 1.8rem; font-size: 2.6rem; font-weight: 500; font-variant-numeric: tabular-nums; }
+.temps span:last-child { color: var(--pale); }
+.osd .bts { margin-top: 2.6rem; }
+.osd .bt { background: rgba(244,235,230,.14); }
+.osd .bt.la { background: var(--creme); }
+.attend { position: absolute; left: 50%; top: 50%; width: 9rem; height: 9rem; margin: -4.5rem; border-radius: 50%; border: .8rem solid rgba(244,235,230,.22); border-top-color: var(--orange); animation: tourne 1s linear infinite; }
+
+/* Choix de la langue et des sous-titres */
+.choix { position: absolute; right: 0; top: 0; bottom: 0; width: 62rem; padding: 9rem 6rem; background: var(--nuit); overflow: hidden; z-index: 6; }
+.choix h2 { font-size: 5.2rem; line-height: 1; margin: 0 0 2.4rem 2.6rem; }
+.choix h2 + div { margin-bottom: 5rem; }
+.op { display: flex; align-items: center; width: 100%; height: 7.4rem; padding: 0 2.6rem; border-radius: 1.8rem; font-weight: 500; }
+.op span { flex: 1; }
+.op svg { width: 3rem; height: 3rem; color: var(--orange); }
+.op.la { background: var(--creme); color: var(--nuit); }
+
+/* Branchement, erreurs */
+.plein { position: absolute; inset: 0; display: flex; align-items: center; gap: 12rem; padding: 0 16rem; }
+.plein h1 { font-size: 10rem; line-height: 1; letter-spacing: -.02em; }
+.plein p { margin-top: 3rem; max-width: 84rem; font-size: 3.2rem; line-height: 1.5; color: #dccfd3; }
+.code { margin-top: 4.6rem; font: 400 17rem/1 "Instrument Serif", serif; letter-spacing: .05em; color: var(--orange); font-variant-numeric: lining-nums tabular-nums; }
+.qr { flex: none; width: 46rem; height: 46rem; padding: 3rem; border-radius: 3.4rem; background: #fff; }
+.qr img { width: 100%; height: 100%; image-rendering: pixelated; }
+#avis { position: absolute; left: 50%; bottom: 6rem; padding: 2rem 3.4rem; border-radius: 2.2rem; background: var(--creme); color: var(--nuit); font-weight: 600; transform: translate(-50%, 20rem); transition: transform .25s; z-index: 9; white-space: nowrap; }
+#avis.on { transform: translate(-50%, 0); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

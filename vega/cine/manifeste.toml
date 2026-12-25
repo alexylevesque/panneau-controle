@@ -1,0 +1,27 @@
+
+# ---- Ajouté par vega/installer-cine.sh ----
+# La page vient de la Z200, en http sur le réseau de la maison (Vega bloque le http par défaut)
+[network-traffic-policy.cleartext]
+allowed-domains = ["192.168.2.99"]
+
+# Services dont la fenêtre web a besoin pour jouer les films
+[[wants.service]]
+id = "com.amazon.media.server"
+[[wants.service]]
+id = "com.amazon.mediametrics.service"
+[[wants.service]]
+id = "com.amazon.mediabuffer.service"
+[[wants.service]]
+id = "com.amazon.mediatransform.service"
+[[wants.service]]
+id = "com.amazon.audio.stream"
+[[wants.service]]
+id = "com.amazon.audio.control"
+[[wants.service]]
+id = "com.amazon.kepler.ucc.publisher"
+[[wants.service]]
+id = "com.amazon.gipc.uuid.*"
+
+[offers]
+[[offers.service]]
+id = "com.amazon.gipc.uuid.*"
