@@ -214,7 +214,7 @@ def copier():
 
 def titres_du_dvd(dossier):
     """Les titres à garder. Les versions d'un même film (une par langue, souvent) sont ensemble dans « versions »."""
-    r = lancer('lsdvd', '-c', '-d', '-Oj', dossier)
+    r = lancer('lsdvd', '-v', '-c', '-d', '-Oj', dossier)
     try:
         pistes = json.loads(r.stdout)['track']
     except (ValueError, KeyError) as e:
@@ -224,7 +224,7 @@ def titres_du_dvd(dossier):
         if p['length'] >= TITRE_MIN:
             # Même durée et mêmes chapitres à la milliseconde près : c'est le même film.
             film = (p['length'], *(c['length'] for c in p.get('chapter', [])))
-            image = (p.get('vts'), *((c['first_sector'], c['last_sector']) for c in p.get('cell', [])))
+            image = (p['vts'], *((c['first_sector'], c['last_sector']) for c in p.get('cell', [])))
             groupes.setdefault(film, []).append({'numero': p['ix'], 'image': image})
     return sans_tout_lire([{'secondes': film[0], 'versions': v} for film, v in groupes.items()])
 
