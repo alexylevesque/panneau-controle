@@ -4,7 +4,7 @@ const EMP = 96, PAS = 7;
 const HEY = require('./hey.json');       // « Hey » tout seul, dit par 3 voix de synthèse, de près et de loin
 const PAREIL = 0.5;                      // deux « Hey Pablo » de la même personne se ressemblent au moins à ça
 const SUR = 0.66, SUR_MARGE = 0.12;      // un exemple appris tout seul doit être plus net : proche des exemples dits exprès, et loin de « Hey »
-const MARGE = 0.16;                      // il faut ressembler à « Hey Pablo » plus qu'à « Hey » tout seul, d'au moins ça
+const MARGE = -0.1;                      // « Hey » et les faux réveils ne doivent pas ressembler beaucoup plus que « Hey Pablo »
 // Empreinte moyenne d'une voix qui parle français : on l'enlève pour ne comparer que les différences
 const MOYENNE = [-6.68, 14.19, 4.70, -0.86, 7.84, 22.93, 8.98, -5.80, -0.08, 14.15, -18.88, -4.71, 7.95, -3.78, -6.05, 0.82, 3.74, -0.21, 2.75, -13.66, 6.55, 18.02, -12.59, 1.45, -5.84, 15.64, -15.58, 4.01, 5.56, 3.13, -16.90, 13.28, -24.93, -2.45, -13.36, 5.97, 29.86, 16.28, 0.94, 27.15, -4.65, 2.48, 42.98, -15.74, -9.91, -9.28, -16.48, 4.05, 12.03, 3.50, -12.96, 9.09, 12.45, -1.07, -13.22, -15.22, -6.36, 25.28, -18.50, -3.50, 8.54, 5.78, 4.59, -7.21, 22.63, 14.64, -0.14, -12.30, -2.39, -4.45, -0.39, 14.22, 8.23, -7.64, 18.14, 4.74, 2.15, -0.34, -22.15, -30.29, 8.23, 14.28, 15.55, -11.92, 12.89, 1.47, 5.29, -7.50, 3.51, 34.17, 5.49, 22.45, 20.88, -24.01, -0.41, 17.47];
 
@@ -69,15 +69,24 @@ class Voix {
     return { bons: expres.filter((_, i) => groupe[i]), heys: expres.filter((_, i) => !groupe[i] && proche(l[i], hey) >= PAREIL) };
   }
 
+  // modele (Voix.extraire) -> ressemblance avec le mot appris et avec ce qu'il faut refuser
+  comparer(modele) {
+    return { mot: this.modeles.length ? proche(modele, this.modeles) : -1, refus: proche(modele, this.refus) };
+  }
+  // Moins sévère que « score », parce que le modèle du nom doit aussi être d'accord
+  static scorePablo({ mot, refus }) {
+    if (mot - refus < MARGE) return 0;
+    return Math.max(0, Math.min(1, 0.3 + (mot - 0.45) * 6));
+  }
+
   brut(empreintes, liste = this.modeles) {
     return proche(Voix.extraire(empreintes), liste);
   }
 
-  // Score sur la même échelle que le modèle général (0 à 1, normal = 0,3)
-  score(empreintes, avecRefus = true) {
+  // « Hey Jarvis » : score sur la même échelle que le modèle général (0 à 1, normal = 0,3)
+  score(empreintes) {
     if (!this.modeles.length) return 0;
     const mot = this.brut(empreintes);
-    if (avecRefus && mot - this.brut(empreintes, this.refus) < MARGE) return 0;
     const exige = Math.max(0.66, Math.min(0.70, this.repere - 0.08));   // ressemblance qui donne 0,3
     return Math.max(0, Math.min(1, 0.3 + (mot - exige) * 2.5));
   }
