@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const { execFile } = require('node:child_process');
 const commande = require('../../outils/commande');
 const stats = require('../serveur/stats');
+const parole = require('./parole');
 
 const LECTEUR = '/dev/sr0';
 const GARDE = 1500;   // plusieurs appareils regardent en même temps : une seule lecture à la fois
@@ -46,6 +47,7 @@ async function lire() {
 
 module.exports = () => {
   if (!stats.ACTIF || !fs.existsSync(LECTEUR)) return null;   // pas de lecteur de DVD sur cet appareil
+  parole.ecouter();
 
   let lecture = null, quand = 0;
   function etat(frais) {
