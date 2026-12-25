@@ -138,6 +138,37 @@ button.tv-t:active { opacity: .7; }
 .m-tuile .im-jbl { height: auto; width: 72%; }
 .m-tuile .im-rm4 { height: 50%; left: 70%; bottom: 30px; }
 
+/* Avec le DVD (seulement sur la tour) : 3 tuiles en haut, 4 en bas */
+@media (min-width: 1101px) and (min-height: 521px) {
+  .m-grille.sept { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  .sept .m-tuile { grid-column: span 4; } .sept .m-tuile:nth-child(n+4) { grid-column: span 3; }
+  .sept .m-tuile:nth-child(n+4) b { padding: 0; }
+  .sept .m-tuile:nth-child(n+4) .m-live { top: auto; right: auto; bottom: 16px; left: 18px; z-index: 1; }
+  .sept .im-rm4 { height: 32%; left: 72%; bottom: 26%; } .sept .t-nb { height: 32%; bottom: 26%; right: 50%; font-size: 52px; }
+}
+.dv-disque { -webkit-transition: opacity .3s; transition: opacity .3s; } .dv-disque.vide { opacity: .28; }
+.dv-disque.tourne { -webkit-animation: tourne 2.4s linear infinite; animation: tourne 2.4s linear infinite; }
+.dv-tuile .dv-disque { position: absolute; left: 50%; bottom: 24%; width: 150px; height: 150px; margin-left: -75px; }
+
+/* ---- DVD : le disque et ses boutons à gauche, la conversion à droite ---- */
+.dv { flex: 1; min-height: 0; display: flex; }
+.dv-g { flex: 1.15; min-width: 0; margin: 0 14px 0 0; padding: 24px 28px 28px; display: flex; flex-direction: column; text-align: center; }
+.dv-vue { flex: 1 1 160px; min-height: 140px; position: relative; margin-bottom: 18px; }
+.dv-vue .dv-disque { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: contain; }
+.dv-g > b { font-family: var(--titres); font-size: 38px; font-weight: 400; line-height: 44px; overflow-wrap: break-word; }
+.dv-g > small { margin-top: 6px; color: var(--muted); font-size: 16px; line-height: 22px; min-height: 22px; }
+.dv-g .bx-barre { height: 8px; border-radius: 4px; margin-top: 14px; }
+.dv button { height: 58px; border: 0; border-radius: 18px; background: var(--glass-on); color: var(--txt); font: inherit; font-size: 17px; font-weight: 600; }
+.dv button:active { opacity: .7; } .dv button:disabled { opacity: .4; }
+.dv .dv-copier { height: 66px; margin-top: 20px; background: var(--cuivre); color: var(--cuivre-t); font-size: 19px; }
+.dv-tiroir { display: flex; margin-top: 12px; } .dv-tiroir button { flex: 1; } .dv-tiroir button + button { margin-left: 12px; }
+.dv-d { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.dv-conv { padding: 22px 24px; margin: 0 0 14px; background: var(--c2); }
+.dv-d small, .dv-conv span { display: block; color: var(--muted); font-size: 15px; }
+.dv-conv b { display: block; margin: 8px 0 4px; font-family: var(--titres); font-size: 30px; font-weight: 400; line-height: 36px; }
+.dv-jour { flex: 1; min-height: 0; margin: 0; padding: 22px 24px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.dv-jour p { display: flex; margin: 14px 0 0; font-size: 15px; line-height: 21px; } .dv-jour i { flex: none; width: 54px; color: var(--muted); font-style: normal; }
+
 /* ---- Prises : la barre à gauche, une grosse tuile par prise ---- */
 .pr-grille { display: flex; flex-direction: column; }
 .pr-grille > * { flex: none; }
@@ -437,6 +468,8 @@ button.tv-t:active { opacity: .7; }
 /* ---- iPad debout et petits écrans ---- */
 @media (max-width: 1100px) and (min-width: 701px) and (min-height: 521px) {
   .m-grille { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); }
+  .m-grille.sept { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(4, minmax(0, 1fr)); }
+  .sept .dv-tuile { grid-column: span 2; } .dv-tuile .dv-disque { bottom: 14%; } .sept .im-jbl { width: auto; height: 62%; }
   .pr-bloc { flex-direction: column; }
   .pr-tete { width: auto; min-height: 300px; margin: 0 0 14px; }
   .ph-left { width: 240px; }
@@ -460,6 +493,10 @@ button.tv-t:active { opacity: .7; }
   .m-tuile b { padding: 0; font-size: 17px; line-height: 22px; }
   .m-tuile .m-live { top: auto; bottom: 12px; left: 12px; right: auto; z-index: 1; }
   .m-tuile .m-im { height: 100px; bottom: 34px; } .m-tuile .m-gros { width: 76px; height: 76px; margin-left: -38px; bottom: 44px; } .m-tuile .im-jbl { width: auto; max-width: 84%; } .m-tuile .im-rm4 { height: 74px; bottom: 44px; }
+  .m-grille.sept { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sept .dv-tuile { grid-column: span 2; }
+  .dv-tuile .dv-disque { width: 110px; height: 110px; margin-left: -55px; bottom: 30px; }
+  .dv { display: block; } .dv-g { margin: 0 0 14px; padding: 18px; } .dv-vue { flex: none; height: 180px; } .dv-g > b { font-size: 29px; line-height: 34px; }
   .pr-grille { overflow: visible; }
   .pr-bloc { flex-direction: column; min-height: 0; }
   .pr-tete { width: auto; min-height: 270px; margin: 0 0 14px; }

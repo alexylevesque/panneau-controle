@@ -1,7 +1,10 @@
 #!/usr/bin/python3 -I
 """Copie un DVD sans verrou sur le disque des films, pour Jellyfin.
 
-  copie-dvd copier     lancé par udev quand on met un disque
+  copie-dvd copier     lancé par le bouton « Copier » du panneau (page Maison > DVD)
+  copie-dvd disque     ce qu'il y a dans le lecteur, en JSON, pour le panneau
+  copie-dvd ouvrir     ouvre le tiroir (refusé pendant une copie)
+  copie-dvd fermer     ferme le tiroir
   copie-dvd convertir  lancé par systemd quand une copie attend d'être convertie
   copie-dvd ajouter DOSSIER « Nom »   convertit une copie MKV déjà faite (d'un DVD sans verrou), après les disques en attente
   copie-dvd relancer   après une mise à jour : attend la fin de la vidéo en cours, puis relance la conversion
@@ -42,6 +45,8 @@ NOMS_VIDES = {'', 'dvd', 'dvdvideo', 'dvd video', 'dvd-video', 'video', 'cdrom',
 
 DVD_READ_STRUCT = 0x5390    # linux/cdrom.h
 DVD_STRUCT_COPYRIGHT = 0x01
+CDROM_DRIVE_STATUS = 0x5326
+ETATS_LECTEUR = {1: 'vide', 2: 'ouvert', 3: 'lecture', 4: 'disque'}
 
 
 class Refus(Exception):
@@ -160,12 +165,37 @@ def ecrire_infos(travail, infos):
     temp.replace(travail / 'infos.json')
 
 
+def deja_copie(infos, cle):
+    """« attente » : copié, pas encore converti. « fini » : le film est dans Jellyfin."""
+    if not infos.get('UUID'):
+        return None
+    if cle in [i['cle'] for i in infos_en_attente()]:
+        return 'attente'
+    dossiers = deja_copies().get(cle)
+    return 'fini' if dossiers and all((FILMS / d).exists() for d in dossiers) else None
+
+
+def infos_en_attente():
+    """Les copies à convertir, dans l'ordre. Une copie peut finir pendant qu'on regarde : on la saute."""
+    attente = []
+    for dossier in (A_CONVERTIR, AJOUTS):
+        for f in sorted(dossier.glob('*/infos.json')):
+            try:
+                attente.append(lire_infos(f.parent))
+            except (OSError, ValueError):
+                continue
+    return attente
+
+
+def cle_disque(infos):
+    return f"{infos.get('UUID', '')}|{infos.get('LABEL', '')}"
+
+
 def verifier_deja_copie(nom, infos, cle):
-    attente = [lire_infos(f.parent)['cle'] for f in A_CONVERTIR.glob('*/infos.json')]
-    if infos.get('UUID') and cle in attente:
+    deja = deja_copie(infos, cle)
+    if deja == 'attente':
         raise Refus(f'👍 « {nom} » est déjà copié, sa conversion s\'en vient. Tu peux reprendre le disque.')
-    deja = deja_copies().get(cle)
-    if infos.get('UUID') and deja and all((FILMS / d).exists() for d in deja):
+    if deja == 'fini':
         raise Refus(f'👍 « {nom} » est déjà copié. Pour le recopier, efface d\'abord son dossier dans {FILMS}.')
 
 
@@ -182,6 +212,8 @@ def copier_fichiers(nom, dest):
         raise Refus(f'❌ Plus assez de place sur le disque des films pour « {nom} ».')
 
     dire(f'📀 Copie de « {nom} » ({taille / GO:.1f} Go)…')
+    dest.mkdir(parents=True, exist_ok=True)
+    (EN_COPIE / 'progres.json').write_text(json.dumps({'nom': nom, 'taille': taille}, ensure_ascii=False), encoding='utf-8')
     for p in fichiers:
         cible = dest / 'VIDEO_TS' / p.name.upper() if source else dest / 'fichiers' / p.relative_to(MONTAGE)
         cible.parent.mkdir(parents=True, exist_ok=True)
@@ -195,7 +227,7 @@ def copier():
     if not infos.get('TYPE'):
         raise Refus('❌ Ce disque est vide, ou ce n\'est pas un disque de vidéos (un CD de musique, par exemple).')
     nom = beau_nom(infos.get('LABEL'))
-    cle = f"{infos.get('UUID', '')}|{infos.get('LABEL', '')}"
+    cle = cle_disque(infos)
     verifier_deja_copie(nom, infos, cle)
     if disque_protege(LECTEUR):
         raise Refus(f'🔒 « {nom} » a un verrou anti-copie. Je ne peux pas le copier.')
@@ -212,7 +244,89 @@ def copier():
     ecrire_infos(dest, {'nom': nom, 'cle': cle})
     A_CONVERTIR.mkdir(parents=True, exist_ok=True)
     dest.rename(A_CONVERTIR / datetime.datetime.now().strftime('%Y%m%d-%H%M%S-%f'))
+    shutil.rmtree(EN_COPIE, ignore_errors=True)
     dire(f'✔ « {nom} » est copié, tu peux reprendre le disque. Il reste à le convertir pour la télé.')
+
+
+# ---------- La carte DVD du panneau (sans être root : le groupe cdrom suffit) ----------
+
+def etat_lecteur():
+    """Demande au lecteur sans fermer le tiroir ni déranger le disque."""
+    try:
+        fd = os.open(LECTEUR, os.O_RDONLY | os.O_NONBLOCK)
+    except PermissionError:
+        return 'interdit'
+    except OSError:
+        return 'absent'
+    try:
+        return ETATS_LECTEUR.get(fcntl.ioctl(fd, CDROM_DRIVE_STATUS, 0x7fffffff), 'vide')
+    except OSError:
+        return 'vide'
+    finally:
+        os.close(fd)
+
+
+def infos_udev():
+    """Le système a déjà lu l'étiquette du disque : on la prend là, pour ne pas faire tourner le disque à chaque fois."""
+    infos = {}
+    for ligne in lancer('udevadm', 'info', '-q', 'property', '-n', LECTEUR).stdout.splitlines():
+        cle, _, valeur = ligne.partition('=')
+        infos[cle] = valeur
+    etiquette = infos.get('ID_FS_LABEL_ENC') or infos.get('ID_FS_LABEL', '')
+    return {
+        'pret': infos.get('ID_CDROM_MEDIA') == '1',
+        'TYPE': infos.get('ID_FS_TYPE', ''),
+        'UUID': infos.get('ID_FS_UUID', ''),
+        'LABEL': re.sub(r'\\x([0-9a-f]{2})', lambda m: chr(int(m[1], 16)), etiquette).strip(),
+    }
+
+
+def service_actif(nom):
+    return lancer('systemctl', 'show', '-p', 'ActiveState', '--value', nom).stdout.strip() in ('activating', 'active')
+
+
+def copie_en_cours():
+    if not service_actif('copie-dvd.service'):
+        return None
+    try:
+        progres = json.loads((EN_COPIE / 'progres.json').read_text(encoding='utf-8'))
+        fait = sum(p.stat().st_size for p in (EN_COPIE / 'disque').rglob('*') if p.is_file())
+    except (OSError, ValueError):
+        return {'nom': '', 'pct': 0}    # la copie commence
+    return {'nom': progres['nom'], 'pct': min(99, int(100 * fait / max(1, progres['taille'])))}
+
+
+def makemkv_en_cours():
+    return lancer('pgrep', '-x', 'makemkvcon').returncode == 0
+
+
+def disque():
+    """Tout ce que la carte DVD montre."""
+    r = {'attente': [i['nom'] for i in infos_en_attente()], 'conversion': conversion_en_cours(), 'journal': journal()[-6:]}
+    copie = copie_en_cours()
+    if copie:
+        return {**r, 'etat': 'copie', 'copie': copie}
+    if makemkv_en_cours():
+        return {**r, 'etat': 'makemkv'}
+    r['etat'] = etat_lecteur()
+    if r['etat'] != 'disque':
+        return r
+    infos = infos_udev()
+    if not infos['pret']:
+        return {**r, 'etat': 'lecture'}
+    if not infos['TYPE']:
+        return {**r, 'etat': 'illisible'}
+    sans_nom = infos['LABEL'].replace('_', ' ').strip().lower() in NOMS_VIDES
+    return {**r, 'nom': 'DVD sans nom' if sans_nom else beau_nom(infos['LABEL']),
+            'verrou': bool(disque_protege(LECTEUR)), 'deja': deja_copie(infos, cle_disque(infos))}
+
+
+def tiroir(ouvrir):
+    if copie_en_cours() or makemkv_en_cours():
+        raise Refus('Une copie est en cours. Attends qu\'elle finisse.')
+    r = lancer('eject', *([] if ouvrir else ['-t']), LECTEUR)
+    if r.returncode:
+        raise Refus(f'Le tiroir ne répond pas. ({r.stderr.strip()[-200:]})')
 
 
 # ---------- La conversion ----------
@@ -692,11 +806,7 @@ def conversion_en_cours():
     """La dernière vidéo commencée, ou None si rien ne se convertit."""
     if lancer('systemctl', 'show', '-p', 'ActiveState', '--value', 'conversion-dvd.service').stdout.strip() != 'activating':
         return None
-    try:
-        lignes = (ETAT / 'journal.txt').read_text(encoding='utf-8').splitlines()
-    except OSError:
-        return None
-    return next((ligne for ligne in reversed(lignes) if '⏳' in ligne), None)
+    return next((ligne for ligne in reversed(journal()) if '⏳' in ligne), None)
 
 
 def relancer():
@@ -707,12 +817,15 @@ def relancer():
     lancer('systemctl', 'restart', '--no-block', 'conversion-dvd.service')
 
 
-def etat():
+def journal():
     try:
-        lignes = (ETAT / 'journal.txt').read_text(encoding='utf-8').splitlines()
+        return (ETAT / 'journal.txt').read_text(encoding='utf-8').splitlines()
     except OSError:
-        lignes = []
-    print('\n'.join(lignes[-8:]) or 'Aucun disque copié pour l\'instant. Mets un DVD dans la tour.')
+        return []
+
+
+def etat():
+    print('\n'.join(journal()[-8:]) or 'Aucun disque copié pour l\'instant. Mets un DVD dans la tour, puis appuie sur Copier dans le panneau.')
 
 
 def main():
@@ -724,6 +837,13 @@ def main():
             dire(str(e))
         finally:
             ejecter()
+    elif action == 'disque':
+        print(json.dumps(disque(), ensure_ascii=False))
+    elif action in ('ouvrir', 'fermer'):
+        try:
+            tiroir(action == 'ouvrir')
+        except Refus as e:
+            sys.exit(str(e))
     elif action == 'convertir':
         convertir()
     elif action == 'ajouter' and len(sys.argv) > 3:
