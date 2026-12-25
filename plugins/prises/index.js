@@ -251,7 +251,23 @@ module.exports = () => {
     return { b, s };
   }
 
+  // Pour les autres plugins (la caméra de la porte) : tout ce qui s'allume, sans rien demander aux appareils
+  function lumieres() {
+    const l = kListe().map(k => ({ genre: 'kasa', cle: 'kasa:' + k.id, id: k.id, nom: k.nom, on: k.on, enLigne: k.enLigne && k.pret }));
+    barres.forEach(b => {
+      const noms = data.noms[b.id] || {};
+      b.sorties.forEach(s => l.push({ genre: 'prise', cle: b.id + ':' + s.code, id: b.id, code: s.code, on: s.on, enLigne: b.enLigne, nom: (noms[s.code] || nomParDefaut(s.code, b.sorties.length)) + ' (' + (noms._ || b.nom) + ')' }));
+    });
+    return l;
+  }
+
   return {
+    lumieres,
+    relireKasa: () => kRafraichir(true),
+    allumer(l, on) {
+      const { kasaBasculer, basculer } = this.actions;
+      return l.genre === 'kasa' ? kasaBasculer.run({ id: l.id, on }) : basculer.run({ id: l.id, code: l.code, on });
+    },
     name: 'Prises',
     icon: '🔌',
     async status() {

@@ -21,6 +21,8 @@ if [ "$NV" -lt 18 ]; then
   sudo apt-get install -y -qq nodejs < /dev/null
 fi
 echo "   Node $(node -v)"
+# La caméra de la porte (USB) : le panneau a le droit de la lire
+sudo usermod -aG video "$MOI"
 # Capteurs de chaleur et de ventilateurs (coretemp, etc.)
 sudo sensors-detect --auto >/dev/null 2>&1 || true
 sudo modprobe coretemp 2>/dev/null || true
