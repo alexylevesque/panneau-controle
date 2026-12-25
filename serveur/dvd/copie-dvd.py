@@ -3,6 +3,8 @@
 
   copie-dvd copier     lancé par udev quand on met un disque
   copie-dvd convertir  lancé par systemd quand une copie attend d'être convertie
+  copie-dvd relancer   après une mise à jour : attend la fin de la vidéo en cours, puis relance la conversion
+  copie-dvd garder-longue « Nom »   garde seulement la plus longue version d'un film, efface les autres
   copie-dvd            affiche où c'est rendu
 
 Un DVD avec un verrou anti-copie est refusé : ce script ne contourne aucun verrou.
@@ -15,6 +17,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 LECTEUR = os.environ.get('DVD_LECTEUR', '/dev/sr0')
@@ -265,17 +268,107 @@ def ranger(temp, nom, suffixe):
     return dossier.name
 
 
-def ranger_bonus(temp, film, numero):
+def ranger_bonus(temp, film):
     """Jellyfin montre le contenu du dossier « extras » avec le film, pas comme un film à part."""
     extras = FILMS / film / 'extras'
     extras.mkdir(exist_ok=True)
-    temp.rename(extras / f'Bonus {numero}.mkv')
+    n = 1
+    while (extras / f'Bonus {n}.mkv').exists():
+        n += 1
+    temp.rename(extras / f'Bonus {n}.mkv')
     return film
 
 
-def a_un_film(titres):
-    """Vrai si le premier titre (le plus long) est clairement le film, et les autres des bonus."""
-    return len(titres) > 1 and titres[0]['secondes'] >= max(40 * 60, 2 * titres[1]['secondes'])
+def nombre_de_films(durees):
+    """Combien des vidéos (la plus longue en premier) sont des films ou des épisodes. Les suivantes sont des bonus."""
+    if not durees or durees[0] < 40 * 60:
+        return len(durees)      # des épisodes courts ou des vidéos maison : tout est important
+    return sum(1 for d in durees if d >= 35 * 60 or d >= 0.45 * durees[0])
+
+
+def regrouper(dossiers):
+    """Range avec leur film les bonus qu'une ancienne version avait mis à part (« Film 1 », « Film 2 »…)."""
+    base = re.sub(r' \d+$', '', dossiers[0])
+    fichiers = {d: FILMS / d / f'{d}.mkv' for d in dossiers}
+    if len(dossiers) < 2 or not all(re.fullmatch(re.escape(base) + r' \d+', d) and f.exists() for d, f in fichiers.items()):
+        return dossiers
+    durees = {d: duree(f) for d, f in fichiers.items()}
+    ordre = sorted(dossiers, key=lambda d: -durees[d])
+    films = nombre_de_films([durees[d] for d in ordre])
+    if films == len(ordre) or not all(durees.values()):
+        return dossiers
+    garde = sorted(ordre[:films])
+    for d in ordre[films:]:
+        ranger_bonus(fichiers[d], ordre[0])
+        retirer_vide(FILMS / d)
+    if films == 1 and not (FILMS / base).exists():
+        fichiers[garde[0]].rename(FILMS / garde[0] / f'{base}.mkv')
+        (FILMS / garde[0]).rename(FILMS / base)
+        garde = [base]
+    dire(f'🧹 « {base} » : {len(ordre) - films} bonus rangés avec le film.')
+    return garde
+
+
+def retirer_vide(dossier):
+    try:
+        dossier.rmdir()
+    except OSError:
+        pass        # il reste quelque chose dedans : on n'efface rien
+
+
+def regrouper_anciens():
+    for cle, dossiers in deja_copies().items():
+        nouveaux = regrouper(dossiers) if dossiers else dossiers
+        if nouveaux != dossiers:
+            noter_copie(cle, nouveaux)
+
+
+def demander_version_longue(nom):
+    """Note la demande : la conversion s'en occupe quand le disque est fini, pour ne pas jouer dans les mêmes fichiers."""
+    demandes = lire_demandes()
+    (ETAT / 'garder-longue.json').write_text(json.dumps(sorted({*demandes, nom}), ensure_ascii=False), encoding='utf-8')
+
+
+def lire_demandes():
+    try:
+        return json.loads((ETAT / 'garder-longue.json').read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return []
+
+
+def traiter_demandes():
+    demandes = lire_demandes()
+    for nom in list(demandes):
+        for cle, dossiers in deja_copies().items():
+            if len(dossiers) > 1 and all(re.fullmatch(re.escape(nom) + r' \d+', d) for d in dossiers):
+                noter_copie(cle, garder_longue(nom, dossiers))
+                demandes.remove(nom)
+                (ETAT / 'garder-longue.json').write_text(json.dumps(demandes, ensure_ascii=False), encoding='utf-8')
+                break
+
+
+def garder_longue(nom, dossiers):
+    """Efface les versions courtes, seulement après avoir vérifié que la longue est là jusqu'au bout."""
+    fichiers = {d: FILMS / d / f'{d}.mkv' for d in dossiers}
+    durees = {d: duree(f) for d, f in fichiers.items()}
+    longue = max(dossiers, key=lambda d: durees[d])
+    try:
+        fin = reperes(fichiers[longue])['video', 0][1]
+    except (RuntimeError, KeyError):
+        fin = 0
+    if durees[longue] < 40 * 60 or not bonne_duree(fin, durees[longue]):
+        dire(f'⚠️ « {nom} » : la version longue n\'est pas complète, je n\'ai rien effacé.')
+        return dossiers
+    for d in dossiers:
+        if d != longue:
+            fichiers[d].unlink(missing_ok=True)
+            retirer_vide(FILMS / d)
+    if not (FILMS / nom).exists():
+        fichiers[longue].rename(FILMS / longue / f'{nom}.mkv')
+        (FILMS / longue).rename(FILMS / nom)
+        longue = nom
+    dire(f'🧹 « {nom} » : version longue gardée ({max(durees.values()) / 60:.0f} minutes), l\'autre est effacée.')
+    return [longue]
 
 
 def verifier(sortie, secondes, r):
@@ -432,46 +525,46 @@ def fabriquer(travail, titre, langues=None):
         return convertir_une_fois(travail, voulu['numero'], secondes)
 
 
-def ranger_titre(temp, infos, rang, titres):
-    """Range la vidéo finie. rang 0 est la plus longue."""
-    nom, faits = infos['nom'], infos['faits']
-    film = a_un_film(titres)
-    if film and rang:
-        dossier = ranger_bonus(temp, faits[cle_titre(titres[0])], rang)
-    else:
-        dossier = ranger(temp, nom if film or len(titres) == 1 else f'{nom} {rang + 1}', '.mkv')
-    faits[cle_titre(titres[rang])] = dossier
-    if film and rang == 0:
-        dire(f'🍿 « {nom} » est prêt dans Jellyfin, tu peux le regarder. Il reste les bonus.')
-
-
 def cle_titre(titre):
     return str(titre['versions'][0]['numero'])
+
+
+def ranger_titre(temp, infos, rang, titres, films):
+    """Range la vidéo finie. Les « films » premiers titres sont des films, le reste des bonus."""
+    nom, faits = infos['nom'], infos['faits']
+    if rang >= films:
+        dossier = ranger_bonus(temp, next(faits[cle_titre(t)] for t in titres[:films] if cle_titre(t) in faits))
+    else:
+        dossier = ranger(temp, nom if films == 1 else f'{nom} {rang + 1}', '.mkv')
+    faits[cle_titre(titres[rang])] = dossier
+    if rang == films - 1 and films < len(titres):
+        dire(f'🍿 « {nom} » est prêt dans Jellyfin, tu peux le regarder. Il reste les bonus.')
 
 
 def convertir_dvd(travail, infos):
     """Range chaque vidéo dès qu'elle est prête, la plus longue en premier. Après une panne, reprend où c'était rendu."""
     nom, faits = infos['nom'], infos.setdefault('faits', {})    # numéro du titre -> dossier dans les films
     titres = sorted(titres_du_dvd(travail), key=lambda t: -t['secondes'])
+    films = nombre_de_films([t['secondes'] for t in titres])
     rates = []
     for rang, titre in enumerate(titres):
         if cle_titre(titre) in faits:
             continue
+        if rang >= films and not faits:
+            break       # sans le film, les bonus ne servent à rien
         dire(f'⏳ Conversion de « {nom} » ({rang + 1} de {len(titres)}, {titre["secondes"] / 60:.0f} minutes de vidéo)…')
         try:
             temp = fabriquer(travail, titre, infos.get('langues'))
         except RuntimeError as e:
-            if rang == 0 and a_un_film(titres):
-                raise       # sans le film, les bonus ne servent à rien
             rates.append(str(e))
             continue
-        ranger_titre(temp, infos, rang, titres)
+        ranger_titre(temp, infos, rang, titres, films)
         ecrire_infos(travail, infos)
     if rates and not faits:
         raise RuntimeError(rates[0])
     if rates:
         dire(f'⚠️ « {nom} » : {len(rates)} vidéo(s) impossible(s) à convertir ({rates[0]}).')
-    return sorted(set(faits.values()))
+    return regrouper(sorted(set(faits.values()))) if faits else []
 
 
 def convertir_disque(travail):
@@ -488,14 +581,36 @@ def convertir_disque(travail):
 
 
 def convertir():
+    regrouper_anciens()
+    traiter_demandes()
     while attente := sorted(A_CONVERTIR.iterdir()):
         travail = attente[0]
         try:
             convertir_disque(travail)
+            traiter_demandes()
         except Exception as e:  # une copie ratée ne doit pas bloquer les suivantes
             ECHECS.mkdir(exist_ok=True)
             travail.rename(ECHECS / travail.name)
             dire(f'❌ La conversion a raté ({e}). La copie du disque est gardée dans {ECHECS / travail.name}.')
+
+
+def conversion_en_cours():
+    """La dernière vidéo commencée, ou None si rien ne se convertit."""
+    if lancer('systemctl', 'show', '-p', 'ActiveState', '--value', 'conversion-dvd.service').stdout.strip() != 'activating':
+        return None
+    try:
+        lignes = (ETAT / 'journal.txt').read_text(encoding='utf-8').splitlines()
+    except OSError:
+        return None
+    return next((ligne for ligne in reversed(lignes) if '⏳' in ligne), None)
+
+
+def relancer():
+    """Pour prendre une nouvelle version sans perdre la vidéo en cours."""
+    avant = conversion_en_cours()
+    while avant and conversion_en_cours() == avant:
+        time.sleep(5)
+    lancer('systemctl', 'restart', '--no-block', 'conversion-dvd.service')
 
 
 def etat():
@@ -517,6 +632,10 @@ def main():
             ejecter()
     elif action == 'convertir':
         convertir()
+    elif action == 'garder-longue' and len(sys.argv) > 2:
+        demander_version_longue(sys.argv[2])
+    elif action == 'relancer':
+        relancer()
     else:
         etat()
 
