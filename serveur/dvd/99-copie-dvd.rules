@@ -1,0 +1,2 @@
+# Un disque vient d'entrer dans le lecteur : on lance la copie
+ACTION=="add|change", SUBSYSTEM=="block", KERNEL=="sr0", ENV{ID_CDROM_MEDIA}=="1", ENV{ID_FS_TYPE}!="", RUN+="/usr/bin/systemctl start --no-block copie-dvd.service"

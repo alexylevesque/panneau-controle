@@ -1,0 +1,8 @@
+[Unit]
+Description=Copie du DVD dans le lecteur
+RequiresMountsFor=/mnt/films
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/copie-dvd copier
+Nice=10
