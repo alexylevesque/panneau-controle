@@ -19,6 +19,7 @@
     debut: '<path d="M12 4a8 8 0 1 1-7.750 6h2.600A5.500 5.500 0 1 0 12 6.500V10L6.500 5.250 12 .500z"/>',
     coche: '<path d="M9.500 18.500 3 12l2-2 4.500 4.500L19 5l2 2z"/>',
     langue: '<path d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-7l-5 4v-4H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm2 5v2h12V9zm0 4v2h8v-2z"/>',
+    crayon: '<path d="M3 17.200V21h3.800L18 9.800 14.200 6zM20.700 7.100a1 1 0 0 0 0-1.400l-2.400-2.400a1 1 0 0 0-1.400 0L15.100 5.100l3.800 3.800z"/>',
     disque: '<path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 7a3 3 0 1 1 0 6 3 3 0 0 1 0-6zM5 12a7 7 0 0 1 7-7v2a5 5 0 0 0-5 5z" fill-rule="evenodd"/>',
   };
   const dessin = n => '<svg viewBox="0 0 24 24" aria-hidden="true">' + DESSINS[n] + '</svg>';
@@ -46,7 +47,8 @@
     if (!jeton) return u;
     return u + (u.includes('?') ? '&' : '?') + 'token=' + encodeURIComponent(jeton);
   };
-  const image = (f, type, largeur) => avecJeton('/f/cine/image/' + f.id + '/' + type + '?l=' + largeur + '&tag=' + encodeURIComponent(type === 'Primary' ? f.affiche : f.fond));
+  const image = (f, type, largeur) => avecJeton('/f/cine/image/' + f.id + '/' + type + '?l=' + largeur + '&tag=' + encodeURIComponent({ Primary: f.affiche, Logo: f.logo }[type] || f.fond));
+  const fin = window.devicePixelRatio || 1;   // une télé 4K a plus de points
 
   let minuterieAvis = 0;
   function avis(texte) {
@@ -74,8 +76,8 @@
   let fondVoulu = '';
   function montrerFond(f) {
     let src = '';
-    if (f?.fond) src = image(f, 'Backdrop', 1920);
-    else if (f?.affiche) src = image(f, 'Primary', 1280);
+    if (f?.fond) src = image(f, 'Backdrop', Math.round(1920 * fin));
+    else if (f?.affiche) src = image(f, 'Primary', Math.round(1280 * fin));
     if (src === fondVoulu) return;
     fondVoulu = src;
     const [a, b] = document.querySelectorAll('#fond img');
@@ -91,7 +93,8 @@
     if (f.annee) m.append(e('span', '', String(f.annee)));
     if (f.duree) m.append(e('span', '', duree(f.duree)));
     if (f.genres.length) m.append(e('span', '', f.genres.slice(0, 3).join(', ')));
-    if (f.classement) m.append(e('b', '', f.classement));
+    if (f.classement) m.append(e('b', '', f.classement.replace(/^CA-/, '')));
+    if (f.version) m.append(e('span', '', 'Version : ' + f.version.toLowerCase()));
     return m;
   }
 
@@ -123,6 +126,15 @@
     return ['hsl(' + t[0] + ' ' + t[1] + '% 42%)', 'hsl(' + (t[0] - 18) + ' ' + t[1] + '% 17%)'];
   }
 
+  // Où on est rendu dans le film, ou le crochet s'il est vu
+  function marques(f, img) {
+    if (enCours(f) && f.duree) {
+      const av = e('div', 'av', e('i'));
+      av.firstChild.style.width = Math.round(100 * f.position / f.duree) + '%';
+      img.append(av);
+    } else if (f.vu) { const v = e('div', 'coche'); v.append(icone('coche')); img.append(v); }
+  }
+
   function carte(f, large) {
     const c = e('button', 'carte' + (large ? ' large' : ''));
     const img = e('div', 'img');
@@ -136,18 +148,16 @@
       const i = new Image();
       i.alt = f.titre; i.loading = 'lazy';
       i.onerror = () => { i.remove(); sans(); };
-      i.src = image(f, type, large || f.capture ? 640 : 300);
+      i.src = image(f, type, Math.round((large || f.capture ? 640 : 342) * fin));
       img.append(i);
       if (f.capture && !large) img.append(e('div', 'sans', f.titre));   // une image du film n'a pas le titre écrit dessus
     } else sans();
-    if (enCours(f) && f.duree) {
-      const av = e('div', 'av', e('i'));
-      av.firstChild.style.width = Math.round(100 * f.position / f.duree) + '%';
-      img.append(av);
-    } else if (f.vu) { const v = e('div', 'coche'); v.append(icone('coche')); img.append(v); }
+    marques(f, img);
     c.append(img);
-    if (large) c.append(e('div', 'nom', f.titre), e('div', 'nom reste', 'Il reste ' + duree(f.duree - f.position)));
-    if (large) c.lastChild.style.marginTop = '0';
+    if (large) {
+      c.append(e('div', 'nom', f.titre), e('div', 'nom reste', 'Il reste ' + duree(f.duree - f.position)));
+      c.lastChild.style.marginTop = '0';
+    } else if (f.version) img.append(e('div', 'version', f.version));
     return c;
   }
 
@@ -161,6 +171,16 @@
     const dire = () => { const d = new Date(); heure.textContent = d.getHours() + ':' + deuxChiffres(d.getMinutes()); };
     dire();
     const tic = setInterval(dire, 5000);
+    // Un film prêt ou une affiche trouvée apparaît tout seul
+    const apparence = l => JSON.stringify([l.dvd, l.films.map(f => [f.id, f.titre, f.affiche, f.fond, f.logo, f.resume, f.version])]);
+    const neuf = setInterval(async () => {
+      try {
+        const l = await api('films');
+        if (vue !== moiVue || apparence(l) === apparence(liste)) return;
+        liste = l;
+        if (liste.films.length) vueAccueil();
+      } catch (error) { console.warn(error); }
+    }, 30000);
 
     let r = 0, minuterie = 0, quitter = 0, trouve = false;
     rangees.forEach((x, i) => {
@@ -224,10 +244,11 @@
       ok: ouvrir, retour: partir, lecture: () => jouer(choisi(), enCours(choisi()) ? choisi().position : 0),
     };
 
-    changer({
+    const moiVue = {
       touche(t) { touches[t]?.(); },
-      fin() { clearInterval(tic); clearTimeout(minuterie); },
-    });
+      fin() { clearInterval(tic); clearInterval(neuf); clearTimeout(minuterie); },
+    };
+    changer(moiVue);
     viser(); decrire();
   }
 
@@ -251,9 +272,34 @@
   }
 
   // ---- Fiche d'un film ----
+  function finVers(secondes) {
+    const d = new Date(Date.now() + secondes * 1000);
+    return d.getHours() + ' h ' + deuxChiffres(d.getMinutes());
+  }
+  // Le titre dessiné du film, comme sur l'affiche ; sinon le titre écrit
+  function enseigne(f) {
+    const h = e('h1', '', f.titre);
+    if (!f.logo) return h;
+    const i = new Image();
+    i.className = 'logo'; i.alt = f.titre;
+    i.onerror = () => i.replaceWith(h);
+    i.src = image(f, 'Logo', 1000);
+    return i;
+  }
+  function acteur(a) {
+    const rond = e('div', 'rond', initiales(a.nom));
+    if (a.photo) {
+      const i = new Image();
+      i.alt = ''; i.onload = () => rond.replaceChildren(i);
+      i.src = image({ id: a.id, affiche: a.photo }, 'Primary', 260);
+    }
+    return e('div', 'acteur', rond, e('div', 'qui', a.nom), e('div', 'role', a.role));
+  }
+  const initiales = nom => nom.split(' ').map(m => m[0] || '').slice(0, 2).join('');
+
   function vueFiche(f) {
     montrerFond(f);
-    const gens = e('div', 'gens');
+    const par = e('div', 'par'), distribution = e('div', 'distribution');
     const barre = e('div', 'barre', e('i'));
     barre.hidden = !enCours(f);
     if (f.duree) barre.firstChild.style.transform = 'scaleX(' + f.position / f.duree + ')';
@@ -269,11 +315,16 @@
       vueFiche(f);
       avis(vu ? 'Marqué comme vu' : 'Marqué comme pas vu');
     });
+    const bTitre = bouton(f.tmdb ? 'Changer le titre' : 'Trouver le vrai titre', 'crayon', () => vueTitre(f));
     const bs = enCours(f)
-      ? [bouton('Reprendre à ' + horloge(f.position), 'joue', () => jouer(f, f.position)), bouton('Recommencer', 'debut', () => jouer(f, 0)), bVu]
-      : [bouton('Regarder', 'joue', () => jouer(f, 0)), bVu];
-    const rang = e('div', 'bts', ...bs);
-    ecran.replaceChildren(e('section', 'fiche' + (f.titre.length > 32 ? ' long' : ''), e('h1', '', f.titre), meta(f), f.resume ? e('p', '', f.resume) : null, gens, barre, rang));
+      ? [bouton('Reprendre à ' + horloge(f.position), 'joue', () => jouer(f, f.position)), bouton('Recommencer', 'debut', () => jouer(f, 0)), bVu, bTitre]
+      : [bouton('Regarder', 'joue', () => jouer(f, 0)), bVu, bTitre];
+    const infos = meta(f);
+    if (f.note) infos.prepend(e('span', 'note', f.note.toFixed(1).replace('.', ',') + ' sur 10'));
+    if (f.duree) infos.append(e('span', 'fin', 'Finit à ' + finVers(f.duree - (enCours(f) ? f.position : 0))));
+    const texte = f.resume || (f.tmdb ? '' : 'Je ne connais pas encore ce film. Trouve son vrai titre, et je vais chercher l’affiche, les photos et la description.');
+    ecran.replaceChildren(e('section', 'fiche' + (f.titre.length > 32 ? ' long' : '') + (f.tmdb ? ' complete' : ''),
+      enseigne(f), infos, f.slogan ? e('div', 'slogan', f.slogan) : null, texte ? e('p', '', texte) : null, par, barre, e('div', 'bts', ...bs)), distribution);
     const b = boutons(bs);
     changer({
       touche(t) {
@@ -285,11 +336,134 @@
       },
     });
     api('film', { id: f.id }).then(d => {
-      const bouts = [];
-      if (d.realisation.length) bouts.push('De ' + d.realisation.join(' et '));
-      if (d.acteurs.length) bouts.push('Avec ' + d.acteurs.join(', '));
-      gens.textContent = bouts.join('. ');
+      if (d.realisation.length) par.textContent = 'De ' + d.realisation.join(' et ');
+      distribution.append(...d.acteurs.map(acteur));
     }).catch(() => { /* la fiche marche sans la distribution */ });
+  }
+
+  // ---- Changer le titre : on tape, même avec des fautes, et on choisit le bon film ----
+  const CLAVIER = ['abcdefgh', 'ijklmnop', 'qrstuvwx', 'yz012345', '6789\'-éè', 'êàâçîôû:'];
+  function vueTitre(f) {
+    let texte = f.propre || '', demande = 0, minuterie = 0, films = [], cote = 'clavier', y = 0, x = 0, choix = 0, occupe = false;
+    const champ = e('div', 'champ'), dit = e('h2', 'dit'), choixBoite = e('div', 'choixfilms');
+    const rangs = CLAVIER.map(l => [...l].map(c => touchePour(c, 'tc', () => ecrire(c))));
+    rangs.push([touchePour('Espace', 'tc large', () => ecrire(' ')), touchePour('Effacer', 'tc large', effacer), touchePour('Vider', 'tc large', vider)]);
+    function touchePour(nom, classe, action) { const b = e('button', classe, nom); b.onclick = action; return b; }
+    ecran.replaceChildren(e('section', 'titrer',
+      e('div', 'saisie', e('h1', '', 'C’est quel film ?'), champ, e('div', 'clavier', ...rangs.map(r => e('div', 'rang', ...r)))),
+      e('div', 'trouves', dit, choixBoite)));
+
+    function ecrire(c) { if (texte.length <= 80) change(texte + c); }
+    function effacer() { change(texte.slice(0, -1)); }
+    function vider() { change(''); }
+    function change(nouveau) {
+      if (occupe) return;
+      texte = nouveau;
+      montrerTexte();
+      clearTimeout(minuterie);
+      minuterie = setTimeout(chercher, 700);
+    }
+    function montrerTexte() { champ.replaceChildren(texte || e('span', 'pale', 'Écris le titre'), e('i')); }
+
+    async function chercher() {
+      const moi = ++demande, voulu = texte.trim();
+      if (voulu.length < 2) { films = []; montrerFilms('Écris le titre, même avec des fautes'); return; }
+      dit.textContent = 'Je cherche…';
+      try {
+        const r = await api('chercher', { id: f.id, texte: voulu });
+        if (moi !== demande) return;
+        films = r;
+        montrerFilms(films.length ? 'Tu voulais dire…' : 'Je ne trouve pas ce film');
+        if (films.length) await ajouterGens(moi);
+      } catch (error) {
+        console.warn(error);
+        if (moi === demande && !films.length) montrerFilms('La recherche ne marche pas en ce moment');
+      }
+    }
+    async function ajouterGens(moi) {
+      const qui = await api('gens', { ids: films.map(x => x.id) });
+      if (moi !== demande) return;
+      films.forEach((x, i) => {
+        const g = qui[x.id];
+        const bouts = [g?.par ? 'De ' + g.par : '', g?.avec.length ? 'avec ' + g.avec.join(' et ') : ''].filter(Boolean).join(', ');
+        if (bouts) lignes()[i].querySelector('.qui').textContent = bouts.charAt(0).toUpperCase() + bouts.slice(1);
+      });
+    }
+    const lignes = () => [...choixBoite.children];
+    function ligne(x) {
+      const img = e('div', 'mini');
+      if (x.image) { const i = new Image(); i.alt = ''; i.onerror = () => i.remove(); i.src = x.image; img.append(i); }
+      const b = e('button', 'cf', img, e('div', 'cft', e('div', 'nom', x.nom + (x.annee ? ' (' + x.annee + ')' : '')), e('div', 'qui'), e('div', 'res', x.resume)));
+      b.onclick = () => prendre(() => api('choisir', { id: f.id, tmdb: x.id }), 'Je vais chercher l’affiche, les photos et la description');
+      return b;
+    }
+    function montrerFilms(titre) {
+      dit.textContent = titre;
+      choixBoite.replaceChildren(...films.map(ligne));
+      const t = texte.trim();
+      if (t.length > 1) {
+        const garder = e('button', 'cf garder', 'Aucun de ceux-là : garder « ' + t + ' » comme titre');
+        garder.onclick = () => prendre(() => api('nommer', { id: f.id, titre: t }), 'Je change le titre');
+        choixBoite.append(garder);
+      }
+      choix = 0;
+      if (!lignes().length) cote = 'clavier';
+      viser();
+    }
+    async function prendre(action, attente) {
+      if (occupe) return;
+      occupe = true; demande++; clearTimeout(minuterie);
+      dit.textContent = attente + '…';
+      choixBoite.classList.add('occupe');
+      try {
+        Object.assign(f, await action());
+        if (vue === moiVue) vueFiche(f);
+        avis('C’est fait');
+      } catch (error) {
+        occupe = false;
+        choixBoite.classList.remove('occupe');
+        dit.textContent = 'Ça n’a pas marché. Réessaie.';
+        avis(error.message);
+      }
+    }
+
+    function viser() {
+      for (const n of ecran.querySelectorAll('.la')) n.classList.remove('la');
+      const n = cote === 'clavier' ? rangs[y][x] : lignes()[choix];
+      n.classList.add('la');
+      // La liste glisse seulement si le choix sort de l'écran
+      const trop = cote === 'clavier' ? 0 : n.offsetTop + n.offsetHeight + 20 - choixBoite.parentNode.clientHeight + choixBoite.offsetTop;
+      choixBoite.style.transform = 'translateY(' + -Math.max(0, trop) + 'px)';
+    }
+    function versRang(d) {
+      if (!rangs[y + d]) return;
+      const avant = rangs[y].length;
+      y += d;
+      x = Math.min(rangs[y].length - 1, Math.floor(x * rangs[y].length / avant));
+    }
+    const auClavier = {
+      haut: () => versRang(-1), bas: () => versRang(1),
+      gauche: () => { x = Math.max(0, x - 1); },
+      droite: () => { if (x < rangs[y].length - 1) x++; else if (lignes().length) cote = 'films'; },
+      ok: () => rangs[y][x].onclick(),
+    };
+    const auxFilms = {
+      haut: () => { choix = Math.max(0, choix - 1); }, bas: () => { choix = Math.min(lignes().length - 1, choix + 1); },
+      gauche: () => { cote = 'clavier'; }, ok: () => lignes()[choix].onclick(),
+    };
+    const moiVue = {
+      touche(t) {
+        if (t === 'retour') { vueFiche(f); return; }
+        if (occupe) return;
+        (cote === 'clavier' ? auClavier : auxFilms)[t]?.();
+        if (vue === moiVue) viser();
+      },
+      ecrire, effacer,   // le vrai clavier du Mac
+      fin() { demande++; clearTimeout(minuterie); },
+    };
+    changer(moiVue);
+    montrerTexte(); montrerFilms('Écris le titre, même avec des fautes');
+    if (texte) chercher().catch(error => console.warn(error));
   }
 
   // ---- Lecteur ----
@@ -626,6 +800,10 @@
   }
   document.addEventListener('keydown', ev => {
     if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
+    if (vue.ecrire && boite.hidden) {
+      if (ev.key === 'Backspace') { ev.preventDefault(); vue.effacer(); return; }
+      if (ev.key.length === 1) { ev.preventDefault(); vue.ecrire(ev.key); return; }
+    }
     const t = TOUCHES[ev.key] || CODES[ev.keyCode];
     if (!t) return;
     ev.preventDefault();
