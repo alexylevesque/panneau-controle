@@ -126,6 +126,15 @@
     return ['hsl(' + t[0] + ' ' + t[1] + '% 42%)', 'hsl(' + (t[0] - 18) + ' ' + t[1] + '% 17%)'];
   }
 
+  // Où on est rendu dans le film, ou le crochet s'il est vu
+  function marques(f, img) {
+    if (enCours(f) && f.duree) {
+      const av = e('div', 'av', e('i'));
+      av.firstChild.style.width = Math.round(100 * f.position / f.duree) + '%';
+      img.append(av);
+    } else if (f.vu) { const v = e('div', 'coche'); v.append(icone('coche')); img.append(v); }
+  }
+
   function carte(f, large) {
     const c = e('button', 'carte' + (large ? ' large' : ''));
     const img = e('div', 'img');
@@ -143,15 +152,12 @@
       img.append(i);
       if (f.capture && !large) img.append(e('div', 'sans', f.titre));   // une image du film n'a pas le titre écrit dessus
     } else sans();
-    if (enCours(f) && f.duree) {
-      const av = e('div', 'av', e('i'));
-      av.firstChild.style.width = Math.round(100 * f.position / f.duree) + '%';
-      img.append(av);
-    } else if (f.vu) { const v = e('div', 'coche'); v.append(icone('coche')); img.append(v); }
+    marques(f, img);
     c.append(img);
-    if (!large && f.version) img.append(e('div', 'version', f.version));
-    if (large) c.append(e('div', 'nom', f.titre), e('div', 'nom reste', 'Il reste ' + duree(f.duree - f.position)));
-    if (large) c.lastChild.style.marginTop = '0';
+    if (large) {
+      c.append(e('div', 'nom', f.titre), e('div', 'nom reste', 'Il reste ' + duree(f.duree - f.position)));
+      c.lastChild.style.marginTop = '0';
+    } else if (f.version) img.append(e('div', 'version', f.version));
     return c;
   }
 
@@ -347,10 +353,12 @@
       e('div', 'saisie', e('h1', '', 'C’est quel film ?'), champ, e('div', 'clavier', ...rangs.map(r => e('div', 'rang', ...r)))),
       e('div', 'trouves', dit, choixBoite)));
 
-    function ecrire(c) { if (occupe || texte.length > 80) return; texte += c; change(); }
-    function effacer() { if (occupe) return; texte = texte.slice(0, -1); change(); }
-    function vider() { if (occupe) return; texte = ''; change(); }
-    function change() {
+    function ecrire(c) { if (texte.length <= 80) change(texte + c); }
+    function effacer() { change(texte.slice(0, -1)); }
+    function vider() { change(''); }
+    function change(nouveau) {
+      if (occupe) return;
+      texte = nouveau;
       montrerTexte();
       clearTimeout(minuterie);
       minuterie = setTimeout(chercher, 700);
@@ -455,7 +463,7 @@
     };
     changer(moiVue);
     montrerTexte(); montrerFilms('Écris le titre, même avec des fautes');
-    if (texte) chercher();
+    if (texte) chercher().catch(error => console.warn(error));
   }
 
   // ---- Lecteur ----
