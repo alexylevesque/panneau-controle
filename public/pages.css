@@ -146,6 +146,13 @@ button.tv-t:active { opacity: .7; }
   .sept .m-tuile:nth-child(n+4) .m-live { top: auto; right: auto; bottom: 16px; left: 18px; z-index: 1; }
   .sept .im-rm4 { height: 32%; left: 72%; bottom: 26%; } .sept .t-nb { height: 32%; bottom: 26%; right: 50%; font-size: 52px; }
 }
+/* Avec la porte en plus : deux rangées de 4 */
+@media (min-width: 1101px) and (min-height: 521px) {
+  .m-grille.huit { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .huit .m-tuile b { padding: 0; } .huit .m-tuile .m-live { top: auto; right: auto; bottom: 16px; left: 18px; z-index: 1; }
+  .huit .m-tuile .m-im { height: 50%; bottom: 24%; } .huit .im-jbl { height: auto; }
+  .huit .m-tuile .im-rm4 { height: 32%; left: 72%; bottom: 26%; } .huit .t-nb { height: 32%; bottom: 26%; right: 50%; font-size: 52px; }
+}
 .dv-disque { -webkit-transition: opacity .3s; transition: opacity .3s; } .dv-disque.vide { opacity: .28; }
 .dv-disque.tourne { -webkit-animation: tourne 2.4s linear infinite; animation: tourne 2.4s linear infinite; }
 .dv-tuile .dv-disque { position: absolute; left: 50%; bottom: 24%; width: 150px; height: 150px; margin-left: -75px; }
@@ -170,6 +177,19 @@ button.tv-t:active { opacity: .7; }
 .dv-conv .bx-barre { height: 8px; border-radius: 4px; margin: 8px 0 12px; }
 .dv-jour { flex: 1; min-height: 0; margin: 0; padding: 22px 24px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
 .dv-jour p { display: flex; margin: 14px 0 0; font-size: 15px; line-height: 21px; } .dv-jour i { flex: none; width: 54px; color: var(--muted); font-style: normal; }
+
+/* ---- Porte : la caméra à gauche, les réglages à droite ---- */
+.po-vue { flex: 1 1 200px; min-height: 200px; display: flex; align-items: center; justify-content: center; margin-bottom: 18px; color: var(--muted); }
+.po-cadre { position: relative; max-width: 100%; border-radius: 18px; overflow: hidden; border: 3px solid transparent; }
+.po-cadre.bouge { border-color: var(--cuivre); }
+.po-cadre img { display: block; max-width: 100%; max-height: 46vh; pointer-events: none; -webkit-user-select: none; user-select: none; }
+.po-cadre i { position: absolute; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.5); border-radius: 8px; pointer-events: none; opacity: .7; }
+.po-cadre.dessine { cursor: crosshair; touch-action: none; } .po-cadre.dessine i { opacity: 1; border-style: dashed; }
+.po-lien { display: block; margin-top: 16px; color: var(--muted); font-size: 15px; text-decoration: underline; }
+.po-d { overflow-y: auto; -webkit-overflow-scrolling: touch; } .po-d .rg-grp { flex: none; margin-bottom: 14px; } .po-d .dv-jour { flex: 1 0 220px; }
+.po-d .dv-jour i { width: 96px; }
+.po-d .rg-row small { font-size: 14px; }
+.po-d select { flex: 0 1 260px; min-width: 0; height: 44px; margin-left: auto; padding: 0 12px; border: 1px solid var(--glass-b); border-radius: 13px; background: var(--champ); color: var(--txt); font: inherit; font-size: 16px; }
 
 /* ---- Prises : la barre à gauche, une grosse tuile par prise ---- */
 .pr-grille { display: flex; flex-direction: column; }
@@ -471,6 +491,8 @@ button.tv-t:active { opacity: .7; }
 @media (max-width: 1100px) and (min-width: 701px) and (min-height: 521px) {
   .m-grille { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); }
   .m-grille.sept { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(4, minmax(0, 1fr)); }
+  .m-grille.huit { grid-template-rows: repeat(4, minmax(0, 1fr)); }
+  .po { flex-direction: column; overflow-y: auto; } .po-vue { flex: none; } .po-g { flex: none; margin: 0 0 14px; } .po-d { flex: none; overflow: visible; }
   .sept .dv-tuile { grid-column: span 2; } .dv-tuile .dv-disque { bottom: 14%; } .sept .im-jbl { width: auto; height: 62%; }
   .pr-bloc { flex-direction: column; }
   .pr-tete { width: auto; min-height: 300px; margin: 0 0 14px; }
@@ -498,7 +520,7 @@ button.tv-t:active { opacity: .7; }
   .m-grille.sept { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .sept .dv-tuile { grid-column: span 2; }
   .dv-tuile .dv-disque { width: 110px; height: 110px; margin-left: -55px; bottom: 30px; }
-  .dv { display: block; } .dv-g { margin: 0 0 14px; padding: 18px; } .dv-vue { flex: none; height: 180px; } .dv-g > b { font-size: 29px; line-height: 34px; }
+  .po-vue { flex: none; min-height: 0; } .dv { display: block; } .dv-g { margin: 0 0 14px; padding: 18px; } .dv-vue { flex: none; height: 180px; } .dv-g > b { font-size: 29px; line-height: 34px; }
   .pr-grille { overflow: visible; }
   .pr-bloc { flex-direction: column; min-height: 0; }
   .pr-tete { width: auto; min-height: 270px; margin: 0 0 14px; }
