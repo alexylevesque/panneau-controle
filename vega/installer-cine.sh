@@ -49,8 +49,11 @@ PAQUET=$(find build -name '*_armv7.vpkg' -newer "$DEBUT" | head -1)
 
 echo "▶ 4/4 Installation sur la télé"
 export VEGA_SERIAL="$FIRETV"
+# Le serveur vda reste ouvert entre deux essais et garde les permissions du terminal qui l'a lancé.
+# Parti d'un terminal sans « Réseau local », il répond « No route to host » partout : on le repart d'ici.
+vega exec vda kill-server >/dev/null 2>&1 || true
 vega exec vda connect "$FIRETV" || true
-vega device install-app -d "$FIRETV" --packagePath "$PAQUET" || rater "L'app est compilée, mais la télé ne l'a pas prise. Allume la télé, puis relance la même commande dans le terminal de PyCharm."
+vega device install-app -d "$FIRETV" --packagePath "$PAQUET" || rater "L'app est compilée, mais la télé ne l'a pas prise. Allume la télé et vérifie que PyCharm est coché dans Réglages Système > Confidentialité et sécurité > Réseau local. Ensuite, relance la même commande dans le terminal de PyCharm."
 vega device terminate-app -d "$FIRETV" --appName "$APPLI" >/dev/null 2>&1 || true
 sleep 2
 vega device launch-app -d "$FIRETV" --appName "$APPLI" || rater "Ciné est installée, mais ne s'ouvre pas toute seule. Ouvre-la avec la télécommande."
