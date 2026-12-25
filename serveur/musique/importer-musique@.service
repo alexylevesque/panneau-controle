@@ -1,0 +1,23 @@
+[Unit]
+Description=Nouvelles chansons de la clé USB %I
+After=mnt-musique.mount
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/importer-musique cle /dev/%I
+StateDirectory=importer-musique
+RuntimeDirectory=importer-musique
+# Une deuxième clé peut être en train de se lire
+RuntimeDirectoryPreserve=yes
+# La clé est montée pour ce service seulement, et il ne peut écrire que dans la musique
+PrivateMounts=yes
+ProtectSystem=strict
+ReadWritePaths=-/mnt/musique
+ProtectHome=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+NoNewPrivileges=yes
+# Le panneau et les films passent en premier
+Nice=19
+CPUWeight=10
+IOSchedulingClass=idle
