@@ -3,6 +3,7 @@
 
   copie-dvd copier     lancé par udev quand on met un disque
   copie-dvd convertir  lancé par systemd quand une copie attend d'être convertie
+  copie-dvd ajouter DOSSIER « Nom »   convertit une copie MKV déjà faite (d'un DVD sans verrou), après les disques en attente
   copie-dvd relancer   après une mise à jour : attend la fin de la vidéo en cours, puis relance la conversion
   copie-dvd garder-longue « Nom »   garde seulement la plus longue version d'un film, efface les autres et les bonus
   copie-dvd            affiche où c'est rendu
@@ -28,6 +29,7 @@ TRAVAIL = FILMS / '.copie-dvd'
 EN_COPIE = TRAVAIL / 'en-copie'
 A_CONVERTIR = TRAVAIL / 'a-convertir'
 ECHECS = TRAVAIL / 'echecs'
+AJOUTS = TRAVAIL / 'ajouts'
 
 GO = 1024 ** 3
 MARGE = 5 * GO              # place à garder pour la version convertie
@@ -425,13 +427,16 @@ def bonne_duree(obtenu, secondes):
     return abs(obtenu - secondes) <= max(5, 0.02 * secondes)
 
 
+# H.264 + AAC : la télé le lit directement, la tour n'a pas à convertir pendant l'écoute.
+REGLAGES_VIDEO = ('-vf', 'bwdif=mode=send_frame:deint=interlaced',
+                  '-c:v', 'libx264', '-preset', 'fast', '-crf', '18', '-pix_fmt', 'yuv420p',
+                  '-c:a', 'aac', '-b:a', '256k', '-c:s', 'copy')
+
+
 def convertir_titre(video_ts, titre, secondes, sortie):
-    # H.264 + AAC : la télé le lit directement, la tour n'a pas à convertir pendant l'écoute.
     r = lancer('ffmpeg', '-nostdin', '-v', 'error', '-y', '-f', 'dvdvideo', '-title', titre, '-i', video_ts,
                '-map', '0:v:0', '-map', '0:a?', '-map', '0:s?',
-               '-vf', 'bwdif=mode=send_frame:deint=interlaced',
-               '-c:v', 'libx264', '-preset', 'fast', '-crf', '18', '-pix_fmt', 'yuv420p',
-               '-c:a', 'aac', '-b:a', '256k', '-c:s', 'copy', sortie)
+               *REGLAGES_VIDEO, sortie)
     verifier(sortie, secondes, r)
 
 
@@ -603,9 +608,60 @@ def convertir_dvd(travail, infos):
     return regrouper(sorted(set(faits.values()))) if faits else []
 
 
+def ajouter(dossier, nom):
+    """Prend le plus gros MKV du dossier. L'original reste où il est."""
+    while lancer('pgrep', '-x', 'makemkvcon').returncode == 0:
+        time.sleep(10)      # la copie n'est pas finie
+    fichiers = sorted(Path(dossier).glob('*.mkv'), key=lambda p: p.stat().st_size)
+    if not fichiers or not duree(fichiers[-1]):
+        raise Refus(f'❌ Pas de film complet dans {dossier}. Fais la copie, puis réessaie.')
+    taille = fichiers[-1].stat().st_size
+    if shutil.disk_usage(FILMS).free < taille + MARGE:
+        raise Refus(f'❌ Plus assez de place sur le disque des films pour « {nom} ».')
+    quand = datetime.datetime.now().strftime('%Y%m%d-%H%M%S-%f')
+    prepare = TRAVAIL / f'ajout-{quand}'
+    prepare.mkdir(parents=True)
+    try:
+        shutil.copyfile(fichiers[-1], prepare / 'source.mkv')
+    except OSError as e:
+        shutil.rmtree(prepare, ignore_errors=True)
+        raise Refus(f'❌ Je n\'arrive pas à copier « {nom} ». ({e.strerror})') from e
+    ecrire_infos(prepare, {'nom': beau_nom(nom), 'cle': f'mkv|{nom}|{taille}'})
+    AJOUTS.mkdir(exist_ok=True)
+    prepare.rename(AJOUTS / quand)
+    dire(f'📥 « {nom} » est ajouté. Il sera converti après les disques en attente.')
+    relancer()
+
+
+def prendre_ajouts():
+    """Les ajouts attendent à part : une ancienne version encore en marche ne saurait pas les convertir."""
+    if AJOUTS.is_dir():
+        A_CONVERTIR.mkdir(exist_ok=True)
+        for a in AJOUTS.iterdir():
+            a.rename(A_CONVERTIR / a.name)
+
+
+def convertir_mkv(travail, infos):
+    source, sortie = travail / 'source.mkv', travail / 'converti.mkv'
+    secondes = duree(source)
+    dire(f'⏳ Conversion de « {infos["nom"]} » (1 de 1, {secondes / 60:.0f} minutes de vidéo)…')
+    r = lancer('ffprobe', '-v', 'error', '-select_streams', 'a', '-show_entries', 'stream=index:stream_tags=language',
+               '-of', 'json', source)
+    langues = [f.get('tags', {}).get('language', '') for f in json.loads(r.stdout or '{}').get('streams', [])]
+    sons = sorted(range(len(langues)), key=lambda i: langues[i] not in FRANCAIS)
+    pistes = [x for i in sons for x in ('-map', f'0:a:{i}')]
+    defaut = ['-disposition:a', '0', '-disposition:a:0', 'default'] if sons else []
+    verifier(sortie, secondes, lancer(
+        'ffmpeg', '-nostdin', '-v', 'error', '-y', '-i', source, '-map', '0:v:0', *pistes, '-map', '0:s?',
+        *REGLAGES_VIDEO, *defaut, sortie))
+    return [ranger(sortie, infos['nom'], '.mkv')]
+
+
 def convertir_disque(travail):
     infos = lire_infos(travail)
-    if (travail / 'VIDEO_TS').is_dir():
+    if (travail / 'source.mkv').is_file():
+        dossiers = convertir_mkv(travail, infos)
+    elif (travail / 'VIDEO_TS').is_dir():
         dossiers = convertir_dvd(travail, infos)
     else:
         dossiers = [ranger(p, beau_nom(p.stem), p.suffix.lower()) for p in videos_du_disque(travail / 'fichiers')]
@@ -619,11 +675,13 @@ def convertir_disque(travail):
 def convertir():
     regrouper_anciens()
     traiter_demandes()
+    prendre_ajouts()
     while attente := sorted(A_CONVERTIR.iterdir()):
         travail = attente[0]
         try:
             convertir_disque(travail)
             traiter_demandes()
+            prendre_ajouts()
         except Exception as e:  # une copie ratée ne doit pas bloquer les suivantes
             ECHECS.mkdir(exist_ok=True)
             travail.rename(ECHECS / travail.name)
@@ -668,6 +726,11 @@ def main():
             ejecter()
     elif action == 'convertir':
         convertir()
+    elif action == 'ajouter' and len(sys.argv) > 3:
+        try:
+            ajouter(sys.argv[2], sys.argv[3])
+        except Refus as e:
+            dire(str(e))
     elif action == 'garder-longue' and len(sys.argv) > 2:
         demander_version_longue(sys.argv[2])
     elif action == 'relancer':
