@@ -147,7 +147,6 @@ button.tv-t:active { opacity: .7; }
   .sept .im-rm4 { height: 32%; left: 72%; bottom: 26%; } .sept .t-nb { height: 32%; bottom: 26%; right: 50%; font-size: 52px; }
 }
 .dv-disque { -webkit-transition: opacity .3s; transition: opacity .3s; } .dv-disque.vide { opacity: .28; }
-.dv-disque.tourne { -webkit-animation: tourne 2.4s linear infinite; animation: tourne 2.4s linear infinite; }
 .dv-tuile .dv-disque { position: absolute; left: 50%; bottom: 24%; width: 150px; height: 150px; margin-left: -75px; }
 
 /* ---- DVD : le disque et ses boutons à gauche, la conversion à droite ---- */
