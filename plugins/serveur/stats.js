@@ -29,21 +29,39 @@ function memoire() {
   return { ram: Math.round(100 * (1 - dispo / m.MemTotal)), memGo: Math.round(m.MemTotal / 1048576) };
 }
 
+const NOMS = { '/': 'Disque principal', '/mnt/films': 'Films', '/mnt/musique': 'Musique', '/mnt/sauvegarde': 'Sauvegarde' };
+
+function nomDisque(point) {
+  const partie = /^\/mnt\/films-(\d+)$/.exec(point);
+  return partie ? 'Films, partie ' + partie[1] : NOMS[point] || 'Disque ' + point;
+}
+
+// Plusieurs disques réunis (mergerfs) : on montre l'espace réuni à la place de ses parties.
+// S'il n'est pas monté, les parties restent dans la liste, pour que le problème se voie.
+function regrouper(liste) {
+  const reunis = liste.filter(d => d.type === 'fuse.mergerfs').map(d => d.point + '-');
+  const rang = d => { const i = Object.keys(NOMS).indexOf(d.point); return i < 0 ? 99 : i; };
+  return liste.filter(d => !reunis.some(r => d.point.startsWith(r) && /^\d+$/.test(d.point.slice(r.length))))
+    .sort((a, b) => rang(a) - rang(b))
+    .map(({ type, ...d }) => ({ ...d, nom: nomDisque(d.point) }));
+}
+
 function disques() {
   // Le disque principal (/) et les autres disques montés (/home, /mnt/…, /media/…), sans les systèmes virtuels
   const vus = {}, liste = [];
   (lire('/proc/mounts') || '').split('\n').forEach(x => {
     const [dev, point, type] = x.split(' ');
-    if (!dev || !dev.startsWith('/dev/') || /loop|ram/.test(dev) || vus[dev] || !/^(ext[234]|xfs|btrfs|vfat|exfat|ntfs3?|fuseblk|zfs)$/.test(type)) return;
+    const reuni = type === 'fuse.mergerfs';
+    if (!dev || vus[dev] || (!reuni && (!dev.startsWith('/dev/') || /loop|ram/.test(dev))) || !/^(ext[234]|xfs|btrfs|vfat|exfat|ntfs3?|fuseblk|zfs|fuse\.mergerfs)$/.test(type)) return;
     if (point !== '/' && !/^\/(home|mnt|media|srv|data)/.test(point)) return;
     vus[dev] = true;
     try {
       const s = fs.statfsSync(point.replace(/\\040/g, ' '));
       const total = s.blocks * s.bsize, libre = s.bavail * s.bsize;
-      if (total > 0) liste.push({ point, pct: Math.round(100 * (1 - libre / total)), libreGo: Math.round(libre / 1e9), totalGo: Math.round(total / 1e9) });
+      if (total > 0) liste.push({ point, type, pct: Math.round(100 * (1 - libre / total)), libreGo: Math.round(libre / 1e9), totalGo: Math.round(total / 1e9) });
     } catch (e) {}
   });
-  return liste;
+  return regrouper(liste);
 }
 
 // Capteurs : hwmon (coretemp, k10temp, nct…, ventilateurs) puis les zones thermiques

@@ -3425,12 +3425,13 @@
       '<div class="st"><small>Envoie</small><b>' + debit(r.envoyeKo) + '</b></div>';
     (t.disques || []).forEach(function (x) {
       var c = x.pct >= 90 ? '#ff6b6b' : x.pct >= 75 ? '#ffb86b' : '#5fd39a';
-      h += '<div class="st"><small>Disque ' + esc(x.point) + '</small><b>' + x.pct + '%<i>' + x.libreGo + ' Go libres sur ' + x.totalGo + '</i></b>' +
+      h += '<div class="st"><small>' + esc(x.nom || 'Disque ' + x.point) + '</small><b>' + x.pct + '%<i>' + espace(x.libreGo) + ' libres sur ' + espace(x.totalGo) + '</i></b>' +
            '<div class="barre"><div style="width:' + Math.min(100, x.pct) + '%;background:' + c + '"></div></div></div>';
     });
     h += '<div class="st"><small>Système</small><b style="font-size:20px">' + esc(d.systeme || 'Linux') + '<i>' + (t.coeursCpu || '?') + ' cœurs · charge ' + (t.charge === undefined ? '–' : t.charge) + '</i></b></div>';
     return h + '</div>';
   }
+  function espace(go) { return go >= 1000 ? (go / 1000).toFixed(1).replace('.', ',') + ' To' : go + ' Go'; }
   var TERM = { code: '', occupe: false, hist: [], hi: 0 };
   function termBatir() {
     TERM.batit = true;
