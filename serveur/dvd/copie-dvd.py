@@ -143,7 +143,20 @@ def monter():
     raise Refus(f'❌ Je n\'arrive pas à lire ce disque. ({r.stderr.strip()})')
 
 
+def lire_infos(travail):
+    return json.loads((travail / 'infos.json').read_text(encoding='utf-8'))
+
+
+def ecrire_infos(travail, infos):
+    temp = travail / 'infos.json.tmp'
+    temp.write_text(json.dumps(infos, ensure_ascii=False), encoding='utf-8')
+    temp.replace(travail / 'infos.json')
+
+
 def verifier_deja_copie(nom, infos, cle):
+    attente = [lire_infos(f.parent)['cle'] for f in A_CONVERTIR.glob('*/infos.json')]
+    if infos.get('UUID') and cle in attente:
+        raise Refus(f'👍 « {nom} » est déjà copié, sa conversion s\'en vient. Tu peux reprendre le disque.')
     deja = deja_copies().get(cle)
     if infos.get('UUID') and deja and all((FILMS / d).exists() for d in deja):
         raise Refus(f'👍 « {nom} » est déjà copié. Pour le recopier, efface d\'abord son dossier dans {FILMS}.')
@@ -189,7 +202,7 @@ def copier():
         shutil.rmtree(EN_COPIE, ignore_errors=True)
         raise Refus(f'❌ Le disque « {nom} » se lit mal. Nettoie-le et réessaie. ({e.strerror})') from e
 
-    (dest / 'infos.json').write_text(json.dumps({'nom': nom, 'cle': cle}), encoding='utf-8')
+    ecrire_infos(dest, {'nom': nom, 'cle': cle})
     A_CONVERTIR.mkdir(parents=True, exist_ok=True)
     dest.rename(A_CONVERTIR / datetime.datetime.now().strftime('%Y%m%d-%H%M%S-%f'))
     dire(f'✔ « {nom} » est copié, tu peux reprendre le disque. Il reste à le convertir pour la télé.')
@@ -244,6 +257,19 @@ def ranger(temp, nom, suffixe):
     return dossier.name
 
 
+def ranger_bonus(temp, film, numero):
+    """Jellyfin montre le contenu du dossier « extras » avec le film, pas comme un film à part."""
+    extras = FILMS / film / 'extras'
+    extras.mkdir(exist_ok=True)
+    temp.rename(extras / f'Bonus {numero}.mkv')
+    return film
+
+
+def a_un_film(titres):
+    """Vrai si le premier titre (le plus long) est clairement le film, et les autres des bonus."""
+    return len(titres) > 1 and titres[0][1] >= 40 * 60 and titres[0][1] >= 2 * titres[1][1]
+
+
 def convertir_titre(video_ts, titre, secondes, sortie):
     # H.264 + AAC : la télé le lit directement, la tour n'a pas à convertir pendant l'écoute.
     r = lancer('ffmpeg', '-nostdin', '-v', 'error', '-y', '-f', 'dvdvideo', '-title', titre, '-i', video_ts,
@@ -256,29 +282,50 @@ def convertir_titre(video_ts, titre, secondes, sortie):
         raise RuntimeError(f'titre {titre} : {obtenu:.0f} s au lieu de {secondes:.0f} s. {r.stderr.strip()[-300:]}')
 
 
-def convertir_disque(travail):
-    infos = json.loads((travail / 'infos.json').read_text(encoding='utf-8'))
-    nom, dossiers = infos['nom'], []
-    if (travail / 'VIDEO_TS').is_dir():
-        titres = titres_du_dvd(travail)
-        if not titres:
-            raise RuntimeError('aucune vidéo de plus d\'une minute')
-        temps = []
-        for i, (titre, secondes) in enumerate(titres, 1):
-            dire(f'⏳ Conversion de « {nom} » ({i} de {len(titres)}, {secondes / 60:.0f} minutes de vidéo)…')
-            temp = travail / f'titre-{titre}.mkv'
+def convertir_dvd(travail, infos):
+    """Range chaque vidéo dès qu'elle est prête, la plus longue en premier. Après une panne, reprend où c'était rendu."""
+    nom = infos['nom']
+    faits = infos.setdefault('faits', {})   # numéro du titre -> dossier dans les films
+    titres = sorted(titres_du_dvd(travail), key=lambda t: -t[1])
+    film = a_un_film(titres)
+    rates = []
+    for i, (titre, secondes) in enumerate(titres, 1):
+        if str(titre) in faits:
+            continue
+        dire(f'⏳ Conversion de « {nom} » ({i} de {len(titres)}, {secondes / 60:.0f} minutes de vidéo)…')
+        temp = travail / f'titre-{titre}.mkv'
+        try:
             convertir_titre(travail, titre, secondes, temp)
-            temps.append(temp)
-        for i, temp in enumerate(temps, 1):
-            dossiers.append(ranger(temp, nom if len(temps) == 1 else f'{nom} {i}', '.mkv'))
+        except RuntimeError as e:
+            if film and i == 1:
+                raise       # sans le film, les bonus ne servent à rien
+            rates.append(str(e))
+            continue
+        if film and i > 1:
+            faits[str(titre)] = ranger_bonus(temp, faits[str(titres[0][0])], i - 1)
+        else:
+            faits[str(titre)] = ranger(temp, nom if film or len(titres) == 1 else f'{nom} {i}', '.mkv')
+        ecrire_infos(travail, infos)
+        if film and i == 1:
+            dire(f'🍿 « {nom} » est prêt dans Jellyfin, tu peux le regarder. Il reste les bonus.')
+    if rates and faits:
+        dire(f'⚠️ « {nom} » : {len(rates)} vidéo(s) impossible(s) à convertir ({rates[0]}).')
+    elif rates:
+        raise RuntimeError(rates[0])
+    return sorted(set(faits.values()))
+
+
+def convertir_disque(travail):
+    infos = lire_infos(travail)
+    if (travail / 'VIDEO_TS').is_dir():
+        dossiers = convertir_dvd(travail, infos)
     else:
-        for p in videos_du_disque(travail / 'fichiers'):
-            dossiers.append(ranger(p, beau_nom(p.stem), p.suffix.lower()))
+        dossiers = [ranger(p, beau_nom(p.stem), p.suffix.lower()) for p in videos_du_disque(travail / 'fichiers')]
     if not dossiers:
         raise RuntimeError('aucune vidéo dans la copie')
     noter_copie(infos['cle'], dossiers)
     shutil.rmtree(travail)
-    dire(f'✔ « {nom} » est prêt dans Jellyfin.')
+    dire(f'✔ « {infos["nom"]} » est complet dans Jellyfin.')
 
 
 def convertir():
