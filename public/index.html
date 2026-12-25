@@ -1539,8 +1539,6 @@
 <!-- Icônes Lucide (licence ISC) -->
 <svg style="display:none" aria-hidden="true">
   <symbol id="i-accueil" viewBox="0 0 24 24"><rect width="7" height="7" x="3" y="3" rx="1" /><rect width="7" height="7" x="14" y="3" rx="1" /><rect width="7" height="7" x="14" y="14" rx="1" /><rect width="7" height="7" x="3" y="14" rx="1" /></symbol>
-  <symbol id="i-porte" viewBox="0 0 24 24"><path d="M18 20V6a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v14"/><path d="M2 20h20"/><path d="M14 12v.01"/></symbol>
-  <symbol id="i-porte-ouverte" viewBox="0 0 24 24"><path d="M13 4h3a2 2 0 0 1 2 2v14"/><path d="M2 20h3"/><path d="M13 20h9"/><path d="M10 12v.01"/><path d="M13 4.562v16.157a1 1 0 0 1-1.242.97L5 20V5.562a2 2 0 0 1 1.515-1.94l4-1A2 2 0 0 1 13 4.561Z"/></symbol>
   <symbol id="i-cadenas" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
   <symbol id="i-coche" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
   <symbol id="i-camion" viewBox="0 0 24 24"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></symbol>
@@ -1927,7 +1925,6 @@
       <div class="ph-card m-tuile" id="mPrises"><img class="m-im im-geeni" data-produit="geeni" alt=""><svg class="li m-gros"><use href="#i-prise"/></svg><span class="m-live" id="mPrisesEtat"></span><b>Prises</b><small id="mPrisesSous">À connecter</small></div>
       <div class="ph-card m-tuile" id="mTel"><img class="m-im im-jbl" data-produit="jbl" alt=""><svg class="li m-gros"><use href="#i-telecommande"/></svg><span class="m-live" id="mTelEtat"></span><b>Télécommandes</b><small id="mTelSous">…</small></div>
       <div class="ph-card m-tuile dv-tuile" id="mDvd" style="display:none"><img class="dv-disque" src="/dvd.png" alt=""><span class="m-live" id="mDvdEtat"></span><b>DVD</b><small id="mDvdSous">…</small></div>
-      <div class="ph-card m-tuile" id="mPorte" style="display:none"><svg class="li m-gros"><use id="mPorteIc" href="#i-porte"/></svg><span class="m-live" id="mPorteEtat"></span><b>Porte</b><small id="mPorteSous">…</small></div>
     </div>
     <div id="mWifiPage" style="display:none; flex: 1; min-height: 0; flex-direction: column">
       <a class="m-retour" id="mRetour">‹ <b>Maison</b> / Wi-Fi</a>
@@ -1977,30 +1974,6 @@
         <div class="dv-d">
           <div class="ph-card dv-conv"><small>Conversion pour la télé</small><div class="dv-conv-t"><b id="dvConv">…</b><em id="dvConvPct"></em></div><div class="bx-barre" id="dvConvBarre" style="display:none"><i id="dvConvProg"></i></div><span id="dvConvSous"></span></div>
           <div class="ph-card dv-jour"><small>Derniers messages</small><div id="dvJournal"></div></div>
-        </div>
-      </div>
-    </div>
-    <div id="mPortePage" style="display:none; flex: 1; min-height: 0; flex-direction: column">
-      <a class="m-retour" id="poRetour">‹ <b>Maison</b> / Porte</a>
-      <div class="dv po">
-        <div class="ph-card dv-g po-g">
-          <div class="po-vue"><div class="po-cadre" id="poCadre"><img id="poImg" alt="Ce que voit la caméra"><i id="poZone"></i></div><span id="poVide">…</span></div>
-          <b id="poTitre" role="status">…</b><small id="poSous"></small>
-          <div class="dv-tiroir" id="poMontrer"><button data-e="fermee">Elle est fermée</button><button data-e="ouverte">Elle est ouverte</button></div>
-          <div class="dv-tiroir" id="poCadrer" style="display:none"><button id="poAnnuler">Annuler</button><button id="poGarder">Garder ce cadre</button></div>
-          <a class="po-lien" id="poChanger">Changer le cadre de la porte</a>
-        </div>
-        <div class="dv-d po-d">
-          <div class="rg-grp" id="poGrp">
-            <a class="rg-row" id="poActif"><div>Allumer la lumière<small id="poLumSous">…</small></div><span class="rg-sw" id="poActifSw"></span></a>
-            <div class="rg-row rg-dep"><div>Lumière</div><select id="poLum" aria-label="Lumière à allumer"></select></div>
-            <div class="rg-row rg-dep"><div>De</div><div class="rg-seg" id="poDe"><a data-d="-30">−</a><a id="poDeV">…</a><a data-d="30">+</a></div></div>
-            <div class="rg-row rg-dep"><div>À</div><div class="rg-seg" id="poA"><a data-d="-30">−</a><a id="poAV">…</a><a data-d="30">+</a></div></div>
-            <div class="rg-row rg-dep"><div>S'éteint après<small>Quand plus rien ne bouge</small></div><div class="rg-seg" id="poMin"><a data-v="2">2 min</a><a data-v="5">5 min</a><a data-v="10">10 min</a><a data-v="0">Jamais</a></div></div>
-            <div class="rg-row"><div>Mouvement</div><div class="rg-seg" id="poPart"><a data-v="1">Partout</a><a data-v="0">Sur la porte</a></div></div>
-            <div class="rg-row"><div>Sensibilité</div><div class="rg-seg" id="poSens"><a data-v="0">Faible</a><a data-v="1">Normale</a><a data-v="2">Forte</a></div></div>
-          </div>
-          <div class="ph-card dv-jour"><small>Ce qu'elle a vu</small><div id="poJournal"></div></div>
         </div>
       </div>
     </div>
@@ -4950,16 +4923,15 @@
   var wf = null, wfOuvert = false;
   function msTxt(x) { return x === null || x === undefined ? '–' : x + ' ms'; }
   function wfCouleur(ms) { return ms === null ? '#ff6b6b' : ms < 40 ? '#5fd39a' : ms < 100 ? '#ffb86b' : '#ff6b6b'; }
-  var prOuvert = false, irMode = '', dvOuvert = false, poOuvert = false;   // irMode : '', 'temp' ou 'tel'
+  var prOuvert = false, irMode = '', dvOuvert = false;   // irMode : '', 'temp' ou 'tel'
   function maisonVue() {
-    $('mAccueil').style.display = wfOuvert || prOuvert || irMode || dvOuvert || poOuvert ? 'none' : '';
+    $('mAccueil').style.display = wfOuvert || prOuvert || irMode || dvOuvert ? 'none' : '';
     $('mWifiPage').style.display = wfOuvert ? 'flex' : 'none';
     $('mPrisesPage').style.display = prOuvert ? 'flex' : 'none';
     $('mIrPage').style.display = irMode ? 'flex' : 'none';
     $('mDvdPage').style.display = dvOuvert ? 'flex' : 'none';
-    $('mPortePage').style.display = poOuvert ? 'flex' : 'none';
   }
-  $('mWifi').onclick = function () { wfOuvert = true; prOuvert = false; irMode = ''; dvOuvert = poOuvert = false; maisonVue(); renderWifi(); };
+  $('mWifi').onclick = function () { wfOuvert = true; prOuvert = false; irMode = ''; dvOuvert = false; maisonVue(); renderWifi(); };
   $('mRetour').onclick = function () { wfOuvert = false; maisonVue(); };
 
   // Vraie photo quand on connaît l'appareil, sinon une icône : [photo, icône]
@@ -5108,7 +5080,7 @@
   // La même page sert à Prises (barres Smart Life) et à Lumières (interrupteurs Kasa comme la HS220)
   var prMode = 'prises';
   function prOuvrir(mode) {
-    prMode = mode; prOuvert = true; wfOuvert = false; irMode = ''; dvOuvert = poOuvert = false;
+    prMode = mode; prOuvert = true; wfOuvert = false; irMode = ''; dvOuvert = false;
     $('prTitre').textContent = mode === 'lumieres' ? 'Lumières' : 'Prises';
     $('prKasaLien').style.display = mode === 'lumieres' ? '' : 'none';
     $('prReglages').style.display = mode === 'lumieres' ? 'none' : '';
@@ -5536,7 +5508,7 @@
   // ---- Maison > Température et Télécommandes (BroadLink RM4 mini) ----
   var ir = null, irModif = '', irSig = '';
   function irOuvrir(mode) {
-    prOuvert = wfOuvert = dvOuvert = poOuvert = false;
+    prOuvert = wfOuvert = dvOuvert = false;
     irMode = mode; irModif = ''; irSig = '';
     $('irTitre').textContent = mode === 'temp' ? 'Température' : 'Télécommandes';
     $('irAjouter').style.display = mode === 'tel' ? '' : 'none';
@@ -5805,11 +5777,6 @@
     if (++irTic % (vu ? 5 : 60) === 0) irRefresh();
   }, 1000);
 
-  // Le DVD et la porte existent seulement sur la tour : 6, 7 ou 8 tuiles
-  function mGrille() {
-    var n = 6 + ($('mDvd').style.display ? 0 : 1) + ($('mPorte').style.display ? 0 : 1);
-    $('mAccueil').className = 'm-grille' + (n === 8 ? ' huit' : n === 7 ? ' sept' : '');
-  }
   // ---- Maison > DVD : le lecteur de la Z200 ----
   var dv = null, dvAttend = '';   // dvAttend : l'action en route (ouvrir, fermer ou copier)
   var DV_VIDES = {
@@ -5834,7 +5801,7 @@
     var r = dv; if (!r) return;
     var t = dvTexte(r), copie = r.etat === 'copie', plein = copie || r.etat === 'disque' || r.etat === 'makemkv';
     $('mDvd').style.display = '';
-    mGrille();
+    $('mAccueil').className = 'm-grille sept';
     $('mDvdSous').textContent = r.etat === 'disque' ? r.nom : t[0];
     $('mDvd').querySelector('.dv-disque').className = 'dv-disque' + (plein ? '' : ' vide');
     $('mDvdEtat').innerHTML = copie ? prEtatHtml(true, 'Copie ' + r.copie.pct + ' %') : r.conversion ? prEtatHtml(true, 'Conversion ' + r.conversion.pct + ' %') : '';
@@ -5890,7 +5857,7 @@
       dvRendre(); dvRefresh();
     });
   }
-  $('mDvd').onclick = function () { dvOuvert = true; wfOuvert = prOuvert = poOuvert = false; irMode = ''; maisonVue(); dvRendre(); dvRefresh(); };
+  $('mDvd').onclick = function () { dvOuvert = true; wfOuvert = prOuvert = false; irMode = ''; maisonVue(); dvRendre(); dvRefresh(); };
   $('dvRetour').onclick = function () { dvOuvert = false; maisonVue(); };
   $('dvOuvrir').onclick = function () { dvAction('ouvrir'); };
   $('dvFermer').onclick = function () { dvAction('fermer'); };
@@ -5899,140 +5866,6 @@
   var dvTic = 0;
   setInterval(function () {
     if ($('v-maison').className.indexOf('on') > -1 && ++dvTic % (dvOuvert ? 3 : 10) === 0) dvRefresh();
-  }, 1000);
-
-  // ---- Maison > Porte : la caméra USB de la Z200 ----
-  var po = null, poTrace = null, poCadrage = false, poCharge = false;   // poTrace : le cadre qu'on est en train de dessiner
-  var PO_SENS = ['faible', 'normale', 'forte'];
-  var PO_NOMS = { fermee: 'Fermée', ouverte: 'Ouverte' };
-  var PO_VIDES = {
-    cherche: ['La caméra démarre…', 'Ça prend quelques secondes.'],
-    absente: ['Pas de caméra', 'Branche une caméra USB dans la tour.'],
-    interdit: ['Il manque une permission', 'Il reste une commande à coller sur la tour (voir GUIDE-PORTE).'],
-    erreur: ['La caméra ne répond pas', 'Je réessaie toutes les 5 secondes.']
-  };
-  var PO_JOURNAL = { fermee: 'Porte fermée', ouverte: 'Porte ouverte', passage: 'Mouvement', allumee: 'Mouvement, lumière allumée' };
-  function poHeure(m) { return Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + two(m % 60) : ''); }
-  function poQuand(t) {
-    var d = new Date(t), h = d.getHours() + ' h ' + two(d.getMinutes());
-    return d.toDateString() === new Date().toDateString() ? h : d.getDate() + '/' + (d.getMonth() + 1) + ' ' + h;
-  }
-  // [titre, explication] : une seule étape à la fois
-  function poTexte(r) {
-    if (r.camera.etat !== 'marche') return PO_VIDES[r.camera.etat] || PO_VIDES.erreur;
-    if (poCadrage) return ['Encadre la porte', 'Glisse ton doigt sur l\'image, d\'un coin à l\'autre de la porte.'];
-    if (!r.exemples.fermee) return ['Montre-moi la porte', 'Ferme la porte, éloigne-toi, puis touche « Elle est fermée ».'];
-    if (!r.exemples.ouverte) return ['Maintenant, ouvre-la', 'Ouvre la porte, éloigne-toi, puis touche « Elle est ouverte ».'];
-    if (r.noir) return [PO_NOMS[r.porte] || 'Porte', 'Il fait trop noir pour la voir en ce moment.'];
-    if (r.doute) return [PO_NOMS[r.porte] + ' ?', 'Je ne suis plus certaine. Touche le bon bouton pour me le montrer.'];
-    return [PO_NOMS[r.porte] || 'Je regarde…', r.depuis ? 'Depuis ' + poQuand(r.depuis) + '. Si je me trompe, touche le bon bouton.' : ''];
-  }
-  function poTuile(r) {
-    var marche = r.camera.etat === 'marche', pret = r.exemples.fermee && r.exemples.ouverte;
-    $('mPorte').style.display = ''; mGrille();
-    $('mPorteIc').setAttribute('href', r.porte === 'ouverte' ? '#i-porte-ouverte' : '#i-porte');
-    $('mPorteSous').textContent = !marche ? poTexte(r)[0] : !pret ? 'À configurer' : r.depuis ? 'Depuis ' + poQuand(r.depuis) : '';
-    $('mPorteEtat').innerHTML = marche && pret && r.porte ? prEtatHtml(r.porte === 'fermee' && !r.doute, PO_NOMS[r.porte] + (r.doute || r.noir ? ' ?' : '')) : '';
-  }
-  function poZoneVue(z) {
-    var s = $('poZone').style;
-    s.left = z.x * 100 + '%'; s.top = z.y * 100 + '%'; s.width = z.l * 100 + '%'; s.height = z.h * 100 + '%';
-  }
-  function poLumTexte(r) {
-    var l = r.lumiere;
-    if (!r.actif) return 'Quand ça bouge, pendant les heures choisies';
-    if (!l.nom) return 'Aucune lumière connectée au panneau';
-    if (l.erreur) return l.erreur;
-    if (l.laisse) return 'Éteinte à la main : je la laisse tranquille 5 minutes';
-    if (r.de === r.a) return 'En marche toute la journée';
-    return l.heures ? 'En marche en ce moment' : 'En attente de ' + poHeure(r.de);
-  }
-  function poReglagesVue(r) {
-    $('poActifSw').className = 'rg-sw' + (r.actif ? ' on' : ''); $('poGrp').className = 'rg-grp' + (r.actif ? '' : ' eteint');
-    $('poLumSous').textContent = poLumTexte(r);
-    var h = r.lumieres.map(function (l) { return '<option value="' + esc(l.cle) + '">' + esc(l.nom) + '</option>'; }).join('') || '<option>Aucune</option>', sel = $('poLum');
-    if (sel.getAttribute('data-h') !== h) { sel.innerHTML = h; sel.setAttribute('data-h', h); }
-    if (document.activeElement !== sel) sel.value = r.lumiere.cle;
-    $('poDeV').textContent = poHeure(r.de); $('poAV').textContent = poHeure(r.a);
-    rgSeg('poMin', r.minutes); rgSeg('poPart', r.partout ? 1 : 0); rgSeg('poSens', PO_SENS.indexOf(r.sensibilite));
-    $('poJournal').innerHTML = r.journal.slice().reverse().map(function (l) {
-      return '<p><i>' + poQuand(l.t) + '</i><span>' + (PO_JOURNAL[l.quoi] || '') + '</span></p>';
-    }).join('') || '<p><span>Rien pour l\'instant.</span></p>';
-  }
-  function poRendre() {
-    var r = po; if (!r) return;
-    poTuile(r);
-    if (!poOuvert) return;
-    var t = poTexte(r), marche = r.camera.etat === 'marche';
-    $('poTitre').textContent = t[0]; $('poSous').textContent = t[1];
-    $('poCadre').style.display = marche ? '' : 'none';
-    $('poVide').style.display = marche ? 'none' : '';
-    $('poVide').textContent = r.camera.nom || 'Aucune image';
-    $('poCadre').className = 'po-cadre' + (r.bouge ? ' bouge' : '') + (poCadrage ? ' dessine' : '');
-    $('poMontrer').style.display = marche && !poCadrage ? '' : 'none';
-    $('poCadrer').style.display = marche && poCadrage ? '' : 'none';
-    $('poGarder').disabled = !poTrace;
-    $('poChanger').style.display = marche && !poCadrage ? '' : 'none';
-    poZoneVue(poTrace || r.zone);
-    poReglagesVue(r);
-  }
-  function poRefresh() { api('GET', '/api/porte/status', null, function (r) { if (r && !r.error && r.camera) { po = r; poRendre(); } }); }
-  function poAction(a, p, muet) {
-    api('POST', '/api/porte/action/' + a, p, function (r) {
-      if (!r || !r.ok) toast((r && r.error) || 'La tour ne répond pas', true); else if (!muet) toast(r.result);
-      poRefresh();
-    });
-  }
-  function poRegler(p) { Object.keys(p).forEach(function (k) { if (k !== 'lumiere') po[k] = p[k]; }); poRendre(); poAction('reglages', p, true); }
-  function poImage() {
-    if (poCharge || !po || po.camera.etat !== 'marche') return;
-    poCharge = true;
-    $('poImg').src = '/f/porte/image?t=' + Date.now() + (TOKEN ? '&token=' + encodeURIComponent(TOKEN) : '');
-  }
-  $('poImg').onload = $('poImg').onerror = function () { poCharge = false; };
-  $('mPorte').onclick = function () { poOuvert = true; wfOuvert = prOuvert = dvOuvert = false; irMode = ''; poCadrage = false; poTrace = null; maisonVue(); poRendre(); poRefresh(); };
-  $('poRetour').onclick = function () { poOuvert = false; maisonVue(); };
-  $('poMontrer').onclick = function (e) { var b = e.target.closest('[data-e]'); if (b) poAction('montrer', { etat: b.getAttribute('data-e') }); };
-  $('poChanger').onclick = function () { poCadrage = true; poTrace = null; poRendre(); };
-  $('poAnnuler').onclick = function () { poCadrage = false; poTrace = null; poRendre(); };
-  $('poGarder').onclick = function () { var z = poTrace; poCadrage = false; if (z) { po.zone = z; poAction('zone', z); } poTrace = null; poRendre(); };
-  // Dessiner le cadre, au doigt ou à la souris
-  (function () {
-    var depart = null, c = $('poCadre');
-    function point(e) {
-      var t = e.touches ? e.touches[0] : e, b = c.getBoundingClientRect();
-      return { x: Math.max(0, Math.min(1, (t.clientX - b.left) / b.width)), y: Math.max(0, Math.min(1, (t.clientY - b.top) / b.height)) };
-    }
-    function debut(e) { if (!poCadrage) return; e.preventDefault(); depart = point(e); }
-    function bouge(e) {
-      if (!depart) return;
-      e.preventDefault();
-      var p = point(e), z = { x: Math.min(p.x, depart.x), y: Math.min(p.y, depart.y), l: Math.abs(p.x - depart.x), h: Math.abs(p.y - depart.y) };
-      if (z.l < .05 || z.h < .05) return;
-      poTrace = z; poZoneVue(z); $('poGarder').disabled = false;
-    }
-    function fin() { depart = null; }
-    c.addEventListener('touchstart', debut); c.addEventListener('touchmove', bouge); c.addEventListener('touchend', fin);
-    c.addEventListener('mousedown', debut); document.addEventListener('mousemove', bouge); document.addEventListener('mouseup', fin);
-  })();
-  $('poActif').onclick = function () { if (po) poRegler({ actif: !po.actif }); };
-  $('poLum').onchange = function () { poRegler({ lumiere: this.value }); this.blur(); };
-  [['poDe', 'de'], ['poA', 'a']].forEach(function (x) {
-    $(x[0]).onclick = function (e) {
-      var a = e.target.closest('[data-d]'), p = {}; if (!a || !po) return;
-      p[x[1]] = (po[x[1]] + +a.getAttribute('data-d') + 1440) % 1440;
-      poRegler(p);
-    };
-  });
-  [['poMin', function (v) { return { minutes: v }; }], ['poPart', function (v) { return { partout: v === 1 }; }], ['poSens', function (v) { return { sensibilite: PO_SENS[v] }; }]].forEach(function (x) {
-    $(x[0]).onclick = function (e) { var a = e.target.closest('[data-v]'); if (a && po) poRegler(x[1](+a.getAttribute('data-v'))); };
-  });
-  poRefresh();
-  var poTic = 0;
-  setInterval(function () {
-    if ($('v-maison').className.indexOf('on') < 0) return;
-    if (poOuvert) poImage();
-    if (++poTic % (poOuvert ? 2 : 5) === 0) poRefresh();
   }, 1000);
 
   function refreshWifi() { api('GET', '/api/wifi/status', null, function (r) { if (r && !r.error) { wf = r; renderWifi(); } }); }
