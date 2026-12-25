@@ -5836,10 +5836,10 @@
     $('mDvd').style.display = '';
     mGrille();
     $('mDvdSous').textContent = r.etat === 'disque' ? r.nom : t[0];
-    $('mDvd').querySelector('.dv-disque').className = 'dv-disque' + (plein ? '' : ' vide') + (copie ? ' tourne' : '');
+    $('mDvd').querySelector('.dv-disque').className = 'dv-disque' + (plein ? '' : ' vide');
     $('mDvdEtat').innerHTML = copie ? prEtatHtml(true, 'Copie ' + r.copie.pct + ' %') : r.conversion ? prEtatHtml(true, 'Conversion ' + r.conversion.pct + ' %') : '';
     if (!dvOuvert) return;
-    $('dvDisque').className = 'dv-disque' + (plein ? '' : ' vide') + (copie ? ' tourne' : '');
+    $('dvDisque').className = 'dv-disque' + (plein ? '' : ' vide');   // il ne tourne pas : la tablette ramait pendant les copies
     $('dvNom').textContent = t[0]; $('dvSous').textContent = t[1];
     $('dvBarre').style.display = copie ? '' : 'none';
     $('dvProg').style.width = (copie ? r.copie.pct : 0) + '%';
@@ -5868,7 +5868,19 @@
       return '<p><i>' + esc(l.heure) + '</i><span>' + esc(l.texte) + '</span></p>';
     }).join('') || '<p><span>Aucun DVD copié pour l\'instant.</span></p>';
   }
-  function dvRefresh() { api('GET', '/api/dvd/status', null, function (r) { if (r && !r.error && r.etat) { dv = r; dvRendre(); } }); }
+  var dvDemande = 0, dvAvant = '';
+  function dvRefresh() {
+    if (Date.now() - dvDemande < 20000) return;   // la tour est occupée : on attend sa réponse avant de redemander
+    dvDemande = Date.now();
+    api('GET', '/api/dvd/status', null, function (r) {
+      dvDemande = 0;
+      if (!r || r.error || !r.etat) return;
+      delete r.converti;   // change chaque seconde, et la page montre seulement le pourcentage
+      var texte = JSON.stringify(r);
+      if (texte === dvAvant) return;   // rien de neuf : on ne redessine pas la page
+      dvAvant = texte; dv = r; dvRendre();
+    });
+  }
   function dvAction(a) {
     if (dvAttend) return;
     dvAttend = a; dvRendre();
