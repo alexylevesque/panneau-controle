@@ -24,7 +24,7 @@ Ciné montre un code. Scanne le code QR avec l'iPhone, connecte-toi à Jellyfin 
 |---|---|
 | Centre | Pause, lecture |
 | Gauche, droite | 10 secondes ; garde le doigt dessus pour aller plus vite |
-| Bas | Langue, sous-titres, recommencer |
+| Bas | Langue, sous-titres, image, recommencer |
 | Retour | Sort du film, la place est gardée |
 
 ## Changer le titre d'un film
@@ -37,6 +37,7 @@ Aucun bon choix ? Prends **Aucun de ceux-là** : Ciné garde le titre que tu as 
 
 ## Bon à savoir
 
+- **Image** : Ciné agrandit et affine l'image des DVD. Pour comparer pendant un film : **Bas > Langue et image > Plus nette ou Normale**. Si la télé manque de force, Ciné revient tout seul à **Normale**.
 - Les améliorations de Ciné arrivent avec le bouton **Mettre à jour** du panneau. L'app de la télé n'est pas à réinstaller.
 - Comme le panneau, Ciné s'ouvre sans mot de passe sur le Wi-Fi de la maison.
 - Ciné reconnaît tout seul un film dont le titre est exact. Il lui faut internet sur la Z200.

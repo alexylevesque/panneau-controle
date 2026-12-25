@@ -356,6 +356,7 @@ module.exports = (cfg) => {
       // Les sous-titres d'un DVD sont des images : la tour doit les dessiner dans le film. Elle suit en format DVD, pas en HD.
       sousTitres: decrire('Subtitle').filter(s => s.texte || (video.Width || 0) <= 1024),
       audioDefaut: source.DefaultAudioStreamIndex,
+      source: source.Id,
     };
   }
 
@@ -376,6 +377,7 @@ module.exports = (cfg) => {
     const r = await demander('POST', `/Items/${id}/PlaybackInfo?userId=${reg.utilisateur}`, {
       UserId: reg.utilisateur,
       StartTimeTicks: Math.round((position || 0) * SEC),
+      MediaSourceId: p.source,   // sans lui, Jellyfin oublie la langue et les sous-titres choisis
       AudioStreamIndex: choisie,
       SubtitleStreamIndex: st ? st.index : -1,
       EnableDirectPlay: auto, EnableDirectStream: auto, EnableTranscoding: true,

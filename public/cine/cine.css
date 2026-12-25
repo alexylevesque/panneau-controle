@@ -112,6 +112,7 @@ svg { display: block; width: 100%; height: 100%; fill: currentColor; }
 /* Lecteur */
 #lecteur { position: absolute; inset: 0; background: #000; z-index: 5; }
 #lecteur video { width: 100%; height: 100%; }
+#lecteur canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
 #lecteur video::cue { background: rgba(0,0,0,.55); color: #fff; font: 500 1em Inter, sans-serif; }
 .osd { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; padding: 0 var(--bord) 6rem; background: linear-gradient(0deg, rgba(12,7,14,.94), rgba(12,7,14,.5) 26%, rgba(12,7,14,0) 48%); opacity: 0; transition: opacity .2s; }
 .osd.on { opacity: 1; }
