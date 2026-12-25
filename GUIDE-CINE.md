@@ -39,6 +39,7 @@ Aucun bon choix ? Prends **Aucun de ceux-là** : Ciné garde le titre que tu as 
 
 - **Image** : sur un ordinateur, Ciné peut affiner l'image des DVD : **Bas > Langue et image > Plus nette**. Sur la Fire TV, ce choix n'existe pas, il ferme l'app.
 - Les améliorations de Ciné arrivent avec le bouton **Mettre à jour** du panneau. L'app de la télé n'est pas à réinstaller.
+- La **version** est écrite à côté de « Ciné », en haut. Quand Ciné est ouvert sur l'accueil, il prend la nouvelle version tout seul en 30 secondes.
 - Comme le panneau, Ciné s'ouvre sans mot de passe sur le Wi-Fi de la maison.
 - Ciné reconnaît tout seul un film dont le titre est exact. Il lui faut internet sur la Z200.
 - Le changement de titre ne renomme aucun fichier sur la Z200.
