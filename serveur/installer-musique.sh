@@ -1,0 +1,41 @@
+#!/bin/bash
+# Installe l'importation de la musique sur la Z200 : quand on branche une clé USB, les nouvelles chansons sont prises toutes seules.
+# À lancer sur la Z200 (en SSH), avec ton utilisateur normal (pas root) :
+#   curl -fsSL https://raw.githubusercontent.com/alexylevesque/panneau-controle/main/serveur/installer-musique.sh | bash
+# On peut le relancer sans danger. Il n'arrête aucune conversion de DVD et ne redémarre rien.
+set -euo pipefail
+SOURCE="${MUSIQUE_SOURCE:-https://raw.githubusercontent.com/alexylevesque/panneau-controle/main/serveur/musique}"
+
+if [[ "$(id -u)" = "0" ]]; then echo "❌ Lance ce script avec ton utilisateur normal, pas avec sudo." >&2; exit 1; fi
+
+TEMP=$(mktemp -d)
+trap 'rm -rf "$TEMP"' EXIT
+for f in importer-musique.py importer-musique@.service; do
+  curl -fsSL "$SOURCE/$f" -o "$TEMP/$f"
+done
+
+echo "▶ Installation (ton mot de passe peut être demandé)"
+if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+  sudo apt-get update -qq
+  sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq ffmpeg < /dev/null
+fi
+if ! ffmpeg -hide_banner -muxers 2>/dev/null | grep -w chromaprint >/dev/null; then
+  echo "❌ Ce ffmpeg ne sait pas reconnaître les chansons (il manque chromaprint). Je n'ai rien installé." >&2; exit 1
+fi
+sudo install -m 755 "$TEMP/importer-musique.py" /usr/local/bin/importer-musique
+sudo install -m 644 "$TEMP/importer-musique@.service" /etc/systemd/system/
+# Seulement les clés et disques USB : les disques à l'intérieur de la tour ne sont jamais touchés
+cat > "$TEMP/99-importer-musique.rules" <<'REGLE'
+ACTION!="remove", SUBSYSTEM=="block", ENV{ID_BUS}=="usb", ENV{ID_FS_USAGE}=="filesystem", ENV{ID_CDROM}!="1", TAG+="systemd", ENV{SYSTEMD_WANTS}+="importer-musique@%k.service"
+REGLE
+sudo install -m 644 "$TEMP/99-importer-musique.rules" /etc/udev/rules.d/
+sudo systemctl daemon-reload
+sudo udevadm control --reload
+
+echo
+if mountpoint -q /mnt/musique; then
+  echo "✔ C'est prêt! Branche ta clé dans la tour (si elle y est déjà, retire-la et remets-la)."
+else
+  echo "✔ C'est installé! Il reste à créer l'espace musique (/mnt/musique). D'ici là, une clé branchée ne copie rien."
+fi
+echo "  Pour voir où c'est rendu :  importer-musique"
