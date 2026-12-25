@@ -2,7 +2,7 @@
 
 La Z200 copie tes DVD sur le Toshiba, et tu les regardes sur la télé avec notre app **Ciné** ([guide](GUIDE-CINE.md)). Astra marche aussi, comme plus bas.
 
-> Un DVD avec un verrou anti-copie (presque tous les films du commerce) est refusé.
+> La tour regarde la vidéo elle-même au début de la copie : si un verrou anti-copie la brouille, elle la refuse, et rien n'est copié. Sinon, MakeMKV copie le film. Sans MakeMKV, ou si le disque a plusieurs films ou plusieurs versions, la tour copie le disque elle-même.
 
 ## 1. Installer (une seule fois)
 
