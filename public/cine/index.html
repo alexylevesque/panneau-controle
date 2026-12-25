@@ -5,13 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ciné</title>
 <link rel="preload" href="/polices/instrument-serif-400.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+  @font-face { font-family: Inter; font-weight: 400; src: url(/polices/inter-400.woff2) format("woff2"); }
+  @font-face { font-family: Inter; font-weight: 500; src: url(/polices/inter-500.woff2) format("woff2"); }
+  @font-face { font-family: Inter; font-weight: 600; src: url(/polices/inter-600.woff2) format("woff2"); }
+  @font-face { font-family: "Instrument Serif"; src: url(/polices/instrument-serif-400.woff2) format("woff2"); }
+</style>
 <link rel="stylesheet" href="cine.css">
 </head>
 <body>
 <div id="fond" aria-hidden="true"><img alt=""><img alt=""><i></i></div>
 <main id="ecran"></main>
 <div id="lecteur" hidden></div>
-<div id="avis" role="status"></div>
+<output id="avis"></output>
 <script src="/lib/qrcode.js"></script>
 <script src="cine.js"></script>
 </body>

@@ -38,8 +38,8 @@ cp "$TEMP/icone.png" assets/image/icone.png
 } > manifest.toml
 
 echo "▶ 3/4 Compilation (quelques minutes la première fois)"
-npm install --no-fund --no-audit
-npm install --no-fund --no-audit "@amazon-devices/webview@~4.0.5"
+npm install --ignore-scripts --no-fund --no-audit
+npm install --ignore-scripts --no-fund --no-audit "@amazon-devices/webview@~4.0.5"
 if command -v watchman >/dev/null; then watchman watch-del "$PROJET" >/dev/null 2>&1 || true; fi
 DEBUT="$TEMP/debut"; touch "$DEBUT"
 npm run build:app

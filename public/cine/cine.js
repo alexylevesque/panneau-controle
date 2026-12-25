@@ -30,14 +30,17 @@
   async function api(action, corps, garder) {
     const r = await fetch('/api/cine/action/' + action, {
       method: 'POST', keepalive: !!garder,
-      headers: Object.assign({ 'Content-Type': 'application/json' }, jeton ? { 'x-token': jeton } : {}),
+      headers: { 'Content-Type': 'application/json', ...(jeton ? { 'x-token': jeton } : {}) },
       body: JSON.stringify(corps || {}),
     });
     const j = await r.json();
     if (!r.ok || !j.ok) throw new Error(j.error || 'Erreur ' + r.status);
     return j.result;
   }
-  const avecJeton = u => jeton ? u + (u.includes('?') ? '&' : '?') + 'token=' + encodeURIComponent(jeton) : u;
+  const avecJeton = u => {
+    if (!jeton) return u;
+    return u + (u.includes('?') ? '&' : '?') + 'token=' + encodeURIComponent(jeton);
+  };
   const image = (f, type, largeur) => avecJeton('/f/cine/image/' + f.id + '/' + type + '?l=' + largeur + '&tag=' + encodeURIComponent(type === 'Primary' ? f.affiche : f.fond));
 
   let minuterieAvis = 0;
@@ -65,8 +68,8 @@
   let fondVoulu = '';
   function montrerFond(f) {
     let src = '';
-    if (f && f.fond) src = image(f, 'Backdrop', 1920);
-    else if (f && f.affiche) src = image(f, 'Primary', 1280);
+    if (f?.fond) src = image(f, 'Backdrop', 1920);
+    else if (f?.affiche) src = image(f, 'Primary', 1280);
     if (src === fondVoulu) return;
     fondVoulu = src;
     const [a, b] = document.querySelectorAll('#fond img');
@@ -193,26 +196,30 @@
     }
     const ouvrir = () => vueFiche(choisi());
 
+    function glisser(d) {
+      const x = rangees[r];
+      if (!x.films[x.c + d]) return;
+      x.c += d; viser();
+    }
+    function descendre(d) {
+      const x = rangees[r], y = rangees[r + d];
+      if (!y) return;
+      // Dans la grille, on reste dans la même colonne
+      if (x.cle.startsWith('tous') && y.cle.startsWith('tous')) y.c = Math.min(x.c, y.films.length - 1);
+      r += d; viser();
+    }
+    function partir() {
+      if (Date.now() - quitter < 3000) return fermerApp();
+      quitter = Date.now();
+      avis('Appuie encore sur Retour pour quitter');
+    }
+    const touches = {
+      gauche: () => glisser(-1), droite: () => glisser(1), haut: () => descendre(-1), bas: () => descendre(1),
+      ok: ouvrir, retour: partir, lecture: () => jouer(choisi(), enCours(choisi()) ? choisi().position : 0),
+    };
+
     changer({
-      touche(t) {
-        const x = rangees[r];
-        if (t === 'droite') { if (x.c < x.films.length - 1) { x.c++; viser(); } }
-        else if (t === 'gauche') { if (x.c > 0) { x.c--; viser(); } }
-        else if (t === 'bas' || t === 'haut') {
-          const n = r + (t === 'bas' ? 1 : -1);
-          if (!rangees[n]) return;
-          // Dans la grille, on reste dans la même colonne
-          if (x.cle.startsWith('tous') && rangees[n].cle.startsWith('tous')) rangees[n].c = Math.min(x.c, rangees[n].films.length - 1);
-          r = n; viser();
-        }
-        else if (t === 'ok') ouvrir();
-        else if (t === 'lecture') jouer(choisi(), enCours(choisi()) ? choisi().position : 0);
-        else if (t === 'retour') {
-          if (Date.now() - quitter < 3000) return fermerApp();
-          quitter = Date.now();
-          avis('Appuie encore sur Retour pour quitter');
-        }
-      },
+      touche(t) { touches[t]?.(); },
       fin() { clearInterval(tic); clearTimeout(minuterie); },
     });
     viser(); decrire();
@@ -221,11 +228,11 @@
   // Dans l'app de la télé, c'est elle qui se ferme ; dans un navigateur, il n'y a rien à fermer
   function fermerApp() { if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage('fermer'); }
 
-  function changer(v) { if (vue.fin) vue.fin(); vue = v; }
+  function changer(v) { vue.fin?.(); vue = v; }
 
   // Une rangée de boutons ou une liste, avec un seul choisi à la fois
-  function boutons(noeuds, depart) {
-    let i = depart || 0;
+  function boutons(noeuds, depart = 0) {
+    let i = depart;
     const viser = n => { noeuds[i].classList.remove('la'); i = n; noeuds[i].classList.add('la'); };
     viser(i);
     return { bouger(d) { if (noeuds[i + d]) viser(i + d); }, ok() { noeuds[i].onclick(); }, tous: noeuds, viser, get ici() { return i; } };
@@ -351,24 +358,24 @@
       montrer();
     }
 
-    function suivre(quoi) {
-      if (!l) return Promise.resolve();
+    async function envoyerSuivi(quoi) {
+      if (!l) return;
       const position = ici();
       if (quoi !== 'debut' && position > 0) f.position = Math.round(position);
       f.quand = new Date().toISOString();
-      return api('suivi', { quoi, id: f.id, session: l.session, source: l.source, type: l.type, piste: l.piste, position, pause: video.paused }, quoi === 'fin').catch(() => { /* le prochain suivi rattrape */ });
+      await api('suivi', { quoi, id: f.id, session: l.session, source: l.source, type: l.type, piste: l.piste, position, pause: video.paused }, quoi === 'fin');
     }
+    // Un suivi raté n'arrête pas le film : le prochain rattrape
+    function suivre(quoi) { envoyerSuivi(quoi).catch(() => {}); }
 
-    async function lancer(position, choix) {
+    function lancer(position, choix) { preparer(position, choix).catch(x => echec(x.message)); }
+    async function preparer(position, choix) {
       const moi = ++tour;
       roue.hidden = false;
-      const avant = l ? suivre('fin') : null;
+      const avant = envoyerSuivi('fin').catch(() => {});
       if (hls) { hls.destroy(); hls = null; }
       await avant;
-      let suite;
-      try {
-        suite = await api('lecture', Object.assign({ id: f.id, video: VIDEO, audio: AUDIO, position, direct: !reculDirect }, choix));
-      } catch (x) { return echec(x.message); }
+      const suite = await api('lecture', { id: f.id, video: VIDEO, audio: AUDIO, position, direct: !reculDirect, ...choix });
       if (ferme || moi !== tour) return;
       l = suite;
       if (!f.duree) f.duree = l.film.duree;
@@ -385,8 +392,7 @@
       video.onloadedmetadata = () => { if (position > 0 && l.type === 'direct') video.currentTime = position; };
       if (l.type === 'direct') { video.src = avecJeton(l.url); }
       else {
-        let Hls;
-        try { Hls = await chargerHls(); } catch (x) { return echec(x.message); }
+        const Hls = await chargerHls();
         if (ferme || moi !== tour) return;
         hls = new Hls({
           startPosition: position || 0, maxBufferLength: 30, backBufferLength: 30,
@@ -427,7 +433,7 @@
     function sortir() { quitter(); vueFiche(f); }
 
     video.onerror = () => {
-      if (ferme || !l || l.type !== 'direct') return;
+      if (ferme || l?.type !== 'direct') return;
       // La télé ne lit pas ce fichier tel quel : la tour change le contenant, sans refaire l'image si possible
       if (reculDirect) return echec('La télé ne peut pas lire ce fichier');
       reculDirect = true;
@@ -466,40 +472,42 @@
       lancer(ici(), { piste, sousTitre });
     }
 
+    // Les touches, selon ce qui est à l'écran : le menu, les boutons du bas, ou juste le film
+    const quitterRang = () => { rang.tous[rang.ici].classList.remove('la'); rang = null; };
+    function bougerMenu(d) {
+      menu.b.bouger(d);
+      menu.b.tous[menu.b.ici].scrollIntoView({ block: 'nearest' });
+    }
+    const touchesMenu = { haut: () => bougerMenu(-1), bas: () => bougerMenu(1), ok: () => menu.b.ok(), retour: fermerMenu, gauche: fermerMenu };
+    const touchesRang = {
+      gauche: () => { rang.bouger(-1); montrer(6000); }, droite: () => { rang.bouger(1); montrer(6000); },
+      ok: () => rang.ok(), haut: () => { quitterRang(); montrer(); }, bas: () => montrer(6000), retour: cacher,
+      lecture: basculer, avance: () => avancer(1), recule: () => avancer(-1),
+    };
+    const choisirRang = () => { rang = boutons([bPause, bLangue, bDebut].filter(b => !b.hidden)); montrer(6000); };
+    const touchesFilm = {
+      gauche: () => avancer(-1), droite: () => avancer(1), recule: () => avancer(-1), avance: () => avancer(1),
+      ok: () => { if (cible === null) basculer(); else sauter(); },
+      lecture: basculer, haut: choisirRang, bas: choisirRang, retour: sortir,
+    };
+    function touchesIci() {
+      if (menu) return touchesMenu;
+      return rang ? touchesRang : touchesFilm;
+    }
+
     changer({
-      touche(t) {
-        if (menu) {
-          if (t === 'haut') menu.b.bouger(-1);
-          else if (t === 'bas') menu.b.bouger(1);
-          else if (t === 'ok') menu.b.ok();
-          else if (t === 'retour' || t === 'gauche') fermerMenu();
-          menu && menu.b.tous[menu.b.ici].scrollIntoView({ block: 'nearest' });
-          return;
-        }
-        if (t === 'lecture') return basculer();
-        if (t === 'avance') return avancer(1);
-        if (t === 'recule') return avancer(-1);
-        if (t === 'retour') { if (rang) return cacher(); return sortir(); }
-        if (!l) return;
-        if (rang) {
-          if (t === 'gauche') rang.bouger(-1);
-          else if (t === 'droite') rang.bouger(1);
-          else if (t === 'ok') { rang.ok(); return; }
-          else if (t === 'haut') { rang.tous[rang.ici].classList.remove('la'); rang = null; }
-          return montrer(6000);
-        }
-        if (t === 'gauche') avancer(-1);
-        else if (t === 'droite') avancer(1);
-        else if (t === 'ok') { if (cible === null) basculer(); else sauter(); }
-        else { rang = boutons([bPause, bLangue, bDebut].filter(b => !b.hidden)); montrer(6000); }
-      },
+      touche(t) { if (l || t === 'retour') touchesIci()[t]?.(); },
       cachee: sortir,   // l'app passe en arrière-plan : on arrête le film, la place est gardée
       fin: quitter,
     });
     // On garde la dernière langue choisie, si ce film l'a
-    const langue = lireLocal('langue');
-    (langue ? api('film', { id: f.id }).then(d => d.pistes.audio.find(a => a.langue === langue)).catch(() => null) : Promise.resolve(null))
-      .then(a => { if (!ferme) lancer(depart, a ? { piste: a.index } : {}); });
+    async function pisteVoulue() {
+      const langue = lireLocal('langue');
+      if (!langue) return {};
+      const a = (await api('film', { id: f.id })).pistes.audio.find(x => x.langue === langue);
+      return a ? { piste: a.index } : {};
+    }
+    pisteVoulue().catch(() => ({})).then(choix => { if (!ferme) lancer(depart, choix); });
   }
 
   // ---- Messages plein écran ----
@@ -513,7 +521,7 @@
     const section = e('section', 'plein', e('div', '', e('h1', '', 'On branche tes films'),
       e('p', '', 'Scanne avec ton iPhone, connecte-toi à Jellyfin, puis accepte ce code. C\'est à faire une seule fois.'), e('div', 'code', r.code)));
     const q = window.qrcode(0, 'M');
-    q.addData('http://' + adresse + '/web/#/quickconnect?code=' + r.code, 'Byte');
+    q.addData(location.protocol + '//' + adresse + '/web/#/quickconnect?code=' + r.code, 'Byte');
     q.make();
     const i = new Image();
     i.alt = 'Code à scanner'; i.src = q.createDataURL(8, 0);
@@ -571,8 +579,8 @@
   window.cineTouche = touche;   // appelé par l'app de la télé (vega/cine/App.tsx)
 
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) { if (vue.cachee && window.ReactNativeWebView) vue.cachee(); return; }
-    if (boite.hidden) demarrer();   // de retour : la liste a pu changer
+    if (document.hidden) { if (window.ReactNativeWebView) vue.cachee?.(); return; }
+    if (boite.hidden) demarrer().catch(x => avis(x.message));   // de retour : la liste a pu changer
   });
-  demarrer();
+  demarrer().catch(x => avis(x.message));
 })();

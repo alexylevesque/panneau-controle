@@ -1,10 +1,6 @@
 /* Ciné : l'app de films sur la télé. Mêmes couleurs et polices que le panneau, le soir.
    Tout est dessiné pour 1920x1080 : 1rem = 10 px sur cet écran, et le reste suit.
    La Fire TV est petite : pas de flou, et seulement des animations de transform et d'opacity. */
-@font-face { font-family: Inter; font-weight: 400; src: url(/polices/inter-400.woff2) format("woff2"); }
-@font-face { font-family: Inter; font-weight: 500; src: url(/polices/inter-500.woff2) format("woff2"); }
-@font-face { font-family: Inter; font-weight: 600; src: url(/polices/inter-600.woff2) format("woff2"); }
-@font-face { font-family: "Instrument Serif"; src: url(/polices/instrument-serif-400.woff2) format("woff2"); }
 
 :root { --nuit: #150e18; --prune: #2a1f2e; --creme: #f4ebe6; --pale: #b9aab2; --orange: #df8450; --bord: 9rem; }
 html { font-size: calc(100vw / 192); }

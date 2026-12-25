@@ -1,10 +1,10 @@
 // Ciné : notre app de films pour la télé (page /cine/). Les films viennent du Jellyfin de la Z200.
 // Ce plugin garde l'accès à Jellyfin (dans cine.json) : la télé n'a jamais de mot de passe à taper, et ne voit pas la clé.
 // Réglage possible dans config.json : "cine": { "jellyfin": "http://127.0.0.1:8096" }
-const fs = require('fs');
-const http = require('http');
-const path = require('path');
-const crypto = require('crypto');
+const fs = require('node:fs');
+const http = require('node:http');
+const path = require('node:path');
+const crypto = require('node:crypto');
 
 const ROOT = path.join(__dirname, '..', '..');
 const FICHIER = path.join(ROOT, 'cine.json');
@@ -12,10 +12,59 @@ const JOURNAL_DVD = '/var/lib/copie-dvd/journal.txt';
 const ID = /^[0-9a-f]{32}$/i;
 const IMAGES = new Set(['Primary', 'Backdrop', 'Logo', 'Thumb']);
 // Seulement la lecture d'un film : rien d'autre de Jellyfin n'est accessible par ici
-const FLUX = /^\/videos\/[0-9a-f-]{32,36}\/(stream(\.\w+)?|master\.m3u8|main\.m3u8|hls1\/main\/-?\d+\.(ts|mp4)|[0-9a-f-]{32,36}\/subtitles\/\d+\/(\d+\/)?stream\.vtt)$/i;
+const FLUX = [
+  /^\/videos\/[0-9a-f-]{32,36}\/(stream|master\.m3u8|main\.m3u8)$/i,
+  /^\/videos\/[0-9a-f-]{32,36}\/hls1\/main\/-?\d+\.ts$/i,
+  /^\/videos\/[0-9a-f-]{32,36}\/[0-9a-f-]{32,36}\/subtitles\/\d+\/0\/stream\.vtt$/i,
+];
 const SEC = 1e7;   // Jellyfin compte en dixièmes de microseconde
 
 class Deconnecte extends Error {}
+
+function idValide(id) {
+  if (!ID.test(String(id))) throw new Error('Film inconnu');
+  return String(id);
+}
+
+function film(x) {
+  const u = x.UserData || {};
+  const images = x.ImageTags || {};
+  return {
+    id: x.Id,
+    titre: x.Name,
+    annee: x.ProductionYear || 0,
+    duree: Math.round((x.RunTimeTicks || 0) / SEC),
+    genres: x.Genres || [],
+    resume: x.Overview || '',
+    note: x.CommunityRating || 0,
+    classement: x.OfficialRating || '',
+    ajoute: x.DateCreated || '',
+    position: Math.round((u.PlaybackPositionTicks || 0) / SEC),
+    vu: !!u.Played,
+    quand: u.LastPlayedDate || '',
+    affiche: images.Primary || '',
+    capture: (x.PrimaryImageAspectRatio || 0) > 1,   // pas une vraie affiche : une image prise dans le film
+    fond: (x.BackdropImageTags || [])[0] || '',
+  };
+}
+
+const CODECS_VIDEO = new Set(['h264', 'hevc', 'vp8', 'vp9', 'av1']);
+const CODECS_AUDIO = new Set(['aac', 'mp3', 'opus', 'flac', 'vorbis', 'ac3', 'eac3']);
+const garder = (liste, permis) => (Array.isArray(liste) ? liste : []).filter(c => permis.has(c)).join(',');
+
+function profil(video, audio, dessiner) {
+  return {
+    MaxStreamingBitrate: 120000000,
+    DirectPlayProfiles: [{ Type: 'Video', Container: 'mp4,m4v,mov,mkv,webm', VideoCodec: video, AudioCodec: audio }],
+    TranscodingProfiles: [{ Type: 'Video', Container: 'ts', Protocol: 'hls', Context: 'Streaming', VideoCodec: 'h264', AudioCodec: 'aac,mp3', MaxAudioChannels: '2', MinSegments: 1, BreakOnNonKeyFrames: false }],
+    CodecProfiles: [{ Type: 'Video', Codec: 'h264', Conditions: [{ Condition: 'EqualsAny', Property: 'VideoProfile', Value: 'high|main|baseline|constrained baseline', IsRequired: false }] }],
+    SubtitleProfiles: [
+      { Format: 'vtt', Method: 'External' },
+      // Jellyfin choisit parfois des sous-titres de lui-même : on les dessine dans l'image seulement s'ils sont demandés
+      ...['dvdsub', 'dvbsub', 'pgssub'].map(Format => ({ Format, Method: dessiner ? 'Encode' : 'External' })),
+    ],
+  };
+}
 
 module.exports = (cfg) => {
   if (fs.existsSync('/system/build.prop')) return null;   // pas sur la tablette Android
@@ -50,10 +99,6 @@ module.exports = (cfg) => {
     });
   }
 
-  function idValide(id) {
-    if (!ID.test(String(id))) throw new Error('Film inconnu');
-    return String(id);
-  }
 
   // ---- Connexion rapide : la télé montre un code, alexy l'accepte dans Jellyfin ----
   let demandeCode = null;   // { secret, code, quand }
@@ -88,35 +133,14 @@ module.exports = (cfg) => {
   }
 
   // ---- Films ----
-  function film(x) {
-    const u = x.UserData || {};
-    const images = x.ImageTags || {};
-    return {
-      id: x.Id,
-      titre: x.Name,
-      annee: x.ProductionYear || 0,
-      duree: Math.round((x.RunTimeTicks || 0) / SEC),
-      genres: x.Genres || [],
-      resume: x.Overview || '',
-      note: x.CommunityRating || 0,
-      classement: x.OfficialRating || '',
-      ajoute: x.DateCreated || '',
-      position: Math.round((u.PlaybackPositionTicks || 0) / SEC),
-      vu: !!u.Played,
-      quand: u.LastPlayedDate || '',
-      affiche: images.Primary || '',
-      capture: (x.PrimaryImageAspectRatio || 0) > 1,   // pas une vraie affiche : une image prise dans le film
-      fond: (x.BackdropImageTags || [])[0] || '',
-    };
-  }
 
   // Une copie ou une conversion de DVD en cours (voir serveur/dvd) : dernière ligne du journal
   function dvd() {
     try {
       const ligne = fs.readFileSync(JOURNAL_DVD, 'utf8').trim().split('\n').pop();
-      const m = /^(\S+ \S+) {2}(?:📀|⏳) (.*?)…?$/u.exec(ligne);
+      const m = /^(\S+ \S+) {2}(?:📀|⏳) (.+)$/u.exec(ligne);
       // Une conversion prend quelques heures au plus : une vieille ligne veut dire que la tour a été fermée en chemin
-      if (m && Date.now() - new Date(m[1].replace(' ', 'T')).getTime() < 24 * 3600e3) return m[2];
+      if (m && Date.now() - new Date(m[1].replace(' ', 'T')).getTime() < 24 * 3600e3) return m[2].replace(/…$/, '');
     } catch (e) { /* la copie des DVD n'est pas installée */ }
     return '';
   }
@@ -166,23 +190,6 @@ module.exports = (cfg) => {
   }
 
   // ---- Lecture ----
-  const CODECS_VIDEO = new Set(['h264', 'hevc', 'vp8', 'vp9', 'av1']);
-  const CODECS_AUDIO = new Set(['aac', 'mp3', 'opus', 'flac', 'vorbis', 'ac3', 'eac3']);
-  const garder = (liste, permis) => (Array.isArray(liste) ? liste : []).filter(c => permis.has(c)).join(',');
-
-  function profil(video, audio, dessiner) {
-    return {
-      MaxStreamingBitrate: 120000000,
-      DirectPlayProfiles: [{ Type: 'Video', Container: 'mp4,m4v,mov,mkv,webm', VideoCodec: video, AudioCodec: audio }],
-      TranscodingProfiles: [{ Type: 'Video', Container: 'ts', Protocol: 'hls', Context: 'Streaming', VideoCodec: 'h264', AudioCodec: 'aac,mp3', MaxAudioChannels: '2', MinSegments: 1, BreakOnNonKeyFrames: false }],
-      CodecProfiles: [{ Type: 'Video', Codec: 'h264', Conditions: [{ Condition: 'EqualsAny', Property: 'VideoProfile', Value: 'high|main|baseline|constrained baseline', IsRequired: false }] }],
-      SubtitleProfiles: [
-        { Format: 'vtt', Method: 'External' },
-        // Jellyfin choisit parfois des sous-titres de lui-même : on les dessine dans l'image seulement s'ils sont demandés
-        ...['dvdsub', 'dvbsub', 'pgssub'].map(Format => ({ Format, Method: dessiner ? 'Encode' : 'External' })),
-      ],
-    };
-  }
 
   // Jellyfin met la clé dans les adresses qu'il donne : on l'enlève, le relais la remet
   const sansCle = u => u.replace(/([?&])(?:api_key|apikey)=[^&\s"]*&?/gi, '$1').replace(/[?&](?=$|["\s])/g, '');
@@ -217,13 +224,13 @@ module.exports = (cfg) => {
       url: '/f/cine' + (enDirect ? `/videos/${id}/stream?static=true&mediaSourceId=${encodeURIComponent(s.Id)}` : sansCle(s.TranscodingUrl)),
       piste: choisie,
       sousTitre: st ? st.index : -1,
-      vtt: st && st.texte ? `/f/cine/videos/${id}/${s.Id}/subtitles/${st.index}/0/stream.vtt` : '',
+      vtt: st?.texte ? `/f/cine/videos/${id}/${s.Id}/subtitles/${st.index}/0/stream.vtt` : '',
     };
   }
 
   const SUIVI = { debut: '/Sessions/Playing', avance: '/Sessions/Playing/Progress', fin: '/Sessions/Playing/Stopped' };
   async function suivi({ quoi, id, session, source, type, position, pause, piste }) {
-    const chemin = Object.prototype.hasOwnProperty.call(SUIVI, quoi) ? SUIVI[quoi] : '';
+    const chemin = Object.hasOwn(SUIVI, quoi) ? SUIVI[quoi] : '';
     if (!chemin) throw new Error('Suivi inconnu');
     await demander('POST', chemin, {
       ItemId: idValide(id), PlaySessionId: String(session || ''), MediaSourceId: String(source || ''),
@@ -272,7 +279,7 @@ module.exports = (cfg) => {
       const tag = encodeURIComponent(url.searchParams.get('tag') || '');
       return relayer(req, res, `/Items/${image[1]}/Images/${image[2]}?maxWidth=${largeur}&quality=85&tag=${tag}`, !!tag);
     }
-    if (!FLUX.test(chemin)) return refuser();
+    if (!FLUX.some(f => f.test(chemin))) return refuser();
     url.searchParams.delete('token');   // le jeton du panneau reste ici
     const q = url.searchParams.toString();
     relayer(req, res, chemin + (q ? '?' + q : ''), false);
