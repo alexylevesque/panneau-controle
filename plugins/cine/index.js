@@ -8,6 +8,7 @@ const crypto = require('node:crypto');
 
 const ROOT = path.join(__dirname, '..', '..');
 const FICHIER = path.join(ROOT, 'cine.json');
+const PLACES = path.join(ROOT, 'cine-places.json');
 const JOURNAL_DVD = '/var/lib/copie-dvd/journal.txt';
 const ID = /^[0-9a-f]{32}$/i;
 const IMAGES = new Set(['Primary', 'Backdrop', 'Logo', 'Thumb']);
@@ -158,6 +159,26 @@ module.exports = (cfg) => {
     return { etape: 'code', code: demandeCode.code, port: Number(base.port) || 80 };
   }
 
+  // ---- La place dans chaque film ----
+  // Jellyfin l'oublie dans les 5 premiers et les 10 derniers pour cent d'un film : on la garde aussi ici
+  let places = {};
+  try { places = JSON.parse(fs.readFileSync(PLACES, 'utf8')); } catch (error) { if (error.code !== 'ENOENT') console.warn('[cine] places illisibles :', error.message); }
+  function garderPlace(id, position) {
+    if (position === null) delete places[id];
+    else places[id] = { position: Math.round(position), quand: new Date().toISOString() };
+    try {
+      fs.writeFileSync(PLACES + '.tmp', JSON.stringify(places));
+      fs.renameSync(PLACES + '.tmp', PLACES);   // d'un seul coup, même si la tour s'éteint
+    } catch (error) { console.warn('[cine] place non gardée :', error.message); }
+  }
+  // Le film avec notre place, sauf s'il a été regardé ailleurs (Astra, le site de Jellyfin) depuis
+  function filmPlace(x) {
+    const f = film(x);
+    const p = places[f.id];
+    if (!p || (f.quand && Date.parse(f.quand) > Date.parse(p.quand) + 60e3)) return f;
+    return { ...f, position: p.position, quand: p.quand };
+  }
+
   // ---- Films ----
 
   // Une copie ou une conversion de DVD en cours (voir serveur/dvd)
@@ -175,7 +196,7 @@ module.exports = (cfg) => {
   async function films() {
     const champs = 'Overview,Genres,DateCreated,PrimaryImageAspectRatio';
     const r = await demander('GET', `/Items?userId=${reg.utilisateur}&recursive=true&includeItemTypes=Movie,Video&mediaTypes=Video&fields=${champs}&sortBy=SortName&limit=2000&enableTotalRecordCount=false`);
-    return { films: r.Items.map(film), dvd: dvd() };
+    return { films: r.Items.map(filmPlace), dvd: dvd() };
   }
 
   async function details(id) {
@@ -183,7 +204,7 @@ module.exports = (cfg) => {
     const gens = x.People || [];
     const noms = type => gens.filter(p => p.Type === type).map(p => p.Name);
     const source = (x.MediaSources || [])[0] || {};
-    return Object.assign(film(x), {
+    return Object.assign(filmPlace(x), {
       realisation: noms('Director').slice(0, 2),
       acteurs: noms('Actor').slice(0, 4),
       pistes: pistes(source),
@@ -255,10 +276,17 @@ module.exports = (cfg) => {
     };
   }
 
+  async function marquer({ id, vu }) {
+    await demander(vu ? 'POST' : 'DELETE', `/UserPlayedItems/${idValide(id)}?userId=${reg.utilisateur}`);
+    garderPlace(id, null);
+    return null;
+  }
+
   const SUIVI = { debut: '/Sessions/Playing', avance: '/Sessions/Playing/Progress', fin: '/Sessions/Playing/Stopped' };
   async function suivi({ quoi, id, session, source, type, position, pause, piste }) {
     const chemin = Object.hasOwn(SUIVI, quoi) ? SUIVI[quoi] : '';
     if (!chemin) throw new Error('Suivi inconnu');
+    if (quoi !== 'debut' && Number(position) > 0) garderPlace(idValide(id), Number(position));
     await demander('POST', chemin, {
       ItemId: idValide(id), PlaySessionId: String(session || ''), MediaSourceId: String(source || ''),
       PositionTicks: Math.max(0, Math.round((Number(position) || 0) * SEC)), IsPaused: !!pause, CanSeek: true,
@@ -323,7 +351,7 @@ module.exports = (cfg) => {
       film: { label: 'Film', run: ({ id }) => details(id) },
       lecture: { label: 'Lire un film', run: lecture },
       suivi: { label: 'Suivi de la lecture', run: suivi },
-      vu: { label: 'Marquer comme vu', run: ({ id, vu }) => demander(vu ? 'POST' : 'DELETE', `/UserPlayedItems/${idValide(id)}?userId=${reg.utilisateur}`).then(() => null) },
+      vu: { label: 'Marquer comme vu', run: marquer },
     },
   };
 };
