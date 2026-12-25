@@ -26,8 +26,8 @@ grep -q "$APPLI" manifest.toml || rater "Le projet créé par Vega n'a pas le bo
 
 echo "▶ 2/4 Code de l'app"
 TEMP=$(mktemp -d)
-for f in App.tsx LecteurTele.tsx manifeste.toml icone.png; do curl -fsSL "$SOURCE/$f" -o "$TEMP/$f"; done
-cp "$TEMP/App.tsx" "$TEMP/LecteurTele.tsx" src/
+for f in App.tsx manifeste.toml icone.png; do curl -fsSL "$SOURCE/$f" -o "$TEMP/$f"; done
+cp "$TEMP/App.tsx" src/App.tsx
 mkdir -p assets/image
 cp "$TEMP/icone.png" assets/image/icone.png
 # On repart toujours du manifeste d'origine, pour pouvoir relancer le script
@@ -39,7 +39,7 @@ cp "$TEMP/icone.png" assets/image/icone.png
 
 echo "▶ 3/4 Compilation (quelques minutes la première fois)"
 npm install --ignore-scripts --no-fund --no-audit
-npm install --ignore-scripts --no-fund --no-audit "@amazon-devices/webview@~4.0.5" "@amazon-devices/react-native-w3cmedia@~2.3.5"
+npm install --ignore-scripts --no-fund --no-audit "@amazon-devices/webview@~4.0.5"
 if command -v watchman >/dev/null; then watchman watch-del "$PROJET" >/dev/null 2>&1 || true; fi
 DEBUT="$TEMP/debut"; touch "$DEBUT"
 npm run build:app
