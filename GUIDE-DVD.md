@@ -1,6 +1,6 @@
 # Regarder tes DVD sur la télé
 
-La Z200 copie tes DVD sur le Toshiba, et tu les regardes sur la télé avec notre app **Ciné** ([guide](GUIDE-CINE.md)). Astra marche aussi, comme plus bas.
+La Z200 copie tes DVD sur ses disques de films, et tu les regardes sur la télé avec notre app **Ciné** ([guide](GUIDE-CINE.md)). Astra marche aussi, comme plus bas.
 
 > La tour regarde la vidéo elle-même au début de la copie : si un verrou anti-copie la brouille, elle la refuse, et rien n'est copié. Sinon, MakeMKV copie le film. Sans MakeMKV, ou si le disque a plusieurs films ou plusieurs versions, la tour copie le disque elle-même.
 
@@ -39,3 +39,13 @@ curl -fsSL https://raw.githubusercontent.com/alexylevesque/panneau-controle/main
 Pour voir où c'est rendu, en SSH sur la Z200 : `copie-dvd`
 
 Pour effacer un film : `sudo rm -r "/mnt/films/Nom du film"`
+
+## Ajouter un disque pour les films
+
+Le nouveau disque s'ajoute au même dossier `/mnt/films` : rien à changer dans Jellyfin. En SSH sur la Z200, trouve son modèle avec `lsblk -o NAME,SIZE,MODEL`, puis mets-le à la fin (ici, WD10EZEX) :
+
+```
+curl -fsSL https://raw.githubusercontent.com/alexylevesque/panneau-controle/main/serveur/ajouter-disque-films.sh | bash -s -- WD10EZEX
+```
+
+**Le nouveau disque est effacé**, après une confirmation. Chaque film est sur un seul des disques : si un disque brise, tu perds seulement les films qui étaient dessus.

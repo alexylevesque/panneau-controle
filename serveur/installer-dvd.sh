@@ -73,7 +73,7 @@ echo "▶ 3/5 Disque des films"
 sudo chmod 755 "$FILMS"
 sudo install -d -m 755 "$FILMS/.copie-dvd" "$FILMS/.copie-dvd/a-convertir"
 sudo touch "$FILMS/.copie-dvd/.ignore"   # Jellyfin saute ce dossier
-if findmnt --fstab --target "$FILMS" -n -o TARGET 2>/dev/null | grep -qx "$FILMS"; then
+if [[ -f /etc/systemd/system/mnt-films.mount ]] || findmnt --fstab --target "$FILMS" -n -o TARGET 2>/dev/null | grep -qx "$FILMS"; then
   echo "   Déjà branché au démarrage"
 else
   UUID_FILMS=$(findmnt -n -o UUID "$FILMS")
