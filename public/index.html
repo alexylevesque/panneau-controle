@@ -2260,13 +2260,14 @@
         </div>
         <div class="rg-lbl">Commande vocale « Hey Pablo »</div>
         <div class="rg-grp">
-          <a class="rg-row" id="vxRow"><div>Écouter « Hey Pablo »<small>Dis « Pablo », « hey Pablo » ou « yo Pablo », puis ce que tu veux dans tes mots. L'IA regarde l'état du panneau et fait le plus probable. Le son va à Gemini seulement quand « Hey Pablo » est entendu (ta phrase et les 2 secondes d'avant), avec l'état du panneau.</small></div><span class="rg-sw" id="vxSw"></span></a>
+          <a class="rg-row" id="vxRow"><div>Écouter « Hey Pablo »<small>Dis « Hey Pablo », puis ce que tu veux dans tes mots. L'IA regarde l'état du panneau et fait le plus probable. Le son va à Gemini seulement quand « Hey Pablo » est entendu (ta phrase et les 2 secondes d'avant), avec l'état du panneau.</small></div><span class="rg-sw" id="vxSw"></span></a>
           <div class="rg-row"><div>État<small id="vxDiag">…</small></div></div>
           <div class="rg-row"><div>Test d'écoute<small>Dis « Hey Pablo » de ta place habituelle et regarde la ressemblance monter.</small><small id="vxMicro">…</small></div></div>
           <div class="rg-row"><div style="flex:1">Ma voix<small>Place-toi où tu parles d'habitude, touche Apprendre et dis « Hey Pablo » 5 fois, à ta vitesse, puis « Hey » tout seul 3 fois. Ensuite il s'améliore chaque fois qu'il te comprend. Si tu touches Oublier, il revient à « Hey Jarvis ».</small><small id="vxVoixEtat">…</small></div>
             <button class="rg-btn" id="vxOublier" style="display:none;margin-right:8px">Oublier</button><button class="rg-btn" id="vxApprendre">Apprendre</button></div>
           <div class="rg-row"><div>Sensibilité<small>Haute s'il ne t'entend pas, basse s'il se réveille pour rien</small></div><div class="rg-seg" id="vxSens"><a data-v="basse">Basse</a><a data-v="normale">Normale</a><a data-v="haute">Haute</a></div></div>
           <div class="rg-row"><div>Dernière demande<small id="vxDernier">…</small></div></div>
+          <div class="rg-row"><div>Derniers réveils<small>Ce qu'il a entendu chaque fois qu'il s'est réveillé, pour comprendre s'il parle tout seul</small><small id="vxReveils" style="white-space:pre-line">…</small></div></div>
           <div class="rg-row"><div style="flex:1">Essayer sans parler<small>Écris une phrase comme si tu la disais</small>
             <div class="vx-essai" style="margin-top:8px"><input id="vxEssaiT" aria-label="Phrase à essayer" placeholder="Il fait noir ici"><button class="rg-btn" id="vxEssai">Essayer</button></div></div></div>
           <div class="rg-row"><div>Mémoire<small>« Hey Pablo, souviens-toi que mes clés sont dans le tiroir », puis « où sont mes clés ? ». Ses souvenirs vont à Gemini avec chaque demande.</small></div></div>
@@ -2352,7 +2353,7 @@
 <div id="noir"><div class="nh" id="noirH"></div></div>
 <div id="chaud"><div class="ci" id="chaudI">🔥</div><div><b id="chaudT"></b><small id="chaudS"></small></div><a class="cx" id="chaudX">✕</a></div>
 <div class="sheet" id="pablo"><div class="sheet-box">
-  <div class="sheet-top"><div class="sheet-meta"><b>Parler à Pablo</b><small>Dis « Pablo », ou écris-lui ici</small></div><button class="x" id="pabloX" aria-label="Fermer">✕</button></div>
+  <div class="sheet-top"><div class="sheet-meta"><b>Parler à Pablo</b><small>Dis « Hey Pablo », ou écris-lui ici</small></div><button class="x" id="pabloX" aria-label="Fermer">✕</button></div>
   <div class="reply-row" style="margin:18px 0"><input id="pabloT" aria-label="Écris à Pablo" placeholder="Allume la lumière…" maxlength="500"><button id="pabloOk">Envoyer</button></div>
   <div class="quick" id="pabloEx"><button>Allume la lumière</button><button>Éteins la lumière</button><button>Quelle température fait-il ?</button><button>Où en est l'impression ?</button></div>
 </div></div>
@@ -6529,6 +6530,7 @@
     $('vxMicro').textContent = m ? 'Volume du micro : ' + (m.db === null ? '…' : m.db + ' dB') + ' · ressemblance : ' + m.score + ' % (il faut ' + m.seuil + ' %)'
       : 'Le micro ne donne pas de son pour l\'instant';
     $('vxDernier').textContent = r.dernier ? '« ' + r.dernier.entendu + ' » → ' + r.dernier.reponse + (r.dernier.ia ? ' (IA : ' + (r.dernier.ia / 1000).toFixed(1).replace('.', ',') + ' s, ' + r.dernier.modele + ')' : '') : 'Rien encore';
+    $('vxReveils').textContent = r.reveils.map(function (x) { return x.quand.replace(/^\S+ /, '') + ' · ' + (x.entendu ? '« ' + x.entendu + ' »' : 'rien de clair') + ' · ' + (x.suite || 'en cours'); }).reverse().join('\n') || 'Aucun depuis le dernier démarrage';
     vxMemoire(r.memoire);
     vxVoix(r.voix);
   }

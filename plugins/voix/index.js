@@ -1,4 +1,4 @@
-// Commande vocale « Hey Pablo », « yo Pablo » ou juste « Pablo »
+// Commande vocale « Hey Pablo »
 // 1. L'appli Pont iPhone (sur la tablette) envoie le son du micro ici, sans arrêt : POST /f/voix/micro?source=tablette
 //    (16 kHz, 16 bits, mono). N'importe quel autre appareil pourra faire pareil avec un autre nom de source.
 // 2. « Hey Pablo » est reconnu ici, sur le serveur (ecouteur.js, dans un worker). Rien ne sort de la maison avant.
@@ -22,6 +22,7 @@ const SEUILS = { basse: 0.6, normale: 0.3, haute: 0.12 };
 const TABLETTE = 'tablette';
 const REESSAI = 60000, ATTENTE_MAX = 25000, PAR_MINUTE = 10, ATTENTE_SORTIE = 15000;
 const APRES_PAROLE = 600;        // ms : l'écho de la pièce, après la voix de Pablo
+const VERSION = 2;                // façon de reconnaître « Hey Pablo »
 const EXEMPLES = 5, HEYS = 3, REFUS_MAX = 10, AUTO_MAX = 10, APPRENTISSAGE_MAX = 90000;
 
 module.exports = () => {
@@ -37,6 +38,12 @@ module.exports = () => {
     reg.modeles = reg.modeles.filter(m => m.auto || tri.bons.includes(m.v));
     reg.refus = tri.heys.map(v => ({ v })).concat(reg.refus);
   }
+  // Avant, une phrase quelconque pouvait le réveiller puis être apprise : on repart une fois des exemples dits exprès
+  if (reg.version !== VERSION) {
+    reg.version = VERSION;
+    reg.modeles = reg.modeles.filter(m => !m.auto);
+    reg.refus = reg.refus.filter(m => !m.auto);
+  }
   const expres = () => reg.modeles.filter(m => !m.auto).map(m => m.v);
   reg.modeles = reg.modeles.filter(m => !m.auto || Voix.fiable(m.v, expres()));
   if (!SEUILS[reg.sensibilite]) reg.sensibilite = 'normale';
@@ -47,10 +54,10 @@ module.exports = () => {
   const reveils = [];             // les 20 derniers réveils, et ce qu'ils ont donné : pour comprendre un faux réveil
   const refuses = { nombre: 0, dernier: null };   // ressemblait à « Hey Pablo », mais personne ne parlait
   function noterReveil(m) {
-    reveils.push({ quand: new Date().toLocaleString('fr-CA'), score: Math.round(m.score * 100), voix: Math.round(m.voix), db: m.db, suite: '' });
+    reveils.push({ quand: new Date().toLocaleString('fr-CA'), score: Math.round(m.score * 100), voix: Math.round(m.voix), db: m.db, suite: '', entendu: '' });
     if (reveils.length > 20) reveils.shift();
   }
-  function noterSuite(suite) { if (reveils.length) reveils[reveils.length - 1].suite = suite; }
+  function noterSuite(suite, entendu) { if (reveils.length) Object.assign(reveils[reveils.length - 1], { suite, entendu: entendu || '' }); }
   const micros = {};              // source -> { vu, db, score, meilleur, meilleurA }
   const etatsEnCours = {};        // source -> état du panneau, lu pendant que la personne parle
   let worker = null, pret = false, lancement = false, erreur = '', dernier = null, demandes = [];
@@ -58,7 +65,7 @@ module.exports = () => {
   // ---- La voix de la maison : 5 exemples dits exprès, plus ceux que Pablo a bien compris (les 10 derniers) ----
   let cours = null;               // apprentissage en cours : { source, exemples, heys, minuterie }
   const avecJarvis = () => reg.mot !== 'pablo';
-  const nom = () => (avecJarvis() ? 'Hey Jarvis' : 'Pablo');
+  const nom = () => (avecJarvis() ? 'Hey Jarvis' : 'Hey Pablo');
   const vecteurs = () => reg.modeles.map(m => m.v);
   const refus = () => reg.refus.map(m => m.v);
   function garderVoix(liste) {
@@ -212,7 +219,7 @@ module.exports = () => {
     jarvis.source = source;
     try {
       const r = await jarvis.repondre(phrase, etats);
-      if (phrase.son) noterSuite(r.ignore ? 'pas pour Pablo (' + r.nom + ')' : 'compris');
+      if (phrase.son) noterSuite(r.ignore ? 'ignoré' : 'compris', r.transcription);
       if (r.ignore) {
         calme.remonter(0);
         // Un son aussi proche que les vrais « Hey Pablo » : l'IA s'est peut-être trompée, on ne le refuse pas
@@ -325,7 +332,7 @@ module.exports = () => {
     calme,
     async status() {
       const m = micros[TABLETTE];
-      return { actif: reg.actif, sensibilite: reg.sensibilite, memoire: memoire.liste(), etat: etatTexte(), version: pont.version,
+      return { actif: reg.actif, sensibilite: reg.sensibilite, memoire: memoire.liste(), reveils: reveils.slice(-5), etat: etatTexte(), version: pont.version,
         voix: { pablo: !avecJarvis(), exemples: reg.modeles.filter(m => !m.auto).length, auto: reg.modeles.filter(m => m.auto).length, cours: resteApprendre(), hey: !!(cours && cours.heys) },
         cle: !!(global.panneauGeminiPret && global.panneauGeminiPret()), dernier,
         micro: m && pret ? { db: m.db, score: Math.round((m.meilleur || 0) * 100), seuil: Math.round(SEUILS[reg.sensibilite] * 100) } : null };

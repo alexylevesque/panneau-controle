@@ -1,4 +1,4 @@
-// Reconnaît le nom « Pablo », dit par n'importe qui et avec n'importe quoi devant : « Pablo », « yo Pablo », « ok Pablo ».
+// Reconnaît le nom « Pablo », dit par n'importe qui. Il ne réveille pas tout seul : la voix apprise doit être d'accord (ecouteur.js).
 // pablo.json : 3 petits réseaux entraînés sur les empreintes d'openWakeWord, avec environ 55 voix de synthèse françaises
 // qui disent le nom, et des milliers de phrases sans lui (dont « papa », « tableau », « hey »). Aucun enregistrement dedans.
 const RESEAUX = require('./pablo.json').map(r => {
@@ -19,10 +19,10 @@ function reseau(r, e) {
   return total;
 }
 
-// modele : les 7 dernières empreintes (Voix.extraire). Score sur la même échelle que la voix apprise : 0,3 = sensibilité normale
+// modele : les 7 dernières empreintes (Voix.extraire). Score : 0,3 = sensibilité normale, 0,6 = basse
 function scoreNom(modele) {
   const sur = RESEAUX.reduce((a, r) => a + reseau(r, modele), 0) / RESEAUX.length;
-  return Math.max(0, Math.min(1, 0.075 + 0.15 * sur));
+  return Math.max(0, Math.min(1, 0.3 * sur - 0.45));
 }
 
 module.exports = scoreNom;

@@ -1,7 +1,8 @@
 // Écoute un micro (son 16 kHz, 16 bits, mono) : attend « Hey Pablo », puis garde la phrase jusqu'au silence.
 // La suite de calculs vient d'openWakeWord : son -> spectre (mel) -> empreintes -> score de « hey jarvis » (0 à 1).
-// openWakeWord n'a pas de modèle « Pablo » : le nom est reconnu par un petit modèle à nous (nom.js), et « Hey Pablo »
-// aussi en comparant à la voix apprise de la maison (voix.js).
+// openWakeWord n'a pas de modèle « Hey Pablo ». Deux juges doivent dire oui presque en même temps : un petit modèle du nom
+// « Pablo » (nom.js) et la ressemblance avec la voix apprise de la maison (voix.js). Un seul des deux se trompait trop souvent :
+// de loin ou avec la télé, le modèle du nom entendait « Pablo » dans des phrases ordinaires.
 // « Hey Jarvis » (modèle général) sert seulement tant que « Hey Pablo » n'est pas appris.
 const Voix = require('./voix');
 const scoreNom = require('./nom');
@@ -15,6 +16,7 @@ const IGNORER = 240;                     // ms : la fin du mot « Pablo » ne co
 const SILENCE = 720, ATTENTE = 6000, MAXIMUM = 14000, REPOS = 1500;
 const VOIX_RECENTE = 1.2 * HZ;            // avant de se réveiller, on vérifie qu'une voix vient de parler là-dedans
 const VOIX_MIN = 160;                    // ms de voix. Dans le silence, le bruit du micro est très amplifié et peut ressembler au mot
+const ENSEMBLE = 3;                      // blocs : les deux juges n'ont pas toujours leur meilleur score au même instant
 const VOLUME = 2600, GAIN_MAX = 30;      // volume visé pour la voix, et amplification maximale (quelqu'un loin du micro)
 
 function decaler(tampon, nouveau) {
@@ -29,6 +31,7 @@ class Ecouteur {
     this.signaler = signaler;
     this.seuil = 0.3;
     this.voix = new Voix([]);
+    this.juges = [];                     // les derniers avis des deux juges
     this.jarvis = true;                  // le modèle général « Hey Jarvis » compte aussi
     this.contexte = new Float32Array(BLOC + 480);
     this.mels = new Float32Array(MEL_LONG * MEL);
@@ -125,8 +128,19 @@ class Ecouteur {
     const spectre = await un(mel, this.contexte, [1, this.contexte.length]);
     decaler(this.mels, spectre.map(v => v / 10 + 2));
     decaler(this.empreintes, await un(empreinte, this.mels, [1, MEL_LONG, MEL, 1]));
-    const general = this.jarvis ? (await un(jarvis, this.empreintes, [1, EMP_LONG, EMP]))[0] : scoreNom(Voix.extraire(this.empreintes));
-    return Math.max(general, this.voix.score(this.empreintes, !this.jarvis));   // les refus sont ceux de « Hey Pablo »
+    if (!this.jarvis) return this.scorePablo();
+    const general = (await un(jarvis, this.empreintes, [1, EMP_LONG, EMP]))[0];
+    return Math.max(general, this.voix.score(this.empreintes));
+  }
+
+  // Le plus sévère des deux juges décide
+  scorePablo() {
+    const modele = Voix.extraire(this.empreintes);
+    this.juges.push({ nom: scoreNom(modele), voix: this.voix.comparer(modele) });
+    if (this.juges.length > ENSEMBLE) this.juges.shift();
+    const nom = Math.max(...this.juges.map(j => j.nom));
+    const voix = this.juges.map(j => j.voix).reduce((a, b) => (b.mot > a.mot ? b : a));
+    return Math.min(nom, Voix.scorePablo(voix));
   }
 
   // Probabilité que quelqu'un parle (marche aussi avec de la musique derrière)

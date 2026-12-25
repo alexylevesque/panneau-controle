@@ -179,7 +179,7 @@ Dans le panneau : Réglages > Tablette > **Tester le mouvement**. La ligne sous 
 
 Dis **« Hey Pablo »**, puis ce que tu veux, dans tes mots : « Hey Pablo, il fait noir ici », « Hey Pablo, mets ça moins fort »,
 « Hey Pablo, combien de temps il reste à l'impression ? ». L'IA (Gemini) regarde l'état du panneau et fait le plus probable.
-Le « hey » n'est pas obligatoire : « Pablo », « yo Pablo » ou « ok Pablo » marchent aussi. Tu peux aussi dire « Hey Pablo » tout seul, attendre la bulle « Je t'écoute… », puis parler.
+Le « hey » est obligatoire : « Pablo » tout seul ne compte pas. Tu peux aussi dire « Hey Pablo » tout seul, attendre la bulle « Je t'écoute… », puis parler.
 
 **Plusieurs ordres d'un coup** : « éteins la lumière, ferme la télé et mets de la musique ».
 
@@ -200,7 +200,9 @@ La liste est dans Réglages > Tablette > **Mémoire**, gardée sur la Z200 (`mem
 4. Panneau > Réglages > Tablette > **Commande vocale « Hey Pablo »** > **Apprendre** (Ma voix) : dis « Hey Pablo » 5 fois, de ta place habituelle et à ta vitesse, puis « Hey » tout seul 3 fois (pour qu'il l'ignore).
    C'est obligatoire : tant que ce n'est pas fait, seul « Hey Jarvis » marche. Ensuite, il s'améliore chaque fois qu'il te comprend bien.
    Le panneau garde seulement des chiffres qui décrivent le mot, jamais le son.
-5. L'**État** doit dire « J'écoute « Pablo » ». Fais le **Test d'écoute** ; s'il ne t'entend pas, mets la **Sensibilité** à Haute.
+5. L'**État** doit dire « J'écoute « Hey Pablo » ». Fais le **Test d'écoute** ; s'il ne t'entend pas, mets la **Sensibilité** à Haute.
+
+S'il parle tout seul : Réglages > Tablette > **Derniers réveils** montre ce qu'il a cru entendre, et s'il l'a ignoré.
 
 Pour arrêter d'écouter : décoche **Écouter « Hey Pablo »**. Le micro se ferme tout de suite.
 
