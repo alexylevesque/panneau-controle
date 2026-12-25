@@ -6,5 +6,7 @@ RequiresMountsFor=/mnt/films
 Type=oneshot
 # Jellyfin doit pouvoir lire les films
 UMask=0022
+# MakeMKV garde ses réglages là
+Environment=HOME=/root
 ExecStart=/usr/local/bin/copie-dvd copier
 Nice=10

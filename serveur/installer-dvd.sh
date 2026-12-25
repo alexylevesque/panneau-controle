@@ -22,7 +22,8 @@ installer_copie() {
   # Avant, la copie partait toute seule quand on mettait un disque. Maintenant, c'est le bouton du panneau.
   sudo rm -f /etc/udev/rules.d/99-copie-dvd.rules /run/systemd/system/copie-dvd.service.d/pause.conf
   sudo systemctl daemon-reload
-  sudo systemctl enable -q --now conversion-dvd.path
+  sudo systemctl enable -q conversion-dvd.path
+  sudo systemctl restart conversion-dvd.path   # n'arrête pas une conversion en cours
   sudo udevadm control --reload
   # Le panneau n'est pas root : il peut ouvrir et fermer le tiroir (groupe cdrom), et démarrer cette copie, rien d'autre
   MOI="$(id -un)"

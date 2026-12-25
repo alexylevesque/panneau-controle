@@ -1972,7 +1972,7 @@
           <div class="dv-tiroir"><button id="dvOuvrir">Ouvrir</button><button id="dvFermer">Fermer</button></div>
         </div>
         <div class="dv-d">
-          <div class="ph-card dv-conv"><small>Conversion pour la télé</small><b id="dvConv">…</b><span id="dvConvSous"></span></div>
+          <div class="ph-card dv-conv"><small>Conversion pour la télé</small><div class="dv-conv-t"><b id="dvConv">…</b><em id="dvConvPct"></em></div><div class="bx-barre" id="dvConvBarre" style="display:none"><i id="dvConvProg"></i></div><span id="dvConvSous"></span></div>
           <div class="ph-card dv-jour"><small>Derniers messages</small><div id="dvJournal"></div></div>
         </div>
       </div>
@@ -5792,7 +5792,6 @@
   function dvTexte(r) {
     if (r.etat === 'copie') return [r.copie.nom || 'Copie en cours', 'Copie en cours · ' + r.copie.pct + ' %'];
     if (r.etat !== 'disque') return DV_VIDES[r.etat] || DV_VIDES.absent;
-    if (r.verrou) return [r.nom, 'Ce disque a un verrou anti-copie. La tour ne peut pas le copier.'];
     if (r.deja === 'attente') return [r.nom, 'Déjà copié, sa conversion s\'en vient.'];
     if (r.deja) return [r.nom, 'Déjà copié. Il est dans Ciné.'];
     return [r.nom, 'Prêt à copier.'];
@@ -5804,13 +5803,13 @@
     $('mAccueil').className = 'm-grille sept';
     $('mDvdSous').textContent = r.etat === 'disque' ? r.nom : t[0];
     $('mDvd').querySelector('.dv-disque').className = 'dv-disque' + (plein ? '' : ' vide') + (copie ? ' tourne' : '');
-    $('mDvdEtat').innerHTML = copie ? prEtatHtml(true, 'Copie ' + r.copie.pct + ' %') : r.conversion ? prEtatHtml(true, 'Conversion') : '';
+    $('mDvdEtat').innerHTML = copie ? prEtatHtml(true, 'Copie ' + r.copie.pct + ' %') : r.conversion ? prEtatHtml(true, 'Conversion ' + r.conversion.pct + ' %') : '';
     if (!dvOuvert) return;
     $('dvDisque').className = 'dv-disque' + (plein ? '' : ' vide') + (copie ? ' tourne' : '');
     $('dvNom').textContent = t[0]; $('dvSous').textContent = t[1];
     $('dvBarre').style.display = copie ? '' : 'none';
     $('dvProg').style.width = (copie ? r.copie.pct : 0) + '%';
-    $('dvCopier').disabled = !!dvAttend || r.etat !== 'disque' || !!r.verrou || !!r.deja;
+    $('dvCopier').disabled = !!dvAttend || r.etat !== 'disque' || !!r.deja;
     $('dvCopier').textContent = copie || dvAttend === 'copier' ? 'Copie en cours…' : 'Copier';
     var bloque = !!dvAttend || copie || /^(makemkv|installer|interdit|absent)$/.test(r.etat);
     $('dvOuvrir').disabled = bloque || r.etat === 'ouvert';
@@ -5824,6 +5823,9 @@
     var c = r.conversion, attente = r.attente || [];
     if (c) attente = attente.slice(1);   // le premier de la file est celui qui se convertit
     $('dvConv').textContent = c ? c.nom : attente.length ? 'Ça s\'en vient' : 'Rien à convertir';
+    $('dvConvPct').textContent = c ? c.pct + ' %' : '';
+    $('dvConvBarre').style.display = c ? '' : 'none';
+    $('dvConvProg').style.width = (c ? c.pct : 0) + '%';
     var d = [];
     if (c) d.push((c.total > 1 ? 'Vidéo ' + c.rang + ' de ' + c.total + ', ' : '') + c.minutes + ' minutes de vidéo');
     if (attente.length) d.push('Ensuite : ' + attente.join(', '));

@@ -11,7 +11,7 @@
   copie-dvd garder-longue « Nom »   garde seulement la plus longue version d'un film, efface les autres et les bonus
   copie-dvd            affiche où c'est rendu
 
-Un DVD avec un verrou anti-copie est refusé : ce script ne contourne aucun verrou.
+Une vidéo brouillée par un verrou anti-copie est refusée : elle est vérifiée avant toute copie, et ce script ne contourne aucun verrou.
 """
 import datetime
 import fcntl
@@ -40,12 +40,15 @@ FRANCAIS = {'fr', 'fre', 'fra'}     # la langue mise en premier quand un DVD en 
 DECALAGE_MAX = 0.1          # secondes entre l'image et le son : en dessous, ça ne se voit pas
 TITRE_MIN = 60              # secondes : on saute les menus et les logos
 SECTEUR = 2048
+GROS_VOB = 50_000           # secteurs (100 Mo) : les plus petits sont souvent des menus vides
+PAQUETS_BROUILLABLES = {0xBD, *range(0xC0, 0xF0)}     # son et image
 EXT_VIDEO = {'.mp4', '.m4v', '.mkv', '.avi', '.mov', '.mpg', '.mpeg', '.mts', '.m2ts', '.wmv'}
 NOMS_VIDES = {'', 'dvd', 'dvdvideo', 'dvd video', 'dvd-video', 'video', 'cdrom', 'new', 'untitled', 'sans titre'}
 
-DVD_READ_STRUCT = 0x5390    # linux/cdrom.h
-DVD_STRUCT_COPYRIGHT = 0x01
-CDROM_DRIVE_STATUS = 0x5326
+CDROM_DRIVE_STATUS = 0x5326    # linux/cdrom.h
+# Un morceau (« cluster ») de MKV : son code, sa taille, parfois une somme de contrôle, puis son heure en millisecondes (longueur, valeur)
+MORCEAU_MKV = re.compile(rb'\x1f\x43\xb6\x75.{1,8}?(?:\xbf\x84.{4})?\xe7([\x81-\x84].{4})', re.DOTALL)
+FIN_MKV = 16 * 1024 ** 2    # assez pour contenir le dernier morceau
 ETATS_LECTEUR = {1: 'vide', 2: 'ouvert', 3: 'lecture', 4: 'disque'}
 
 
@@ -73,35 +76,25 @@ def ejecter():
 
 # ---------- Le disque ----------
 
-def disque_protege(lecteur):
-    """Demande au lecteur si le disque annonce une protection (CSS, CPRM). None : le lecteur ne le dit pas."""
-    tampon = bytearray(4096)
-    tampon[0] = DVD_STRUCT_COPYRIGHT
-    try:
-        fd = os.open(lecteur, os.O_RDONLY | os.O_NONBLOCK)
-    except OSError:
-        return None
-    try:
-        fcntl.ioctl(fd, DVD_READ_STRUCT, tampon)
-    except OSError:
-        return None
-    finally:
-        os.close(fd)
-    return tampon[2] != 0
+def secteurs_brouilles(video_ts, endroits=200, suite=32):
+    """Lit des secteurs de suite un peu partout : les bits 4-5 de l'en-tête disent si le contenu est brouillé.
 
-
-def secteurs_brouilles(video_ts, echantillons=200):
-    """Regarde des secteurs un peu partout : les bits 4-5 de l'en-tête disent si le contenu est brouillé."""
+    Un VOB où on ne reconnaît aucune vidéo compte comme brouillé : dans le doute, on ne copie pas.
+    """
     for vob in sorted(video_ts.glob('*.VOB')):
-        secteurs = vob.stat().st_size // SECTEUR
-        pas = max(1, secteurs // echantillons)
+        secteurs, reconnus = vob.stat().st_size // SECTEUR, 0
         with open(vob, 'rb') as f:
-            for n in range(0, secteurs, pas):
+            for n in range(0, secteurs, max(suite, secteurs // endroits)):
                 f.seek(n * SECTEUR)
-                s = f.read(SECTEUR)
-                debut_paquet = s[:4] == b'\x00\x00\x01\xba' and s[14:17] == b'\x00\x00\x01'
-                if debut_paquet and len(s) > 20 and s[17] in (0xBD, *range(0xC0, 0xF0)) and s[20] & 0x30:
-                    return True
+                morceau = f.read(suite * SECTEUR)
+                for i in range(0, len(morceau) - SECTEUR + 1, SECTEUR):
+                    s = morceau[i:i + SECTEUR]
+                    if s[:4] == b'\x00\x00\x01\xba' and s[14:17] == b'\x00\x00\x01' and s[17] in PAQUETS_BROUILLABLES:
+                        reconnus += 1
+                        if s[20] & 0x30:
+                            return True
+        if secteurs > GROS_VOB and not reconnus:
+            return True
     return False
 
 
@@ -199,25 +192,92 @@ def verifier_deja_copie(nom, infos, cle):
         raise Refus(f'👍 « {nom} » est déjà copié. Pour le recopier, efface d\'abord son dossier dans {FILMS}.')
 
 
-def copier_fichiers(nom, dest):
-    """Copie tout ce qu'il y a de vidéo sur le disque monté."""
-    source = dossier_sans_casse(MONTAGE, 'VIDEO_TS')
-    fichiers = [p for p in sorted(source.iterdir()) if p.is_file()] if source else videos_du_disque(MONTAGE)
-    if not fichiers:
-        raise Refus(f'❌ Il n\'y a pas de vidéo sur « {nom} ».')
-    if source and secteurs_brouilles(source):
-        raise Refus(f'🔒 « {nom} » a un verrou anti-copie. Je ne peux pas le copier.')
-    taille = sum(p.stat().st_size for p in fichiers)
+def verifier_brouillage(nom, source):
+    """Avant toute copie : ni la copie normale ni MakeMKV ne partent sur une vidéo brouillée ou impossible à vérifier."""
+    try:
+        brouille = secteurs_brouilles(source)
+    except OSError as e:
+        raise Refus(f'❌ Je n\'arrive pas à vérifier la vidéo de « {nom} », alors je ne copie rien. ({e.strerror})') from e
+    if brouille:
+        raise Refus(f'🔒 La vidéo de « {nom} » est brouillée par un verrou anti-copie. Je ne peux pas la copier.')
+
+
+def verifier_place(nom, taille):
     if shutil.disk_usage(FILMS).free < taille + MARGE:
         raise Refus(f'❌ Plus assez de place sur le disque des films pour « {nom} ».')
 
-    dire(f'📀 Copie de « {nom} » ({taille / GO:.1f} Go)…')
+
+def annoncer(nom, taille, dest, avec=''):
+    """Écrit le message, et ce qu'il faut à la carte du panneau pour montrer le progrès."""
+    dire(f'📀 Copie de « {nom} »{avec} ({taille / GO:.1f} Go)…')
     dest.mkdir(parents=True, exist_ok=True)
     (EN_COPIE / 'progres.json').write_text(json.dumps({'nom': nom, 'taille': taille}, ensure_ascii=False), encoding='utf-8')
+
+
+def copier_fichiers(nom, dest, source):
+    """Copie tout ce qu'il y a de vidéo sur le disque monté."""
+    fichiers = [p for p in sorted(source.iterdir()) if p.is_file()] if source else videos_du_disque(MONTAGE)
+    if not fichiers:
+        raise Refus(f'❌ Il n\'y a pas de vidéo sur « {nom} ».')
+    taille = sum(p.stat().st_size for p in fichiers)
+    verifier_place(nom, taille)
+    annoncer(nom, taille, dest)
     for p in fichiers:
         cible = dest / 'VIDEO_TS' / p.name.upper() if source else dest / 'fichiers' / p.relative_to(MONTAGE)
         cible.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(p, cible)
+
+
+def titres_makemkv(source):
+    """{numéro du titre sur le DVD: (numéro chez MakeMKV, taille)}"""
+    titres = {}
+    for ligne in lancer('makemkvcon', '-r', f'--minlength={TITRE_MIN}', 'info', source).stdout.splitlines():
+        if m := re.match(r'TINFO:(\d+),(\d+),\d+,"(.*)"', ligne):
+            titres.setdefault(m[1], {})[m[2]] = m[3]
+    return {int(t['24']): (n, int(t['11'])) for n, t in titres.items() if '24' in t and '11' in t}
+
+
+def copier_makemkv(nom, dest):
+    """Copie le film avec MakeMKV. Faux si le disque a plusieurs films, ou un film en plusieurs versions : la copie
+    normale garde alors tout, et la conversion fait le tri."""
+    if not shutil.which('makemkvcon'):
+        raise RuntimeError('il n\'est pas installé')
+    films = titres_a_convertir(MONTAGE)
+    if len(films) != 1 or len(films[0]['versions']) != 1:
+        return False
+    lancer('umount', MONTAGE)
+    lancer('modprobe', 'sg')        # MakeMKV en a besoin pour voir le lecteur
+    source = f'dev:{LECTEUR}' if Path(LECTEUR).is_block_device() else f'iso:{LECTEUR}'
+    titre = titres_makemkv(source).get(films[0]['versions'][0]['numero'])
+    if not titre:
+        raise RuntimeError('il ne trouve pas le film')
+    numero, taille = titre
+    verifier_place(nom, taille)
+    annoncer(nom, taille, dest, ' avec MakeMKV')
+    r = lancer('makemkvcon', '-r', f'--minlength={TITRE_MIN}', 'mkv', source, numero, dest)
+    fichiers = list(dest.glob('*.mkv'))
+    if len(fichiers) != 1 or not bonne_duree(duree(fichiers[0]), films[0]['secondes']):
+        print(r.stdout[-2000:], flush=True)
+        raise RuntimeError('la copie n\'est pas complète')
+    fichiers[0].rename(dest / 'source.mkv')
+    return True
+
+
+def copier_disque(nom, dest):
+    """Remplit « dest », et dit où la copie doit attendre sa conversion."""
+    monter()
+    source = dossier_sans_casse(MONTAGE, 'VIDEO_TS')
+    if source:
+        verifier_brouillage(nom, source)
+        try:
+            if copier_makemkv(nom, dest):
+                return AJOUTS
+        except RuntimeError as e:
+            dire(f'⚠️ MakeMKV n\'a pas marché pour « {nom} » ({e}). Je fais la copie normale.')
+        shutil.rmtree(dest, ignore_errors=True)
+        monter()
+    copier_fichiers(nom, dest, source)
+    return A_CONVERTIR
 
 
 def copier():
@@ -229,21 +289,18 @@ def copier():
     nom = beau_nom(infos.get('LABEL'))
     cle = cle_disque(infos)
     verifier_deja_copie(nom, infos, cle)
-    if disque_protege(LECTEUR):
-        raise Refus(f'🔒 « {nom} » a un verrou anti-copie. Je ne peux pas le copier.')
 
-    monter()
     shutil.rmtree(EN_COPIE, ignore_errors=True)
     dest = EN_COPIE / 'disque'
     try:
-        copier_fichiers(nom, dest)
+        attente = copier_disque(nom, dest)
     except OSError as e:
         shutil.rmtree(EN_COPIE, ignore_errors=True)
         raise Refus(f'❌ Le disque « {nom} » se lit mal. Nettoie-le et réessaie. ({e.strerror})') from e
 
     ecrire_infos(dest, {'nom': nom, 'cle': cle})
-    A_CONVERTIR.mkdir(parents=True, exist_ok=True)
-    dest.rename(A_CONVERTIR / datetime.datetime.now().strftime('%Y%m%d-%H%M%S-%f'))
+    attente.mkdir(parents=True, exist_ok=True)
+    dest.rename(attente / datetime.datetime.now().strftime('%Y%m%d-%H%M%S-%f'))
     shutil.rmtree(EN_COPIE, ignore_errors=True)
     dire(f'✔ « {nom} » est copié, tu peux reprendre le disque. Il reste à le convertir pour la télé.')
 
@@ -300,9 +357,23 @@ def makemkv_en_cours():
     return lancer('pgrep', '-x', 'makemkvcon').returncode == 0
 
 
+def secondes_converties():
+    """Où est rendue la conversion : l'heure du dernier morceau écrit dans le MKV. Rien à demander à ffmpeg."""
+    try:
+        fichiers = [*A_CONVERTIR.glob('*/titre-*.mkv'), *A_CONVERTIR.glob('*/converti.mkv')]
+        with open(max(fichiers, key=lambda p: p.stat().st_mtime), 'rb') as f:
+            f.seek(max(0, f.seek(0, os.SEEK_END) - FIN_MKV))
+            fin = f.read()
+    except (OSError, ValueError):   # pas encore commencé, ou tout juste rangé
+        return 0
+    morceaux = MORCEAU_MKV.findall(fin)
+    return int.from_bytes(morceaux[-1][1:1 + (morceaux[-1][0] & 0x0f)], 'big') // 1000 if morceaux else 0
+
+
 def disque():
     """Tout ce que la carte DVD montre."""
-    r = {'attente': [i['nom'] for i in infos_en_attente()], 'conversion': conversion_en_cours(), 'journal': journal()[-6:]}
+    r = {'attente': [i['nom'] for i in infos_en_attente()], 'conversion': conversion_en_cours(),
+         'converti': secondes_converties(), 'journal': journal()[-6:]}
     copie = copie_en_cours()
     if copie:
         return {**r, 'etat': 'copie', 'copie': copie}
@@ -318,7 +389,7 @@ def disque():
         return {**r, 'etat': 'illisible'}
     sans_nom = infos['LABEL'].replace('_', ' ').strip().lower() in NOMS_VIDES
     return {**r, 'nom': 'DVD sans nom' if sans_nom else beau_nom(infos['LABEL']),
-            'verrou': bool(disque_protege(LECTEUR)), 'deja': deja_copie(infos, cle_disque(infos))}
+            'deja': deja_copie(infos, cle_disque(infos))}
 
 
 def tiroir(ouvrir):

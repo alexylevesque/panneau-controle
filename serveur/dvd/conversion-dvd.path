@@ -4,6 +4,7 @@ RequiresMountsFor=/mnt/films
 
 [Path]
 DirectoryNotEmpty=/mnt/films/.copie-dvd/a-convertir
+DirectoryNotEmpty=/mnt/films/.copie-dvd/ajouts
 
 [Install]
 WantedBy=multi-user.target

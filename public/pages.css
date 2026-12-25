@@ -166,6 +166,8 @@ button.tv-t:active { opacity: .7; }
 .dv-conv { padding: 22px 24px; margin: 0 0 14px; background: var(--c2); }
 .dv-d small, .dv-conv span { display: block; color: var(--muted); font-size: 15px; }
 .dv-conv b { display: block; margin: 8px 0 4px; font-family: var(--titres); font-size: 30px; font-weight: 400; line-height: 36px; }
+.dv-conv-t { display: flex; align-items: baseline; } .dv-conv-t b { flex: 1; min-width: 0; } .dv-conv em { flex: none; margin-left: 14px; font-family: var(--titres); font-size: 30px; font-style: normal; color: var(--txt); }
+.dv-conv .bx-barre { height: 8px; border-radius: 4px; margin: 8px 0 12px; }
 .dv-jour { flex: 1; min-height: 0; margin: 0; padding: 22px 24px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
 .dv-jour p { display: flex; margin: 14px 0 0; font-size: 15px; line-height: 21px; } .dv-jour i { flex: none; width: 54px; color: var(--muted); font-style: normal; }
 
