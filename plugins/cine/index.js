@@ -276,6 +276,7 @@ module.exports = (cfg) => {
     const headers = { Authorization: entete() };
     if (req.headers.range) headers.Range = req.headers.range;
     const amont = http.request({ host: base.hostname, port: base.port || 80, method: req.method === 'HEAD' ? 'HEAD' : 'GET', path: chemin, agent, headers }, r => {
+      r.on('error', () => res.destroy());   // Jellyfin a coupé en chemin : la télé doit le savoir pour reprendre
       const h = {};
       for (const k of ['content-type', 'content-length', 'content-range', 'accept-ranges', 'last-modified', 'etag']) if (r.headers[k]) h[k] = r.headers[k];
       if (r.statusCode < 400) h['cache-control'] = cache ? 'private, max-age=31536000, immutable' : 'no-store';
