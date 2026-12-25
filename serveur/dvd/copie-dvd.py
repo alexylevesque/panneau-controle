@@ -4,7 +4,7 @@
   copie-dvd copier     lancé par udev quand on met un disque
   copie-dvd convertir  lancé par systemd quand une copie attend d'être convertie
   copie-dvd relancer   après une mise à jour : attend la fin de la vidéo en cours, puis relance la conversion
-  copie-dvd garder-longue « Nom »   garde seulement la plus longue version d'un film, efface les autres
+  copie-dvd garder-longue « Nom »   garde seulement la plus longue version d'un film, efface les autres et les bonus
   copie-dvd            affiche où c'est rendu
 
 Un DVD avec un verrou anti-copie est refusé : ce script ne contourne aucun verrou.
@@ -229,7 +229,7 @@ def titres_du_dvd(dossier):
             film = (p['length'], *(c['length'] for c in p.get('chapter', [])))
             image = (p['vts'], *((c['first_sector'], c['last_sector']) for c in p.get('cell', [])))
             groupes.setdefault(film, []).append({'numero': p['ix'], 'image': image})
-    return sans_tout_lire([{'secondes': film[0], 'versions': v} for film, v in groupes.items()])
+    return sans_tout_lire([{'secondes': film[0], 'chapitres': film[1:], 'versions': v} for film, v in groupes.items()])
 
 
 def sans_tout_lire(titres):
@@ -239,6 +239,46 @@ def sans_tout_lire(titres):
     long = max(titres, key=lambda t: t['secondes'])
     reste = sum(t['secondes'] for t in titres) - long['secondes']
     return [long] if abs(reste - long['secondes']) <= 0.03 * long['secondes'] else titres
+
+
+def meme_film(long, court):
+    """Vrai pour deux versions d'un film (cinéma et non censurée), faux pour deux films différents."""
+    if court['secondes'] < max(75 * 60, 0.75 * long['secondes']):
+        return False
+    # Les deux versions se partagent souvent les mêmes morceaux du disque...
+    vts, *morceaux = court['versions'][0]['image']
+    vts_long, *morceaux_long = long['versions'][0]['image']
+    if vts == vts_long and len(set(morceaux) & set(morceaux_long)) >= max(1, 0.3 * len(morceaux)):
+        return True
+    # ... sinon, elles ont plusieurs chapitres de la même durée, dans le même ordre.
+    pareils = chapitres_pareils(long['chapitres'], court['chapitres'])
+    return pareils >= max(4, len(court['chapitres']) / 3)
+
+
+def chapitres_pareils(a, b):
+    """Combien de chapitres se suivent dans le même ordre avec la même durée, à une demi-seconde près."""
+    avant = [0] * (len(b) + 1)
+    for x in a:
+        ligne = [0]
+        for j, y in enumerate(b):
+            ligne.append(avant[j] + 1 if abs(x - y) <= 0.5 else max(avant[j + 1], ligne[j]))
+        avant = ligne
+    return avant[-1]
+
+
+def sans_versions_courtes(travail, titres):
+    """Garde la version longue d'un film, sauf si seule la courte est en français. titres : la plus longue en premier."""
+    def en_francais(t):
+        return any(genre == 'audio' and langue in FRANCAIS
+                   for v in t['versions'] for genre, _, _, langue in pistes_du_titre(travail, v['numero']))
+    gardes = []
+    for t in titres:
+        long = next((g for g in gardes if meme_film(g, t)), None)
+        if long is None or (en_francais(t) and not en_francais(long)):
+            gardes.append(t)
+        else:
+            print(f'version courte sautée : {t["secondes"] / 60:.0f} minutes', flush=True)
+    return gardes
 
 
 def duree(fichier):
@@ -340,7 +380,7 @@ def traiter_demandes():
     demandes = lire_demandes()
     for nom in list(demandes):
         for cle, dossiers in deja_copies().items():
-            if len(dossiers) > 1 and all(re.fullmatch(re.escape(nom) + r' \d+', d) for d in dossiers):
+            if dossiers and all(re.fullmatch(re.escape(nom) + r'( \d+)?', d) for d in dossiers):
                 noter_copie(cle, garder_longue(nom, dossiers))
                 demandes.remove(nom)
                 (ETAT / 'garder-longue.json').write_text(json.dumps(demandes, ensure_ascii=False), encoding='utf-8')
@@ -348,7 +388,7 @@ def traiter_demandes():
 
 
 def garder_longue(nom, dossiers):
-    """Efface les versions courtes, seulement après avoir vérifié que la longue est là jusqu'au bout."""
+    """Efface les versions courtes et les bonus, seulement après avoir vérifié que la longue est là jusqu'au bout."""
     fichiers = {d: FILMS / d / f'{d}.mkv' for d in dossiers}
     durees = {d: duree(f) for d, f in fichiers.items()}
     longue = max(dossiers, key=lambda d: durees[d])
@@ -363,11 +403,15 @@ def garder_longue(nom, dossiers):
         if d != longue:
             fichiers[d].unlink(missing_ok=True)
             retirer_vide(FILMS / d)
+    extras = FILMS / longue / 'extras'
+    for bonus in extras.glob('Bonus *.mkv'):
+        bonus.unlink()
+    retirer_vide(extras)
     if not (FILMS / nom).exists():
         fichiers[longue].rename(FILMS / longue / f'{nom}.mkv')
         (FILMS / longue).rename(FILMS / nom)
         longue = nom
-    dire(f'🧹 « {nom} » : version longue gardée ({max(durees.values()) / 60:.0f} minutes), l\'autre est effacée.')
+    dire(f'🧹 « {nom} » : version longue gardée ({max(durees.values()) / 60:.0f} minutes), le reste est effacé.')
     return [longue]
 
 
@@ -529,36 +573,28 @@ def cle_titre(titre):
     return str(titre['versions'][0]['numero'])
 
 
-def ranger_titre(temp, infos, rang, titres, films):
-    """Range la vidéo finie. Les « films » premiers titres sont des films, le reste des bonus."""
-    nom, faits = infos['nom'], infos['faits']
-    if rang >= films:
-        dossier = ranger_bonus(temp, next(faits[cle_titre(t)] for t in titres[:films] if cle_titre(t) in faits))
-    else:
-        dossier = ranger(temp, nom if films == 1 else f'{nom} {rang + 1}', '.mkv')
-    faits[cle_titre(titres[rang])] = dossier
-    if rang == films - 1 and films < len(titres):
-        dire(f'🍿 « {nom} » est prêt dans Jellyfin, tu peux le regarder. Il reste les bonus.')
+def titres_a_convertir(travail):
+    """Le film seulement : ni les bonus, ni la version courte. Un disque d'épisodes ou de vidéos courtes est gardé au complet."""
+    titres = sorted(titres_du_dvd(travail), key=lambda t: -t['secondes'])
+    films = titres[:nombre_de_films([t['secondes'] for t in titres])]
+    return sans_versions_courtes(travail, films)
 
 
 def convertir_dvd(travail, infos):
     """Range chaque vidéo dès qu'elle est prête, la plus longue en premier. Après une panne, reprend où c'était rendu."""
     nom, faits = infos['nom'], infos.setdefault('faits', {})    # numéro du titre -> dossier dans les films
-    titres = sorted(titres_du_dvd(travail), key=lambda t: -t['secondes'])
-    films = nombre_de_films([t['secondes'] for t in titres])
+    titres = titres_a_convertir(travail)
     rates = []
-    for rang, titre in enumerate(titres):
+    for rang, titre in enumerate(titres, 1):
         if cle_titre(titre) in faits:
             continue
-        if rang >= films and not faits:
-            break       # sans le film, les bonus ne servent à rien
-        dire(f'⏳ Conversion de « {nom} » ({rang + 1} de {len(titres)}, {titre["secondes"] / 60:.0f} minutes de vidéo)…')
+        dire(f'⏳ Conversion de « {nom} » ({rang} de {len(titres)}, {titre["secondes"] / 60:.0f} minutes de vidéo)…')
         try:
             temp = fabriquer(travail, titre, infos.get('langues'))
         except RuntimeError as e:
             rates.append(str(e))
             continue
-        ranger_titre(temp, infos, rang, titres, films)
+        faits[cle_titre(titre)] = ranger(temp, nom if len(titres) == 1 else f'{nom} {rang}', '.mkv')
         ecrire_infos(travail, infos)
     if rates and not faits:
         raise RuntimeError(rates[0])

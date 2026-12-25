@@ -27,7 +27,7 @@ Dans **Astra**, entre `http://192.168.2.99:8096`, puis ton nom et ton mot de pas
 
 1. Mets le disque dans la Z200. La copie part toute seule.
 2. Quand le tiroir s'ouvre, reprends le disque. La tour convertit ensuite le film pour la télé.
-3. Le film apparaît dans Astra dès qu'il est converti. Les bonus du DVD se convertissent après.
+3. Le film apparaît dans Astra dès qu'il est converti. Les bonus et la version courte du film sont sautés.
 
 Pour voir où c'est rendu, en SSH sur la Z200 : `copie-dvd`
 
