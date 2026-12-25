@@ -1924,6 +1924,7 @@
       <div class="ph-card m-tuile" id="mTemp"><img class="m-im im-rm4" data-produit="rm4mini" alt=""><span class="t-nb" id="mTempNb"></span><span class="m-live" id="mTempEtat"></span><b>Température</b><small id="mTempSous">…</small></div>
       <div class="ph-card m-tuile" id="mPrises"><img class="m-im im-geeni" data-produit="geeni" alt=""><svg class="li m-gros"><use href="#i-prise"/></svg><span class="m-live" id="mPrisesEtat"></span><b>Prises</b><small id="mPrisesSous">À connecter</small></div>
       <div class="ph-card m-tuile" id="mTel"><img class="m-im im-jbl" data-produit="jbl" alt=""><svg class="li m-gros"><use href="#i-telecommande"/></svg><span class="m-live" id="mTelEtat"></span><b>Télécommandes</b><small id="mTelSous">…</small></div>
+      <div class="ph-card m-tuile dv-tuile" id="mDvd" style="display:none"><img class="dv-disque" src="/dvd.png" alt=""><span class="m-live" id="mDvdEtat"></span><b>DVD</b><small id="mDvdSous">…</small></div>
     </div>
     <div id="mWifiPage" style="display:none; flex: 1; min-height: 0; flex-direction: column">
       <a class="m-retour" id="mRetour">‹ <b>Maison</b> / Wi-Fi</a>
@@ -1959,6 +1960,22 @@
     <div id="mIrPage" style="display:none; flex: 1; min-height: 0; flex-direction: column">
       <div class="pr-haut"><a class="m-retour" id="irRetour">‹ <b>Maison</b> / <span id="irTitre"></span></a><span><a class="pr-lien" id="irAjouter" style="margin-right:20px">Ajouter</a><a class="pr-lien" id="irReglages">Réglages</a></span></div>
       <div class="pr-grille" id="irGrille"></div>
+    </div>
+    <div id="mDvdPage" style="display:none; flex: 1; min-height: 0; flex-direction: column">
+      <a class="m-retour" id="dvRetour">‹ <b>Maison</b> / DVD</a>
+      <div class="dv">
+        <div class="ph-card dv-g">
+          <div class="dv-vue"><img class="dv-disque" id="dvDisque" src="/dvd.png" alt=""></div>
+          <b id="dvNom" role="status">…</b><small id="dvSous"></small>
+          <div class="bx-barre" id="dvBarre" style="display:none"><i id="dvProg"></i></div>
+          <button class="dv-copier" id="dvCopier">Copier</button>
+          <div class="dv-tiroir"><button id="dvOuvrir">Ouvrir</button><button id="dvFermer">Fermer</button></div>
+        </div>
+        <div class="dv-d">
+          <div class="ph-card dv-conv"><small>Conversion pour la télé</small><b id="dvConv">…</b><span id="dvConvSous"></span></div>
+          <div class="ph-card dv-jour"><small>Derniers messages</small><div id="dvJournal"></div></div>
+        </div>
+      </div>
     </div>
     <div class="sheet" id="irCfg">
       <div class="sheet-box">
@@ -4905,14 +4922,15 @@
   var wf = null, wfOuvert = false;
   function msTxt(x) { return x === null || x === undefined ? '–' : x + ' ms'; }
   function wfCouleur(ms) { return ms === null ? '#ff6b6b' : ms < 40 ? '#5fd39a' : ms < 100 ? '#ffb86b' : '#ff6b6b'; }
-  var prOuvert = false, irMode = '';   // irMode : '', 'temp' ou 'tel'
+  var prOuvert = false, irMode = '', dvOuvert = false;   // irMode : '', 'temp' ou 'tel'
   function maisonVue() {
-    $('mAccueil').style.display = wfOuvert || prOuvert || irMode ? 'none' : '';
+    $('mAccueil').style.display = wfOuvert || prOuvert || irMode || dvOuvert ? 'none' : '';
     $('mWifiPage').style.display = wfOuvert ? 'flex' : 'none';
     $('mPrisesPage').style.display = prOuvert ? 'flex' : 'none';
     $('mIrPage').style.display = irMode ? 'flex' : 'none';
+    $('mDvdPage').style.display = dvOuvert ? 'flex' : 'none';
   }
-  $('mWifi').onclick = function () { wfOuvert = true; prOuvert = false; irMode = ''; maisonVue(); renderWifi(); };
+  $('mWifi').onclick = function () { wfOuvert = true; prOuvert = false; irMode = ''; dvOuvert = false; maisonVue(); renderWifi(); };
   $('mRetour').onclick = function () { wfOuvert = false; maisonVue(); };
 
   // Vraie photo quand on connaît l'appareil, sinon une icône : [photo, icône]
@@ -5061,7 +5079,7 @@
   // La même page sert à Prises (barres Smart Life) et à Lumières (interrupteurs Kasa comme la HS220)
   var prMode = 'prises';
   function prOuvrir(mode) {
-    prMode = mode; prOuvert = true; wfOuvert = false; irMode = '';
+    prMode = mode; prOuvert = true; wfOuvert = false; irMode = ''; dvOuvert = false;
     $('prTitre').textContent = mode === 'lumieres' ? 'Lumières' : 'Prises';
     $('prKasaLien').style.display = mode === 'lumieres' ? '' : 'none';
     $('prReglages').style.display = mode === 'lumieres' ? 'none' : '';
@@ -5489,7 +5507,7 @@
   // ---- Maison > Température et Télécommandes (BroadLink RM4 mini) ----
   var ir = null, irModif = '', irSig = '';
   function irOuvrir(mode) {
-    prOuvert = wfOuvert = false;
+    prOuvert = wfOuvert = dvOuvert = false;
     irMode = mode; irModif = ''; irSig = '';
     $('irTitre').textContent = mode === 'temp' ? 'Température' : 'Télécommandes';
     $('irAjouter').style.display = mode === 'tel' ? '' : 'none';
@@ -5756,6 +5774,83 @@
   setInterval(function () {
     var vu = $('v-maison').className.indexOf('on') > -1;
     if (++irTic % (vu ? 5 : 60) === 0) irRefresh();
+  }, 1000);
+
+  // ---- Maison > DVD : le lecteur de la Z200 ----
+  var dv = null, dvAttend = '';   // dvAttend : l'action en route (ouvrir, fermer ou copier)
+  var DV_VIDES = {
+    ouvert: ['Tiroir ouvert', 'Mets un DVD, puis appuie sur Fermer.'],
+    vide: ['Pas de disque', 'Ouvre le tiroir et mets un DVD.'],
+    lecture: ['Lecture du disque…', 'Ça prend quelques secondes.'],
+    illisible: ['Disque illisible', 'Il est vide, ou ce n\'est pas un disque de vidéos.'],
+    makemkv: ['MakeMKV copie un disque', 'Attends qu\'il finisse avant d\'ouvrir le tiroir.'],
+    installer: ['Pas encore prêt', 'Il reste une commande à coller sur la tour (voir GUIDE-DVD).'],
+    interdit: ['Pas encore prêt', 'Il reste une commande à coller sur la tour (voir GUIDE-DVD).'],
+    absent: ['Lecteur introuvable', 'La tour ne voit pas son lecteur de DVD.']
+  };
+  // [titre, explication] pour ce qu'il y a dans le lecteur
+  function dvTexte(r) {
+    if (r.etat === 'copie') return [r.copie.nom || 'Copie en cours', 'Copie en cours · ' + r.copie.pct + ' %'];
+    if (r.etat !== 'disque') return DV_VIDES[r.etat] || DV_VIDES.absent;
+    if (r.verrou) return [r.nom, 'Ce disque a un verrou anti-copie. La tour ne peut pas le copier.'];
+    if (r.deja === 'attente') return [r.nom, 'Déjà copié, sa conversion s\'en vient.'];
+    if (r.deja) return [r.nom, 'Déjà copié. Il est dans Ciné.'];
+    return [r.nom, 'Prêt à copier.'];
+  }
+  function dvRendre() {
+    var r = dv; if (!r) return;
+    var t = dvTexte(r), copie = r.etat === 'copie', plein = copie || r.etat === 'disque' || r.etat === 'makemkv';
+    $('mDvd').style.display = '';
+    $('mAccueil').className = 'm-grille sept';
+    $('mDvdSous').textContent = r.etat === 'disque' ? r.nom : t[0];
+    $('mDvd').querySelector('.dv-disque').className = 'dv-disque' + (plein ? '' : ' vide') + (copie ? ' tourne' : '');
+    $('mDvdEtat').innerHTML = copie ? prEtatHtml(true, 'Copie ' + r.copie.pct + ' %') : r.conversion ? prEtatHtml(true, 'Conversion') : '';
+    if (!dvOuvert) return;
+    $('dvDisque').className = 'dv-disque' + (plein ? '' : ' vide') + (copie ? ' tourne' : '');
+    $('dvNom').textContent = t[0]; $('dvSous').textContent = t[1];
+    $('dvBarre').style.display = copie ? '' : 'none';
+    $('dvProg').style.width = (copie ? r.copie.pct : 0) + '%';
+    $('dvCopier').disabled = !!dvAttend || r.etat !== 'disque' || !!r.verrou || !!r.deja;
+    $('dvCopier').textContent = copie || dvAttend === 'copier' ? 'Copie en cours…' : 'Copier';
+    var bloque = !!dvAttend || copie || /^(makemkv|installer|interdit|absent)$/.test(r.etat);
+    $('dvOuvrir').disabled = bloque || r.etat === 'ouvert';
+    $('dvFermer').disabled = bloque || r.etat === 'disque';
+    $('dvOuvrir').textContent = dvAttend === 'ouvrir' ? 'Ouverture…' : 'Ouvrir';
+    $('dvFermer').textContent = dvAttend === 'fermer' ? 'Fermeture…' : 'Fermer';
+    dvSuite(r);
+  }
+  // La conversion se fait toute seule : on montre seulement où c'est rendu
+  function dvSuite(r) {
+    var c = r.conversion, attente = r.attente || [];
+    if (c) attente = attente.slice(1);   // le premier de la file est celui qui se convertit
+    $('dvConv').textContent = c ? c.nom : attente.length ? 'Ça s\'en vient' : 'Rien à convertir';
+    var d = [];
+    if (c) d.push((c.total > 1 ? 'Vidéo ' + c.rang + ' de ' + c.total + ', ' : '') + c.minutes + ' minutes de vidéo');
+    if (attente.length) d.push('Ensuite : ' + attente.join(', '));
+    $('dvConvSous').textContent = d.join(' · ') || 'Elle part toute seule quand un film est copié.';
+    $('dvJournal').innerHTML = (r.journal || []).slice().reverse().map(function (l) {
+      return '<p><i>' + esc(l.heure) + '</i><span>' + esc(l.texte) + '</span></p>';
+    }).join('') || '<p><span>Aucun DVD copié pour l\'instant.</span></p>';
+  }
+  function dvRefresh() { api('GET', '/api/dvd/status', null, function (r) { if (r && !r.error && r.etat) { dv = r; dvRendre(); } }); }
+  function dvAction(a) {
+    if (dvAttend) return;
+    dvAttend = a; dvRendre();
+    api('POST', '/api/dvd/action/' + a, {}, function (r) {
+      dvAttend = '';
+      if (r && r.ok) toast(r.result); else toast((r && r.error) || 'La tour ne répond pas', true);
+      dvRendre(); dvRefresh();
+    });
+  }
+  $('mDvd').onclick = function () { dvOuvert = true; wfOuvert = prOuvert = false; irMode = ''; maisonVue(); dvRendre(); dvRefresh(); };
+  $('dvRetour').onclick = function () { dvOuvert = false; maisonVue(); };
+  $('dvOuvrir').onclick = function () { dvAction('ouvrir'); };
+  $('dvFermer').onclick = function () { dvAction('fermer'); };
+  $('dvCopier').onclick = function () { dvAction('copier'); };
+  dvRefresh();
+  var dvTic = 0;
+  setInterval(function () {
+    if ($('v-maison').className.indexOf('on') > -1 && ++dvTic % (dvOuvert ? 3 : 10) === 0) dvRefresh();
   }, 1000);
 
   function refreshWifi() { api('GET', '/api/wifi/status', null, function (r) { if (r && !r.error) { wf = r; renderWifi(); } }); }

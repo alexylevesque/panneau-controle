@@ -1,14 +1,44 @@
 #!/bin/bash
-# Installe Jellyfin et la copie automatique des DVD sans verrou sur la Z200.
+# Installe Jellyfin et la copie des DVD sans verrou sur la Z200. La copie part avec le bouton du panneau (Maison > DVD).
 # À lancer sur la Z200 (en SSH), avec ton utilisateur normal (pas root) :
 #   curl -fsSL https://raw.githubusercontent.com/alexylevesque/panneau-controle/main/serveur/installer-dvd.sh | bash
 # On peut le relancer sans danger : il ne touche pas aux films déjà copiés.
+# Pour mettre à jour seulement la copie des DVD, sans toucher à Jellyfin :  … | bash -s -- copie
 set -euo pipefail
 SOURCE="${DVD_SOURCE:-https://raw.githubusercontent.com/alexylevesque/panneau-controle/main/serveur/dvd}"
 FILMS="/mnt/films"
 
 if [[ "$(id -u)" = "0" ]]; then echo "❌ Lance ce script avec ton utilisateur normal, pas avec sudo." >&2; exit 1; fi
 if ! mountpoint -q "$FILMS"; then echo "❌ Le disque des films n'est pas branché sur $FILMS. Je n'ai rien changé." >&2; exit 1; fi
+
+installer_copie() {
+  TEMP=$(mktemp -d)
+  trap 'rm -rf "$TEMP"' EXIT
+  for f in copie-dvd.py copie-dvd.service conversion-dvd.service conversion-dvd.path; do
+    curl -fsSL "$SOURCE/$f" -o "$TEMP/$f"
+  done
+  sudo install -m 755 "$TEMP/copie-dvd.py" /usr/local/bin/copie-dvd
+  sudo install -m 644 "$TEMP/copie-dvd.service" "$TEMP/conversion-dvd.service" "$TEMP/conversion-dvd.path" /etc/systemd/system/
+  # Avant, la copie partait toute seule quand on mettait un disque. Maintenant, c'est le bouton du panneau.
+  sudo rm -f /etc/udev/rules.d/99-copie-dvd.rules /run/systemd/system/copie-dvd.service.d/pause.conf
+  sudo systemctl daemon-reload
+  sudo systemctl enable -q --now conversion-dvd.path
+  sudo udevadm control --reload
+  # Le panneau n'est pas root : il peut ouvrir et fermer le tiroir (groupe cdrom), et démarrer cette copie, rien d'autre
+  MOI="$(id -un)"
+  sudo usermod -aG cdrom "$MOI"
+  echo "$MOI ALL=(root) NOPASSWD: /usr/bin/systemctl start --no-block copie-dvd.service" > "$TEMP/sudoers"
+  sudo visudo -cqf "$TEMP/sudoers"
+  sudo install -m 440 "$TEMP/sudoers" /etc/sudoers.d/copie-dvd
+  # Le panneau prend sa nouvelle version et ses nouveaux droits en redémarrant
+  if systemctl cat panneau.service >/dev/null 2>&1; then sudo systemctl restart panneau; fi
+}
+
+if [[ "${1:-}" = "copie" ]]; then
+  installer_copie
+  echo "✔ C'est prêt! Sur l'iPad : Maison, puis DVD."
+  exit 0
+fi
 
 echo "▶ 1/5 Logiciels (ton mot de passe peut être demandé)"
 sudo apt-get update -qq
@@ -47,18 +77,8 @@ else
   echo "   Il sera maintenant branché à chaque démarrage"
 fi
 
-echo "▶ 4/5 Copie automatique des DVD"
-TEMP=$(mktemp -d)
-trap 'rm -rf "$TEMP"' EXIT
-for f in copie-dvd.py copie-dvd.service conversion-dvd.service conversion-dvd.path 99-copie-dvd.rules; do
-  curl -fsSL "$SOURCE/$f" -o "$TEMP/$f"
-done
-sudo install -m 755 "$TEMP/copie-dvd.py" /usr/local/bin/copie-dvd
-sudo install -m 644 "$TEMP/copie-dvd.service" "$TEMP/conversion-dvd.service" "$TEMP/conversion-dvd.path" /etc/systemd/system/
-sudo install -m 644 "$TEMP/99-copie-dvd.rules" /etc/udev/rules.d/
-sudo systemctl daemon-reload
-sudo systemctl enable -q --now conversion-dvd.path
-sudo udevadm control --reload
+echo "▶ 4/5 Copie des DVD"
+installer_copie
 
 echo "▶ 5/5 Vérification"
 if sudo ufw status 2>/dev/null | grep -q "Status: active"; then sudo ufw allow 8096/tcp >/dev/null && echo "   Port 8096 ouvert"; fi
@@ -68,11 +88,7 @@ for _ in $(seq 60); do
     IP=$(hostname -I | awk '{print $1}')
     echo
     echo "✔ Installé! Sur ton Mac, dans Safari, tape cette adresse pour créer ton compte Jellyfin :  $IP:8096"
-    if sudo blkid -p /dev/sr0 >/dev/null 2>&1; then
-      sudo systemctl start --no-block copie-dvd.service
-      echo "  Il y a déjà un disque dans la tour : je m'en occupe tout de suite."
-    fi
-    echo "  Pour voir où une copie est rendue, tape :  copie-dvd"
+    echo "  Pour copier un DVD : sur l'iPad, Maison, puis DVD."
     exit 0
   fi
   sleep 2

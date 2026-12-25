@@ -1,5 +1,5 @@
 [Unit]
-Description=Copie du DVD dans le lecteur
+Description=Copie du DVD dans le lecteur (démarrée par le bouton du panneau)
 RequiresMountsFor=/mnt/films
 
 [Service]
