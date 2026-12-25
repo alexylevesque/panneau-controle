@@ -573,7 +573,8 @@
     codeMontre = '';
     if (liste.films.length) return vueAccueil();
     montrerFond(null);
-    message('Pas encore de film', liste.dvd || 'Mets un DVD dans la tour. Le film va apparaître ici quand il sera prêt.');
+    if (liste.dvd) message('Ton film s’en vient', liste.dvd + '. Il va apparaître ici tout seul quand il sera prêt.');
+    else message('Pas encore de film', 'Mets un DVD dans la tour. Le film va apparaître ici quand il sera prêt.');
     mDepart = setTimeout(demarrer, 15000);
   }
 
