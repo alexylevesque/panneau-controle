@@ -1,5 +1,5 @@
 #!/bin/bash
-# Installe Jellyfin et la copie des DVD sans verrou sur la Z200. La copie part avec le bouton du panneau (Maison > DVD).
+# Installe Jellyfin et la copie des DVD sans verrou sur la Z200. La copie part toute seule quand on met un disque.
 # À lancer sur la Z200 (en SSH), avec ton utilisateur normal (pas root) :
 #   curl -fsSL https://raw.githubusercontent.com/alexylevesque/panneau-controle/main/serveur/installer-dvd.sh | bash
 # On peut le relancer sans danger : il ne touche pas aux films déjà copiés.
@@ -19,8 +19,12 @@ installer_copie() {
   done
   sudo install -m 755 "$TEMP/copie-dvd.py" /usr/local/bin/copie-dvd
   sudo install -m 644 "$TEMP/copie-dvd.service" "$TEMP/conversion-dvd.service" "$TEMP/conversion-dvd.path" /etc/systemd/system/
-  # Avant, la copie partait toute seule quand on mettait un disque. Maintenant, c'est le bouton du panneau.
-  sudo rm -f /etc/udev/rules.d/99-copie-dvd.rules /run/systemd/system/copie-dvd.service.d/pause.conf
+  # Mettre un disque part la copie. « auto » vérifie d'abord qu'il n'est pas déjà copié. Le bouton du panneau marche encore.
+  sudo rm -f /run/systemd/system/copie-dvd.service.d/pause.conf
+  cat > "$TEMP/99-copie-dvd.rules" <<'REGLE'
+ACTION=="add|change", SUBSYSTEM=="block", KERNEL=="sr0", ENV{ID_CDROM_MEDIA}=="1", ENV{ID_FS_TYPE}!="", RUN+="/usr/bin/systemd-run --no-block --collect --quiet /usr/local/bin/copie-dvd auto"
+REGLE
+  sudo install -m 644 "$TEMP/99-copie-dvd.rules" /etc/udev/rules.d/
   sudo systemctl daemon-reload
   sudo systemctl enable -q conversion-dvd.path
   sudo systemctl restart conversion-dvd.path   # n'arrête pas une conversion en cours
@@ -89,7 +93,7 @@ for _ in $(seq 60); do
     IP=$(hostname -I | awk '{print $1}')
     echo
     echo "✔ Installé! Sur ton Mac, dans Safari, tape cette adresse pour créer ton compte Jellyfin :  $IP:8096"
-    echo "  Pour copier un DVD : sur l'iPad, Maison, puis DVD."
+    echo "  Pour copier un DVD : mets-le dans la tour. Pour suivre : sur l'iPad, Maison, puis DVD."
     exit 0
   fi
   sleep 2
