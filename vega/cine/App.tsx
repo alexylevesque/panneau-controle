@@ -3,15 +3,30 @@
 import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {BackHandler, StyleSheet, Text, View} from 'react-native';
 import {WebView} from '@amazon-devices/webview';
+import type {Affichage, Film, Ordre} from './LecteurTele';
 
 // Adresse de la Z200. Si elle change, change-la ici et relance vega/installer-cine.sh.
 const PAGE = 'http://192.168.2.99:8080/cine/';   // NOSONAR : le panneau roule en http sur le réseau de la maison
 const NUIT = '#150e18';
 
+// Le lecteur de la télé est chargé seulement quand un film le demande : s'il manque quelque chose, Ciné s'ouvre quand même
+type Module = typeof import('./LecteurTele');
+let lecteur: Module['LecteurTele'] | null = null;
+function chargerLecteur() {
+  if (!lecteur) lecteur = (require('./LecteurTele') as Module).LecteurTele;
+}
+
 export const App = () => {
   const page = useRef<any>(null);
   const [essai, setEssai] = useState(0);        // change = la page est rechargée au complet
   const [panne, setPanne] = useState(false);
+  const [film, setFilm] = useState<Film | null>(null);            // joué par le lecteur de la télé, si la page le demande
+  const [affichage, setAffichage] = useState<Affichage | null>(null);
+  const ordonner = useRef<((ordre: Ordre) => void) | null>(null);
+  const brancher = useCallback((recevoir: ((ordre: Ordre) => void) | null) => { ordonner.current = recevoir; }, []);
+  const dire = useCallback((x: object) => {
+    page.current?.injectJavaScript(`window.cineTele && window.cineTele(${JSON.stringify(x)}); true;`);
+  }, []);
 
   // Retour : la page décide (sortir du film, revenir à l'accueil, quitter)
   useEffect(() => {
@@ -33,13 +48,28 @@ export const App = () => {
   }, []);
   const erreur = useCallback(() => {
     if (doute.current) return;
-    doute.current = setTimeout(() => { doute.current = null; signe.current = false; setPanne(true); }, signe.current ? 15000 : 3000);
+    doute.current = setTimeout(() => { doute.current = null; signe.current = false; setFilm(null); setPanne(true); }, signe.current ? 15000 : 3000);
   }, []);
   const message = useCallback((e: any) => {
     if (e.nativeEvent.data === 'fermer') { BackHandler.exitApp(); return; }
     signe.current = true;
     oublier();
-  }, [oublier]);
+    if (e.nativeEvent.data === 'vivant') { dire({t: 'pret'}); return; }
+    let x: any;
+    try { x = JSON.parse(e.nativeEvent.data); } catch { return; }
+    if (x.film !== undefined) {
+      setAffichage(null);
+      try {
+        if (x.film) chargerLecteur();
+        setFilm(x.film);
+      } catch (error) {
+        console.warn(error);
+        dire({t: 'error', numero: x.film.numero, p: 0, d: 0, h: 0, pause: false, code: 4});   // la page reprend avec son lecteur
+      }
+    }
+    if (x.affichage) setAffichage(x.affichage);
+    if (x.ordre) ordonner.current?.(x.ordre);
+  }, [oublier, dire]);
   useEffect(() => oublier, [oublier]);
 
   // La tour redémarre ou le Wi-Fi a coupé : on réessaie toutes les 5 secondes
@@ -49,6 +79,7 @@ export const App = () => {
     return () => clearTimeout(t);
   }, [panne]);
 
+  const Lecteur = lecteur;
   if (panne) {
     return (
       <View style={[s.plein, s.centre]}>
@@ -73,6 +104,7 @@ export const App = () => {
         onError={erreur}
         onMessage={message}
       />
+      {film && Lecteur ? <Lecteur key={film.numero} film={film} affichage={affichage} dire={dire} brancher={brancher} /> : null}
     </View>
   );
 };
