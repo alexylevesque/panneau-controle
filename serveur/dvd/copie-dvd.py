@@ -28,6 +28,8 @@ ECHECS = TRAVAIL / 'echecs'
 
 GO = 1024 ** 3
 MARGE = 5 * GO              # place à garder pour la version convertie
+FRANCAIS = {'fr', 'fre', 'fra'}     # la langue mise en premier quand un DVD en a plusieurs
+DECALAGE_MAX = 0.1          # secondes entre l'image et le son : en dessous, ça ne se voit pas
 TITRE_MIN = 60              # secondes : on saute les menus et les logos
 SECTEUR = 2048
 EXT_VIDEO = {'.mp4', '.m4v', '.mkv', '.avi', '.mov', '.mpg', '.mpeg', '.mts', '.m2ts', '.wmv'}
@@ -211,23 +213,29 @@ def copier():
 # ---------- La conversion ----------
 
 def titres_du_dvd(dossier):
-    """[(numéro, secondes)] des titres à garder."""
-    r = lancer('lsdvd', '-Oj', dossier)
+    """Les titres à garder. Les versions d'un même film (une par langue, souvent) sont ensemble dans « versions »."""
+    r = lancer('lsdvd', '-c', '-d', '-Oj', dossier)
     try:
         pistes = json.loads(r.stdout)['track']
     except (ValueError, KeyError) as e:
         raise RuntimeError('lsdvd : ' + (r.stderr.strip()[-300:] or 'pas de réponse')) from e
-    titres = [(t['ix'], t['length']) for t in pistes if t['length'] >= TITRE_MIN]
-    return sans_tout_lire(titres)
+    groupes = {}
+    for p in pistes:
+        if p['length'] >= TITRE_MIN:
+            # Même durée et mêmes chapitres à la milliseconde près : c'est le même film.
+            film = (p['length'], *(c['length'] for c in p.get('chapter', [])))
+            image = (p.get('vts'), *((c['first_sector'], c['last_sector']) for c in p.get('cell', [])))
+            groupes.setdefault(film, []).append({'numero': p['ix'], 'image': image})
+    return sans_tout_lire([{'secondes': film[0], 'versions': v} for film, v in groupes.items()])
 
 
 def sans_tout_lire(titres):
     """Certains DVD ont un titre « tout lire » qui répète les autres : on garde seulement celui-là."""
     if len(titres) < 3:
         return titres
-    long = max(titres, key=lambda t: t[1])
-    reste = sum(t[1] for t in titres) - long[1]
-    return [long] if abs(reste - long[1]) <= 0.03 * long[1] else titres
+    long = max(titres, key=lambda t: t['secondes'])
+    reste = sum(t['secondes'] for t in titres) - long['secondes']
+    return [long] if abs(reste - long['secondes']) <= 0.03 * long['secondes'] else titres
 
 
 def duree(fichier):
@@ -267,7 +275,17 @@ def ranger_bonus(temp, film, numero):
 
 def a_un_film(titres):
     """Vrai si le premier titre (le plus long) est clairement le film, et les autres des bonus."""
-    return len(titres) > 1 and titres[0][1] >= 40 * 60 and titres[0][1] >= 2 * titres[1][1]
+    return len(titres) > 1 and titres[0]['secondes'] >= max(40 * 60, 2 * titres[1]['secondes'])
+
+
+def verifier(sortie, secondes, r):
+    obtenu = duree(sortie) if sortie.exists() else 0
+    if r.returncode or not bonne_duree(obtenu, secondes):
+        raise RuntimeError(f'{sortie.stem} : {obtenu:.0f} s au lieu de {secondes:.0f} s. {r.stderr.strip()[-300:]}')
+
+
+def bonne_duree(obtenu, secondes):
+    return abs(obtenu - secondes) <= max(5, 0.02 * secondes)
 
 
 def convertir_titre(video_ts, titre, secondes, sortie):
@@ -277,41 +295,182 @@ def convertir_titre(video_ts, titre, secondes, sortie):
                '-vf', 'bwdif=mode=send_frame:deint=interlaced',
                '-c:v', 'libx264', '-preset', 'fast', '-crf', '18', '-pix_fmt', 'yuv420p',
                '-c:a', 'aac', '-b:a', '256k', '-c:s', 'copy', sortie)
-    obtenu = duree(sortie) if sortie.exists() else 0
-    if r.returncode or abs(obtenu - secondes) > max(5, 0.02 * secondes):
-        raise RuntimeError(f'titre {titre} : {obtenu:.0f} s au lieu de {secondes:.0f} s. {r.stderr.strip()[-300:]}')
+    verifier(sortie, secondes, r)
+
+
+def pistes_du_titre(travail, numero):
+    """[(genre, position dans son genre, code du DVD, langue)] du son et des sous-titres d'un titre."""
+    r = lancer('ffprobe', '-v', 'error', '-f', 'dvdvideo', '-title', numero, '-of', 'json',
+               '-show_entries', 'stream=codec_type,id:stream_tags=language', travail)
+    pistes, rang = [], {'audio': 0, 'subtitle': 0}
+    for flux in json.loads(r.stdout or '{}').get('streams', []):
+        genre = flux.get('codec_type')
+        if genre in rang:
+            pistes.append((genre, rang[genre], flux.get('id'), flux.get('tags', {}).get('language', '')))
+            rang[genre] += 1
+    return pistes
+
+
+def choisir_pistes(versions, pistes, base):
+    """[(genre, version, position, langue)] à mettre dans le film : chaque langue une fois, le français d'abord."""
+    ordre = sorted(versions, key=lambda v: v['numero'] != base)     # celles déjà converties en premier
+    choix, codes, langues = [], set(), {}
+    for v in ordre:
+        for genre, position, code, langue in pistes[v['numero']]:
+            ailleurs = langues.get((genre, langue), v['numero']) != v['numero']
+            if (v['image'][0], genre, code) in codes or (langue and ailleurs):
+                continue
+            codes.add((v['image'][0], genre, code))
+            langues.setdefault((genre, langue), v['numero'])
+            choix.append((genre, v['numero'], position, langue))
+    return sorted(choix, key=lambda c: (c[0], c[3] not in FRANCAIS))
+
+
+def choisir_voulu(titre, pistes):
+    """La version en français si elle existe, sinon la première qui a du son."""
+    def rang(v):
+        sons = {langue for genre, _, _, langue in pistes[v['numero']] if genre == 'audio'}
+        return (not FRANCAIS & sons, not sons)
+    return min(titre['versions'], key=rang)
+
+
+def est_converti(travail, numero, secondes):
+    fichier = travail / f'titre-{numero}.mkv'
+    return fichier.exists() and bonne_duree(duree(fichier), secondes)
+
+
+def convertir_une_fois(travail, numero, secondes):
+    fichier = travail / f'titre-{numero}.mkv'
+    if not est_converti(travail, numero, secondes):
+        convertir_titre(travail, numero, secondes, fichier)
+    return fichier
+
+
+def assembler(travail, base, choix, secondes):
+    """Refait le fichier avec toutes les langues, sans reconvertir l'image."""
+    sortie = travail / f'complet-{base}.mkv'
+    autres = sorted({numero for _, numero, _, _ in choix if numero != base})
+    cmd = ['ffmpeg', '-nostdin', '-v', 'error', '-y', '-i', travail / f'titre-{base}.mkv']
+    for numero in autres:
+        cmd += ['-f', 'dvdvideo', '-title', numero, '-i', travail]
+    cmd += ['-map', '0:v:0', '-c:v', 'copy', '-c:s', 'copy']
+    sons = 0
+    for genre, numero, position, langue in choix:
+        entree = 0 if numero == base else 1 + autres.index(numero)
+        cmd += ['-map', f'{entree}:{genre[0]}:{position}']
+        if genre == 'audio':
+            if entree == 0:
+                cmd += [f'-c:a:{sons}', 'copy']
+            else:
+                cmd += [f'-c:a:{sons}', 'aac', f'-b:a:{sons}', '256k']
+            cmd += [f'-disposition:a:{sons}', '0' if sons else 'default']
+            if langue:
+                cmd += [f'-metadata:s:a:{sons}', f'language={langue}']
+            sons += 1
+    verifier(sortie, secondes, lancer(*cmd, sortie))
+    controler_decalage(travail, sortie, base, [c for c in choix if c[0] == 'audio'])
+    return sortie
+
+
+def reperes(*source):
+    """{(genre, position): (début, fin)} en secondes, de l'image et de chaque son."""
+    r = lancer('ffprobe', '-v', 'error', *source, '-show_entries', 'packet=codec_type,stream_index,pts_time', '-of', 'json')
+    temps = {}
+    for p in json.loads(r.stdout or '{}').get('packets', []):
+        if 'pts_time' in p and p['codec_type'] in ('video', 'audio'):
+            temps.setdefault((p['codec_type'], p['stream_index']), []).append(float(p['pts_time']))
+    if not temps:
+        raise RuntimeError('impossible de vérifier le son')
+    zero = min(min(t) for t in temps.values())
+    rang, resultat = {'video': 0, 'audio': 0}, {}
+    for genre, flux in sorted(temps):
+        t = temps[genre, flux]
+        resultat[genre, rang[genre]] = (min(t) - zero, max(t) - zero)
+        rang[genre] += 1
+    return resultat
+
+
+def controler_decalage(travail, sortie, base, sons):
+    """Compare avec le DVD : l'image et chaque son ajouté doivent commencer et finir au même moment."""
+    fini = reperes(sortie)
+    for numero in sorted({n for _, n, _, _ in sons if n != base}):
+        dvd = reperes('-f', 'dvdvideo', '-title', numero, travail)
+        paires = [(fini['video', 0], dvd['video', 0])]
+        paires += [(fini['audio', i], dvd['audio', c[2]]) for i, c in enumerate(sons) if c[1] == numero]
+        ecart = max(abs(a - b) for x, y in paires for a, b in zip(x, y))
+        print(f'titre {numero} : écart de {ecart:.3f} s avec le DVD', flush=True)
+        if ecart > DECALAGE_MAX:
+            raise RuntimeError(f'le son du titre {numero} serait décalé de {ecart:.2f} s')
+
+
+def garder_langues(choix, langues):
+    """Enlève le son des autres langues, sauf si le film n'aurait plus de son du tout."""
+    garde = [c for c in choix if c[0] != 'audio' or c[3] in langues]
+    return garde if any(c[0] == 'audio' for c in garde) else choix
+
+
+def fabriquer(travail, titre, langues=None):
+    """Convertit un titre une seule fois, même si le DVD l'a en plusieurs versions."""
+    versions, secondes = titre['versions'], titre['secondes']
+    pistes = {v['numero']: pistes_du_titre(travail, v['numero']) for v in versions}
+    voulu = choisir_voulu(titre, pistes)
+    # Une autre version déjà convertie fait l'affaire si son image vient des mêmes secteurs du disque.
+    base = next((v['numero'] for v in versions
+                 if v['image'] == voulu['image'] and est_converti(travail, v['numero'], secondes)), voulu['numero'])
+    fichier = convertir_une_fois(travail, base, secondes)
+    choix = choisir_pistes(versions, pistes, base)
+    if langues:
+        choix = garder_langues(choix, langues)
+    deja = [(genre, base, position, langue) for genre, position, _, langue in pistes[base]]
+    if choix == sorted(deja, key=lambda c: c[0]):
+        return fichier
+    try:
+        return assembler(travail, base, choix, secondes)
+    except RuntimeError as e:
+        # Jamais de son décalé : on garde plutôt la version voulue, telle qu'elle est sur le DVD.
+        print(f'langues non regroupées : {e}', flush=True)
+        return convertir_une_fois(travail, voulu['numero'], secondes)
+
+
+def ranger_titre(temp, infos, rang, titres):
+    """Range la vidéo finie. rang 0 est la plus longue."""
+    nom, faits = infos['nom'], infos['faits']
+    film = a_un_film(titres)
+    if film and rang:
+        dossier = ranger_bonus(temp, faits[cle_titre(titres[0])], rang)
+    else:
+        dossier = ranger(temp, nom if film or len(titres) == 1 else f'{nom} {rang + 1}', '.mkv')
+    faits[cle_titre(titres[rang])] = dossier
+    if film and rang == 0:
+        dire(f'🍿 « {nom} » est prêt dans Jellyfin, tu peux le regarder. Il reste les bonus.')
+
+
+def cle_titre(titre):
+    return str(titre['versions'][0]['numero'])
 
 
 def convertir_dvd(travail, infos):
     """Range chaque vidéo dès qu'elle est prête, la plus longue en premier. Après une panne, reprend où c'était rendu."""
-    nom = infos['nom']
-    faits = infos.setdefault('faits', {})   # numéro du titre -> dossier dans les films
-    titres = sorted(titres_du_dvd(travail), key=lambda t: -t[1])
-    film = a_un_film(titres)
+    nom, faits = infos['nom'], infos.setdefault('faits', {})    # numéro du titre -> dossier dans les films
+    titres = sorted(titres_du_dvd(travail), key=lambda t: -t['secondes'])
     rates = []
-    for i, (titre, secondes) in enumerate(titres, 1):
-        if str(titre) in faits:
+    for rang, titre in enumerate(titres):
+        if cle_titre(titre) in faits:
             continue
-        dire(f'⏳ Conversion de « {nom} » ({i} de {len(titres)}, {secondes / 60:.0f} minutes de vidéo)…')
-        temp = travail / f'titre-{titre}.mkv'
+        dire(f'⏳ Conversion de « {nom} » ({rang + 1} de {len(titres)}, {titre["secondes"] / 60:.0f} minutes de vidéo)…')
         try:
-            convertir_titre(travail, titre, secondes, temp)
+            temp = fabriquer(travail, titre, infos.get('langues'))
         except RuntimeError as e:
-            if film and i == 1:
+            if rang == 0 and a_un_film(titres):
                 raise       # sans le film, les bonus ne servent à rien
             rates.append(str(e))
             continue
-        if film and i > 1:
-            faits[str(titre)] = ranger_bonus(temp, faits[str(titres[0][0])], i - 1)
-        else:
-            faits[str(titre)] = ranger(temp, nom if film or len(titres) == 1 else f'{nom} {i}', '.mkv')
+        ranger_titre(temp, infos, rang, titres)
         ecrire_infos(travail, infos)
-        if film and i == 1:
-            dire(f'🍿 « {nom} » est prêt dans Jellyfin, tu peux le regarder. Il reste les bonus.')
-    if rates and faits:
-        dire(f'⚠️ « {nom} » : {len(rates)} vidéo(s) impossible(s) à convertir ({rates[0]}).')
-    elif rates:
+    if rates and not faits:
         raise RuntimeError(rates[0])
+    if rates:
+        dire(f'⚠️ « {nom} » : {len(rates)} vidéo(s) impossible(s) à convertir ({rates[0]}).')
     return sorted(set(faits.values()))
 
 
