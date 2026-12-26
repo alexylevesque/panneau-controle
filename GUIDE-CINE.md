@@ -37,9 +37,9 @@ Aucun bon choix ? Prends **Aucun de ceux-là** : Ciné garde le titre que tu as 
 
 ## Bandes-annonces
 
-- **À l'accueil** : reste 4 secondes sur un film, et sa bande-annonce part en haut. Reste encore 15 secondes, et elle prend tout l'écran. Retour l'arrête, le centre ouvre le film.
+- **À l'accueil** : reste 2 secondes sur un film, et sa bande-annonce part en haut. Reste encore 10 secondes, et elle prend tout l'écran. Retour l'arrête, le centre ouvre le film.
 - **Sur la page du film** : le bouton **Bande-annonce**. Centre = pause, gauche et droite = 10 secondes, Retour = sortir.
-- Elles viennent de YouTube : en français d'abord, sinon avec des sous-titres français, sinon en anglais. Il faut internet, et YouTube peut mettre une pub avant.
+- Elles viennent de YouTube : en français d'abord, sinon en anglais, sans sous-titres. Il faut internet, et YouTube peut mettre une pub avant.
 
 ## Bon à savoir
 

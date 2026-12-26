@@ -104,7 +104,7 @@
   let liste = { films: [], dvd: '' };
 
   // ---- Bande-annonce à l'accueil : elle part quand on reste sur un film, puis prend tout l'écran ----
-  const AVANT_BANDE = 4000, AVANT_PLEIN = 15000;
+  const AVANT_BANDE = 2000, AVANT_PLEIN = 10000;
   const apercu = (() => {
     const place = $('#apercu');
     let lecture = null, minuterie = 0, mPlein = 0, tour = 0;
@@ -121,8 +121,8 @@
       try { videos = await api('bande', { id: f.id }); } catch (error) { console.warn(error); }   // l'accueil marche sans
       if (moi !== tour || !videos.length) return;
       lecture = window.bandeAnnonce(place, videos, quoi => {
-        if (quoi !== 'joue') { arreter(); return; }
-        if (place.classList.contains('on')) return;
+        if (quoi === 'fin' || quoi === 'rate') { arreter(); return; }
+        if (quoi !== 'joue' || place.classList.contains('on')) return;
         place.classList.add('on');
         mPlein = setTimeout(() => document.body.classList.add('plein'), AVANT_PLEIN);
       });
@@ -394,36 +394,53 @@
   }
 
   // ---- Bande-annonce : en français d'abord, sinon en anglais ----
-  const AUTRE_LANGUE = { en: 'Bande-annonce en anglais', vost: 'Bande-annonce avec sous-titres français' };
   async function voirBande(f) {
-    let lecture = null;
+    let lecture = null, mCache = 0, pause = false;
     const roue = e('div', 'attend');
+    const sorte = e('div', 'sorte', 'Bande-annonce'), plein = e('i'), rond = e('em'), t1 = e('span'), t2 = e('span');
+    const osd = e('div', 'osd', sorte, e('h1', '', f.titre), e('div', 'barre', plein, rond), e('div', 'temps', t1, t2));
+    // Comme pendant un film : l'interface se montre un moment, et reste là en pause
+    function montrer() {
+      osd.classList.add('on');
+      clearTimeout(mCache);
+      if (!pause) mCache = setTimeout(() => osd.classList.remove('on'), 3000);
+    }
+    function dessiner(ou) {
+      const x = ou.total ? Math.min(1, ou.ici / ou.total) : 0;
+      plein.style.transform = 'scaleX(' + x + ')'; rond.style.left = 100 * x + '%';
+      t1.textContent = horloge(ou.ici); t2.textContent = ou.total ? '-' + horloge(ou.total - ou.ici) : '';
+      if (ou.pause !== pause) { pause = ou.pause; montrer(); }
+    }
     const moiVue = {
       touche(t) {
-        if (t === 'retour') sortir();
-        else lecture?.touche(t);
+        if (t === 'retour') { sortir(); return; }
+        if (!lecture || !roue.hidden) return;
+        montrer();
+        lecture.touche(t);
       },
       cachee: sortir,
     };
     function sortir() {
       if (vue !== moiVue) return;
+      clearTimeout(mCache);
       lecture?.arreter();
       boite.hidden = true; boite.replaceChildren();
       vueFiche(f, 'Bande-annonce');
     }
-    boite.replaceChildren(roue);
+    boite.replaceChildren(roue, osd);
     boite.hidden = false;
     changer(moiVue);
     try {
       const videos = await api('bande', { id: f.id });
       if (vue !== moiVue) return;   // Retour pendant la recherche
       if (!videos.length) { sortir(); avis('Je n’ai pas trouvé de bande-annonce pour ce film'); return; }
-      lecture = window.bandeAnnonce(boite, videos, (quoi, video) => {
-        if (quoi === 'joue') {
-          if (!roue.hidden && AUTRE_LANGUE[video.langue]) avis(AUTRE_LANGUE[video.langue]);
+      lecture = window.bandeAnnonce(boite, videos, (quoi, video, ou) => {
+        if (quoi === 'joue' && !roue.hidden) {
           roue.hidden = true;
-          return;
+          if (video.langue === 'en') sorte.textContent = 'Bande-annonce en anglais';
+          montrer();
         }
+        if (ou) { dessiner(ou); return; }
         sortir();
         if (quoi === 'rate') avis('La bande-annonce ne veut pas jouer');
       });
