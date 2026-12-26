@@ -17,7 +17,7 @@ svg { display: block; width: 100%; height: 100%; fill: currentColor; }
 #fond img { position: absolute; right: 0; top: 0; width: 150rem; height: 84.4rem; object-fit: cover; opacity: 0; transition: opacity .5s; }
 #fond img.on { opacity: 1; }
 /* La bande-annonce prend la place de l'image. En plein écran, elle grandit sans se recharger. */
-#apercu { position: absolute; right: 0; top: 0; width: 150rem; height: 84.4rem; transform-origin: 100% 0; opacity: 0; transition: opacity .6s, transform .6s cubic-bezier(.2,.7,.2,1); }
+#apercu { position: absolute; right: 0; top: 0; width: 150rem; height: 84.4rem; transform-origin: 100% 0; overflow: hidden; opacity: 0; transition: opacity .6s, transform .6s cubic-bezier(.2,.7,.2,1); }
 #apercu.on { opacity: 1; }
 .plein #apercu { transform: scale(1.28); }
 #ecran, #fond i { transition: opacity .6s; }
@@ -117,13 +117,16 @@ svg { display: block; width: 100%; height: 100%; fill: currentColor; }
 .fiche .barre { width: 52rem; margin-top: 3.2rem; }
 
 /* Lecteur */
-#lecteur { position: absolute; inset: 0; background: #000; z-index: 5; }
+#lecteur { position: absolute; inset: 0; overflow: hidden; background: #000; z-index: 5; }
 #lecteur video { width: 100%; height: 100%; }
-.bande { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+/* Plus haut que l'écran : la vidéo reste entière au milieu, et ce que YouTube écrit en haut et en bas tombe en dehors */
+.bande { position: absolute; left: 0; top: -25%; width: 100%; height: 150%; border: 0; opacity: 0; transition: opacity .4s; }
+.bande.on { opacity: 1; }
 #lecteur canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
 #lecteur video::cue { background: rgba(0,0,0,.55); color: #fff; font: 500 1em Inter, sans-serif; }
 .osd { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; padding: 0 var(--bord) 6rem; background: linear-gradient(0deg, rgba(12,7,14,.94), rgba(12,7,14,.5) 26%, rgba(12,7,14,0) 48%); opacity: 0; transition: opacity .2s; }
 .osd.on { opacity: 1; }
+.osd .sorte { margin-bottom: .8rem; font-weight: 500; color: var(--pale); }
 .osd h1 { font-size: 6.4rem; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .barre { position: relative; height: .9rem; border-radius: .5rem; background: rgba(244,235,230,.24); }
 .barre i { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; border-radius: .5rem; background: var(--orange); transform-origin: 0 50%; }

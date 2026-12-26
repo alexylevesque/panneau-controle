@@ -1,4 +1,4 @@
-// Trouver la bande-annonce d'un film sur YouTube : en français d'abord, sinon avec des sous-titres français, sinon en anglais.
+// Trouver la bande-annonce d'un film sur YouTube : en français d'abord, sinon en anglais. Jamais avec des sous-titres.
 // Aucune clé à demander : on lit la page de recherche de YouTube, comme un navigateur.
 const { simple } = require('./titres');
 
@@ -7,7 +7,7 @@ const NAVIGATEUR = { 'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/
 const ID = /^[\w-]{11}$/;
 
 // Ce qui n'est pas la vraie bande-annonce, ou pas dans une langue de la maison
-const REFUS = /\b(?:concept\w*|fan ?made|parod\w+|reaction|extrait|scene|making of|behind the scenes|jeu|game|italiano|italian|espanol|spanish|latino|castellano|deutsch|german|dublado|legendado|hindi|tamil|telugu|russian|polski|turkce)\b/;
+const REFUS = /\b(?:concept\w*|fan ?made|parod\w+|reaction|extrait|scene|making of|behind the scenes|jeu|game|italiano|italian|espanol|spanish|latino|castellano|deutsch|german|dublado|legendado|hindi|tamil|telugu|russian|polski|turkce|vost\w*|sous titres?|subtitles|subbed)\b/;
 const ANNONCE = /\b(?:bande annonce|trailer|teaser)\b/;
 const SUITE = /^(?:[2-9]|ii|iii|iv|v|vi)$/;
 const ECART = 2;   // mots en trop permis au milieu du titre
@@ -34,11 +34,11 @@ function retirer(video, film) {
   return null;
 }
 
-function langueDe(texte) {
-  if (/\b(?:vost\w*|sous titres?)\b/.test(texte)) return 'vost';
-  return /\b(?:bande annonce|vf|vfq|francais|francaise)\b/.test(texte) ? 'fr' : 'en';
-}
-const RANG = { fr: 2, vost: 1, en: 0 };
+const langueDe = texte => (/\b(?:bande annonce|vf|vfq|francais|francaise|french)\b/.test(texte) ? 'fr' : 'en');
+// Les studios et les chaînes sérieuses mettent la vraie bande-annonce. Ailleurs, c'est parfois quelqu'un qui filme son écran.
+const SERIEUX = /\b(?:warner|sony ?pictures\w*|universal|paramount|disney|pixar|20th century|lionsgate|metropolitan|gaumont|pathe|studiocanal|dreamworks|netflix|allocine|filmsactu|rotten tomatoes|movieclips|les films seville|entertainment one)\b/;
+const VUES_SURES = 5000;
+const FRANCAIS = 20, DOUTEUX = -30;
 
 // { id, langue, note }, ou null si ce n'est pas la bande-annonce de ce film
 function juger(video, noms, annee) {
@@ -50,14 +50,27 @@ function juger(video, noms, annee) {
   const annees = autour.filter(m => /^(?:19|20)\d\d$/.test(m)).map(Number);
   if (annee && annees.length && !annees.some(a => Math.abs(a - annee) <= 1)) return null;
   const langue = langueDe(texte);
-  // Une pub télé de 30 secondes en français passe avant l'anglais, mais après une vraie bande-annonce en français
-  return { id: video.id, langue, note: RANG[langue] * 10 + (video.duree >= 60 ? 4 : 0) + (annees.length ? 2 : 0) + (/\b(?:vf|vfq)\b/.test(texte) ? 1 : 0) };
+  const officielle = SERIEUX.test(simple(video.chaine));
+  // Une vidéo presque jamais vue d'une chaîne inconnue passe après une vraie bande-annonce en anglais
+  const sure = officielle || video.vues >= VUES_SURES;
+  let note = Math.log10(video.vues + 1) + (langue === 'fr' ? FRANCAIS : 0) + (sure ? 0 : DOUTEUX);
+  if (officielle) note += 8;
+  else if (video.verifiee) note += 3;
+  if (video.duree >= 60) note += 4;
+  if (annees.length) note += 1;
+  return { id: video.id, langue, note, officielle };
 }
 
 function videosDans(noeud, trouvees = []) {
   if (!noeud || typeof noeud !== 'object') return trouvees;
   const v = noeud.videoRenderer;
-  if (v && ID.test(v.videoId)) trouvees.push({ id: v.videoId, titre: (v.title?.runs || []).map(r => r.text).join(''), duree: secondes(v.lengthText?.simpleText) });
+  const mots = t => (t?.runs || []).map(r => r.text).join('');
+  if (v && ID.test(v.videoId)) {
+    trouvees.push({
+      id: v.videoId, titre: mots(v.title), duree: secondes(v.lengthText?.simpleText), chaine: mots(v.ownerText),
+      vues: Number(String(v.viewCountText?.simpleText || '').replace(/\D/g, '')) || 0, verifiee: JSON.stringify(v.ownerBadges || []).includes('VERIFIED'),
+    });
+  }
   for (const x of Object.values(noeud)) videosDans(x, trouvees);
   return trouvees;
 }
@@ -96,23 +109,23 @@ async function chercher({ francais, anglais, annee, connues }) {
   const garder = videos => {
     for (const v of videos) {
       const b = juger(v, noms, annee);
-      if (b && !bonnes.has(b.id)) bonnes.set(b.id, b);
+      if (b) bonnes.set(b.id, b);
     }
   };
-  // Jellyfin sait déjà que c'est le bon film
+  // Jellyfin sait déjà que c'est le bon film, mais pas si la vidéo est belle : une vraie bande-annonce trouvée passe avant
   for (const v of connues) {
     const texte = simple(v.titre);
-    if (!REFUS.test(texte)) bonnes.set(v.id, { id: v.id, langue: langueDe(texte), note: RANG[langueDe(texte)] * 10 + 5 });
+    if (!REFUS.test(texte)) bonnes.set(v.id, { id: v.id, langue: langueDe(texte), note: (langueDe(texte) === 'fr' ? FRANCAIS : 0) + 3 });
   }
-  const enFrancais = () => [...bonnes.values()].some(b => b.note >= RANG.fr * 10 + 4);
+  const enFrancais = test => [...bonnes.values()].some(b => b.langue === 'fr' && test(b));
   let panne = null;
   const essayer = async texte => {
     try { garder(await rechercher(texte)); } catch (error) { panne = error; }
   };
   for (const nom of francais) {
-    if (!enFrancais()) await essayer(`${nom} ${annee || ''} bande annonce VF`);
+    if (!enFrancais(b => b.officielle)) await essayer(`${nom} ${annee || ''} bande annonce VF`);
   }
-  if (!bonnes.size && anglais.length) await essayer(`${anglais[0]} ${annee || ''} trailer`);
+  if (!enFrancais(b => b.note >= FRANCAIS) && anglais.length) await essayer(`${anglais[0]} ${annee || ''} trailer`);
   if (!bonnes.size && panne) throw panne;
 
   const ordre = [...bonnes.values()].sort((a, b) => b.note - a.note).slice(0, 5);
