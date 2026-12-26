@@ -11,6 +11,7 @@ const commande = require('../../outils/commande');
 const ROOT = path.join(__dirname, '..', '..');
 const FICHIER = path.join(ROOT, 'cine.json');
 const titres = require('./titres');
+const bandes = require('./bandes');
 const PLACES = path.join(ROOT, 'cine-places.json');
 // La version montrée dans Ciné : le numéro du dernier changement fusionné et sa date. Lue au démarrage, comme le reste du code.
 let versionCine = '';
@@ -330,6 +331,30 @@ module.exports = (cfg) => {
     return (await chercherLangue(id, titre, annee, 'en')).find(f => titres.simple(f.nom) === voulu);
   }
 
+  // ---- Bande-annonce ----
+  const annonces = new Map();   // numéro TheMovieDb -> vidéos trouvées, jusqu'au prochain redémarrage
+  async function bande({ id }) {
+    const x = await demander('GET', `/Items/${idValide(id)}?userId=${reg.utilisateur}`);
+    const numero = x.ProviderIds?.Tmdb;
+    if (!numero) throw new Error('Trouve d’abord le vrai titre du film');
+    if (annonces.has(numero)) return annonces.get(numero);
+    // La vidéo peut porter le titre de la France, celui du Québec ou celui en anglais
+    const original = x.OriginalTitle || x.Name;
+    const nomEn = async langue => {
+      try { return (await chercherLangue(id, original, x.ProductionYear, langue)).find(f => f.id === numero)?.nom; } catch { return ''; }
+    };
+    const [fr, ca, en] = await Promise.all(['fr', 'fr-CA', 'en'].map(nomEn));
+    const uniques = noms => [...new Map(noms.filter(Boolean).map(n => [titres.simple(n), n])).values()];
+    const { videos, complet } = await bandes.chercher({
+      francais: uniques([fr, x.Name, ca]),
+      anglais: uniques([en, original]),
+      annee: x.ProductionYear || 0,
+      connues: (x.RemoteTrailers || []).map(t => ({ id: /[?&]v=([\w-]{11})/.exec(t.Url || '')?.[1], titre: t.Name || '' })).filter(t => t.id),
+    });
+    if (complet) annonces.set(numero, videos);
+    return videos;
+  }
+
   async function details(id) {
     const x = await demander('GET', `/Items/${idValide(id)}?userId=${reg.utilisateur}`);
     const gens = x.People || [];
@@ -485,6 +510,7 @@ module.exports = (cfg) => {
       gens: { label: 'Qui joue dedans', run: ({ ids }) => titres.gens((Array.isArray(ids) ? ids : []).map(String).filter(x => /^\d{1,9}$/.test(x)).slice(0, 6)) },
       choisir: { label: 'Choisir le bon film', run: choisir },
       nommer: { label: 'Changer le titre', run: nommer },
+      bande: { label: 'Bande-annonce', run: bande },
       film: { label: 'Film', run: ({ id }) => details(id) },
       lecture: { label: 'Lire un film', run: lecture },
       suivi: { label: 'Suivi de la lecture', run: suivi },
