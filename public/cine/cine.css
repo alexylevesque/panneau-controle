@@ -16,6 +16,12 @@ svg { display: block; width: 100%; height: 100%; fill: currentColor; }
 #fond { position: absolute; inset: 0; background: radial-gradient(110rem 86rem at 82% 18%, #4a2b32, #3d252d 18%, #2a1a23 40%, #1b121c 58%, rgba(21,14,24,0) 76%), var(--nuit); }
 #fond img { position: absolute; right: 0; top: 0; width: 150rem; height: 84.4rem; object-fit: cover; opacity: 0; transition: opacity .5s; }
 #fond img.on { opacity: 1; }
+/* La bande-annonce prend la place de l'image. En plein écran, elle grandit sans se recharger. */
+#apercu { position: absolute; right: 0; top: 0; width: 150rem; height: 84.4rem; transform-origin: 100% 0; opacity: 0; transition: opacity .6s, transform .6s cubic-bezier(.2,.7,.2,1); }
+#apercu.on { opacity: 1; }
+.plein #apercu { transform: scale(1.28); }
+#ecran, #fond i { transition: opacity .6s; }
+.plein #ecran, .plein #fond i { opacity: 0; }
 #fond i { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(21,14,24,.62), rgba(21,14,24,.3) 9%, rgba(21,14,24,0) 20%), linear-gradient(90deg, var(--nuit) 22%, rgba(21,14,24,.72) 42%, rgba(21,14,24,.36) 56%, rgba(21,14,24,.14) 67%, rgba(21,14,24,.04) 77%, rgba(21,14,24,0) 88%), linear-gradient(0deg, var(--nuit) 24%, rgba(21,14,24,.55) 48%, rgba(21,14,24,.26) 60%, rgba(21,14,24,.09) 71%, rgba(21,14,24,.02) 80%, rgba(21,14,24,0) 90%); }
 
 /* Accueil */
@@ -113,6 +119,7 @@ svg { display: block; width: 100%; height: 100%; fill: currentColor; }
 /* Lecteur */
 #lecteur { position: absolute; inset: 0; background: #000; z-index: 5; }
 #lecteur video { width: 100%; height: 100%; }
+.bande { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 #lecteur canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
 #lecteur video::cue { background: rgba(0,0,0,.55); color: #fff; font: 500 1em Inter, sans-serif; }
 .osd { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; padding: 0 var(--bord) 6rem; background: linear-gradient(0deg, rgba(12,7,14,.94), rgba(12,7,14,.5) 26%, rgba(12,7,14,0) 48%); opacity: 0; transition: opacity .2s; }

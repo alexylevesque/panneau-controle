@@ -20,6 +20,7 @@
     coche: '<path d="M9.500 18.500 3 12l2-2 4.500 4.500L19 5l2 2z"/>',
     langue: '<path d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-7l-5 4v-4H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm2 5v2h12V9zm0 4v2h8v-2z"/>',
     crayon: '<path d="M3 17.200V21h3.800L18 9.800 14.200 6zM20.700 7.100a1 1 0 0 0 0-1.400l-2.400-2.400a1 1 0 0 0-1.400 0L15.100 5.100l3.800 3.800z"/>',
+    bande: '<path d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm6 4v8l6-4z" fill-rule="evenodd"/>',
     disque: '<path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 7a3 3 0 1 1 0 6 3 3 0 0 1 0-6zM5 12a7 7 0 0 1 7-7v2a5 5 0 0 0-5 5z" fill-rule="evenodd"/>',
   };
   const dessin = n => '<svg viewBox="0 0 24 24" aria-hidden="true">' + DESSINS[n] + '</svg>';
@@ -102,6 +103,44 @@
   let vue = { touche() {} };
   let liste = { films: [], dvd: '' };
 
+  // ---- Bande-annonce à l'accueil : elle part quand on reste sur un film, puis prend tout l'écran ----
+  const AVANT_BANDE = 4000, AVANT_PLEIN = 15000;
+  const apercu = (() => {
+    const place = $('#apercu');
+    let lecture = null, minuterie = 0, mPlein = 0, tour = 0;
+    function arreter() {
+      tour++;
+      clearTimeout(minuterie); clearTimeout(mPlein);
+      lecture?.arreter();
+      lecture = null;
+      place.classList.remove('on');
+      document.body.classList.remove('plein');
+    }
+    async function partir(f, moi) {
+      let videos = [];
+      try { videos = await api('bande', { id: f.id }); } catch (error) { console.warn(error); }   // l'accueil marche sans
+      if (moi !== tour || !videos.length) return;
+      lecture = window.bandeAnnonce(place, videos, quoi => {
+        if (quoi !== 'joue') { arreter(); return; }
+        if (place.classList.contains('on')) return;
+        place.classList.add('on');
+        mPlein = setTimeout(() => document.body.classList.add('plein'), AVANT_PLEIN);
+      });
+    }
+    return {
+      arreter,
+      attendre(f) {
+        arreter();
+        if (!f.tmdb) return;
+        const moi = tour;
+        minuterie = setTimeout(() => partir(f, moi), AVANT_BANDE);
+      },
+      touche(t) { lecture?.touche(t); },
+      get joue() { return lecture !== null; },
+      get plein() { return document.body.classList.contains('plein'); },
+    };
+  })();
+
   // ---- Accueil ----
   const PAR_LIGNE = 7;
   const place = { film: '', rangee: '' };   // pour revenir au même endroit après un film
@@ -174,9 +213,10 @@
     // Un film prêt ou une affiche trouvée apparaît tout seul
     const apparence = l => JSON.stringify([l.versionCine, l.dvd, l.films.map(f => [f.id, f.titre, f.affiche, f.fond, f.logo, f.resume, f.version])]);
     const neuf = setInterval(async () => {
+      if (apercu.joue) return;
       try {
         const l = await api('films');
-        if (vue !== moiVue) return;
+        if (vue !== moiVue || apercu.joue) return;
         // Le panneau a été mis à jour : on prend la nouvelle version sans fermer l'app
         if (liste.versionCine && l.versionCine && l.versionCine !== liste.versionCine) { location.reload(); return; }
         if (apparence(l) === apparence(liste)) return;
@@ -219,6 +259,7 @@
       const trop = n.offsetLeft + n.offsetWidth + bord - corps.clientWidth;
       x.piste.style.transform = 'translateX(' + -Math.min(max, Math.max(0, trop)) + 'px)';
       place.film = choisi().id; place.rangee = x.cle;
+      apercu.attendre(choisi());
       // On attend que la personne s'arrête avant de changer la grande image
       clearTimeout(minuterie);
       minuterie = setTimeout(decrire, 180);
@@ -248,8 +289,14 @@
     };
 
     const moiVue = {
-      touche(t) { touches[t]?.(); },
-      fin() { clearInterval(tic); clearInterval(neuf); clearTimeout(minuterie); },
+      touche(t) {
+        if (apercu.plein && t === 'lecture') { apercu.touche(t); return; }
+        // Pendant la bande-annonce, Retour l'arrête. En plein écran, les flèches aussi, sans changer de film.
+        if (apercu.joue && (t === 'retour' || apercu.plein && t !== 'ok')) { apercu.arreter(); return; }
+        touches[t]?.();
+      },
+      cachee: apercu.arreter,
+      fin() { apercu.arreter(); clearInterval(tic); clearInterval(neuf); clearTimeout(minuterie); },
     };
     changer(moiVue);
     viser(); decrire();
@@ -300,7 +347,8 @@
   }
   const initiales = nom => nom.split(' ').map(m => m[0] || '').slice(0, 2).join('');
 
-  function vueFiche(f) {
+  // « surBouton » : le bouton choisi en arrivant
+  function vueFiche(f, surBouton) {
     montrerFond(f);
     const par = e('div', 'par'), distribution = e('div', 'distribution');
     const barre = e('div', 'barre', e('i'));
@@ -319,16 +367,17 @@
       avis(vu ? 'Marqué comme vu' : 'Marqué comme pas vu');
     });
     const bTitre = bouton(f.tmdb ? 'Changer le titre' : 'Trouver le vrai titre', 'crayon', () => vueTitre(f));
+    const bBande = f.tmdb ? [bouton('Bande-annonce', 'bande', () => voirBande(f))] : [];
     const bs = enCours(f)
-      ? [bouton('Reprendre à ' + horloge(f.position), 'joue', () => jouer(f, f.position)), bouton('Recommencer', 'debut', () => jouer(f, 0)), bVu, bTitre]
-      : [bouton('Regarder', 'joue', () => jouer(f, 0)), bVu, bTitre];
+      ? [bouton('Reprendre à ' + horloge(f.position), 'joue', () => jouer(f, f.position)), bouton('Recommencer', 'debut', () => jouer(f, 0)), ...bBande, bVu, bTitre]
+      : [bouton('Regarder', 'joue', () => jouer(f, 0)), ...bBande, bVu, bTitre];
     const infos = meta(f);
     if (f.note) infos.prepend(e('span', 'note', 'Note : ' + f.note.toFixed(1).replace('.', ',') + ' sur 10'));
     if (f.duree) infos.append(e('span', 'fin', 'Finit à ' + finVers(f.duree - (enCours(f) ? f.position : 0))));
     const texte = f.resume || (f.tmdb ? '' : 'Je ne connais pas encore ce film. Trouve son vrai titre, et je vais chercher l’affiche, les photos et la description.');
     ecran.replaceChildren(e('section', 'fiche' + (f.titre.length > 32 ? ' long' : '') + (f.tmdb ? ' complete' : ''),
       enseigne(f), infos, f.slogan ? e('div', 'slogan', f.slogan) : null, texte ? e('p', '', texte) : null, par, barre, e('div', 'bts', ...bs)), distribution);
-    const b = boutons(bs);
+    const b = boutons(bs, Math.max(0, bs.findIndex(x => x.textContent === surBouton)));
     changer({
       touche(t) {
         if (t === 'gauche') b.bouger(-1);
@@ -342,6 +391,47 @@
       if (d.realisation.length) par.textContent = 'De ' + d.realisation.join(' et ');
       distribution.append(...d.acteurs.map(acteur));
     }).catch(() => { /* la fiche marche sans la distribution */ });
+  }
+
+  // ---- Bande-annonce : en français d'abord, sinon en anglais ----
+  const AUTRE_LANGUE = { en: 'Bande-annonce en anglais', vost: 'Bande-annonce avec sous-titres français' };
+  async function voirBande(f) {
+    let lecture = null;
+    const roue = e('div', 'attend');
+    const moiVue = {
+      touche(t) {
+        if (t === 'retour') sortir();
+        else lecture?.touche(t);
+      },
+      cachee: sortir,
+    };
+    function sortir() {
+      if (vue !== moiVue) return;
+      lecture?.arreter();
+      boite.hidden = true; boite.replaceChildren();
+      vueFiche(f, 'Bande-annonce');
+    }
+    boite.replaceChildren(roue);
+    boite.hidden = false;
+    changer(moiVue);
+    try {
+      const videos = await api('bande', { id: f.id });
+      if (vue !== moiVue) return;   // Retour pendant la recherche
+      if (!videos.length) { sortir(); avis('Je n’ai pas trouvé de bande-annonce pour ce film'); return; }
+      lecture = window.bandeAnnonce(boite, videos, (quoi, video) => {
+        if (quoi === 'joue') {
+          if (!roue.hidden && AUTRE_LANGUE[video.langue]) avis(AUTRE_LANGUE[video.langue]);
+          roue.hidden = true;
+          return;
+        }
+        sortir();
+        if (quoi === 'rate') avis('La bande-annonce ne veut pas jouer');
+      });
+    } catch (error) {
+      if (vue !== moiVue) return;
+      sortir();
+      avis(error.message);
+    }
   }
 
   // ---- Changer le titre : on tape, même avec des fautes, et on choisit le bon film ----
