@@ -46,9 +46,9 @@ function phrase(etat, code, voulu) {
 }
 
 let attente = null;
-function annoncer(texte) {
+function annoncer(texte, memeLaNuit = false) {
   const { tablette, sortie } = global.panneauPlugins || {};
-  if (!texte || (tablette && !tablette.peutParler())) return;   // voix fermée, ou la nuit
+  if (!texte || (tablette && !tablette.peutParler(memeLaNuit))) return;   // voix fermée, ou la nuit
   const parLaTablette = () => { attente = { id: Date.now(), texte }; };
   if (!sortie) return parLaTablette();
   sortie.actions.dire.run({ texte }).catch(parLaTablette);

@@ -1,4 +1,4 @@
-// Dit sur le Google Home quand la copie d'un disque est finie (ou n'a pas marché), pour savoir quand mettre le prochain.
+// Dit sur le Google Home quand la copie d'un disque est finie (ou n'a pas marché), pour savoir quand mettre le prochain. Même la nuit.
 // copie-dvd écrit tout dans son journal : on lit seulement les lignes ajoutées depuis le démarrage du panneau.
 const fs = require('node:fs');
 const path = require('node:path');
@@ -36,7 +36,7 @@ function ecouter() {
     try {
       const neuf = nouveautes(lu, t);
       lu += neuf.length;
-      neuf.toString().split('\n').map(phrase).filter(Boolean).forEach(annoncer);
+      neuf.toString().split('\n').map(phrase).filter(Boolean).forEach(p => annoncer(p, true));
     } catch (e) { console.error('[dvd] ' + e.message); }
   }, 3000).unref();
 }
