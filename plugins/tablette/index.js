@@ -56,10 +56,11 @@ setInterval(noter, 10 * 60 * 1000);
 function entier(v, min, max) { v = Math.round(+v); return Number.isFinite(v) && v >= min && v <= max ? v : null; }
 
 // Le panneau a-t-il le droit de parler tout seul ? Pas si la voix est fermée, ni la nuit (mêmes heures que l'écran noir)
-function peutParler() {
+// memeLaNuit : pour ce qu'on veut entendre à toute heure (les DVD)
+function peutParler(memeLaNuit = false) {
   const h = new Date().getHours(), de = reg.noirDe, a = reg.noirA;
   const nuit = de < a ? h >= de && h < a : de !== a && (h >= de || h < a);
-  return reg.voix && !nuit;
+  return reg.voix && (memeLaNuit || !nuit);
 }
 
 module.exports = () => ({
