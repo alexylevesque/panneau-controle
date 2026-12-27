@@ -56,6 +56,7 @@ DETAILS = IMPORT / 'details.txt'
 ATTENTE = IMPORT / 'attente'       # copiées de la clé, pas encore triées
 LIMITE = IMPORT / 'limite-go'          # écrit par agrandir-musique.sh
 CLES_ACOUSTID = IMPORT / 'acoustid.json'
+NOMS_ACCEPTES = IMPORT / 'noms-acceptes.json'    # les numéros des noms acceptés, pas encore tous écrits
 
 MO = 1024 ** 2
 RESERVE = 500 * MO          # on ne remplit jamais le disque jusqu'au bout,
@@ -122,6 +123,8 @@ NOMS_VARIES = {'various artists', 'various', 'artistes varies', 'divers artistes
 # Trop d'artistes ont un album de ce nom : des chansons qui le partagent ne font pas une compilation
 ALBUM_BANAL = re.compile(r'(the |les )?((very |tout )?best( of)?|(greatest|grands|plus grands) (hits|succes)|hits|gold|live|unplugged|singles?|'
                          r'(ultimate |essential )?collection|anthology|essentials?|demos?|remix(es)?|ep)')
+# « Album inconnu (2014-11-24 11-28-35) », le nom que Windows donne à un CD qu'il ne connaît pas
+ALBUM_INCONNU = re.compile(r'(album inconnu|unknown album)( \d+)*')
 # Ce que Jellyfin regarde pour regrouper des chansons dans un album
 CHAMPS_ALBUM = ('album', 'album_artist', 'track', 'disc', 'mb_album', 'mb_artiste', 'mb_groupe')
 # Jellyfin lit ce fichier : il garde le nom « Solo » et ne cherche pas une pochette au hasard sur Internet
@@ -1237,6 +1240,82 @@ def propositions(liste):
     return [r for r in lignes if (MUSIQUE / os.fsdecode(r['chemin'])).exists()]
 
 
+# Les mots qui disent que ce n'est pas la même version de la chanson. Ceux d'une même famille se valent
+VERSIONS = {mot: famille for famille, mots in {
+    'remix': 'remix remixed rmx mix bootleg mashup techno remake', 'live': 'live concert', 'reprise': 'cover karaoke tribute reprise',
+    'sans voix': 'instrumental', 'acoustique': 'acoustic acoustique unplugged stripped', 'orchestre': 'symphonique orchestral symphonic', 'megamix': 'megamix medley', 'vitesse': 'slowed nightcore sped',
+    'longue': 'extended ext maxi', 'courte': 'edit radio', 'autre': 'demo dub acapella clean',
+}.items() for mot in mots.split()}
+# Les mots ajoutés par les sites de vidéos : ils ne disent rien de la chanson
+MOTS_VIDES = set('official officiel officielle oficial video videoclip clip music audio lyrics lyric letra paroles hq hd full version original originale '
+                 'feat ft featuring with and the by prod www com et de la le les el los y a'.split())
+SANS_VERSION = re.compile(r'(original|official) (video )?(club )?mix|cover (audio|art|image)( version)?|video edit', re.IGNORECASE)
+# Les mots des noms que les logiciels donnent à une chanson inconnue, comme « 01 Piste 01 »
+MOTS_SANS_NOM = {'piste', 'track', 'audiotrack', 'audio', 'titre', 'sans', 'untitled', 'unknown', 'artist', 'inconnu', 'inconnue'}
+
+
+def mots_du_nom(texte):
+    return simple(re.sub(r"['’‘´`.]", '', texte).replace('$', 's')).split()
+
+
+def mots_utiles(mots):
+    return [m for m in mots if m not in MOTS_VIDES and m not in VERSIONS and not m.isdigit()] or mots
+
+
+def se_retrouve(mot, mots):
+    """Vrai si le mot est dans les autres, même mal écrit ou coupé en deux (« 50cent », « AC DC »)."""
+    colles = {*mots, *(a + b for a, b in zip(mots, mots[1:])), *(a + b + c for a, b, c in zip(mots, mots[1:], mots[2:]))}
+    return mot in colles or len(mot) >= 3 and any(len(c) >= 3 and difflib.SequenceMatcher(None, mot, c).ratio() >= 0.8 for c in colles)
+
+
+def part_retrouvee(mots, ailleurs):
+    return sum(se_retrouve(m, ailleurs) for m in mots) / max(len(mots), 1)
+
+
+def autre_version(ancien, nouveau):
+    """Vrai si un seul des deux noms parle d'un remix, d'un concert…, ou si ce n'est pas le même remix."""
+    ancien, nouveau = SANS_VERSION.sub('', ancien), SANS_VERSION.sub('', nouveau)
+    avant, apres = mots_du_nom(ancien), mots_du_nom(nouveau)
+    if {VERSIONS[m] for m in avant if m in VERSIONS} != {VERSIONS[m] for m in apres if m in VERSIONS}:
+        return True
+    precisions = [mots_du_nom(p) for p in re.findall(r'[(\[]([^)\]]*)', ancien)]
+    return any(not se_retrouve(m, apres) for p in precisions if set(p) & VERSIONS.keys() for m in p
+               if m not in MOTS_VIDES and m not in VERSIONS and not m.isdigit())
+
+
+def doute(ancien, artiste, titre):
+    """Pourquoi ce changement n'est pas sûr, ou ''. « ancien » : le nom du fichier. Le site confond parfois une chanson avec une reprise du même titre."""
+    ancien = re.sub(r' \(\d\)$', '', ancien)
+    if FAUX_NOM.fullmatch(titre) or '[unknown]' in (artiste, titre):
+        return 'le site ne connaît pas son vrai nom'
+    if all(m.isdigit() or m in MOTS_SANS_NOM for m in mots_du_nom(ancien)):
+        return ''           # « 01 Piste 01 » : on n'avait rien, le son est la seule information
+    if autre_version(ancien, f'{artiste} - {titre}'):
+        return 'ce n\'est peut-être pas la même version'
+    avant, apres = mots_du_nom(ancien), mots_du_nom(f'{artiste} {titre}')
+    if len(avant) == 1:
+        return ''           # « asnosfbaosfd » : pour un seul mot, le site devait déjà être très sûr
+    principal = mots_du_nom(sans_invite(artiste))
+    debut, tiret, _ = ancien.partition(' - ')
+    meme_artiste = se_retrouve(''.join(principal), avant) or part_retrouvee(mots_utiles(principal), avant) >= 0.5
+    if part_retrouvee(mots_utiles(mots_du_nom(re.sub(r'[(\[].*', '', titre) or titre)), avant) < 0.6:
+        return 'le titre est différent'
+    perdus = [m for m in mots_utiles(avant) if not se_retrouve(m, apres)]
+    if not meme_artiste and (tiret or perdus):
+        return 'l\'artiste est différent'
+    if tiret and not part_retrouvee(mots_utiles(mots_du_nom(debut)), apres) and not se_retrouve(''.join(principal), mots_du_nom(debut)):
+        return 'l\'artiste est différent'
+    invites = re.search(r'\b(?:feat|ft|featuring)\b\.? ([^)\]\[(]*)', ancien, re.IGNORECASE)
+    if invites and part_retrouvee(mots_utiles(mots_du_nom(invites[1])), apres) < 0.5:
+        return 'il perdrait un artiste invité'
+    return ''
+
+
+def raison_du_doute(r):
+    nom = json.loads(r['nouveau'])
+    return doute(Path(os.fsdecode(r['chemin'])).stem, nom['artist'], nom['title'])
+
+
 def ligne_proposition(r):
     nom = json.loads(r['nouveau'])
     album = f'  (album : {nom["album"]})' if nom.get('album') else ''
@@ -1251,13 +1330,24 @@ def ouvrir_noms():
     return Liste()
 
 
-def liste_noms():
+def liste_noms(lesquels=''):
+    if lesquels not in ('', 'douteux'):
+        raise Refus('❌ Tape seulement :  importer-musique liste-noms')
     lignes = propositions(ouvrir_noms())
     if not lignes:
         print('Aucun nom à changer. Pour écouter les chansons :  importer-musique reconnaitre')
         return
-    print('\n'.join(map(ligne_proposition, lignes)))
-    print(f'\n{pluriel(len(lignes), "nom à changer", "noms à changer")}. Rien n\'est fait pour l\'instant. Pour les changer :  importer-musique appliquer-noms')
+    raisons = {r['numero']: raison_du_doute(r) for r in lignes}
+    douteux = [r for r in lignes if raisons[r['numero']]]
+    if lesquels:
+        print('\n'.join(f'{ligne_proposition(r)}\n        ⚠ {raisons[r["numero"]]}' for r in douteux))
+        print(f'\n{pluriel(len(douteux), "changement douteux", "changements douteux")}. Ces chansons gardent leur nom.')
+        return
+    surs = [r for r in lignes if not raisons[r['numero']]]
+    print('\n'.join(map(ligne_proposition, surs)))
+    print(f'\n{pluriel(len(surs), "nom à changer", "noms à changer")}. Rien n\'est fait pour l\'instant. Pour les changer :  importer-musique appliquer-noms')
+    if douteux:
+        print(f'J\'en ai écarté {len(douteux)} qui sont douteux, ils ne changeront pas. Pour les voir :  importer-musique liste-noms douteux')
 
 
 def lire_etiquettes(fichier):
@@ -1278,31 +1368,51 @@ def appliquer_noms():
     lignes = propositions(liste)
     if not lignes:
         raise Refus('Aucun nom à changer.')
-    refuses = set(map(int, re.findall(r'\d+', input('Les numéros à NE PAS changer, séparés par des espaces (ou juste Entrée) : '))))
+    douteux = {r['numero'] for r in lignes if raison_du_doute(r)}
+    if douteux:
+        print(f'{pluriel(len(douteux), "changement douteux est écarté", "changements douteux sont écartés")} : ces chansons gardent leur nom.')
+    refuses = douteux | set(map(int, re.findall(r'\d+', input('Les numéros à NE PAS changer, séparés par des espaces (ou juste Entrée) : '))))
     gardes = [r for r in lignes if r['numero'] not in refuses]
     if input(f'{pluriel(len(gardes), "nom va changer", "noms vont changer")}. Écris OUI pour continuer : ').strip().upper() != 'OUI':
         raise Refus(ANNULE)
-    faits = 0
-    with verrou('musique'):
+    with liste.base:
         for r in lignes:
             if r['numero'] in refuses:
-                with liste.base:
-                    liste.base.execute('UPDATE chansons SET nom=? WHERE id=?', (NOM_COMPLET, r['id']))
-            elif place() > r['taille']:
-                fichier = MUSIQUE / os.fsdecode(r['chemin'])
-                avant = {**lire_etiquettes(fichier), **liste.regroupee(r)[1]}
+                liste.base.execute('UPDATE chansons SET nom=? WHERE id=?', (NOM_COMPARE, r['id']))
+                liste.base.execute('DELETE FROM propositions WHERE id=?', (r['numero'],))
+    NOMS_ACCEPTES.write_text(json.dumps([r['numero'] for r in gardes]))
+    print('   La tour s\'en occupe, même si tu fermes le Terminal (ton mot de passe peut être demandé).')
+    subprocess.run(['sudo', 'systemctl', 'restart', '--no-block', 'importer-musique-noms.service'], check=True)
+    print('✔ C\'est parti. Tape « importer-musique » pour voir où c\'est rendu.\n'
+          '  Quand ce sera fini, tu pourras revenir en arrière avec :  importer-musique annuler-noms')
+
+
+def ecrire_noms_acceptes(liste):
+    """Écrit les noms que la personne a acceptés. Si ça coupe, ça continue où c'était rendu."""
+    try:
+        acceptes = set(json.loads(NOMS_ACCEPTES.read_text()))
+    except (OSError, ValueError):
+        return
+    numeros = [r['numero'] for r in propositions(liste) if r['numero'] in acceptes]
+    faits, avancement = 0, Avancement('Nouveaux noms')
+    print(f'🏷 {pluriel(len(numeros), "nom à écrire", "noms à écrire")}…', flush=True)
+    for debut in range(0, len(numeros), LOT):
+        lot = set(numeros[debut:debut + LOT])
+        with verrou('musique'):
+            lignes = [r for r in propositions(liste) if r['numero'] in lot and place() > r['taille']]
+            for r in lignes:
+                avant = {**lire_etiquettes(MUSIQUE / os.fsdecode(r['chemin'])), **liste.regroupee(r)[1]}
                 with liste.base:
                     liste.base.execute('INSERT OR IGNORE INTO renommees VALUES (?,?,?)', (r['id'], os.fsencode(liste.origine(r)), json.dumps(avant)))
+            liste.graver()
+            for r in lignes:
                 renommer(liste, r, json.loads(r['nouveau']), liste.tags(r))
-                faits += 1
-            else:
-                continue
-            with liste.base:
-                liste.base.execute('DELETE FROM propositions WHERE id=?', (r['numero'],))
-    print(f'✔ {pluriel(faits, "nom changé", "noms changés")}. Pour revenir en arrière :  importer-musique annuler-noms')
-    if faits:
-        regrouper_seules(liste)
-        chercher_pochettes()
+                with liste.base:
+                    liste.base.execute('DELETE FROM propositions WHERE id=?', (r['numero'],))
+        faits += len(lignes)
+        avancement.montrer(debut + len(lot), len(numeros))
+    NOMS_ACCEPTES.unlink()
+    print(f'✔ {pluriel(faits, "nom changé", "noms changés")}.', flush=True)
 
 
 def annuler_noms():
@@ -1312,8 +1422,12 @@ def annuler_noms():
         raise Refus('Aucun nom à remettre comme avant.')
     if input(f'{pluriel(len(lignes), "chanson reprend", "chansons reprennent")} leur ancien nom. Écris OUI pour continuer : ').strip().upper() != 'OUI':
         raise Refus(ANNULE)
-    with verrou('musique'):
-        for r in lignes:
+    NOMS_ACCEPTES.unlink(missing_ok=True)
+    avancement = Avancement('Anciens noms')
+    for i, ligne in enumerate(lignes, 1):
+        avancement.montrer(i, len(lignes))
+        with verrou('musique'):
+            r = {**dict(ligne), **dict(liste.chanson(ligne['id']))}
             if (MUSIQUE / os.fsdecode(r['chemin'])).exists():
                 renommer(liste, r, json.loads(r['etiquettes']), {}, vers=Path(os.fsdecode(r['avant'])).with_suffix(Path(os.fsdecode(r['chemin'])).suffix))
             with liste.base:
@@ -1591,7 +1705,7 @@ def plan_des_albums(liste, seulement=None):
         if (seulement is not None and r['id'] not in seulement) or parties[0] == REBASSED or len(parties) > 3:
             continue        # plus de 3 : la personne a fait ses propres dossiers
         plan[r['id']] = None
-        if len(parties) == 3:
+        if len(parties) == 3 and not ALBUM_INCONNU.fullmatch(simple(parties[1])):
             groupes = sans_artiste if parties[0] == A_TRIER else par_nom
             groupes.setdefault(simple(parties[1]), []).append((r['id'], parties[0], parties[1]))
     ensembles = list(dossiers_de_la_personne(liste))
@@ -1959,6 +2073,7 @@ def completer():
         nettoyer('nom')
         liste, essayes = Liste(), {}
         liste.mettre_a_jour()       # une panne a pu couper un déplacement
+    ecrire_noms_acceptes(liste)
     while True:
         ranger_rebassees(liste)
         classer_par_dossiers(liste)
