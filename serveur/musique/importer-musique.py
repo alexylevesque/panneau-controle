@@ -1250,7 +1250,8 @@ VERSIONS = {mot: famille for famille, mots in {
 MOTS_VIDES = set('official officiel officielle oficial video videoclip clip music audio lyrics lyric letra paroles hq hd full version original originale '
                  'feat ft featuring with and the by prod www com et de la le les el los y a'.split())
 SANS_VERSION = re.compile(r'(original|official) (video )?(club )?mix|cover (audio|art|image)( version)?|video edit', re.IGNORECASE)
-NOM_VIDE = re.compile(r'(piste|track|titre|untitled|sans titre|audio ?track|unknown|artist|inconnue?|\d+| )+')
+# Les mots des noms que les logiciels donnent à une chanson inconnue, comme « 01 Piste 01 »
+MOTS_SANS_NOM = {'piste', 'track', 'audiotrack', 'audio', 'titre', 'sans', 'untitled', 'unknown', 'artist', 'inconnu', 'inconnue'}
 
 
 def mots_du_nom(texte):
@@ -1287,7 +1288,7 @@ def doute(ancien, artiste, titre):
     ancien = re.sub(r' \(\d\)$', '', ancien)
     if FAUX_NOM.fullmatch(titre) or '[unknown]' in (artiste, titre):
         return 'le site ne connaît pas son vrai nom'
-    if NOM_VIDE.fullmatch(simple(ancien)):
+    if all(m.isdigit() or m in MOTS_SANS_NOM for m in mots_du_nom(ancien)):
         return ''           # « 01 Piste 01 » : on n'avait rien, le son est la seule information
     if autre_version(ancien, f'{artiste} - {titre}'):
         return 'ce n\'est peut-être pas la même version'
