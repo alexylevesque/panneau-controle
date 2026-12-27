@@ -28,7 +28,7 @@ curl -fsSL https://raw.githubusercontent.com/alexylevesque/panneau-controle/main
 | La même chanson deux fois (même en MP3 et en WAV) | Une seule, la meilleure des deux |
 | Un remix ou une version vraiment différente | Gardée à part |
 
-- Les chansons vont dans `Artiste/Album/`. Celles sans nom d'artiste vont dans `À trier`, avec leur album si on le connaît.
+- Les albums d'au moins deux chansons vont dans `Artiste/Album/`. Toutes les autres chansons vont dans `Solo` (voir plus bas). Un album dont on ne connaît pas l'artiste reste dans `À trier`.
 - Si une chanson n'a pas d'album écrit dedans, mais qu'elle est dans un dossier d'album sur la clé (comme `Album (2020)`), la tour se sert du dossier. `Solo` et `Musique-laptop` ne comptent pas comme des albums.
 - Si l'artiste d'un album de `À trier` est inconnu, dis-le à la tour : `importer-musique artiste "NITROUS" "Don Toliver"`. Les noms sont écrits avec tes majuscules, et la même commande peut corriger un album déjà rangé avec cet artiste. Pour une chanson seule, mets son titre à la place de l'album.
 - Tu peux déplacer ou renommer des chansons, elles sont reconnues par leur son. Si tu en effaces une et qu'elle est encore sur la clé, elle revient.
@@ -68,9 +68,20 @@ La première fois, il demande deux clés gratuites d'[AcoustID](https://acoustid
 - S'il y a un doute, la chanson n'est pas dans la liste.
 - `importer-musique reconnaitre tout` compare aussi les chansons qui ont déjà un nom complet. La liste vient avant, comme d'habitude.
 
+## Le dossier `Solo`, pareil sur la clé et sur la tour
+
+La tour et la clé suivent la même règle :
+
+- Une chanson va dans `Solo` si tu en as une seule de son album, si elle n'a pas d'album ou si elle est inconnue. Dans Jellyfin, elles sont toutes dans un seul album « Solo ». L'artiste et le titre restent.
+- Si une deuxième chanson du même album arrive, ou si la reconnaissance au son trouve l'album, la chanson sort de `Solo` et rejoint son album.
+- Une compilation avec plusieurs artistes reste ensemble, dans `Various Artists`. « Artiste feat. Invité » va avec l'album de « Artiste ».
+- Les versions rebassées restent dans `Rebassed`.
+
+L'album d'avant est gardé en note. Pour tout remettre comme avant sur la tour : `importer-musique annuler-solo`. Pour regrouper de nouveau : `importer-musique remettre-solo`.
+
 ## Les pochettes
 
-Après chaque tri, la tour cherche les pochettes qui manquent sur [MusicBrainz](https://musicbrainz.org) et le [Cover Art Archive](https://coverartarchive.org) (gratuits, sans compte). Seulement le nom de l'artiste et de l'album sont envoyés. S'il y a un doute sur l'album, rien n'est ajouté.
+Après chaque tri, la tour cherche les pochettes qui manquent sur [MusicBrainz](https://musicbrainz.org) et le [Cover Art Archive](https://coverartarchive.org) (gratuits, sans compte). Seulement le nom de l'artiste et de l'album sont envoyés. S'il y a un doute sur l'album, rien n'est ajouté. Pour les chansons de `Solo`, rien n'est cherché, mais une image déjà dans la chanson reste.
 
 ## Remettre la clé au propre
 
