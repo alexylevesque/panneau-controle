@@ -1,0 +1,21 @@
+[Unit]
+Description=Rangement de la clé USB, un dossier par album
+RequiresMountsFor=/mnt/musique
+
+[Service]
+Type=oneshot
+UMask=0022
+ExecStart=/usr/local/bin/importer-musique ranger-service
+StateDirectory=importer-musique
+RuntimeDirectory=importer-musique
+RuntimeDirectoryPreserve=yes
+# La clé est montée pour ce service seulement
+PrivateMounts=yes
+ProtectSystem=strict
+ReadWritePaths=-/mnt/musique
+ProtectHome=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+NoNewPrivileges=yes
+Nice=10
+IOSchedulingClass=idle

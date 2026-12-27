@@ -55,3 +55,20 @@ importer-musique connecter
 ```
 
 S'il y a un doute sur le nom, la chanson reste comme elle était. L'album est ajouté seulement s'il n'y en a qu'un possible.
+
+## Les pochettes
+
+Après chaque tri, la tour cherche les pochettes qui manquent sur [MusicBrainz](https://musicbrainz.org) et le [Cover Art Archive](https://coverartarchive.org) (gratuits, sans compte). Seulement le nom de l'artiste et de l'album sont envoyés. S'il y a un doute sur l'album, rien n'est ajouté.
+
+## Remettre la clé au propre
+
+Pour la musique prise sur un laptop avec `copier-musique.bat`, une fois le tri et les pochettes finis, la clé branchée dans la tour :
+
+```
+importer-musique ranger-cle
+```
+
+- Le contenu du dossier `Musique-laptop` devient un dossier par album, comme `Discovery (2001)`. Les chansons seules ou sans album vont dans `Solo`.
+- Un fichier en désordre est effacé seulement quand sa version classée est relue et vérifiée sur la clé. La tour garde aussi sa copie.
+- Tes autres dossiers ne changent pas, sauf si une chanson manquait dans un de tes albums. Rien n'est écrasé.
+- Si ça coupe, relance la commande : elle continue où elle était rendue.
