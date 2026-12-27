@@ -27,6 +27,7 @@ import difflib
 import errno
 import fcntl
 import hashlib
+import http.client
 import json
 import os
 import re
@@ -105,6 +106,7 @@ ACCORD_MIN = 0.6            # la part des sources qui doivent donner le même ar
 MUSICBRAINZ = 'https://musicbrainz.org/ws/2/release-group/'
 POCHETTES = 'https://coverartarchive.org/release-group/'
 POCHETTE_MAX = 8 * MO
+RATES_MAX = 10              # albums de suite sans réponse : le site est en panne
 DESORDRE = 'Musique-laptop'  # sur la clé : ce que copier-musique.bat a pris sur le laptop
 SOLO = 'Solo'                # sur la clé : les chansons seules ou sans album
 # Des dossiers qui ne sont pas des albums, comparés avec simple()
@@ -115,6 +117,10 @@ ANNEE = re.compile(r'[(\[]\d{4}[)\]]$')
 PISTE = re.compile(r'(?:\d-)?(\d{1,2})(?: ?[-._)] ?| +)(?=\S)')
 PART_ALBUM = 0.8            # la part des chansons d'un dossier qui doivent dire la même chose
 PAUSE = 0.4                 # secondes entre deux demandes : AcoustID en permet 3 par seconde
+
+
+class SiteMuet(Exception):
+    """Un site ne répond pas pour un album : les autres albums continuent."""
 
 
 class CleRetiree(Exception):
@@ -221,7 +227,7 @@ def lire_cle(demande):
     dossier = MONTAGES / Path(appareil).name
     monter(appareil, infos.get('TYPE'), dossier)
     try:
-        nom = infos.get('LABEL') or 'sans nom'
+        nom = re.sub(r'\\(.)', r'\1', infos.get('LABEL') or 'sans nom')     # blkid écrit « USB\ DISK »
         dire(f'🎵 Clé « {nom} » branchée, je regarde les chansons…')
         sans_root('copier', str(dossier), infos.get('UUID') or nom, appareil)
     finally:
@@ -1327,7 +1333,8 @@ def donner_artiste(quoi='', artiste=''):
 def telecharger(url):
     """Le contenu de l'adresse, ou None s'il n'y a rien là."""
     demande = urllib.request.Request(url, headers={'User-Agent': 'importer-musique/1.0'})
-    for essai in range(4):
+    raison = ''
+    for essai in range(3):
         time.sleep(1.1 if essai == 0 else 5 * 2 ** essai)      # MusicBrainz permet une demande par seconde
         try:
             with urllib.request.urlopen(demande, timeout=30) as r:
@@ -1336,9 +1343,10 @@ def telecharger(url):
         except urllib.error.HTTPError as e:
             if e.code in (400, 404):
                 return None
-        except OSError:
-            pass
-    raise Refus('❌ Le site des pochettes ne répond pas. Je réessaierai la prochaine fois.')
+            raison = f'{urllib.parse.urlsplit(e.url or url).hostname} répond {e.code}'
+        except (OSError, http.client.HTTPException) as e:
+            raison = f'{urllib.parse.urlsplit(url).hostname} : {e}'
+    raise SiteMuet(raison)
 
 
 def nom_album(album):
@@ -1482,14 +1490,33 @@ def illustrer_tout(liste):
     if not albums:
         return
     print(f'🖼 Je regarde les pochettes de {pluriel(len(albums), "album", "albums")}…', flush=True)
-    avancement, ajoutees = Avancement('Pochettes'), 0
+    ajoutees, rates, raison = illustrer_albums(liste, albums, 'Pochettes')
+    if rates:
+        encore, rates, raison = illustrer_albums(liste, rates, 'Pochettes, deuxième essai')
+        ajoutees += encore
+    print(f'✔ Pochettes : {pluriel(ajoutees, "trouvée", "trouvées")} sur Internet.', flush=True)
+    if rates:
+        print(f'⚠ {pluriel(len(rates), "album", "albums")} à réessayer, le site ne répondait pas ({raison}). '
+              'Pour réessayer :  sudo systemctl start --no-block importer-musique-noms.service', flush=True)
+
+
+def illustrer_albums(liste, albums, texte):
+    """Donne (le nombre de pochettes trouvées, les albums ratés, la dernière raison). Un raté n'arrête pas les autres."""
+    avancement, ajoutees, rates, raison, de_suite = Avancement(texte), 0, [], '', 0
     for i, (dossier, chansons) in enumerate(albums, 1):
-        ajoutee, annee = illustrer_album(liste, dossier, chansons)
-        ajoutees += ajoutee
+        try:
+            ajoutee, annee = illustrer_album(liste, dossier, chansons)
+        except SiteMuet as e:
+            rates.append((dossier, chansons))
+            raison, de_suite = str(e), de_suite + 1
+            if de_suite == RATES_MAX:       # le site est en panne : inutile d'insister toute la nuit
+                return ajoutees, rates + albums[i:], raison
+            continue
+        ajoutees, de_suite = ajoutees + ajoutee, 0
         with liste.base:
             liste.base.execute('INSERT OR REPLACE INTO albums VALUES (?,?,?)', (dossier, len(chansons), annee))
         avancement.montrer(i, len(albums))
-    print(f'✔ Pochettes : {pluriel(ajoutees, "trouvée", "trouvées")} sur Internet.', flush=True)
+    return ajoutees, rates, raison
 
 
 def completer():
