@@ -52,3 +52,4 @@ memoire.json.tmp
 public/produits/
 cine.json
 cine-places.json
+__pycache__/
