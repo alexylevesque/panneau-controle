@@ -115,6 +115,7 @@ RATES_MAX = 10              # albums de suite sans réponse : le site est en pan
 DESORDRE = 'Musique-laptop'  # sur la clé : ce que copier-musique.bat a pris sur le laptop
 PAPA = 'Laptop de papa'      # sur la clé : des documents en transit, pas de la musique. On n'y lit rien et on n'y change rien
 SOLO = 'Solo'                # sur la clé et sur la tour : les chansons seules, sans album ou inconnues
+LOT = 20                     # chansons regroupées à la fois
 SANS_SOLO = IMPORT / 'sans-solo'    # écrit par annuler-solo : la tour ne regroupe plus rien
 VARIES = 'Various Artists'   # le nom que Jellyfin et MusicBrainz donnent à l'artiste d'une compilation
 NOMS_VARIES = {'various artists', 'various', 'artistes varies', 'divers artistes', 'va', 'v a'}
@@ -515,6 +516,11 @@ class Liste:
     def __init__(self):
         self.base = sqlite3.connect(IMPORT / 'chansons.db', timeout=120)
         self.base.row_factory = sqlite3.Row
+        try:        # sans ça, chaque petite note attend que le disque ait tout écrit, y compris les chansons copiées
+            self.base.execute('PRAGMA journal_mode = WAL')
+        except sqlite3.OperationalError:
+            pass    # une autre commande lit la liste : ce sera pour la prochaine fois
+        self.base.execute('PRAGMA synchronous = NORMAL')
         self.base.executescript("""
             CREATE TABLE IF NOT EXISTS chansons (id INTEGER PRIMARY KEY AUTOINCREMENT, chemin BLOB UNIQUE, taille INTEGER, date INTEGER,
                 md5 TEXT, empreinte BLOB, sans_perte INTEGER, debit INTEGER);
@@ -554,6 +560,13 @@ class Liste:
                 return numero
             return self.base.execute('INSERT INTO chansons (chemin, taille, date, md5, empreinte, sans_perte, debit, acoustid, nom, graves) '
                                      'VALUES (?,?,?,?,?,?,?,?,?,?)', valeurs).lastrowid
+
+    def deplacer(self, chanson, chemin, etat):
+        """La même chanson, à une autre place ou avec d'autres étiquettes. Son son n'a pas changé."""
+        s = (MUSIQUE / chemin).stat()
+        with self.base:
+            self.base.execute('UPDATE chansons SET chemin=?, taille=?, date=?, nom=? WHERE id=?',
+                              (os.fsencode(chemin), s.st_size, s.st_mtime_ns, etat, chanson['id']))
 
     def relire(self, chemin, s, connue, disparues):
         """Analyse un fichier nouveau ou changé."""
@@ -605,6 +618,15 @@ class Liste:
         with self.base:
             self.base.execute('INSERT OR REPLACE INTO regroupees VALUES (?,?,?)',
                               (chanson['id'], os.fsencode(chemin) if chemin else chanson['chemin'], json.dumps({**etiquettes_avant, **deja})))
+
+    def graver(self):
+        """Attend que tout ce qui est noté soit vraiment sur le disque, même si le courant manque juste après."""
+        self.base.execute('PRAGMA synchronous = FULL')
+        with self.base:
+            self.base.execute('CREATE TABLE IF NOT EXISTS grave (date INTEGER)')
+            self.base.execute('DELETE FROM grave')
+            self.base.execute('INSERT INTO grave VALUES (?)', (time.time_ns(),))
+        self.base.execute('PRAGMA synchronous = NORMAL')
 
     def oublier_regroupee(self, numero):
         with self.base:
@@ -754,18 +776,20 @@ def place():
 
 
 class Avancement:
-    """Dit où c'est rendu : une fois par 5 %, et au moins toutes les 10 minutes, avec le temps qui reste."""
+    """Dit où c'est rendu : après une minute, puis une fois par 5 %, et au moins toutes les 10 minutes, avec le temps qui reste."""
     def __init__(self, texte):
-        self.texte, self.dernier = texte, 0
+        self.texte, self.dernier, self.montre = texte, 0, False
         self.debut = self.quand = time.monotonic()
 
     def montrer(self, fait, total):
         pourcent, maintenant = int(100 * fait / max(total, 1)), time.monotonic()
-        if pourcent >= 100 or (pourcent < self.dernier + 5 and maintenant - self.quand < 600):
+        attente = 600 if self.montre else 60
+        if pourcent >= 100 or (pourcent < self.dernier + 5 and maintenant - self.quand < attente):
             return
+        self.montre = True
         self.dernier, self.quand = pourcent, maintenant
         reste = (maintenant - self.debut) * (total - fait) / max(fait, 1)
-        temps = f', encore environ {duree_simple(reste)}' if maintenant - self.debut > 300 else ''
+        temps = f', encore environ {duree_simple(reste)}' if maintenant - self.debut >= 60 else ''
         print(f'⏳ {self.texte} : {pourcent} %{temps}', flush=True)
 
 
@@ -1118,7 +1142,7 @@ def renommer(liste, chanson, nom, tags, debut='nom-', vers=None, etat=NOM_COMPLE
     if chemin != vieux:
         os.rename(MUSIQUE / vieux, MUSIQUE / chemin)
         enlever_vide((MUSIQUE / vieux).parent)
-    liste.noter(str(chemin), {**dict(chanson), 'tags': nom}, chanson['id'], etat)
+    liste.deplacer(chanson, str(chemin), etat)
     if not regrouper:
         liste.oublier_regroupee(chanson['id'])
     horodater(DETAILS, f'🏷 nom changé : {vieux}  →  {chemin}')
@@ -1147,13 +1171,27 @@ def tags_du_fichier(fichier):
     return vrais_tags(tags)
 
 
+def lire_en_place(liste, numero):
+    """Donne (la chanson, ses tags) sans faire attendre le rangement, qui peut la déplacer juste à ce moment. (None, {}) si elle est partie."""
+    for _ in range(10):
+        chanson = liste.chanson(numero)
+        if not chanson:
+            break
+        tags = liste.tags(chanson)
+        apres = liste.chanson(numero)
+        if apres and apres['chemin'] == chanson['chemin'] and (MUSIQUE / os.fsdecode(chanson['chemin'])).exists():
+            return apres, tags
+        time.sleep(0.5)
+    return None, {}
+
+
 def proposer(liste, chanson, cles, tout):
     """Compare le son, et note le nouveau nom dans la liste. Le fichier ne change pas. Vrai s'il y a quelque chose à changer."""
     resultats, duree = demander(cles, chanson)
-    with verrou('musique'):     # la chanson a pu aller dans « Solo » pendant la recherche
-        chanson = liste.chanson(chanson['id'])
-        tags = liste.tags(chanson)
-        devine = deviner(liste.origine(chanson).stem) or deviner(Path(os.fsdecode(chanson['chemin'])).stem)
+    chanson, tags = lire_en_place(liste, chanson['id'])
+    if not chanson:
+        return False
+    devine = deviner(liste.origine(chanson).stem) or deviner(Path(os.fsdecode(chanson['chemin'])).stem)
     nom = choisir(resultats, duree, {**devine, **tags}, tout)
     if nom and est_nommee(tags) and not contredit_tags(tags, nom):
         # Le son confirme le nom : il reste écrit comme avant, on ajoute seulement l'album s'il manquait
@@ -1182,7 +1220,7 @@ def reconnaitre(tout=''):
     avancement = Avancement('Reconnaissance')
     for i, numero in enumerate(numeros, 1):
         chanson = liste.chanson(numero)
-        if chanson and (MUSIQUE / os.fsdecode(chanson['chemin'])).exists():
+        if chanson:
             proposer(liste, chanson, cles, tout == 'tout')
         avancement.montrer(i, len(numeros))
     combien = len(propositions(liste))
@@ -1376,7 +1414,8 @@ class Dossiers:
 
     def album(self, endroit):
         if endroit not in self.albums:
-            self.albums[endroit] = album_du_dossier(endroit[1], [(nom, self.tags_de(i)) for nom, i in self.contenu[endroit]])
+            utile = simple(ANNEE.sub('', endroit[1].name)) not in PAS_ALBUM      # sinon, inutile de lire toutes ses chansons
+            self.albums[endroit] = album_du_dossier(endroit[1], [(nom, self.tags_de(i)) for nom, i in self.contenu[endroit]]) if utile else None
         return self.albums[endroit]
 
     def de(self, numero):
@@ -1440,8 +1479,9 @@ def classer_par_dossiers(liste):
     numeros = [r['id'] for r in liste.base.execute('SELECT id FROM chansons WHERE nom != ? ORDER BY chemin', (NOM_COMPLET,))]
     if not numeros:
         return
-    dossiers, classees = Dossiers(liste), 0
-    for numero in numeros:
+    dossiers, classees, avancement = Dossiers(liste), 0, Avancement('Lecture des dossiers de ta clé')
+    for i, numero in enumerate(numeros):
+        avancement.montrer(i, len(numeros))
         with verrou('musique'):
             chanson = liste.chanson(numero)
             classees += bool(chanson) and chanson['nom'] != NOM_COMPLET and classer_une(liste, chanson, dossiers)
@@ -1579,7 +1619,10 @@ def mettre_dans_solo(liste, chanson):
         titre = PISTE.sub('', origine.stem, count=1) if len(origine.parts) == 3 else origine.stem
         nom.update({k: v for k, v in (('artist', tags.get('album_artist') or origine.parts[0]), ('title', titre)) if not tags.get(k)})
     complet = {**tags, **{k: nom[k] for k in ('artist', 'title') if k in nom}}
-    base = f'{complet["artist"]} - {complet["title"]}' if est_nommee(complet) else origine.stem
+    base = origine.stem
+    if est_nommee(complet):
+        deja = simple(complet['title']).startswith(simple(complet['artist']) + ' ')     # le titre commence déjà par l'artiste
+        base = complet['title'] if deja else f'{complet["artist"]} - {complet["title"]}'
     liste.retenir(chanson, {k: avant[k] for k in nom})
     vers = vieux if vieux.parts[0] == SOLO else Path(SOLO, (nom_de_fichier(base) or 'chanson') + vieux.suffix)
     renommer(liste, chanson, nom, {}, vers=vers, etat=chanson['nom'], regrouper=True)
@@ -1613,26 +1656,47 @@ def geste(liste, chanson, album):
     return lambda l, c: rejoindre(l, c, *album)
 
 
+def retenir_toutes(liste, chansons):
+    """Note d'un coup les étiquettes d'un lot de chansons, avant d'en déplacer une seule. Attendre le disque à chaque chanson serait très long."""
+    for chanson in chansons:
+        fichier = MUSIQUE / os.fsdecode(chanson['chemin'])
+        if not chanson['chemin'].startswith(os.fsencode(SOLO + '/')) and fichier.is_file():
+            avant = lire_etiquettes(fichier)
+            liste.retenir(chanson, {k: avant[k] for k in (*CHAMPS_ALBUM, 'artist', 'title')})
+    liste.graver()
+
+
+def regrouper_lot(liste, plan, numeros):
+    """Donne le nombre de chansons qui ont changé de place."""
+    faites = 0
+    with verrou('musique'):
+        lot = [(c, geste(liste, c, plan[c['id']])) for c in filter(None, map(liste.chanson, numeros))]
+        lot = [(c, action) for c, action in lot if action and (MUSIQUE / os.fsdecode(c['chemin'])).is_file()]
+        retenir_toutes(liste, [c for c, action in lot if action is not sortir])
+        for chanson, action in lot:
+            if place() > chanson['taille']:
+                action(liste, chanson)
+                faites += 1
+    return faites
+
+
 def regrouper_seules(liste):
     """Met la tour dans le même ordre que la clé : les albums ensemble, et tout le reste dans « Solo »."""
     if SANS_SOLO.exists():
         return
     plan = plan_des_albums(liste)
     a_faire = [n for n, album in plan.items() if geste(liste, liste.chanson(n), album)]
-    faites, avancement = 0, Avancement(f'Rangement des chansons seules dans « {SOLO} »')
-    for i, numero in enumerate(a_faire, 1):
-        with verrou('musique'):
-            chanson = liste.chanson(numero)
-            action = geste(liste, chanson, plan[numero]) if chanson else None
-            if action and (MUSIQUE / os.fsdecode(chanson['chemin'])).is_file() and place() > chanson['taille']:
-                action(liste, chanson)
-                faites += 1
-        avancement.montrer(i, len(a_faire))
+    if a_faire:
+        print(f'📀 {pluriel(len(a_faire), "chanson", "chansons")} à regrouper : les albums ensemble, et les chansons seules dans « {SOLO} »…', flush=True)
+    faites, avancement = 0, Avancement('Regroupement')
+    for debut in range(0, len(a_faire), LOT):
+        faites += regrouper_lot(liste, plan, a_faire[debut:debut + LOT])
+        avancement.montrer(min(debut + LOT, len(a_faire)), len(a_faire))
     if (MUSIQUE / SOLO).is_dir() and not (MUSIQUE / SOLO / 'album.nfo').exists():
         (MUSIQUE / SOLO / 'album.nfo').write_text(FICHE_SOLO, encoding='utf-8')
     if faites:
         seules = sum(album is None for album in plan.values())
-        print(f'📀 Albums regroupés comme sur ta clé, avec {pluriel(seules, "chanson seule", "chansons seules")} dans « {SOLO} ».', flush=True)
+        print(f'✔ Albums regroupés comme sur ta clé, avec {pluriel(seules, "chanson seule", "chansons seules")} dans « {SOLO} ».', flush=True)
 
 
 def annuler_solo():
@@ -1893,7 +1957,8 @@ def completer():
     preparer()
     with verrou('musique'):
         nettoyer('nom')
-    liste, essayes = Liste(), {}
+        liste, essayes = Liste(), {}
+        liste.mettre_a_jour()       # une panne a pu couper un déplacement
     while True:
         ranger_rebassees(liste)
         classer_par_dossiers(liste)
