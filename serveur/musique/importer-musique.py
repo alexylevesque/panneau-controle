@@ -75,6 +75,9 @@ VARIETE_MIN = 40            # nombres différents : un son trop simple ressemble
 BITS_DIFFERENTS = 0.15      # sur toute la chanson
 BITS_DIFFERENTS_10S = 0.35  # sur n'importe quel bout de 10 secondes : une autre version (remix, censurée) est gardée
 
+PAS_SUDO = '❌ Lance cette commande avec ton utilisateur normal, pas avec sudo.'
+ANNULE = 'Annulé. Je n\'ai rien changé.'
+
 
 class Refus(Exception):
     """Un problème à expliquer simplement à la personne."""
@@ -962,8 +965,7 @@ def ligne_proposition(r):
 def ouvrir_noms():
     """Pour les commandes que la personne tape elle-même."""
     if os.getuid() == 0 or not os.access(MUSIQUE, os.W_OK):
-        raise Refus('❌ Lance cette commande avec ton utilisateur normal, pas avec sudo.')
-    os.umask(0o022)     # Jellyfin doit pouvoir lire les chansons
+        raise Refus(PAS_SUDO)
     preparer()
     return Liste()
 
@@ -993,7 +995,7 @@ def appliquer_noms():
     refuses = set(map(int, re.findall(r'\d+', input('Les numéros à NE PAS changer, séparés par des espaces (ou juste Entrée) : '))))
     gardes = [r for r in lignes if r['numero'] not in refuses]
     if input(f'{pluriel(len(gardes), "nom va changer", "noms vont changer")}. Écris OUI pour continuer : ').strip().upper() != 'OUI':
-        raise Refus('Annulé. Je n\'ai rien changé.')
+        raise Refus(ANNULE)
     faits = 0
     with verrou('musique'):
         for r in lignes:
@@ -1022,7 +1024,7 @@ def annuler_noms():
     if not lignes:
         raise Refus('Aucun nom à remettre comme avant.')
     if input(f'{pluriel(len(lignes), "chanson reprend", "chansons reprennent")} leur ancien nom. Écris OUI pour continuer : ').strip().upper() != 'OUI':
-        raise Refus('Annulé. Je n\'ai rien changé.')
+        raise Refus(ANNULE)
     with verrou('musique'):
         for r in lignes:
             if (MUSIQUE / os.fsdecode(r['chemin'])).exists():
@@ -1401,7 +1403,7 @@ def service_actif(nom):
 
 def demander_rangement():
     if os.getuid() == 0:
-        raise Refus('❌ Lance cette commande avec ton utilisateur normal, pas avec sudo.')
+        raise Refus(PAS_SUDO)
     if service_actif('importer-musique*.service'):
         raise Refus('❌ La tour travaille encore sur ta musique. Tape « importer-musique » pour voir où c\'est rendu, et recommence après.')
     print(f'Je vais ranger la musique du dossier « {DESORDRE} » de ta clé dans des dossiers d\'albums.\n'
@@ -1411,7 +1413,7 @@ def demander_rangement():
     if a_reconnaitre(liste) or propositions(liste):
         print('⚠ Des chansons n\'ont pas encore leur nom complet. Pour les reconnaître avant, réponds NON et tape :  importer-musique reconnaitre')
     if input('Écris OUI pour continuer : ').strip().upper() != 'OUI':
-        raise Refus('Annulé. Je n\'ai rien changé.')
+        raise Refus(ANNULE)
     subprocess.run(['sudo', 'systemctl', 'start', '--no-block', 'importer-musique-ranger.service'], check=True)
     print('✔ C\'est parti. Laisse la clé branchée, et tape « importer-musique » pour voir où c\'est rendu.')
 
@@ -1440,7 +1442,7 @@ def ranger_en_root():
 
 def connecter():
     if not os.access(MUSIQUE, os.W_OK) or os.getuid() == 0:
-        raise Refus('❌ Lance cette commande avec ton utilisateur normal, pas avec sudo.')
+        raise Refus(PAS_SUDO)
     preparer()
     print('1. Va sur https://acoustid.org/login et connecte-toi avec Google ou ton courriel (gratuit).\n'
           '2. Va sur https://acoustid.org/new-application, mets « Ma musique » comme nom et 1.0 comme version. Ça donne la première clé.\n'
