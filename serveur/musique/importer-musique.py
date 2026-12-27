@@ -1157,7 +1157,7 @@ def classer_une(liste, chanson, dossiers):
     if not trouve or not fichier.is_file() or place() < chanson['taille']:
         return False
     album, nom_cle = trouve
-    tags = dossiers.tags_de(chanson['id'], chanson['chemin'])
+    tags = tags_du_fichier(fichier)     # relus ici : une autre commande a pu les changer depuis
     if tags.get('album') and simple(tags['album']) != simple(album['album']):
         return False        # la chanson dit autre chose que son dossier
     nom = nom_dans_album(album, nom_cle, tags)
@@ -1179,7 +1179,7 @@ def classer_par_dossiers(liste):
     for numero in numeros:
         with verrou('musique'):
             chanson = liste.base.execute('SELECT * FROM chansons WHERE id=?', (numero,)).fetchone()
-            classees += bool(chanson) and classer_une(liste, chanson, dossiers)
+            classees += bool(chanson) and chanson['nom'] != NOM_COMPLET and classer_une(liste, chanson, dossiers)
     if classees:
         print(f'📁 {pluriel(classees, "chanson classée", "chansons classées")} d\'après les dossiers de ta clé.', flush=True)
 
@@ -1214,6 +1214,8 @@ def donner_artiste(quoi='', artiste=''):
             renommer(liste, r, nom, {'album_artist': artiste, **tags}, etat=etat_nom({**tags, **nom}))
             faites += 1
     if not faites:
+        if liste.base.execute('SELECT 1 FROM chansons WHERE taille = -1').fetchone():
+            raise Refus('❌ La tour doit d\'abord relire ta musique, ça prend quelques minutes. Tape :  sudo systemctl start importer-musique-tri.service')
         raise Refus(f'Je ne trouve pas « {propre(quoi)} » dans « {A_TRIER} ».')
     print(f'✔ {pluriel(faites, "chanson rangée", "chansons rangées")} avec {artiste}.')
     chercher_pochettes()
