@@ -38,6 +38,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import unicodedata
 import urllib.error
@@ -108,6 +109,7 @@ ACCORD_MIN = 0.6            # la part des sources qui doivent donner le même ar
 MUSICBRAINZ = 'https://musicbrainz.org/ws/2/release-group/'
 POCHETTES = 'https://coverartarchive.org/release-group/'
 POCHETTE_MAX = 8 * MO
+EN_MEME_TEMPS = 8           # albums cherchés à la fois : le site des images est lent, mais il n'a pas de limite
 RATES_MAX = 10              # albums de suite sans réponse : le site est en panne
 DESORDRE = 'Musique-laptop'  # sur la clé : ce que copier-musique.bat a pris sur le laptop
 PAPA = 'Laptop de papa'      # sur la clé : des documents en transit, pas de la musique. On n'y lit rien et on n'y change rien
@@ -1226,7 +1228,8 @@ def demander_reconnaissance(tout=''):
     if tout not in ('', 'tout'):
         raise Refus('❌ Tape seulement :  importer-musique reconnaitre')
     liste = ouvrir_noms()
-    if service_actif('importer-musique*.service'):
+    # La recherche des pochettes peut rouler en même temps : la reconnaissance ne change aucun fichier
+    if any(map(service_actif, ('importer-musique@*.service', 'importer-musique-tri.service', 'importer-musique-r*.service'))):
         raise Refus('❌ La tour travaille encore sur ta musique. Tape « importer-musique » pour voir où c\'est rendu, et recommence après.')
     combien = len(a_reconnaitre(liste, tout == 'tout'))
     if not combien:
@@ -1437,12 +1440,31 @@ def donner_artiste(quoi='', artiste=''):
 
 # ───────── 5. Les pochettes, avec MusicBrainz et le Cover Art Archive ─────────
 
+class Tour:
+    """MusicBrainz permet une demande par seconde. Après un refus, tout le monde attend un peu."""
+    verrou, prochain = threading.Lock(), 0.0
+
+    @classmethod
+    def attendre(cls):
+        with cls.verrou:
+            depart = max(time.monotonic(), cls.prochain)
+            cls.prochain = depart + 1.1
+        time.sleep(max(0, depart - time.monotonic()))
+
+    @classmethod
+    def ralentir(cls):
+        with cls.verrou:
+            cls.prochain = max(cls.prochain, time.monotonic() + 5)
+
+
 def telecharger(url):
     """Le contenu de l'adresse, ou None s'il n'y a rien là."""
     demande = urllib.request.Request(url, headers={'User-Agent': 'importer-musique/1.0'})
-    raison = ''
+    musicbrainz, raison = url.startswith(MUSICBRAINZ), ''
     for essai in range(3):
-        time.sleep(1.1 if essai == 0 else 5 * 2 ** essai)      # MusicBrainz permet une demande par seconde
+        time.sleep(5 * essai)
+        if musicbrainz:
+            Tour.attendre()
         try:
             with urllib.request.urlopen(demande, timeout=30) as r:
                 contenu = r.read(POCHETTE_MAX + 1)
@@ -1451,6 +1473,8 @@ def telecharger(url):
             if e.code in (400, 404):
                 return None
             raison = f'{urllib.parse.urlsplit(e.url or url).hostname} répond {e.code}'
+            if musicbrainz:
+                Tour.ralentir()
         except (OSError, http.client.HTTPException) as e:
             raison = f'{urllib.parse.urlsplit(url).hostname} : {e}'
     raise SiteMuet(raison)
@@ -1571,31 +1595,46 @@ def albums_de_la_tour(liste):
     return albums
 
 
-def illustrer_album(liste, dossier, chansons):
-    """Donne (vrai si l'album a maintenant une pochette qu'il n'avait pas, l'année ou '')."""
-    images = {r['id']: pochette_de(MUSIQUE / os.fsdecode(r['chemin'])) for r in chansons}
-    image, annee = next((i for i in images.values() if i), None), ''
-    ajoutee = not image
-    if ajoutee:
-        artiste, album = Path(os.fsdecode(dossier)).parts
-        tags = tags_du_fichier(MUSIQUE / os.fsdecode(chansons[0]['chemin']))
-        image, annee = chercher_album(tags.get('album_artist') or tags.get('artist') or artiste, tags.get('album') or album)
-    if not image:
-        return False, annee
+def trouver_pochette(dossier, chansons):
+    """Donne ({chanson : son image ou None}, l'image de l'album ou None, l'année ou '', la raison d'un raté ou ''). N'écrit rien."""
+    fichiers = {r['id']: MUSIQUE / os.fsdecode(r['chemin']) for r in chansons}
+    images = {numero: pochette_de(f) for numero, f in fichiers.items() if f.exists()}
+    image = next((i for i in images.values() if i), None)
+    if image or not images:
+        return images, image, '', ''
+    artiste, album = Path(os.fsdecode(dossier)).parts
+    tags = tags_du_fichier(fichiers[next(iter(images))])
+    try:
+        return images, *chercher_album(tags.get('album_artist') or tags.get('artist') or artiste, tags.get('album') or album), ''
+    except SiteMuet as e:
+        return images, None, '', str(e)
+
+
+def poser_pochette(liste, dossier, chansons, images, image):
+    """Met l'image dans les chansons qui n'en ont pas, et à côté. Vrai si l'album n'en avait aucune."""
     for r in chansons:
-        if not images[r['id']]:
+        if r['id'] in images and not images[r['id']]:
             illustrer(liste, r, image)
-    cover = MUSIQUE / os.fsdecode(dossier) / ('cover.png' if image.startswith(b'\x89PNG') else 'cover.jpg')
-    if not list(cover.parent.glob('cover.*')):
-        cover.write_bytes(image)
-    return ajoutee, annee
+    dossier = MUSIQUE / os.fsdecode(dossier)
+    with verrou('musique'):
+        if dossier.is_dir() and not list(dossier.glob('cover.*')):      # l'album a pu changer de nom pendant la recherche
+            temp = IMPORT / 'nom-cover'
+            temp.write_bytes(image)
+            os.replace(temp, dossier / ('cover.png' if image.startswith(b'\x89PNG') else 'cover.jpg'))
+    return not any(images.values())
 
 
-def illustrer_tout(liste):
+def albums_a_illustrer(liste, essayes):
     faits = {r['dossier']: r['chansons'] for r in liste.base.execute('SELECT dossier, chansons FROM albums')}
-    albums = [(d, c) for d, c in albums_de_la_tour(liste).items() if faits.get(d) != len(c)]
+    return [(d, c) for d, c in albums_de_la_tour(liste).items() if len(c) not in (faits.get(d), essayes.get(d))]
+
+
+def illustrer_tout(liste, essayes):
+    """« essayes » : les albums déjà regardés cette fois-ci, même ratés."""
+    albums = albums_a_illustrer(liste, essayes)
     if not albums:
         return
+    essayes.update((d, len(c)) for d, c in albums)
     print(f'🖼 Je regarde les pochettes de {pluriel(len(albums), "album", "albums")}…', flush=True)
     ajoutees, rates, raison = illustrer_albums(liste, albums, 'Pochettes')
     if rates:
@@ -1609,30 +1648,38 @@ def illustrer_tout(liste):
 
 def illustrer_albums(liste, albums, texte):
     """Donne (le nombre de pochettes trouvées, les albums ratés, la dernière raison). Un raté n'arrête pas les autres."""
-    avancement, ajoutees, rates, raison, de_suite = Avancement(texte), 0, [], '', 0
-    for i, (dossier, chansons) in enumerate(albums, 1):
-        try:
-            ajoutee, annee = illustrer_album(liste, dossier, chansons)
-        except SiteMuet as e:
-            rates.append((dossier, chansons))
-            raison, de_suite = str(e), de_suite + 1
-            if de_suite == RATES_MAX:       # le site est en panne : inutile d'insister toute la nuit
-                return ajoutees, rates + albums[i:], raison
-            continue
-        ajoutees, de_suite = ajoutees + ajoutee, 0
-        with liste.base:
-            liste.base.execute('INSERT OR REPLACE INTO albums VALUES (?,?,?)', (dossier, len(chansons), annee))
-        avancement.montrer(i, len(albums))
-    return ajoutees, rates, raison
+    avancement, ajoutees, rates, derniere, de_suite, fait = Avancement(texte), 0, [], '', 0, 0
+    with concurrent.futures.ThreadPoolExecutor(EN_MEME_TEMPS) as equipe:
+        for debut in range(0, len(albums), EN_MEME_TEMPS * 4):
+            groupe = albums[debut:debut + EN_MEME_TEMPS * 4]
+            for (dossier, chansons), (images, image, annee, raison) in zip(groupe, equipe.map(lambda a: trouver_pochette(*a), groupe)):
+                fait += 1
+                if raison:
+                    rates.append((dossier, chansons))
+                    derniere, de_suite = raison, de_suite + 1
+                    continue
+                de_suite = 0
+                if image:
+                    ajoutees += poser_pochette(liste, dossier, chansons, images, image)
+                with liste.base:
+                    liste.base.execute('INSERT OR REPLACE INTO albums VALUES (?,?,?)', (dossier, len(chansons), annee))
+                avancement.montrer(fait, len(albums))
+            if de_suite >= RATES_MAX:       # le site est en panne : inutile d'insister toute la nuit
+                return ajoutees, rates + albums[fait:], derniere
+    return ajoutees, rates, derniere
 
 
 def completer():
     preparer()
-    nettoyer('nom')
-    liste = Liste()
-    ranger_rebassees(liste)
-    classer_par_dossiers(liste)
-    illustrer_tout(liste)
+    with verrou('musique'):
+        nettoyer('nom')
+    liste, essayes = Liste(), {}
+    while True:
+        ranger_rebassees(liste)
+        classer_par_dossiers(liste)
+        if not albums_a_illustrer(liste, essayes):
+            break
+        illustrer_tout(liste, essayes)      # des noms ont pu changer pendant ce temps : on regarde encore après
     incompletes = len(a_reconnaitre(liste))
     if incompletes and liste.en_attente(1)[1] == 0:
         print(f'🏷 Il manque le titre, l\'artiste ou l\'album de {pluriel(incompletes, "chanson", "chansons")}. '

@@ -36,13 +36,20 @@ sudo udevadm control --reload
 sudo systemctl enable -q importer-musique-noms.service
 sudo systemctl enable -q importer-musique-tri.path
 sudo systemctl stop importer-musique-tri.path
-if [[ "$(systemctl show -p ActiveState --value importer-musique-tri.service)" == "activating" ]]; then
-  # Un tri roule avec l'ancienne version : il s'arrête net, et la nouvelle reprend où il était rendu.
-  # KILL et non TERM : sinon, une chanson coupée au milieu de l'écoute pourrait passer pour illisible.
-  sudo systemctl kill --signal=KILL importer-musique-tri.service
-  while [[ "$(systemctl show -p ActiveState --value importer-musique-tri.service)" == *activating ]]; do sleep 1; done
-  sudo systemctl reset-failed importer-musique-tri.service 2>/dev/null || true
+# Un travail en cours avec l'ancienne version s'arrête net, et la nouvelle reprend où il était rendu.
+# KILL et non TERM : sinon, une chanson coupée au milieu de l'écoute pourrait passer pour illisible.
+arreter() {
+  [[ "$(systemctl show -p ActiveState --value "$1")" == "activating" ]] || return 1
+  sudo systemctl kill --signal=KILL "$1"
+  while [[ "$(systemctl show -p ActiveState --value "$1")" == *activating ]]; do sleep 1; done
+  sudo systemctl reset-failed "$1" 2>/dev/null || true
+}
+if arreter importer-musique-tri.service; then
   echo "↻ Le tri reprend où il était rendu, avec la nouvelle version."
+fi
+if arreter importer-musique-noms.service; then
+  sudo systemctl start --no-block importer-musique-noms.service
+  echo "↻ La recherche des pochettes reprend où elle était rendue, avec la nouvelle version."
 fi
 sudo systemctl start importer-musique-tri.path      # reprend tout seul s'il reste des chansons à trier
 
