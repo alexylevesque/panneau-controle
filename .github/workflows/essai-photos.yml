@@ -24,5 +24,5 @@ jobs:
           icacls F:\Refuse\sous /inheritance:r /grant "SYSTEM:(OI)(CI)F" | Out-Null
           '@echo off','set SystemDrive=F:','(echo O&echo O)| K:\copier-photos.bat > C:\Users\Public\o.txt 2>&1' | Set-Content -Encoding ascii C:\Users\Public\go.bat
           runas /trustlevel:0x20000 "C:\Users\Public\go.bat"; sleep 12
-          "=== FICH"; Get-Content C:\Users\Public\o.txt -Tail 22; "--- refuses:"; Get-Content K:\Photos-laptop\dossiers-refuses.txt; "--- brut:"; Get-Content K:\Photos-laptop\verification.txt | % { "[" + $_ + "]" }; "=== COMPTE"
+          "=== FICH"; Get-Content C:\Users\Public\o.txt -Tail 22; "--- refuses:"; Get-Content K:\Photos-laptop\dossiers-refuses.txt; "--- erreurs:"; Select-String -Path C:\Users\Public\o.txt -Pattern "ERR|denied|Refuse" | % { "[" + $_.Line + "]" }; "--- brut:"; Get-Content K:\Photos-laptop\verification.txt | % { "[" + $_ + "]" }; "=== COMPTE"
           exit 0
