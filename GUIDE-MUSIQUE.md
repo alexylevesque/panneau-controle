@@ -65,7 +65,7 @@ La première fois, il demande deux clés gratuites d'[AcoustID](https://acoustid
 | `importer-musique annuler-noms` | Remet les noms d'avant |
 
 - C'est le son qui décide, pas l'allure du titre. Si le son confirme « abcedf », le titre reste.
-- S'il y a un doute, la chanson n'est pas dans la liste.
+- S'il y a un doute, la chanson garde son nom : autre artiste (souvent une reprise du même titre), autre titre, remix ou concert dans un seul des deux noms, artiste invité perdu. Pour voir ces cas : `importer-musique liste-noms douteux`
 - `importer-musique reconnaitre tout` compare aussi les chansons qui ont déjà un nom complet. La liste vient avant, comme d'habitude.
 
 ## Le dossier `Solo`, pareil sur la clé et sur la tour
