@@ -2,7 +2,7 @@
 # Installe l'importation de la musique sur la Z200 : quand on branche une clé USB, les nouvelles chansons sont prises toutes seules.
 # À lancer sur la Z200 (en SSH), avec ton utilisateur normal (pas root) :
 #   curl -fsSL https://raw.githubusercontent.com/alexylevesque/panneau-controle/main/serveur/installer-musique.sh | bash
-# On peut le relancer sans danger. Il n'arrête aucune conversion de DVD et ne redémarre rien.
+# On peut le relancer sans danger. Il n'arrête aucune conversion de DVD. Un tri en cours reprend où il était rendu.
 set -euo pipefail
 SOURCE="${MUSIQUE_SOURCE:-https://raw.githubusercontent.com/alexylevesque/panneau-controle/main/serveur/musique}"
 
@@ -35,7 +35,16 @@ sudo systemctl daemon-reload
 sudo udevadm control --reload
 sudo systemctl enable -q importer-musique-noms.service
 sudo systemctl enable -q importer-musique-tri.path
-sudo systemctl restart importer-musique-tri.path   # n'arrête pas un tri en cours
+sudo systemctl stop importer-musique-tri.path
+if [[ "$(systemctl show -p ActiveState --value importer-musique-tri.service)" == "activating" ]]; then
+  # Un tri roule avec l'ancienne version : il s'arrête net, et la nouvelle reprend où il était rendu.
+  # KILL et non TERM : sinon, une chanson coupée au milieu de l'écoute pourrait passer pour illisible.
+  sudo systemctl kill --signal=KILL importer-musique-tri.service
+  while [[ "$(systemctl show -p ActiveState --value importer-musique-tri.service)" == *activating ]]; do sleep 1; done
+  sudo systemctl reset-failed importer-musique-tri.service 2>/dev/null || true
+  echo "↻ Le tri reprend où il était rendu, avec la nouvelle version."
+fi
+sudo systemctl start importer-musique-tri.path      # reprend tout seul s'il reste des chansons à trier
 
 echo
 if mountpoint -q /mnt/musique; then
