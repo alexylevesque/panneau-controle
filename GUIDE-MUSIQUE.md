@@ -81,7 +81,19 @@ L'album d'avant est gardé en note. Pour tout remettre comme avant sur la tour :
 
 ## Les pochettes
 
-Après chaque tri, la tour cherche les pochettes qui manquent sur [MusicBrainz](https://musicbrainz.org) et le [Cover Art Archive](https://coverartarchive.org) (gratuits, sans compte). Seulement le nom de l'artiste et de l'album sont envoyés. S'il y a un doute sur l'album, rien n'est ajouté. Pour les chansons de `Solo`, rien n'est cherché, mais une image déjà dans la chanson reste.
+Après chaque tri, la tour cherche les pochettes qui manquent sur [MusicBrainz](https://musicbrainz.org) et le [Cover Art Archive](https://coverartarchive.org) (gratuits, sans compte). Si l'image n'y est pas, elle essaie [TheAudioDB](https://www.theaudiodb.com), le site que Jellyfin utilise aussi. Si un site est occupé, elle réessaie toute seule plus tard. Seulement le nom de l'artiste et de l'album sont envoyés. S'il y a un doute sur l'album, rien n'est ajouté. Pour les chansons de `Solo`, rien n'est cherché, mais une image déjà dans la chanson reste.
+
+`importer-musique bilan` dit combien d'albums ont une pochette, et lesquels n'en ont pas. Dans Jellyfin, il faut relancer une analyse de la bibliothèque pour les voir.
+
+## Les albums en double
+
+Le même album écrit de deux façons (« L'Album » et « L Album », « LOFT » et « Loft », « Drake » et « Drake & Rihanna », « 21 » et une chanson de « 21 (Deluxe Edition) ») peut être réuni :
+
+```
+importer-musique doubles
+```
+
+La liste s'affiche d'abord, et rien ne change sans un OUI. Après, les prochains albums en double sont réunis tout seuls, sur la tour et sur la clé. Deux albums d'au moins 3 chansons chacun, comme « Album » et « Album (Deluxe) », restent séparés. Pour revenir en arrière : `importer-musique annuler-doubles`.
 
 ## Remettre la clé au propre
 
