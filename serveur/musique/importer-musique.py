@@ -491,8 +491,10 @@ class Liste:
         infos = None if inchangee and connue['graves'] else analyser(MUSIQUE / os.fsdecode(chemin))
         if not infos:
             return
-        numero, nom = (connue['id'], connue['nom'] if inchangee else None) if connue else (disparues.pop(infos['md5'], None), None)
-        if numero and not connue:
+        numero, nom = connue['id'] if connue else disparues.pop(infos['md5'], None), None
+        if inchangee:
+            nom = connue['nom']
+        elif numero and not connue:
             nom = NOM_COMPLET       # la personne l'a déplacée elle-même : son classement est le bon
         self.noter(os.fsdecode(chemin), infos, numero, nom)
 
