@@ -15,7 +15,7 @@ ProtectHome=yes
 PrivateTmp=yes
 PrivateNetwork=yes
 NoNewPrivileges=yes
-# Le panneau et les films passent en premier
+# Le panneau et les films qu'on regarde passent en premier. Le tri passe avant la conversion des DVD (10), sans l'arrêter
 Nice=19
-CPUWeight=10
+CPUWeight=30
 IOSchedulingClass=idle

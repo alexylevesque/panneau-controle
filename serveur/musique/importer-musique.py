@@ -80,6 +80,8 @@ BITS_DIFFERENTS_10S = 0.35  # sur n'importe quel bout de 10 secondes : une autre
 # L'empreinte n'entend presque pas les basses. On les mesure à part, par rapport au reste de la chanson : une version rebassée est gardée
 MESURES = {'tres_graves': 'lowpass=f=33,lowpass=f=33', 'graves': 'highpass=f=36,lowpass=f=70', 'reste': 'highpass=f=150,lowpass=f=1500'}
 GRAVES_DIFFERENTS = 1.5     # décibels : le même enregistrement en MP3 et en FLAC change de moins de 0,3
+LONG_MIX = 15 * 60          # secondes : un mix ou un album complet en un fichier. Il est un doublon seulement si c'est exactement le même son
+EMPREINTE_ACOUSTID = 948    # nombres : AcoustID compare les 2 premières minutes
 GRAVES_MIN = -30            # plus bas, il n'y a pas vraiment de basses à comparer
 REBASSED = 'Rebassed'       # sur la clé et sur la tour : les versions aux basses changées, avec leurs Hz dans le nom
 HZ = re.compile(r'\b([1-6]\d) ?[-,] ?([2-9]\d)(?!\d)')
@@ -261,7 +263,7 @@ def niveau(fichier):
 
 
 def memes_graves(a, b):
-    return all(abs(float(x) - float(y)) <= GRAVES_DIFFERENTS for x, y in zip(a.split(), b.split()))
+    return bool(a and b) and all(abs(float(x) - float(y)) <= GRAVES_DIFFERENTS for x, y in zip(a.split(), b.split()))
 
 
 def versions_differentes(a, b):
@@ -270,6 +272,58 @@ def versions_differentes(a, b):
         return True
     hz_a, hz_b = set(HZ.findall(a)), set(HZ.findall(b))
     return bool(REBASSEE.search(a) and hz_a and hz_b and not hz_a & hz_b)
+
+
+def mesurer_graves(fichier):
+    """Les basses de la chanson par rapport au reste, ou '' si ça ne marche pas. C'est long : seulement quand deux chansons se ressemblent."""
+    with tempfile.TemporaryDirectory(dir=IMPORT, prefix='tri-') as temp:
+        r = ffmpeg('ffmpeg', *entree(fichier), '-filter_complex', mesures(temp),
+                   *(x for nom in MESURES for x in ('-map', f'[{nom}]', '-f', 'null', '-')))
+        if r is None or r.returncode:
+            return ''
+        niveaux = {nom: niveau(Path(temp, nom)) for nom in MESURES}
+    return ' '.join(f'{max(niveaux[n] - niveaux["reste"], GRAVES_MIN):.2f}' for n in ('tres_graves', 'graves'))
+
+
+def pour_acoustid(empreinte):
+    """Le début de l'empreinte, écrit comme AcoustID le demande (le format compressé de Chromaprint, algorithme 1)."""
+    nombres = array.array('I', empreinte)[:EMPREINTE_ACOUSTID]
+    normaux, exceptions, avant = [], [], 0
+    for nombre in nombres:
+        change, dernier, avant = nombre ^ avant, 0, nombre
+        for bit in range(1, 33):
+            if change >> (bit - 1) & 1:
+                normaux.append(min(bit - dernier, 7))
+                if bit - dernier >= 7:
+                    exceptions.append(bit - dernier - 7)
+                dernier = bit
+        normaux.append(0)
+    octets = bytes([1]) + len(nombres).to_bytes(3, 'big') + en_bits(normaux, 3) + en_bits(exceptions, 5)
+    return base64.urlsafe_b64encode(octets).decode('ascii').rstrip('=')
+
+
+def en_bits(valeurs, taille):
+    total = sum(v << (i * taille) for i, v in enumerate(valeurs)) if len(valeurs) < 64 else int(''.join(f'{v:0{taille}b}' for v in reversed(valeurs)), 2)
+    return total.to_bytes((len(valeurs) * taille + 7) // 8, 'little')
+
+
+def ecouter(fichier):
+    """Donne (la somme de contrôle du son exact, son empreinte, vrai s'il y a eu des erreurs), ou None. Une seule lecture donne tout."""
+    with tempfile.TemporaryDirectory(dir=IMPORT, prefix='tri-') as temp:
+        r = ffmpeg('ffmpeg', *entree(fichier), '-map', SON, '-c:a', 'pcm_s24le', '-f', 'md5', f'{temp}/md5',
+                   '-map', SON, '-ac', '2', '-f', 'chromaprint', '-fp_format', 'raw', f'{temp}/empreinte')
+        if r is None or r.returncode:
+            return None
+        return Path(temp, 'md5').read_text().strip(), Path(temp, 'empreinte').read_bytes(), bool(r.stderr.strip())
+
+
+def survoler(fichier):
+    """Comme « ecouter », pour un long mix : on vérifie que le début se lit, et la somme de contrôle vient du son encore compressé."""
+    debut = ffmpeg('ffmpeg', *entree(fichier), '-map', SON, '-t', '20', '-f', 'null', '-')
+    r = ffmpeg('ffmpeg', *entree(fichier), '-map', SON, '-c', 'copy', '-f', 'md5', '-')
+    if not debut or debut.returncode or not r or r.returncode:
+        return None
+    return f'long {r.stdout.decode().strip()}', b'', False
 
 
 def analyser(fichier):
@@ -281,28 +335,21 @@ def analyser(fichier):
     son = next((s for s in infos.get('streams', []) if s.get('codec_type') == 'audio'), None)
     if not son:
         return None
-    with tempfile.TemporaryDirectory(dir=IMPORT, prefix='tri-') as temp:
-        # Une seule lecture donne tout : la somme de contrôle du son exact, son empreinte, et celle du début pour AcoustID
-        r = ffmpeg('ffmpeg', *entree(fichier), '-map', SON, '-c:a', 'pcm_s24le', '-f', 'md5', f'{temp}/md5',
-                   '-map', SON, '-ac', '2', '-f', 'chromaprint', '-fp_format', 'raw', f'{temp}/empreinte',
-                   '-map', SON, '-ac', '2', '-t', '120', '-f', 'chromaprint', '-fp_format', 'base64', f'{temp}/acoustid',
-                   '-filter_complex', mesures(temp), *(x for nom in MESURES for x in ('-map', f'[{nom}]', '-f', 'null', '-')))
-        if r is None or r.returncode:
-            return None
-        md5 = Path(temp, 'md5').read_text().strip()
-        empreinte = Path(temp, 'empreinte').read_bytes()
-        acoustid = Path(temp, 'acoustid').read_text().strip()
-        niveaux = {nom: niveau(Path(temp, nom)) for nom in MESURES}
+    sans_perte = bool(SANS_PERTE.match(son.get('codec_name', '')))
+    long_mix = not sans_perte and float(infos['format'].get('duration') or 0) > LONG_MIX
+    entendu = survoler(fichier) if long_mix else ecouter(fichier)
+    if not entendu:
+        return None
+    md5, empreinte, erreurs = entendu
     if md5.endswith('d41d8cd98f00b204e9800998ecf8427e'):    # aucun son
         return None
     tags = {}
     for source in (son.get('tags'), infos['format'].get('tags')):
         tags.update({k.lower(): propre(v).strip() for k, v in (source or {}).items()})
-    sans_perte = bool(SANS_PERTE.match(son.get('codec_name', '')))
-    abimee = sans_perte and bool(r.stderr.strip())          # les MP3 ont souvent de petites erreurs sans importance
+    abimee = sans_perte and erreurs          # les MP3 ont souvent de petites erreurs sans importance
     return {
-        'md5': md5, 'empreinte': empreinte, 'acoustid': acoustid, 'tags': vrais_tags(tags),
-        'graves': ' '.join(f'{max(niveaux[n] - niveaux["reste"], GRAVES_MIN):.2f}' for n in ('tres_graves', 'graves')),
+        'md5': md5, 'empreinte': empreinte, 'acoustid': pour_acoustid(empreinte) if empreinte else '', 'tags': vrais_tags(tags),
+        'graves': '', 'fichier': fichier,
         'abimee': abimee,
         'sans_perte': sans_perte and not abimee,
         'debit': 0 if abimee else int(son.get('bit_rate') or infos['format'].get('bit_rate') or 0),
@@ -457,6 +504,7 @@ class Liste:
             CREATE TABLE IF NOT EXISTS propositions (id INTEGER PRIMARY KEY AUTOINCREMENT, chanson INTEGER UNIQUE, nom TEXT);
             CREATE TABLE IF NOT EXISTS renommees (chanson INTEGER PRIMARY KEY, chemin BLOB, tags TEXT);
             CREATE TABLE IF NOT EXISTS albums (dossier BLOB PRIMARY KEY, chansons INTEGER, annee TEXT);
+            CREATE TABLE IF NOT EXISTS fichiers (somme BLOB PRIMARY KEY, chanson INTEGER);
             CREATE TABLE IF NOT EXISTS attente (id INTEGER PRIMARY KEY AUTOINCREMENT, cle TEXT, chemin BLOB, taille INTEGER, date INTEGER);""")
         if 'nom' not in {c['name'] for c in self.base.execute('PRAGMA table_info(chansons)')}:
             with self.base:
@@ -476,7 +524,7 @@ class Liste:
         s = (MUSIQUE / chemin).stat()
         nom = etat_nom(infos['tags']) if nom is None else nom
         valeurs = (os.fsencode(chemin), s.st_size, s.st_mtime_ns, infos['md5'], infos['empreinte'], infos['sans_perte'], infos['debit'],
-                   infos['acoustid'], nom, infos['graves'])
+                   infos['acoustid'], nom, infos['graves'] or '')
         with self.base:
             if numero:
                 self.base.execute('UPDATE chansons SET chemin=?, taille=?, date=?, md5=?, empreinte=?, sans_perte=?, debit=?, acoustid=?, nom=?, graves=? '
@@ -486,21 +534,19 @@ class Liste:
                                      'VALUES (?,?,?,?,?,?,?,?,?,?)', valeurs).lastrowid
 
     def relire(self, chemin, s, connue, disparues):
-        """Analyse un fichier nouveau ou changé, ou qui vient d'une version qui ne mesurait pas les basses."""
+        """Analyse un fichier nouveau ou changé."""
         inchangee = bool(connue) and (connue['taille'], connue['date']) == (s.st_size, s.st_mtime_ns)
-        infos = None if inchangee and connue['graves'] else analyser(MUSIQUE / os.fsdecode(chemin))
+        infos = None if inchangee else analyser(MUSIQUE / os.fsdecode(chemin))
         if not infos:
             return
         numero, nom = connue['id'] if connue else disparues.pop(infos['md5'], None), None
-        if inchangee:
-            nom = connue['nom']
-        elif numero and not connue:
+        if numero and not connue:
             nom = NOM_COMPLET       # la personne l'a déplacée elle-même : son classement est le bon
         self.noter(os.fsdecode(chemin), infos, numero, nom)
 
     def mettre_a_jour(self):
         """Suit ce que la personne a ajouté, déplacé ou effacé elle-même dans le dossier de musique."""
-        connues = {r['chemin']: r for r in self.base.execute('SELECT id, chemin, taille, date, md5, nom, graves FROM chansons')}
+        connues = {r['chemin']: r for r in self.base.execute('SELECT id, chemin, taille, date, md5 FROM chansons')}
         presentes = {os.fsencode(os.path.relpath(f, MUSIQUE)): s for f, s in chansons_du_dossier(MUSIQUE)}
         disparues = {r['md5']: r['id'] for c, r in connues.items() if c not in presentes}
         for chemin, s in presentes.items():
@@ -516,10 +562,28 @@ class Liste:
         vues = self.base.execute('SELECT chemin FROM vues WHERE chanson=? ORDER BY chemin', (chanson['id'],))
         return ' / '.join(os.fsdecode(c) for c in (chanson['chemin'], *(r['chemin'] for r in vues)))
 
-    def meme_version(self, infos, nom, chanson):
-        return (meme_son(infos['empreinte'], chanson['empreinte']) and fiable(chanson['empreinte'])
-                and memes_graves(infos['graves'], chanson['graves'] or '') and not versions_differentes(nom, self.noms_connus(chanson)))
+    def graves_de(self, chanson):
+        """Les basses d'une chanson de la tour, mesurées la première fois qu'une autre lui ressemble."""
+        graves = chanson['graves'] or mesurer_graves(MUSIQUE / os.fsdecode(chanson['chemin']))
+        if graves != chanson['graves']:
+            with self.base:
+                self.base.execute('UPDATE chansons SET graves=? WHERE id=?', (graves, chanson['id']))
+        return graves
 
+    def meme_version(self, infos, nom, chanson):
+        if not meme_son(infos['empreinte'], chanson['empreinte']) or not fiable(chanson['empreinte']) \
+                or versions_differentes(nom, self.noms_connus(chanson)):
+            return False
+        infos['graves'] = infos['graves'] or mesurer_graves(infos['fichier'])
+        return memes_graves(infos['graves'], self.graves_de(chanson))
+
+    def fichiers_connus(self):
+        """{somme de contrôle d'un fichier : sa chanson} : le laptop a souvent plusieurs copies exactes du même fichier."""
+        return dict(self.base.execute('SELECT somme, chanson FROM fichiers WHERE chanson IN (SELECT id FROM chansons)').fetchall())
+
+    def noter_fichier(self, somme, numero):
+        with self.base:
+            self.base.execute('INSERT OR REPLACE INTO fichiers VALUES (?,?)', (somme, numero))
     def trouver(self, infos, nom):
         exacte = self.base.execute('SELECT * FROM chansons WHERE md5=?', (infos['md5'],)).fetchone()
         if exacte or not fiable(infos['empreinte']):
@@ -636,15 +700,23 @@ def place():
 
 
 class Avancement:
-    """Dit où c'est rendu, environ une fois par 5 %."""
+    """Dit où c'est rendu : une fois par 5 %, et au moins toutes les 10 minutes, avec le temps qui reste."""
     def __init__(self, texte):
         self.texte, self.dernier = texte, 0
+        self.debut = self.quand = time.monotonic()
 
     def montrer(self, fait, total):
-        pourcent = int(100 * fait / max(total, 1))
-        if pourcent >= self.dernier + 5 and pourcent < 100:
-            self.dernier = pourcent
-            print(f'⏳ {self.texte} : {pourcent} %', flush=True)
+        pourcent, maintenant = int(100 * fait / max(total, 1)), time.monotonic()
+        if pourcent >= 100 or (pourcent < self.dernier + 5 and maintenant - self.quand < 600):
+            return
+        self.dernier, self.quand = pourcent, maintenant
+        reste = (maintenant - self.debut) * (total - fait) / max(fait, 1)
+        temps = f', encore environ {duree_simple(reste)}' if maintenant - self.debut > 300 else ''
+        print(f'⏳ {self.texte} : {pourcent} %{temps}', flush=True)
+
+
+def duree_simple(secondes):
+    return f'{round(secondes / 3600)} h' if secondes > 5400 else f'{max(1, round(secondes / 60))} min'
 
 
 # ───────── 1. Copier la clé (jamais en root) ─────────
@@ -774,30 +846,57 @@ MOTS = {'nouvelle': '✔ nouvelle', 'meilleure': '⬆ meilleure qualité', 'abim
         'illisible': '❌ illisible'}
 
 
+def regarder(fichier, connus):
+    """Donne (la somme de contrôle du fichier, ce qu'on en sait). Une copie exacte d'un fichier déjà trié n'est pas écoutée."""
+    h = hashlib.blake2b(digest_size=20)
+    with open(fichier, 'rb') as f:
+        while bloc := f.read(MO):
+            h.update(bloc)
+    return h.digest(), None if h.digest() in connus else analyser(fichier)
+
+
+def trier_une(liste, ligne, temp, copie_de, infos):
+    """Donne (ce qui s'est passé, le numéro de la chanson ou None)."""
+    relatif = os.fsdecode(ligne['chemin'])
+    copie = liste.chanson(copie_de) if copie_de else None
+    if copie and (MUSIQUE / os.fsdecode(copie['chemin'])).exists():
+        temp.unlink()
+        quoi, numero, chemin = 'deja', copie['id'], os.fsdecode(copie['chemin'])
+    else:
+        infos = infos or analyser(temp)
+        if not infos:
+            time.sleep(1)       # si c'est la tour qui arrête le tri, le signal arrive avant que le fichier soit jugé illisible
+        with verrou('musique'):
+            quoi, numero, chemin = ranger(liste, relatif, temp, infos)
+    liste.noter_vue(ligne, numero)
+    horodater(DETAILS, f'{MOTS[quoi]} : {relatif}' + (f'  →  {chemin}' if chemin else ''))
+    return quoi, numero
+
+
 def trier():
     preparer()
     nettoyer('tri')
     liste = Liste()
     with verrou('musique'):
         liste.mettre_a_jour()
-    compte = dict.fromkeys(MOTS, 0)
+    compte, connus = dict.fromkeys(MOTS, 0), liste.fichiers_connus()
     avancement = Avancement('Tri')
-    ouvriers = max(1, (os.cpu_count() or 2) // 2)
+    ouvriers = os.cpu_count() or 1
     with concurrent.futures.ThreadPoolExecutor(ouvriers) as equipe:
         while True:
             lignes, reste = liste.en_attente(ouvriers * 8)      # une autre clé peut en ajouter pendant ce temps
             if not lignes:
                 break
             fichiers = [ATTENTE / str(ligne['id']) for ligne in lignes]
-            for ligne, temp, infos in zip(lignes, fichiers, equipe.map(analyser, fichiers)):
-                relatif = os.fsdecode(ligne['chemin'])
-                with verrou('musique'):
-                    quoi, numero, chemin = ranger(liste, relatif, temp, infos)
-                    liste.noter_vue(ligne, numero)
+            for ligne, temp, (somme, infos) in zip(lignes, fichiers, equipe.map(lambda f: regarder(f, connus), fichiers)):
+                quoi, numero = trier_une(liste, ligne, temp, connus.get(somme), infos)
+                if numero:
+                    connus[somme] = numero
+                    liste.noter_fichier(somme, numero)
                 compte[quoi] += 1
-                horodater(DETAILS, f'{MOTS[quoi]} : {relatif}' + (f'  →  {chemin}' if chemin else ''))
-            fait = sum(compte.values())
-            avancement.montrer(fait, fait + reste - len(lignes))
+                reste -= 1
+                fait = sum(compte.values())
+                avancement.montrer(fait, fait + reste)
     if any(compte.values()):
         print(bilan(compte), flush=True)
 
