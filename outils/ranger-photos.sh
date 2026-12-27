@@ -3,6 +3,7 @@
 #   Albums/<nom du dossier>/      ce qui était dans un vrai dossier (« Noël 2012 »)
 #   Par date/2014/2014-07/        le reste, selon la date de la photo
 #   À vérifier/                   petites images et pochettes de musique
+# Les vidéos de musique (mix YouTube) restent sur la clé, avec leur liste dans « Vidéos laissées sur la clé.txt ».
 # Une seule copie de chaque fichier identique. La clé ne change jamais. Se relance sans rien doubler.
 # Perl est déjà sur tous les Mac, il n'y a rien à installer.
 set -u
@@ -52,6 +53,17 @@ sub album {
   return;
 }
 
+# Vidéos de musique téléchargées : pas copiées. Dans le doute (nom ou format d'appareil photo), on copie.
+my $MUSIQUE = qr/^(megamix|dance \d+|latin|country|music a classer\W*|musique pat)$/i;
+sub mix {
+  my ($rel, $nom) = @_;
+  return 0 if $nom !~ $VIDEO;
+  return 1 if $nom =~ /youtube|youtu\.be/i;
+  return 0 if $nom =~ /^(img|mvi|vid|dsc|mov|gopr|p\d|\d{8})/i || $nom =~ /\.(mov|3gp|3g2|m2?ts|mod|dv)$/i;
+  my @d = split m{/}, $rel; pop @d;
+  return scalar grep { $_ =~ $MUSIQUE } @d;
+}
+
 sub bonne { my ($a, $m, $j) = @_; $a >= 1990 && $a <= $annee && $m >= 1 && $m <= 12 && $j >= 1 && $j <= 31 }
 sub mois {
   my ($f, $nom, $mtime) = @_;
@@ -72,12 +84,13 @@ sub empreinte { my $s = eval { Digest::SHA->new(256)->addfile($_[0], 'b')->hexdi
 sub go { sprintf('%.1f Go', $_[0] / 1e9) =~ s/\./,/r }
 
 print "Je regarde ce qu'il y a sur la clé…\n";
-my (@f, $total, $illisible); $total = 0; $illisible = 0;
+my (@f, @mix, $total, $illisible); $total = 0; my $tmix = 0; $illisible = 0;
 local $SIG{__WARN__} = sub { $illisible++; print "  ⚠ $_[0]" };   # un dossier que le Mac n'arrive pas à lire
 find({ no_chdir => 1, wanted => sub {
   my ($nom) = m{([^/]+)$};
   return if $nom =~ /^\._/ || -l $_ || !-f _ || ($nom !~ $PHOTO && $nom !~ $VIDEO);
   my ($t, $m) = (stat _)[7, 9]; my $rel = substr $_, 1 + length $src;
+  if (mix($rel, $nom)) { push @mix, $rel; $tmix += $t; return }
   my $alb = album($rel); my $coin;
   $coin = 'À vérifier' if $nom =~ /^(folder|cover|front|back|albumart.*)\.\w+$/i || ($nom =~ $PHOTO && $t < 50000);
   push @f, { de => $_, nom => $nom, t => $t, m => $m, alb => $alb, coin => $coin,
@@ -86,7 +99,13 @@ find({ no_chdir => 1, wanted => sub {
 } }, $src);
 delete $SIG{__WARN__};
 die "✘ Le Mac n'arrive pas à lire toute la clé. Rien n'a été copié. Débranche-la, rebranche-la, puis recommence.\n" if $illisible;
-die "✘ Aucune photo ni vidéo dans $src\n" unless @f;
+my $note = "$dst/Vidéos laissées sur la clé.txt";
+if (@mix) {
+  open my $h, '>', $note or die "✘ Je ne peux pas écrire dans $dst : $!\n";
+  print $h "$_\n" for sort @mix; close $h or die "✘ $note : $!\n";
+  printf "%d vidéos de musique (mix YouTube) laissées sur la clé, %s.\n", scalar @mix, go($tmix);
+} else { unlink $note }
+die "✘ Aucune photo ni vidéo à ranger dans $src\n" unless @f;
 
 # Ce qui est déjà rangé (si on relance).
 my $liste = "$dst/.deja-ranges"; my %vu; my $deja = 0;
@@ -129,7 +148,8 @@ if (@rate) {
   print "✘ ", scalar @rate, " fichiers n'ont pas pu être copiés :\n"; print "    $_\n" for @rate[0 .. ($#rate < 19 ? $#rate : 19)];
   print "  N'efface pas la clé ni le laptop. Recommence la commande, puis envoie-moi ce qui s'affiche.\n"; exit 1;
 }
-print "✔ Fini : tout ce qui est sur la clé est sur le Mac, vérifié, dans :\n  $dst\n  La clé n'a pas changé.\n";
+print "✔ Fini : ", @mix ? "tout, sauf les vidéos de musique," : 'tout ce qui est sur la clé', " est sur le Mac, vérifié, dans :\n  $dst\n  La clé n'a pas changé.\n";
+print "  ", scalar @mix, " vidéos de musique sont restées sur la clé. Leur liste : Vidéos laissées sur la clé.txt\n  Regarde-la avant d'effacer la clé.\n" if @mix;
 PERL
 code=$?
 [ $code -eq 0 ] && command -v open >/dev/null && open "$DEST"
