@@ -28,7 +28,9 @@ curl -fsSL https://raw.githubusercontent.com/alexylevesque/panneau-controle/main
 | La même chanson deux fois (même en MP3 et en WAV) | Une seule, la meilleure des deux |
 | Un remix ou une version vraiment différente | Gardée à part |
 
-- Les chansons vont dans `Artiste/Album/`. Celles sans nom d'artiste vont dans `À trier`.
+- Les chansons vont dans `Artiste/Album/`. Celles sans nom d'artiste vont dans `À trier`, avec leur album si on le connaît.
+- Si une chanson n'a pas d'album écrit dedans, mais qu'elle est dans un dossier d'album sur la clé (comme `Album (2020)`), la tour se sert du dossier. `Solo` et `Musique-laptop` ne comptent pas comme des albums.
+- Si l'artiste d'un album de `À trier` est inconnu, dis-le à la tour : `importer-musique artiste "nitrous" "Don Toliver"`. Pour une chanson seule, mets son titre à la place de l'album.
 - Tu peux déplacer ou renommer des chansons, elles sont reconnues par leur son. Si tu en effaces une et qu'elle est encore sur la clé, elle revient.
 - Quand une meilleure version arrive, l'ancienne est mise de côté dans `/mnt/musique/.import/remplacees`.
 - Un peu de place reste toujours libre sur le disque. S'il en manque pour la musique, c'est écrit.
@@ -78,7 +80,7 @@ Pour la musique prise sur un laptop avec `copier-musique.bat`, une fois le tri e
 importer-musique ranger-cle
 ```
 
-- Le contenu du dossier `Musique-laptop` devient un dossier par album, comme `Discovery (2001)`. Les chansons seules ou sans album vont dans `Solo`.
+- Le contenu du dossier `Musique-laptop` devient un dossier par album, comme `Discovery (2001)`. Si tu as une seule chanson d'un album, elle va dans `Solo`, comme les chansons sans album. Le dossier d'album se fait à partir de deux chansons.
 - Un fichier en désordre est effacé seulement quand sa version classée est relue et vérifiée sur la clé. La tour garde aussi sa copie.
 - Tes autres dossiers ne changent pas, sauf si une chanson manquait dans un de tes albums. Rien n'est écrasé.
 - Si ça coupe, relance la commande : elle continue où elle était rendue.
