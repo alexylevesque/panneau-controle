@@ -1,0 +1,13 @@
+name: Essai (temporaire)
+on: { push: { branches: [claude/project-thread-3ng01v] } }
+jobs:
+  grub:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          cp outils/clavier-vostro.sh /tmp/clavier.sh; cd /tmp
+          bash clavier.sh; bash clavier.sh | tail -3; echo "code $?"
+          sudo grep -m2 "i8042" /boot/grub/grub.cfg
+          bash clavier.sh annuler | tail -1; echo "reste: $(sudo grep -c i8042 /boot/grub/grub.cfg)"
+          sudo mkdir /rofs; bash clavier.sh || echo "refus ok"
