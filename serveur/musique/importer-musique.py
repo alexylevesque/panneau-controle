@@ -479,25 +479,29 @@ class Liste:
             return self.base.execute('INSERT INTO chansons (chemin, taille, date, md5, empreinte, sans_perte, debit, acoustid, nom, graves) '
                                      'VALUES (?,?,?,?,?,?,?,?,?,?)', valeurs).lastrowid
 
+    def relire(self, chemin, s, connue, disparues):
+        """Analyse un fichier nouveau ou changé, ou qui vient d'une version qui ne mesurait pas les basses."""
+        inchangee = bool(connue) and (connue['taille'], connue['date']) == (s.st_size, s.st_mtime_ns)
+        infos = None if inchangee and connue['graves'] else analyser(MUSIQUE / os.fsdecode(chemin))
+        if not infos:
+            return
+        numero, nom = (connue['id'], connue['nom'] if inchangee else None) if connue else (disparues.pop(infos['md5'], None), None)
+        if numero and not connue:
+            nom = NOM_COMPLET       # la personne l'a déplacée elle-même : son classement est le bon
+        self.noter(os.fsdecode(chemin), infos, numero, nom)
+
     def mettre_a_jour(self):
         """Suit ce que la personne a ajouté, déplacé ou effacé elle-même dans le dossier de musique."""
         connues = {r['chemin']: r for r in self.base.execute('SELECT id, chemin, taille, date, md5, nom, graves FROM chansons')}
         presentes = {os.fsencode(os.path.relpath(f, MUSIQUE)): s for f, s in chansons_du_dossier(MUSIQUE)}
         disparues = {r['md5']: r['id'] for c, r in connues.items() if c not in presentes}
         for chemin, s in presentes.items():
-            connue = connues.get(chemin)
-            inchangee = bool(connue) and (connue['taille'], connue['date']) == (s.st_size, s.st_mtime_ns)
-            if inchangee and connue['graves']:
-                continue
-            infos = analyser(MUSIQUE / os.fsdecode(chemin))
-            if not infos:
-                continue
-            deplacee = None if connue else disparues.pop(infos['md5'], None)
-            # Si la personne l'a déplacée elle-même, son classement est le bon
-            nom = connue['nom'] if inchangee else NOM_COMPLET if deplacee else None
-            self.noter(os.fsdecode(chemin), infos, connue['id'] if connue else deplacee, nom)
+            self.relire(chemin, s, connues.get(chemin), disparues)
         with self.base:
             self.base.executemany('DELETE FROM chansons WHERE id=?', [(i,) for i in disparues.values()])
+
+    def chanson(self, numero):
+        return self.base.execute('SELECT * FROM chansons WHERE id=?', (numero,)).fetchone()
 
     def noms_connus(self, chanson):
         """Le nom de la chanson sur la tour, et tous ceux qu'elle avait sur les clés."""
@@ -1005,7 +1009,7 @@ def reconnaitre(tout=''):
     print(f'👂 J\'écoute {pluriel(len(numeros), "chanson", "chansons")}. Aucun nom ne change pour l\'instant…', flush=True)
     avancement = Avancement('Reconnaissance')
     for i, numero in enumerate(numeros, 1):
-        chanson = liste.base.execute('SELECT * FROM chansons WHERE id=?', (numero,)).fetchone()
+        chanson = liste.chanson(numero)
         if chanson and (MUSIQUE / os.fsdecode(chanson['chemin'])).exists():
             proposer(liste, chanson, cles, tout == 'tout')
         avancement.montrer(i, len(numeros))
@@ -1249,7 +1253,7 @@ def ranger_rebassees(liste):
     faites = 0
     for numero, nom_cle in a_faire.items():
         with verrou('musique'):
-            chanson = liste.base.execute('SELECT * FROM chansons WHERE id=?', (numero,)).fetchone()
+            chanson = liste.chanson(numero)
             faites += bool(chanson) and ranger_rebassee(liste, chanson, propre(nom_cle))
     if faites:
         print(f'🔊 {pluriel(faites, "version rebassée rangée", "versions rebassées rangées")} dans « {REBASSED} ».', flush=True)
@@ -1263,7 +1267,7 @@ def classer_par_dossiers(liste):
     dossiers, classees = Dossiers(liste), 0
     for numero in numeros:
         with verrou('musique'):
-            chanson = liste.base.execute('SELECT * FROM chansons WHERE id=?', (numero,)).fetchone()
+            chanson = liste.chanson(numero)
             classees += bool(chanson) and chanson['nom'] != NOM_COMPLET and classer_une(liste, chanson, dossiers)
     if classees:
         print(f'📁 {pluriel(classees, "chanson classée", "chansons classées")} d\'après les dossiers de ta clé.', flush=True)
@@ -1536,9 +1540,41 @@ def dossiers_de_la_cle(liste, chansons):
     return voulus
 
 
+def albums_deja_sur_la_cle(liste, racine, cle):
+    """{album de la tour : le dossier de la clé où sont déjà ses chansons}, comme « Future - Monster (2014) » pour « Future/Monster »."""
+    votes = {}
+    for r in liste.base.execute('SELECT v.chemin AS cle, c.chemin FROM vues v JOIN chansons c ON c.id = v.chanson WHERE v.cle=? ORDER BY v.chemin', (cle,)):
+        dossier, album = dossier_d_origine(r['cle']), os.path.dirname(r['chemin'])
+        if len(dossier.parts) == 1 and dossier.name not in (DESORDRE, SOLO, REBASSED) and album.count(b'/') == 1 and (racine / dossier).is_dir():
+            votes.setdefault(album, []).append(dossier.name)
+    return {album: max(noms, key=noms.count) for album, noms in votes.items()}
+
+
+def nommer_dossiers(voulus, chansons, deja, presents):
+    """{numéro de chanson : son dossier sur la clé}. Un dossier du même nom qui contient un autre album n'est pas mélangé."""
+    albums = {}
+    for numero, chanson in chansons.items():
+        albums.setdefault(voulus.get(numero, SOLO), set()).add(os.path.dirname(chanson['chemin']))
+    noms = {}
+    for voulu, dossiers in albums.items():
+        connu = None if voulu in (SOLO, REBASSED) else next((deja[d] for d in sorted(dossiers) if d in deja), None)
+        nom = voulu
+        if not connu and presents.get(sans_annee(voulu)) in deja.values():
+            nom = f'{os.fsdecode(min(dossiers)).split("/")[0]} - {voulu}'
+        noms[voulu] = connu or presents.setdefault(sans_annee(nom), nom_de_fichier(nom))
+    return {numero: noms[voulus.get(numero, SOLO)] for numero in chansons}
+
+
+def laisser_pochette(chanson, dossier):
+    """Une image cachée dans un nouveau dossier : icones-cle.sh en fait l'icône du dossier, sur le Mac."""
+    image = next((MUSIQUE / os.fsdecode(chanson['chemin'])).parent.glob('cover.*'), None)
+    if image and shutil.disk_usage(dossier).free > 20 * MO:
+        shutil.copyfile(image, dossier / f'.pochette{image.suffix}')
+
+
 def nom_sur_la_cle(chanson, voulu):
     vieux = Path(os.fsdecode(chanson['chemin']))
-    if voulu != SOLO:
+    if simple(voulu) != simple(SOLO):
         return vieux.name
     tags = tags_du_fichier(MUSIQUE / vieux)
     if not est_nommee(tags):
@@ -1605,13 +1641,16 @@ def plan_de_la_cle(liste, racine, cle):
     return desordre, rangees, en_album
 
 
-def ranger_une(liste, racine, cle, chanson, voulu, presents):
+def ranger_une(liste, racine, cle, chanson, nom_dossier):
     source = MUSIQUE / os.fsdecode(chanson['chemin'])
     s = source.stat()
     if shutil.disk_usage(racine).free < s.st_size + 20 * MO:
         return False
-    dossier = racine / presents.setdefault(sans_annee(voulu), nom_de_fichier(voulu))
-    final = ecrire_sur_la_cle(source, dossier, nom_sur_la_cle(chanson, voulu), int(s.st_mtime) // 2 * 2)
+    dossier = racine / nom_dossier
+    nouveau = not dossier.exists()
+    final = ecrire_sur_la_cle(source, dossier, nom_sur_la_cle(chanson, nom_dossier), int(s.st_mtime) // 2 * 2)
+    if nouveau and nom_dossier not in (SOLO, REBASSED):
+        laisser_pochette(chanson, dossier)
     vue = {'id': None, 'cle': cle, 'chemin': os.fsencode(final.relative_to(racine))}
     t = final.stat()
     liste.noter_vue({**vue, 'taille': t.st_size, 'date': t.st_mtime_ns}, chanson['id'])    # sinon elle serait reprise la prochaine fois
@@ -1634,12 +1673,13 @@ def ranger_cle(racine, cle):
         voulus = dossiers_de_la_cle(liste, chansons.keys() | en_album)
         voulus.update((i, REBASSED) for i, c in chansons.items() if c['chemin'].startswith(os.fsencode(REBASSED + '/')))
         presents = {sans_annee(d.name): d.name for d in racine.iterdir() if d.is_dir() and d.name != DESORDRE and not d.name.startswith('.')}
+        dossiers = nommer_dossiers(voulus, chansons, albums_deja_sur_la_cle(liste, racine, cle), presents)
         print(f'⏳ {pluriel(len(chansons), "chanson", "chansons")} à ranger sur la clé. Laisse-la branchée.', flush=True)
         avancement, compte = Avancement('Rangement de la clé'), {'rangee': 0, 'album': 0, 'place': 0}
         for i, (numero, chanson) in enumerate(chansons.items(), 1):
             if numero in rangees:
                 compte['album'] += 1
-            elif ranger_une(liste, racine, cle, chanson, voulus.get(numero, SOLO), presents):
+            elif ranger_une(liste, racine, cle, chanson, dossiers[numero]):
                 compte['rangee'] += 1
             else:
                 compte['place'] += 1

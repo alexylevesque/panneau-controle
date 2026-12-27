@@ -90,3 +90,13 @@ importer-musique ranger-cle
 Une version rebassée n'est jamais un doublon de l'originale : la tour compare aussi les basses, et les Hz écrits dans le nom. Deux versions avec des Hz différents sont gardées toutes les deux.
 
 Celles qui sont dans un dossier `Rebassed`, ou qui ont leurs Hz dans le nom, vont dans `Rebassed` sur la tour, avec leur nom de la clé. Elles ne sont pas envoyées à la reconnaissance au son, parce qu'elles seraient prises pour l'originale.
+
+## Les pochettes en icône des dossiers, sur le Mac
+
+`importer-musique ranger-cle` laisse une image cachée dans chaque nouveau dossier d'album. Après, branche la clé dans le Mac et colle ceci dans le Terminal du Mac :
+
+```
+curl -fsSL https://raw.githubusercontent.com/alexylevesque/panneau-controle/main/outils/icones-cle.sh | bash
+```
+
+La pochette devient l'icône du dossier. Tes autres dossiers ne changent pas.
