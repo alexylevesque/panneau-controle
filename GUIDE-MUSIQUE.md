@@ -84,3 +84,9 @@ importer-musique ranger-cle
 - Un fichier en désordre est effacé seulement quand sa version classée est relue et vérifiée sur la clé. La tour garde aussi sa copie.
 - Tes autres dossiers ne changent pas, sauf si une chanson manquait dans un de tes albums. Rien n'est écrasé.
 - Si ça coupe, relance la commande : elle continue où elle était rendue.
+
+## Les versions rebassées
+
+Une version rebassée n'est jamais un doublon de l'originale : la tour compare aussi les basses, et les Hz écrits dans le nom. Deux versions avec des Hz différents sont gardées toutes les deux.
+
+Celles qui sont dans un dossier `Rebassed`, ou qui ont leurs Hz dans le nom, vont dans `Rebassed` sur la tour, avec leur nom de la clé. Elles ne sont pas envoyées à la reconnaissance au son, parce qu'elles seraient prises pour l'originale.
