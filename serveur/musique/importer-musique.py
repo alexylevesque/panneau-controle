@@ -27,6 +27,7 @@ import difflib
 import errno
 import fcntl
 import hashlib
+import http.client
 import json
 import os
 import re
@@ -105,6 +106,7 @@ ACCORD_MIN = 0.6            # la part des sources qui doivent donner le même ar
 MUSICBRAINZ = 'https://musicbrainz.org/ws/2/release-group/'
 POCHETTES = 'https://coverartarchive.org/release-group/'
 POCHETTE_MAX = 8 * MO
+RATES_MAX = 10              # albums de suite sans réponse : le site est en panne
 DESORDRE = 'Musique-laptop'  # sur la clé : ce que copier-musique.bat a pris sur le laptop
 SOLO = 'Solo'                # sur la clé : les chansons seules ou sans album
 # Des dossiers qui ne sont pas des albums, comparés avec simple()
@@ -115,6 +117,10 @@ ANNEE = re.compile(r'[(\[]\d{4}[)\]]$')
 PISTE = re.compile(r'(?:\d-)?(\d{1,2})(?: ?[-._)] ?| +)(?=\S)')
 PART_ALBUM = 0.8            # la part des chansons d'un dossier qui doivent dire la même chose
 PAUSE = 0.4                 # secondes entre deux demandes : AcoustID en permet 3 par seconde
+
+
+class SiteMuet(Exception):
+    """Un site ne répond pas pour un album : les autres albums continuent."""
 
 
 class CleRetiree(Exception):
@@ -221,7 +227,7 @@ def lire_cle(demande):
     dossier = MONTAGES / Path(appareil).name
     monter(appareil, infos.get('TYPE'), dossier)
     try:
-        nom = infos.get('LABEL') or 'sans nom'
+        nom = re.sub(r'\\(.)', r'\1', infos.get('LABEL') or 'sans nom')     # blkid écrit « USB\ DISK »
         dire(f'🎵 Clé « {nom} » branchée, je regarde les chansons…')
         sans_root('copier', str(dossier), infos.get('UUID') or nom, appareil)
     finally:
@@ -479,25 +485,31 @@ class Liste:
             return self.base.execute('INSERT INTO chansons (chemin, taille, date, md5, empreinte, sans_perte, debit, acoustid, nom, graves) '
                                      'VALUES (?,?,?,?,?,?,?,?,?,?)', valeurs).lastrowid
 
+    def relire(self, chemin, s, connue, disparues):
+        """Analyse un fichier nouveau ou changé, ou qui vient d'une version qui ne mesurait pas les basses."""
+        inchangee = bool(connue) and (connue['taille'], connue['date']) == (s.st_size, s.st_mtime_ns)
+        infos = None if inchangee and connue['graves'] else analyser(MUSIQUE / os.fsdecode(chemin))
+        if not infos:
+            return
+        numero, nom = connue['id'] if connue else disparues.pop(infos['md5'], None), None
+        if inchangee:
+            nom = connue['nom']
+        elif numero and not connue:
+            nom = NOM_COMPLET       # la personne l'a déplacée elle-même : son classement est le bon
+        self.noter(os.fsdecode(chemin), infos, numero, nom)
+
     def mettre_a_jour(self):
         """Suit ce que la personne a ajouté, déplacé ou effacé elle-même dans le dossier de musique."""
         connues = {r['chemin']: r for r in self.base.execute('SELECT id, chemin, taille, date, md5, nom, graves FROM chansons')}
         presentes = {os.fsencode(os.path.relpath(f, MUSIQUE)): s for f, s in chansons_du_dossier(MUSIQUE)}
         disparues = {r['md5']: r['id'] for c, r in connues.items() if c not in presentes}
         for chemin, s in presentes.items():
-            connue = connues.get(chemin)
-            inchangee = bool(connue) and (connue['taille'], connue['date']) == (s.st_size, s.st_mtime_ns)
-            if inchangee and connue['graves']:
-                continue
-            infos = analyser(MUSIQUE / os.fsdecode(chemin))
-            if not infos:
-                continue
-            deplacee = None if connue else disparues.pop(infos['md5'], None)
-            # Si la personne l'a déplacée elle-même, son classement est le bon
-            nom = connue['nom'] if inchangee else NOM_COMPLET if deplacee else None
-            self.noter(os.fsdecode(chemin), infos, connue['id'] if connue else deplacee, nom)
+            self.relire(chemin, s, connues.get(chemin), disparues)
         with self.base:
             self.base.executemany('DELETE FROM chansons WHERE id=?', [(i,) for i in disparues.values()])
+
+    def chanson(self, numero):
+        return self.base.execute('SELECT * FROM chansons WHERE id=?', (numero,)).fetchone()
 
     def noms_connus(self, chanson):
         """Le nom de la chanson sur la tour, et tous ceux qu'elle avait sur les clés."""
@@ -1005,7 +1017,7 @@ def reconnaitre(tout=''):
     print(f'👂 J\'écoute {pluriel(len(numeros), "chanson", "chansons")}. Aucun nom ne change pour l\'instant…', flush=True)
     avancement = Avancement('Reconnaissance')
     for i, numero in enumerate(numeros, 1):
-        chanson = liste.base.execute('SELECT * FROM chansons WHERE id=?', (numero,)).fetchone()
+        chanson = liste.chanson(numero)
         if chanson and (MUSIQUE / os.fsdecode(chanson['chemin'])).exists():
             proposer(liste, chanson, cles, tout == 'tout')
         avancement.montrer(i, len(numeros))
@@ -1249,7 +1261,7 @@ def ranger_rebassees(liste):
     faites = 0
     for numero, nom_cle in a_faire.items():
         with verrou('musique'):
-            chanson = liste.base.execute('SELECT * FROM chansons WHERE id=?', (numero,)).fetchone()
+            chanson = liste.chanson(numero)
             faites += bool(chanson) and ranger_rebassee(liste, chanson, propre(nom_cle))
     if faites:
         print(f'🔊 {pluriel(faites, "version rebassée rangée", "versions rebassées rangées")} dans « {REBASSED} ».', flush=True)
@@ -1263,7 +1275,7 @@ def classer_par_dossiers(liste):
     dossiers, classees = Dossiers(liste), 0
     for numero in numeros:
         with verrou('musique'):
-            chanson = liste.base.execute('SELECT * FROM chansons WHERE id=?', (numero,)).fetchone()
+            chanson = liste.chanson(numero)
             classees += bool(chanson) and chanson['nom'] != NOM_COMPLET and classer_une(liste, chanson, dossiers)
     if classees:
         print(f'📁 {pluriel(classees, "chanson classée", "chansons classées")} d\'après les dossiers de ta clé.', flush=True)
@@ -1323,7 +1335,8 @@ def donner_artiste(quoi='', artiste=''):
 def telecharger(url):
     """Le contenu de l'adresse, ou None s'il n'y a rien là."""
     demande = urllib.request.Request(url, headers={'User-Agent': 'importer-musique/1.0'})
-    for essai in range(4):
+    raison = ''
+    for essai in range(3):
         time.sleep(1.1 if essai == 0 else 5 * 2 ** essai)      # MusicBrainz permet une demande par seconde
         try:
             with urllib.request.urlopen(demande, timeout=30) as r:
@@ -1332,9 +1345,10 @@ def telecharger(url):
         except urllib.error.HTTPError as e:
             if e.code in (400, 404):
                 return None
-        except OSError:
-            pass
-    raise Refus('❌ Le site des pochettes ne répond pas. Je réessaierai la prochaine fois.')
+            raison = f'{urllib.parse.urlsplit(e.url or url).hostname} répond {e.code}'
+        except (OSError, http.client.HTTPException) as e:
+            raison = f'{urllib.parse.urlsplit(url).hostname} : {e}'
+    raise SiteMuet(raison)
 
 
 def nom_album(album):
@@ -1478,14 +1492,33 @@ def illustrer_tout(liste):
     if not albums:
         return
     print(f'🖼 Je regarde les pochettes de {pluriel(len(albums), "album", "albums")}…', flush=True)
-    avancement, ajoutees = Avancement('Pochettes'), 0
+    ajoutees, rates, raison = illustrer_albums(liste, albums, 'Pochettes')
+    if rates:
+        encore, rates, raison = illustrer_albums(liste, rates, 'Pochettes, deuxième essai')
+        ajoutees += encore
+    print(f'✔ Pochettes : {pluriel(ajoutees, "trouvée", "trouvées")} sur Internet.', flush=True)
+    if rates:
+        print(f'⚠ {pluriel(len(rates), "album", "albums")} à réessayer, le site ne répondait pas ({raison}). '
+              'Pour réessayer :  sudo systemctl start --no-block importer-musique-noms.service', flush=True)
+
+
+def illustrer_albums(liste, albums, texte):
+    """Donne (le nombre de pochettes trouvées, les albums ratés, la dernière raison). Un raté n'arrête pas les autres."""
+    avancement, ajoutees, rates, raison, de_suite = Avancement(texte), 0, [], '', 0
     for i, (dossier, chansons) in enumerate(albums, 1):
-        ajoutee, annee = illustrer_album(liste, dossier, chansons)
-        ajoutees += ajoutee
+        try:
+            ajoutee, annee = illustrer_album(liste, dossier, chansons)
+        except SiteMuet as e:
+            rates.append((dossier, chansons))
+            raison, de_suite = str(e), de_suite + 1
+            if de_suite == RATES_MAX:       # le site est en panne : inutile d'insister toute la nuit
+                return ajoutees, rates + albums[i:], raison
+            continue
+        ajoutees, de_suite = ajoutees + ajoutee, 0
         with liste.base:
             liste.base.execute('INSERT OR REPLACE INTO albums VALUES (?,?,?)', (dossier, len(chansons), annee))
         avancement.montrer(i, len(albums))
-    print(f'✔ Pochettes : {pluriel(ajoutees, "trouvée", "trouvées")} sur Internet.', flush=True)
+    return ajoutees, rates, raison
 
 
 def completer():
@@ -1536,9 +1569,41 @@ def dossiers_de_la_cle(liste, chansons):
     return voulus
 
 
+def albums_deja_sur_la_cle(liste, racine, cle):
+    """{album de la tour : le dossier de la clé où sont déjà ses chansons}, comme « Future - Monster (2014) » pour « Future/Monster »."""
+    votes = {}
+    for r in liste.base.execute('SELECT v.chemin AS cle, c.chemin FROM vues v JOIN chansons c ON c.id = v.chanson WHERE v.cle=? ORDER BY v.chemin', (cle,)):
+        dossier, album = dossier_d_origine(r['cle']), os.path.dirname(r['chemin'])
+        if len(dossier.parts) == 1 and dossier.name not in (DESORDRE, SOLO, REBASSED) and album.count(b'/') == 1 and (racine / dossier).is_dir():
+            votes.setdefault(album, []).append(dossier.name)
+    return {album: max(noms, key=noms.count) for album, noms in votes.items()}
+
+
+def nommer_dossiers(voulus, chansons, deja, presents):
+    """{numéro de chanson : son dossier sur la clé}. Un dossier du même nom qui contient un autre album n'est pas mélangé."""
+    albums = {}
+    for numero, chanson in chansons.items():
+        albums.setdefault(voulus.get(numero, SOLO), set()).add(os.path.dirname(chanson['chemin']))
+    noms = {}
+    for voulu, dossiers in albums.items():
+        connu = None if voulu in (SOLO, REBASSED) else next((deja[d] for d in sorted(dossiers) if d in deja), None)
+        nom = voulu
+        if not connu and presents.get(sans_annee(voulu)) in deja.values():
+            nom = f'{os.fsdecode(min(dossiers)).split("/")[0]} - {voulu}'
+        noms[voulu] = connu or presents.setdefault(sans_annee(nom), nom_de_fichier(nom))
+    return {numero: noms[voulus.get(numero, SOLO)] for numero in chansons}
+
+
+def laisser_pochette(chanson, dossier):
+    """Une image cachée dans un nouveau dossier : icones-cle.sh en fait l'icône du dossier, sur le Mac."""
+    image = next((MUSIQUE / os.fsdecode(chanson['chemin'])).parent.glob('cover.*'), None)
+    if image and shutil.disk_usage(dossier).free > 20 * MO:
+        shutil.copyfile(image, dossier / f'.pochette{image.suffix}')
+
+
 def nom_sur_la_cle(chanson, voulu):
     vieux = Path(os.fsdecode(chanson['chemin']))
-    if voulu != SOLO:
+    if simple(voulu) != simple(SOLO):
         return vieux.name
     tags = tags_du_fichier(MUSIQUE / vieux)
     if not est_nommee(tags):
@@ -1605,13 +1670,16 @@ def plan_de_la_cle(liste, racine, cle):
     return desordre, rangees, en_album
 
 
-def ranger_une(liste, racine, cle, chanson, voulu, presents):
+def ranger_une(liste, racine, cle, chanson, nom_dossier):
     source = MUSIQUE / os.fsdecode(chanson['chemin'])
     s = source.stat()
     if shutil.disk_usage(racine).free < s.st_size + 20 * MO:
         return False
-    dossier = racine / presents.setdefault(sans_annee(voulu), nom_de_fichier(voulu))
-    final = ecrire_sur_la_cle(source, dossier, nom_sur_la_cle(chanson, voulu), int(s.st_mtime) // 2 * 2)
+    dossier = racine / nom_dossier
+    nouveau = not dossier.exists()
+    final = ecrire_sur_la_cle(source, dossier, nom_sur_la_cle(chanson, nom_dossier), int(s.st_mtime) // 2 * 2)
+    if nouveau and nom_dossier not in (SOLO, REBASSED):
+        laisser_pochette(chanson, dossier)
     vue = {'id': None, 'cle': cle, 'chemin': os.fsencode(final.relative_to(racine))}
     t = final.stat()
     liste.noter_vue({**vue, 'taille': t.st_size, 'date': t.st_mtime_ns}, chanson['id'])    # sinon elle serait reprise la prochaine fois
@@ -1634,12 +1702,13 @@ def ranger_cle(racine, cle):
         voulus = dossiers_de_la_cle(liste, chansons.keys() | en_album)
         voulus.update((i, REBASSED) for i, c in chansons.items() if c['chemin'].startswith(os.fsencode(REBASSED + '/')))
         presents = {sans_annee(d.name): d.name for d in racine.iterdir() if d.is_dir() and d.name != DESORDRE and not d.name.startswith('.')}
+        dossiers = nommer_dossiers(voulus, chansons, albums_deja_sur_la_cle(liste, racine, cle), presents)
         print(f'⏳ {pluriel(len(chansons), "chanson", "chansons")} à ranger sur la clé. Laisse-la branchée.', flush=True)
         avancement, compte = Avancement('Rangement de la clé'), {'rangee': 0, 'album': 0, 'place': 0}
         for i, (numero, chanson) in enumerate(chansons.items(), 1):
             if numero in rangees:
                 compte['album'] += 1
-            elif ranger_une(liste, racine, cle, chanson, voulus.get(numero, SOLO), presents):
+            elif ranger_une(liste, racine, cle, chanson, dossiers[numero]):
                 compte['rangee'] += 1
             else:
                 compte['place'] += 1
