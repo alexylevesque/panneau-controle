@@ -3,9 +3,11 @@
 // openWakeWord n'a pas de modèle « Hey Pablo ». Deux juges doivent dire oui presque en même temps : un petit modèle du nom
 // « Pablo » (nom.js) et la ressemblance avec la voix apprise de la maison (voix.js). Un seul des deux se trompait trop souvent :
 // de loin ou avec la télé, le modèle du nom entendait « Pablo » dans des phrases ordinaires.
+// Dans le silence (silence.js), rien n'est calculé : le son est gardé, puis repris dès qu'il y a du bruit.
 // « Hey Jarvis » (modèle général) sert seulement tant que « Hey Pablo » n'est pas appris.
 const Voix = require('./voix');
 const scoreNom = require('./nom');
+const Silence = require('./silence');
 
 const BLOC = 1280;                       // 80 ms de son à la fois
 const HZ = 16000;
@@ -17,6 +19,8 @@ const SILENCE = 720, ATTENTE = 6000, MAXIMUM = 14000, REPOS = 1500;
 const VOIX_RECENTE = 1.2 * HZ;            // avant de se réveiller, on vérifie qu'une voix vient de parler là-dedans
 const VOIX_MIN = 160;                    // ms de voix. Dans le silence, le bruit du micro est très amplifié et peut ressembler au mot
 const ENSEMBLE = 3;                      // blocs : les deux juges n'ont pas toujours leur meilleur score au même instant
+const SPECTRES = 11;                     // blocs de spectre à refaire avant la première empreinte (76 lignes, 8 par bloc, et le contexte)
+const GARDES = SPECTRES + EMP_LONG;      // blocs gardés pendant le silence (2,2 s) : de quoi refaire tout ce que les modèles regardent
 const VOLUME = 2600, GAIN_MAX = 30;      // volume visé pour la voix, et amplification maximale (quelqu'un loin du micro)
 
 function decaler(tampon, nouveau) {
@@ -32,6 +36,9 @@ class Ecouteur {
     this.seuil = 0.3;
     this.voix = new Voix([]);
     this.juges = [];                     // les derniers avis des deux juges
+    this.silence = new Silence();
+    this.volume = 0;                     // du dernier bloc, sans amplification
+    this.sautes = [];                    // les derniers blocs du silence, pas encore calculés
     this.jarvis = true;                  // le modèle général « Hey Jarvis » compte aussi
     this.contexte = new Float32Array(BLOC + 480);
     this.mels = new Float32Array(MEL_LONG * MEL);
@@ -89,8 +96,9 @@ class Ecouteur {
       net[i] = this.basY;
       energie += net[i] * net[i];
     }
+    this.volume = Math.sqrt(energie / BLOC);
     // La voix de Pablo, plus forte, ne doit pas baisser l'amplification pour la personne qui lui répond
-    if (!this.sourd) this.crete = Math.max(Math.sqrt(energie / BLOC), this.crete * 0.99, 1);   // baisse de moitié en 5 s
+    if (!this.sourd) this.crete = Math.max(this.volume, this.crete * 0.99, 1);   // baisse de moitié en 5 s
     const vise = Math.max(1, Math.min(GAIN_MAX, VOLUME / this.crete)), depart = this.gain;
     this.gain = vise;
     return Int16Array.from(net, (v, i) => Math.max(-32768, Math.min(32767, v * (depart + (vise - depart) * i / BLOC))));
@@ -98,7 +106,8 @@ class Ecouteur {
 
   async traiter(brut) {
     const bloc = this.amplifier(brut);
-    const score = await this.scoreJarvis(bloc);
+    const calme = this.silence.ajouter(this.volume) && !this.mot && !this.phrase;
+    const score = calme ? this.sauter(bloc) : await this.scoreJarvis(bloc);
     decaler(this.recent, bloc);
     this.mesurer(brut, score);
     if (this.mot) return this.suivreMot(bloc);
@@ -118,18 +127,47 @@ class Ecouteur {
     this.signaler({ type: 'eveil', score, voix, db: this.db });
   }
 
-  async scoreJarvis(bloc) {
-    const { ort, mel, empreinte, jarvis } = this.m;
+  // Silence : on garde le bloc sans rien calculer
+  sauter(bloc) {
+    this.sautes.push(bloc);
+    if (this.sautes.length > GARDES) this.sautes.shift();
+    return 0;
+  }
+
+  // Le bruit revient : on refait ce que les modèles auraient vu juste avant, pour ne pas perdre le début du mot
+  async rattraper() {
+    const blocs = this.sautes;
+    this.sautes = [];
+    this.juges = [];
+    // « Hey Pablo » regarde seulement les dernières empreintes, et c'est elles qui coûtent cher
+    const utiles = blocs.length - (this.jarvis ? EMP_LONG : Voix.PAS);
+    for (let i = Math.max(0, utiles - SPECTRES); i < blocs.length; i++) {
+      await this.ajouterSpectre(blocs[i]);
+      if (i >= utiles) await this.ajouterEmpreinte();
+    }
+  }
+
+  async calculer(modele, data, forme) {
+    const r = await modele.run({ [modele.inputNames[0]]: new this.m.ort.Tensor('float32', data.slice(), forme) });
+    return r[modele.outputNames[0]].data;
+  }
+
+  async ajouterSpectre(bloc) {
     decaler(this.contexte, Float32Array.from(bloc));
-    const un = async (modele, data, forme) => {
-      const r = await modele.run({ [modele.inputNames[0]]: new ort.Tensor('float32', data.slice(), forme) });
-      return r[modele.outputNames[0]].data;
-    };
-    const spectre = await un(mel, this.contexte, [1, this.contexte.length]);
+    const spectre = await this.calculer(this.m.mel, this.contexte, [1, this.contexte.length]);
     decaler(this.mels, spectre.map(v => v / 10 + 2));
-    decaler(this.empreintes, await un(empreinte, this.mels, [1, MEL_LONG, MEL, 1]));
+  }
+
+  async ajouterEmpreinte() {
+    decaler(this.empreintes, await this.calculer(this.m.empreinte, this.mels, [1, MEL_LONG, MEL, 1]));
+  }
+
+  async scoreJarvis(bloc) {
+    if (this.sautes.length) await this.rattraper();
+    await this.ajouterSpectre(bloc);
+    await this.ajouterEmpreinte();
     if (!this.jarvis) return this.scorePablo();
-    const general = (await un(jarvis, this.empreintes, [1, EMP_LONG, EMP]))[0];
+    const general = (await this.calculer(this.m.jarvis, this.empreintes, [1, EMP_LONG, EMP]))[0];
     return Math.max(general, this.voix.score(this.empreintes));
   }
 
