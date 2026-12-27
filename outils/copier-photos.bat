@@ -5,6 +5,7 @@ set "CLE=%~d0"
 set "DEST=%CLE%\Photos-laptop"
 set "RESTE=%DEST%\pas-copies.txt"
 set "TOUT=%DEST%\verification.txt"
+set "REFUS=%DEST%\dossiers-refuses.txt"
 set "PHOTOS=*.jpg *.jpeg *.jpe *.jfif *.png *.heic *.heif *.webp *.gif *.bmp *.tif *.tiff *.psd *.dng *.cr2 *.cr3 *.crw *.nef *.arw *.orf *.rw2 *.raf *.pef *.srw"
 set "VIDEOS=*.mp4 *.mov *.m4v *.avi *.mpg *.mpeg *.mpe *.wmv *.3gp *.3g2 *.mts *.m2ts *.mkv *.flv *.dv *.mod *.vob *.asf"
 set "SAUTER=Windows "Program Files" "Program Files (x86)" ProgramData AppData "System Volume Information" *Recycle.Bin RECYCLER MSOCache"
@@ -48,6 +49,7 @@ for %%D in (C D E F) do call :copier %%D
 echo.
 echo  3. Je verifie qu'il ne manque rien...
 type nul > "%RESTE%"
+type nul > "%REFUS%"
 set "RATE="
 for %%D in (C D E F) do call :verifier %%D
 del "%TOUT%" 2>nul
@@ -70,6 +72,7 @@ goto rien
 :complet
 del "%RESTE%"
 echo  C'EST FINI : toutes les photos et videos trouvees sont sur la cle.
+for %%F in ("%REFUS%") do if not "%%~zF"=="0" echo  Des dossiers n'ont pas pu etre ouverts : liste dans Photos-laptop\dossiers-refuses.txt.
 if defined FERME echo  Mais pas celles des comptes fermes :%FERME%
 :rien
 echo  Rien n'a ete change ni efface sur ce laptop.
@@ -100,6 +103,8 @@ if not exist "%1:\" goto :eof
 robocopy "%1:\." "%DEST%\%1" %PHOTOS% %VIDEOS% %REGLES% /L /NP /NS /NC /NJS /FP /XD %SAUTER% > "%TOUT%"
 if errorlevel 16 set "RATE=1"
 rem Les lignes de fichiers commencent par un espace ou une tabulation, les erreurs par la date.
+rem Les dossiers illisibles : leurs photos ne peuvent pas etre comptees.
+findstr /r /c:"^[0-9].*%1:" "%TOUT%" >> "%REFUS%"
 findstr /r /c:"^[ 	].*%1:" "%TOUT%" >> "%RESTE%"
 if errorlevel 2 set "RATE=1"
 goto :eof

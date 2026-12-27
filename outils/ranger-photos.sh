@@ -54,7 +54,7 @@ sub album {
 }
 
 # Vidéos de musique téléchargées : pas copiées. Dans le doute (nom ou format d'appareil photo), on copie.
-my $MUSIQUE = qr/^(megamix|dance \d+|latin|country|music a classer\W*|musique pat)$/i;
+my $MUSIQUE = qr/^(megamix|dance \d+|latin|country|punk|rap|rock|music a classer\W*|musique pat)$/i;
 sub mix {
   my ($rel, $nom) = @_;
   return 0 if $nom !~ $VIDEO;
