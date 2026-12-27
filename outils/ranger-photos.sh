@@ -5,8 +5,10 @@
 #   À vérifier/                   petites images et pochettes de musique
 # Les vidéos de musique (mix YouTube) restent sur la clé, avec leur liste dans « Vidéos laissées sur la clé.txt ».
 # Une seule copie de chaque fichier identique. La clé ne change jamais. Se relance sans rien doubler.
+# Avec --verifier : ne copie rien, relit la clé et le Mac au complet, et dit s'il manque quelque chose.
 # Perl est déjà sur tous les Mac, il n'y a rien à installer.
 set -u
+VERIFIER=0; [ "${1:-}" = "--verifier" ] && VERIFIER=1 && shift
 SOURCE="${1:-}"
 DEST="${2:-$HOME/Pictures/Photos du laptop}"
 if [ -z "$SOURCE" ]; then
@@ -22,13 +24,13 @@ if [ -s "$SOURCE/pas-copies.txt" ]; then
 fi
 mkdir -p "$DEST" || exit 1
 veille=""; command -v caffeinate >/dev/null && veille="caffeinate -i"
-$veille perl - "$SOURCE" "$DEST" <<'PERL'
+$veille perl - "$SOURCE" "$DEST" "$VERIFIER" <<'PERL'
 use strict; use warnings;
 use File::Find; use File::Path 'make_path'; use File::Copy 'copy';
 use Encode qw(encode_utf8 decode_utf8); use Unicode::Normalize 'NFC';
 use Digest::SHA; use POSIX 'strftime';
 $| = 1;
-my ($src, $dst) = @ARGV;
+my ($src, $dst, $verifier) = @ARGV;
 my $PHOTO = qr/\.(jpe?g|jpe|jfif|png|hei[cf]|webp|gif|bmp|tiff?|psd|dng|cr[23w]|nef|arw|orf|rw2|raf|pef|srw)$/i;
 my $VIDEO = qr/\.(mp4|mov|m4v|avi|mpe?g|mpe|wmv|3gp|3g2|m2?ts|mkv|flv|dv|mod|vob|asf)$/i;
 my $annee = (localtime)[5] + 1900;
@@ -54,7 +56,7 @@ sub album {
 }
 
 # Vidéos de musique téléchargées : pas copiées. Dans le doute (nom ou format d'appareil photo), on copie.
-my $MUSIQUE = qr/^(megamix|dance \d+|latin|country|music a classer\W*|musique pat)$/i;
+my $MUSIQUE = qr/^(megamix|dance \d+|latin|country|punk|rap|rock|music a classer\W*|musique pat)$/i;
 sub mix {
   my ($rel, $nom) = @_;
   return 0 if $nom !~ $VIDEO;
@@ -107,6 +109,25 @@ if (@mix) {
 } else { unlink $note }
 die "✘ Aucune photo ni vidéo à ranger dans $src\n" unless @f;
 
+if ($verifier) {
+  my (%mac, @manque, @mac); my $n = 0;
+  find({ no_chdir => 1, wanted => sub { push @mac, $_ if !-l $_ && -f _ && ($_ =~ $PHOTO || $_ =~ $VIDEO) && !m{/\._[^/]*$} } }, $dst);
+  print "Je relis les ", scalar @mac, " fichiers du Mac…\n";
+  for (@mac) { $n++; print "  $n / ", scalar @mac, "\r" if $n % 20 == 0; my $s = empreinte($_); $mac{$s} = 1 if $s }
+  print "\nJe les compare avec les ", scalar @f, " fichiers de la clé…\n"; $n = 0;
+  for my $f (@f) { $n++; print "  $n / ", scalar @f, "\r" if $n % 20 == 0;
+    my $s = empreinte($f->{de}); push @manque, $f->{de} unless $s && $mac{$s} }
+  print "\n";
+  if (@manque) {
+    print "✘ N'EFFACE PAS LA CLÉ : ", scalar @manque, " fichiers manquent sur le Mac ou sont illisibles :\n";
+    print "    $_\n" for @manque[0 .. ($#manque < 19 ? $#manque : 19)];
+    exit 1;
+  }
+  print "✔ Vérifié : les ", scalar @f, " photos et vidéos de la clé sont toutes sur le Mac, identiques.\n";
+  print "  Pas copiées exprès : ", scalar @mix, " vidéos de musique (Vidéos laissées sur la clé.txt).\n" if @mix;
+  exit 0;
+}
+
 # Ce qui est déjà rangé (si on relance).
 my $liste = "$dst/.deja-ranges"; my %vu; my $deja = 0;
 if (open my $h, '<', $liste) {
@@ -152,5 +173,5 @@ print "✔ Fini : ", @mix ? "tout, sauf les vidéos de musique," : 'tout ce qui 
 print "  ", scalar @mix, " vidéos de musique sont restées sur la clé. Leur liste : Vidéos laissées sur la clé.txt\n  Regarde-la avant d'effacer la clé.\n" if @mix;
 PERL
 code=$?
-[ $code -eq 0 ] && command -v open >/dev/null && open "$DEST"
+[ $code -eq 0 ] && [ $VERIFIER -eq 0 ] && command -v open >/dev/null && open "$DEST"
 exit $code
