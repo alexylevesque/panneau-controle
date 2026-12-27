@@ -17,12 +17,12 @@ jobs:
           [IO.File]::WriteAllBytes("$p\mini.jpg",$b[0..999])
           (Get-Item "$p\Noël 2012\été.jpg").LastWriteTime='2012-12-25 10:00'
           # le faux laptop est F: au lieu de C:
-          (Get-Content -Raw outils\copier-photos.bat).Replace('(C D E F)','(F)') | Set-Content -NoNewline -Encoding ascii K:\copier-photos.bat
+          (Get-Content -Raw outils\copier-photos.bat).Replace('(C D E F)','(F)').Replace('del "%TOUT%"','rem ') | Set-Content -NoNewline -Encoding ascii K:\copier-photos.bat
           function Lance($t){ "=== $t"; cmd /c "set SystemDrive=F:&& (echo O&echo O)| K:\copier-photos.bat" 2>&1 | Select-Object -Last 16; "--- pas-copies:"; if(Test-Path K:\Photos-laptop\pas-copies.txt){Get-Content K:\Photos-laptop\pas-copies.txt} }
           mkdir F:\Refuse\sous | Out-Null
           [IO.File]::WriteAllBytes('F:\Refuse\sous\cache.jpg',$b)
           icacls F:\Refuse\sous /inheritance:r /grant "SYSTEM:(OI)(CI)F" | Out-Null
           '@echo off','set SystemDrive=F:','(echo O&echo O)| K:\copier-photos.bat > C:\Users\Public\o.txt 2>&1' | Set-Content -Encoding ascii C:\Users\Public\go.bat
           runas /trustlevel:0x20000 "C:\Users\Public\go.bat"; sleep 12
-          "=== FICH"; Get-Content C:\Users\Public\o.txt -Tail 22; "--- refuses:"; Get-Content K:\Photos-laptop\dossiers-refuses.txt; "=== COMPTE"
+          "=== FICH"; Get-Content C:\Users\Public\o.txt -Tail 22; "--- refuses:"; Get-Content K:\Photos-laptop\dossiers-refuses.txt; "--- brut:"; Get-Content K:\Photos-laptop\verification.txt | % { "[" + $_ + "]" }; "=== COMPTE"
           exit 0
