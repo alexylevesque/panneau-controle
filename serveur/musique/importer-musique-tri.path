@@ -1,0 +1,8 @@
+[Unit]
+Description=Trier les chansons dès qu'il y en a qui attendent, même après un redémarrage
+
+[Path]
+DirectoryNotEmpty=/mnt/musique/.import/attente
+
+[Install]
+WantedBy=multi-user.target

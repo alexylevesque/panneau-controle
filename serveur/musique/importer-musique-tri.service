@@ -1,0 +1,21 @@
+[Unit]
+Description=Tri des chansons copiées de la clé USB
+RequiresMountsFor=/mnt/musique
+OnSuccess=importer-musique-noms.service
+
+[Service]
+Type=oneshot
+# Jellyfin doit pouvoir lire les chansons
+UMask=0022
+ExecStart=/usr/local/bin/importer-musique tri
+StateDirectory=importer-musique
+ProtectSystem=strict
+ReadWritePaths=-/mnt/musique
+ProtectHome=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+NoNewPrivileges=yes
+# Le panneau et les films passent en premier
+Nice=19
+CPUWeight=10
+IOSchedulingClass=idle
