@@ -19,7 +19,7 @@ preparer() {
   read -r -p "Numéro : " n < /dev/tty
   [[ "$n" =~ ^[0-9]+$ && "$n" -ge 1 && "$n" -le ${#cles[@]} ]] || { echo "Annulé."; return 1; }
   v="${cles[$((n - 1))]}"
-  curl -fsSL "$ADRESSE" -o "$v/sauver.sh" && cp "$RANGEES/.deja-ranges" "$v/deja-sur-le-mac.txt" || { echo "✘ Je n'ai pas pu écrire sur la clé."; return 1; }
+  curl --proto '=https' --tlsv1.2 -fsSL "$ADRESSE" -o "$v/sauver.sh" && cp "$RANGEES/.deja-ranges" "$v/deja-sur-le-mac.txt" || { echo "✘ Je n'ai pas pu écrire sur la clé."; return 1; }
   if [[ -f "$RANGEES/Vidéos laissées sur la clé.txt" ]]; then cp "$RANGEES/Vidéos laissées sur la clé.txt" "$v/videos-musique.txt"; fi
   echo "✔ C'est sur la clé ${v#/Volumes/}. Éjecte-la, puis branche-la dans le laptop démarré sur Mint."
 }
@@ -31,28 +31,32 @@ fermer() {
   [[ -n "$MONTAGE" ]] && rmdir "$MONTAGE" 2>/dev/null
   MONTAGE=""; PARTIE=""
 }
-go() { awk -v o="$1" 'BEGIN { printf (o < 1e9 ? "%.0f Mo" : "%.1f Go"), (o < 1e9 ? o / 1e6 : o / 1e9) }'; }
+go() {
+  local octets="$1"
+  awk -v o="$octets" 'BEGIN { printf (o < 1e9 ? "%.0f Mo" : "%.1f Go"), (o < 1e9 ? o / 1e6 : o / 1e9) }'
+  return 0
+}
 
 # copier <liste> <dossier> : liste = chemins relatifs à $MONTAGE séparés par des zéros
 copier() {
-  local f d total=0 libre t
+  local liste="$1" dossier="$2" f d total=0 libre t
   while IFS= read -r -d '' f; do
-    [[ -f "$DEST/$2/$f" ]] && cmp -s "$MONTAGE/$f" "$DEST/$2/$f" && continue
+    [[ -f "$DEST/$dossier/$f" ]] && cmp -s "$MONTAGE/$f" "$DEST/$dossier/$f" && continue
     t=$(stat -c %s "$MONTAGE/$f") && total=$((total + t))
-  done < "$1"
+  done < "$liste"
   libre=$(($(df -Pk "$ICI" | awk 'NR==2 {print $4}') * 1024))
   if ((total + 200000000 > libre)); then
-    echo "✘ $2 : il faut $(go $total), et la clé a $(go $libre) libres. Pas copiés."; RATE=$((RATE + 1)); return
+    echo "✘ $dossier : il faut $(go $total), et la clé a $(go $libre) libres. Pas copiés."; RATE=$((RATE + 1)); return
   fi
   while IFS= read -r -d '' f; do
-    d="$DEST/$2/$f"
+    d="$DEST/$dossier/$f"
     [[ -f "$d" ]] && cmp -s "$MONTAGE/$f" "$d" && continue
     if mkdir -p "$(dirname "$d")" && cp --preserve=timestamps "$MONTAGE/$f" "$d" && cmp -s "$MONTAGE/$f" "$d"; then
       :
     else
       RATE=$((RATE + 1)); echo "✘ $f" | tee -a "$DEST/pas-copies.txt"
     fi
-  done < "$1"
+  done < "$liste"
 }
 
 fouiller() {
