@@ -47,10 +47,16 @@ arreter() {
 if arreter importer-musique-tri.service; then
   echo "↻ Le tri reprend où il était rendu, avec la nouvelle version."
 fi
+for service in importer-musique-reconnaitre.service importer-musique-reconnaitre-tout.service; do
+  if arreter "$service"; then
+    sudo systemctl start --no-block "$service"
+    echo "↻ La reconnaissance au son reprend où elle était rendue, avec la nouvelle version."
+  fi
+done
 if arreter importer-musique-noms.service; then
-  sudo systemctl start --no-block importer-musique-noms.service
   echo "↻ La recherche des pochettes reprend où elle était rendue, avec la nouvelle version."
 fi
+sudo systemctl start --no-block importer-musique-noms.service      # range aussi ce qui est déjà là avec la nouvelle version
 sudo systemctl start importer-musique-tri.path      # reprend tout seul s'il reste des chansons à trier
 
 echo
