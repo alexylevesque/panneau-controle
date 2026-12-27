@@ -92,4 +92,6 @@ class Voix {
   }
 }
 
+Voix.PAS = PAS;
+
 module.exports = Voix;
