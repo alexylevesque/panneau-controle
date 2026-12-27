@@ -16,7 +16,8 @@ curl -fsSL https://raw.githubusercontent.com/alexylevesque/panneau-controle/main
 
 1. Branche la clé dans la tour.
 2. En SSH, tape `importer-musique` pour voir où c'est rendu.
-3. Quand ça dit « ✔ Fini, tu peux retirer la clé », retire-la. Si tu la retires trop tôt, remets-la et ça continue.
+3. Quand ça dit « ✔ Copie finie, tu peux retirer la clé », retire-la. Si tu la retires trop tôt, remets-la et ça continue.
+4. Le tri continue tout seul, même après un redémarrage. Tu peux remettre la clé avec d'autres chansons pendant ce temps.
 
 ## Ce qui est fait de chaque chanson
 
@@ -30,8 +31,27 @@ curl -fsSL https://raw.githubusercontent.com/alexylevesque/panneau-controle/main
 - Les chansons vont dans `Artiste/Album/`. Celles sans nom d'artiste vont dans `À trier`.
 - Tu peux déplacer ou renommer des chansons, elles sont reconnues par leur son. Si tu en effaces une et qu'elle est encore sur la clé, elle revient.
 - Quand une meilleure version arrive, l'ancienne est mise de côté dans `/mnt/musique/.import/remplacees`.
-- Il reste toujours au moins 500 Mo libres. S'il manque de place, c'est écrit.
+- Un peu de place reste toujours libre sur le disque. S'il en manque pour la musique, c'est écrit.
+- Si un doublon a un meilleur nom que la chanson gardée, son nom est pris.
 
 Pour voir ce qui a été fait de chaque chanson : `importer-musique details`
 
 Formats de clé acceptés : ExFAT, FAT32, NTFS, ext4 et Mac OS étendu. Le format APFS du Mac ne marche pas.
+
+## Donner plus de place à la musique
+
+Avec le nombre de Go permis (ici 256). La musique va sur le disque de films le plus vide, et le reste demeure aux films. Aucune partition ne change et les conversions continuent. Relance avec un autre nombre pour changer la limite.
+
+```
+curl -fsSL https://raw.githubusercontent.com/alexylevesque/panneau-controle/main/serveur/agrandir-musique.sh | bash -s -- 256
+```
+
+## Retrouver le nom des chansons sans nom
+
+La tour peut reconnaître une chanson par son son, avec [AcoustID](https://acoustid.org) (gratuit). Seulement l'empreinte du son et la durée sont envoyées. Il faut un compte et deux clés, une seule fois :
+
+```
+importer-musique connecter
+```
+
+S'il y a un doute sur le nom, la chanson reste comme elle était. L'album est ajouté seulement s'il n'y en a qu'un possible.

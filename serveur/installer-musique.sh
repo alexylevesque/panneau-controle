@@ -10,20 +10,21 @@ if [[ "$(id -u)" = "0" ]]; then echo "❌ Lance ce script avec ton utilisateur n
 
 TEMP=$(mktemp -d)
 trap 'rm -rf "$TEMP"' EXIT
-for f in importer-musique.py importer-musique@.service; do
+SERVICES=(importer-musique@.service importer-musique-tri.service importer-musique-tri.path importer-musique-noms.service)
+for f in importer-musique.py "${SERVICES[@]}"; do
   curl -fsSL "$SOURCE/$f" -o "$TEMP/$f"
 done
 
 echo "▶ Installation (ton mot de passe peut être demandé)"
-if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null || ! /usr/bin/python3 -Ic 'import mutagen' 2>/dev/null; then
   sudo apt-get update -qq
-  sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq ffmpeg < /dev/null
+  sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq ffmpeg python3-mutagen < /dev/null
 fi
 if ! ffmpeg -hide_banner -muxers 2>/dev/null | grep -w chromaprint >/dev/null; then
   echo "❌ Ce ffmpeg ne sait pas reconnaître les chansons (il manque chromaprint). Je n'ai rien installé." >&2; exit 1
 fi
 sudo install -m 755 "$TEMP/importer-musique.py" /usr/local/bin/importer-musique
-sudo install -m 644 "$TEMP/importer-musique@.service" /etc/systemd/system/
+for f in "${SERVICES[@]}"; do sudo install -m 644 "$TEMP/$f" /etc/systemd/system/; done
 # Seulement les clés et disques USB : les disques à l'intérieur de la tour ne sont jamais touchés
 cat > "$TEMP/99-importer-musique.rules" <<'REGLE'
 ACTION!="remove", SUBSYSTEM=="block", ENV{ID_BUS}=="usb", ENV{ID_FS_USAGE}=="filesystem", ENV{ID_CDROM}!="1", TAG+="systemd", ENV{SYSTEMD_WANTS}+="importer-musique@%k.service"
@@ -31,6 +32,9 @@ REGLE
 sudo install -m 644 "$TEMP/99-importer-musique.rules" /etc/udev/rules.d/
 sudo systemctl daemon-reload
 sudo udevadm control --reload
+sudo systemctl enable -q importer-musique-noms.service
+sudo systemctl enable -q importer-musique-tri.path
+sudo systemctl restart importer-musique-tri.path   # n'arrête pas un tri en cours
 
 echo
 if mountpoint -q /mnt/musique; then
