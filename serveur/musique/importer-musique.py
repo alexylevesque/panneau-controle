@@ -103,7 +103,7 @@ SOLO = 'Solo'                # sur la clé : les chansons seules ou sans album
 PAS_ALBUM = {'solo', 'musique laptop', 'musique', 'musiques', 'ma musique', 'music', 'my music', 'mp3', 'flac', 'wav', 'chansons', 'songs',
              'divers', 'autres', 'nouveau dossier', 'new folder', 'telechargements', 'downloads', 'itunes', 'itunes media', 'playlist', 'playlists'}
 DISQUE = re.compile(r'(cd|dis[ck]|disque) ?\d{1,2}', re.IGNORECASE)
-ANNEE = re.compile(r'\s*[(\[]\d{4}[)\]]\s*$')
+ANNEE = re.compile(r'[(\[]\d{4}[)\]]$')
 PISTE = re.compile(r'(?:\d-)?(\d{1,2})(?: ?[-._)] ?| +)(?=\S)')
 PART_ALBUM = 0.8            # la part des chansons d'un dossier qui doivent dire la même chose
 PAUSE = 0.4                 # secondes entre deux demandes : AcoustID en permet 3 par seconde
