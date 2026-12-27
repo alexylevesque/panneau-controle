@@ -1408,7 +1408,7 @@ def sans_annee(dossier):
 
 
 def dossiers_de_la_cle(liste, chansons):
-    """{numéro de chanson : dossier voulu sur la clé}. Une chanson seule ou sans album va dans « Solo »."""
+    """{numéro de chanson : dossier voulu sur la clé}. La seule chanson qu'on a d'un album va dans « Solo »."""
     annees = {r['dossier']: r['annee'] for r in liste.base.execute('SELECT dossier, annee FROM albums')}
     par_nom = {}
     for dossier, lignes in albums_de_la_tour(liste).items():
@@ -1493,14 +1493,16 @@ def effacer_desordre(liste, racine, cle, lignes):
 
 
 def plan_de_la_cle(liste, racine, cle):
-    """Donne ({chanson : ses fichiers en désordre}, les chansons déjà bien rangées sur la clé)."""
-    desordre, rangees = {}, set()
+    """Donne ({chanson : ses fichiers en désordre}, les chansons déjà bien rangées sur la clé, celles qui y sont dans un album)."""
+    desordre, rangees, en_album = {}, set(), set()
     for r in liste.base.execute('SELECT * FROM vues WHERE cle=? AND chanson IN (SELECT id FROM chansons)', (cle,)).fetchall():
         if r['chemin'].startswith(os.fsencode(DESORDRE + '/')):
             desordre.setdefault(r['chanson'], []).append(r)
         elif (racine / os.fsdecode(r['chemin'])).is_file():
             rangees.add(r['chanson'])
-    return desordre, rangees
+            if simple(str(dossier_d_origine(r['chemin']))) not in ('', simple(SOLO)):
+                en_album.add(r['chanson'])
+    return desordre, rangees, en_album
 
 
 def ranger_une(liste, racine, cle, chanson, voulu, presents):
@@ -1523,13 +1525,13 @@ def ranger_cle(racine, cle):
         liste = Liste()
         if liste.en_attente(1)[0]:
             raise Refus('❌ Le tri n\'est pas fini. Recommence après « Tri fini ».')
-        desordre, rangees = plan_de_la_cle(liste, racine, cle)
+        desordre, rangees, en_album = plan_de_la_cle(liste, racine, cle)
         if not desordre:
             print(f'Rien à ranger : la tour n\'a pas de chansons du dossier « {DESORDRE} » de cette clé.', flush=True)
             return
         chansons = {r['id']: r for r in liste.base.execute('SELECT * FROM chansons ORDER BY chemin')
                     if r['id'] in desordre and (MUSIQUE / os.fsdecode(r['chemin'])).is_file()}
-        voulus = dossiers_de_la_cle(liste, chansons)
+        voulus = dossiers_de_la_cle(liste, chansons.keys() | en_album)
         presents = {sans_annee(d.name): d.name for d in racine.iterdir() if d.is_dir() and d.name != DESORDRE and not d.name.startswith('.')}
         print(f'⏳ {pluriel(len(chansons), "chanson", "chansons")} à ranger sur la clé. Laisse-la branchée.', flush=True)
         avancement, compte = Avancement('Rangement de la clé'), {'rangee': 0, 'album': 0, 'place': 0}

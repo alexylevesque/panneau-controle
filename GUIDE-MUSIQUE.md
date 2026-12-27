@@ -80,7 +80,7 @@ Pour la musique prise sur un laptop avec `copier-musique.bat`, une fois le tri e
 importer-musique ranger-cle
 ```
 
-- Le contenu du dossier `Musique-laptop` devient un dossier par album, comme `Discovery (2001)`. Les chansons seules ou sans album vont dans `Solo`.
+- Le contenu du dossier `Musique-laptop` devient un dossier par album, comme `Discovery (2001)`. Si tu as une seule chanson d'un album, elle va dans `Solo`, comme les chansons sans album. Le dossier d'album se fait à partir de deux chansons.
 - Un fichier en désordre est effacé seulement quand sa version classée est relue et vérifiée sur la clé. La tour garde aussi sa copie.
 - Tes autres dossiers ne changent pas, sauf si une chanson manquait dans un de tes albums. Rien n'est écrasé.
 - Si ça coupe, relance la commande : elle continue où elle était rendue.
