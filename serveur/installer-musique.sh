@@ -12,7 +12,7 @@ TEMP=$(mktemp -d)
 trap 'rm -rf "$TEMP"' EXIT
 SERVICES=(importer-musique@.service importer-musique-tri.service importer-musique-tri.path importer-musique-noms.service importer-musique-ranger.service
   importer-musique-reconnaitre.service importer-musique-reconnaitre-tout.service)
-for f in importer-musique.py "${SERVICES[@]}"; do
+for f in importer-musique.py solo.jpg "${SERVICES[@]}"; do
   curl -fsSL "$SOURCE/$f" -o "$TEMP/$f"
 done
 
@@ -25,6 +25,7 @@ if ! ffmpeg -hide_banner -muxers 2>/dev/null | grep -w chromaprint >/dev/null; t
   echo "❌ Ce ffmpeg ne sait pas reconnaître les chansons (il manque chromaprint). Je n'ai rien installé." >&2; exit 1
 fi
 sudo install -m 755 "$TEMP/importer-musique.py" /usr/local/bin/importer-musique
+sudo install -D -m 644 "$TEMP/solo.jpg" /usr/local/share/importer-musique/solo.jpg
 for f in "${SERVICES[@]}"; do sudo install -m 644 "$TEMP/$f" /etc/systemd/system/; done
 # Seulement les clés et disques USB : les disques à l'intérieur de la tour ne sont jamais touchés
 cat > "$TEMP/99-importer-musique.rules" <<'REGLE'
