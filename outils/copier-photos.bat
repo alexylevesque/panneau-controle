@@ -4,6 +4,7 @@ title Copier les photos et les videos sur la cle
 set "CLE=%~d0"
 set "DEST=%CLE%\Photos-laptop"
 set "RESTE=%DEST%\pas-copies.txt"
+set "TOUT=%DEST%\verification.txt"
 set "PHOTOS=*.jpg *.jpeg *.jpe *.jfif *.png *.heic *.heif *.webp *.gif *.bmp *.tif *.tiff *.psd *.dng *.cr2 *.cr3 *.crw *.nef *.arw *.orf *.rw2 *.raf *.pef *.srw"
 set "VIDEOS=*.mp4 *.mov *.m4v *.avi *.mpg *.mpeg *.mpe *.wmv *.3gp *.3g2 *.mts *.m2ts *.mkv *.flv *.dv *.mod *.vob *.asf"
 set "SAUTER=Windows "Program Files" "Program Files (x86)" ProgramData AppData "System Volume Information" *Recycle.Bin RECYCLER MSOCache"
@@ -47,14 +48,23 @@ for %%D in (C D E F) do call :copier %%D
 echo.
 echo  3. Je verifie qu'il ne manque rien...
 type nul > "%RESTE%"
+set "RATE="
 for %%D in (C D E F) do call :verifier %%D
+del "%TOUT%" 2>nul
 set "MANQUE=?"
-for /f %%N in ('find /c ":\" ^< "%RESTE%"') do set "MANQUE=%%N"
+for /f %%N in ('find /c ":" ^< "%RESTE%"') do set "MANQUE=%%N"
 echo.
+if defined RATE goto pasverifie
+if "%MANQUE%"=="?" goto pasverifie
 if "%MANQUE%"=="0" goto complet
 echo  ATTENTION : il manque %MANQUE% fichiers sur la cle.
 echo  Leur liste est dans Photos-laptop\pas-copies.txt.
 echo  Relance ce fichier : il saute ce qui est deja copie. Si ca revient, prends une photo.
+goto rien
+
+:pasverifie
+echo  ATTENTION : je n'ai pas pu verifier la copie. N'efface rien sur ce laptop.
+echo  Relance ce fichier. Si ca revient, prends une photo de l'ecran.
 goto rien
 
 :complet
@@ -87,8 +97,11 @@ goto :eof
 :verifier
 if /i "%1:"=="%CLE%" goto :eof
 if not exist "%1:\" goto :eof
+robocopy "%1:\." "%DEST%\%1" %PHOTOS% %VIDEOS% %REGLES% /L /NP /NS /NC /NJS /FP /XD %SAUTER% > "%TOUT%"
+if errorlevel 16 set "RATE=1"
 rem Les lignes de fichiers commencent par un espace ou une tabulation, les erreurs par la date.
-robocopy "%1:\." "%DEST%\%1" %PHOTOS% %VIDEOS% %REGLES% /L /NP /NS /NC /NJS /FP /XD %SAUTER% | findstr /r /c:"^[ 	].*:\\" >> "%RESTE%"
+findstr /r /c:"^[ 	].*%1:" "%TOUT%" >> "%RESTE%"
+if errorlevel 2 set "RATE=1"
 goto :eof
 
 :admin
