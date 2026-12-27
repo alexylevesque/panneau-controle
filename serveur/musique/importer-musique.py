@@ -110,6 +110,7 @@ POCHETTES = 'https://coverartarchive.org/release-group/'
 POCHETTE_MAX = 8 * MO
 RATES_MAX = 10              # albums de suite sans réponse : le site est en panne
 DESORDRE = 'Musique-laptop'  # sur la clé : ce que copier-musique.bat a pris sur le laptop
+PAPA = 'Laptop de papa'      # sur la clé : des documents en transit, pas de la musique. On n'y lit rien et on n'y change rien
 SOLO = 'Solo'                # sur la clé : les chansons seules ou sans album
 # Des dossiers qui ne sont pas des albums, comparés avec simple()
 PAS_ALBUM = {'solo', 'rebassed', 'musique laptop', 'musique', 'musiques', 'ma musique', 'music', 'my music', 'mp3', 'flac', 'wav', 'chansons', 'songs',
@@ -326,13 +327,18 @@ def survoler(fichier):
     return f'long {r.stdout.decode().strip()}', b'', False
 
 
-def analyser(fichier):
-    """Ce qu'on sait d'une chanson, ou None si elle ne se lit pas."""
+def lire_infos(fichier):
+    """Donne (ce que dit ffprobe, sa première piste de son), ou (None, None)."""
     r = ffmpeg('ffprobe', '-of', 'json', '-show_format', '-show_streams', *entree(fichier))
     if r is None or r.returncode:
-        return None
+        return None, None
     infos = json.loads(r.stdout)
-    son = next((s for s in infos.get('streams', []) if s.get('codec_type') == 'audio'), None)
+    return infos, next((s for s in infos.get('streams', []) if s.get('codec_type') == 'audio'), None)
+
+
+def analyser(fichier):
+    """Ce qu'on sait d'une chanson, ou None si elle ne se lit pas."""
+    infos, son = lire_infos(fichier)
     if not son:
         return None
     sans_perte = bool(SANS_PERTE.match(son.get('codec_name', '')))
@@ -633,7 +639,7 @@ class Liste:
 def chansons_du_dossier(racine):
     """Les vrais fichiers de musique, sans suivre les liens, et sans les dossiers cachés ni les « ._ » du Mac."""
     for dossier, sous_dossiers, fichiers in os.walk(racine):
-        sous_dossiers[:] = sorted(d for d in sous_dossiers if not d.startswith(('.', '$')) and d != 'System Volume Information')
+        sous_dossiers[:] = sorted(d for d in sous_dossiers if not d.startswith(('.', '$')) and d not in ('System Volume Information', PAPA))
         for nom in sorted(fichiers):
             if nom.startswith('.') or os.path.splitext(nom)[1].lower() not in EXTENSIONS:
                 continue
@@ -1800,7 +1806,7 @@ def ranger_cle(racine, cle):
                     if r['id'] in desordre and (MUSIQUE / os.fsdecode(r['chemin'])).is_file()}
         voulus = dossiers_de_la_cle(liste, chansons.keys() | en_album)
         voulus.update((i, REBASSED) for i, c in chansons.items() if c['chemin'].startswith(os.fsencode(REBASSED + '/')))
-        presents = {sans_annee(d.name): d.name for d in racine.iterdir() if d.is_dir() and d.name != DESORDRE and not d.name.startswith('.')}
+        presents = {sans_annee(d.name): d.name for d in racine.iterdir() if d.is_dir() and d.name not in (DESORDRE, PAPA) and not d.name.startswith('.')}
         dossiers = nommer_dossiers(voulus, chansons, albums_deja_sur_la_cle(liste, racine, cle), presents)
         print(f'⏳ {pluriel(len(chansons), "chanson", "chansons")} à ranger sur la clé. Laisse-la branchée.', flush=True)
         avancement, compte = Avancement('Rangement de la clé'), {'rangee': 0, 'album': 0, 'place': 0}
