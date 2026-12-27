@@ -10,7 +10,8 @@ if [[ "$(id -u)" = "0" ]]; then echo "❌ Lance ce script avec ton utilisateur n
 
 TEMP=$(mktemp -d)
 trap 'rm -rf "$TEMP"' EXIT
-SERVICES=(importer-musique@.service importer-musique-tri.service importer-musique-tri.path importer-musique-noms.service importer-musique-ranger.service)
+SERVICES=(importer-musique@.service importer-musique-tri.service importer-musique-tri.path importer-musique-noms.service importer-musique-ranger.service
+  importer-musique-reconnaitre.service importer-musique-reconnaitre-tout.service)
 for f in importer-musique.py "${SERVICES[@]}"; do
   curl -fsSL "$SOURCE/$f" -o "$TEMP/$f"
 done

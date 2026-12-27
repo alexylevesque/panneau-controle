@@ -3,8 +3,12 @@
 
   importer-musique cle /dev/sdX1   lancé par systemd quand on branche une clé : copie les chansons, puis la clé peut partir
   importer-musique tri             lancé par systemd quand des chansons copiées attendent d'être triées
-  importer-musique noms            lancé par systemd après le tri : cherche les noms et les pochettes qui manquent, sur Internet
-  importer-musique connecter       demande les clés d'AcoustID, pour chercher ces noms
+  importer-musique noms            lancé par systemd après le tri : cherche les pochettes qui manquent, sur Internet
+  importer-musique reconnaitre     reconnaît au son les chansons à qui il manque un nom, et prépare une liste. Avec « tout » : toutes les chansons
+  importer-musique liste-noms      montre la liste « ancien nom → nouveau nom »
+  importer-musique appliquer-noms  change les noms de la liste, après un OUI
+  importer-musique annuler-noms    remet les noms d'avant
+  importer-musique connecter       demande les clés d'AcoustID, pour reconnaître les chansons
   importer-musique ranger-cle      remet la musique du laptop au propre sur la clé, un dossier par album
   importer-musique details         ce qui a été fait de chaque chanson
   importer-musique                 affiche où c'est rendu
@@ -80,6 +84,9 @@ class Refus(Exception):
 FAUX_NOM = re.compile(r'(unknown|inconnue?|(unknown|no) (artist|title|album)|(artiste|titre|album) inconnue?|untitled|sans titre|n/a|'
                       r'(audio ?)?(track|piste|titre|title) ?\d*)', re.IGNORECASE)
 SITE_WEB = re.compile(r'www\.|https?:|\.(com|net|org|ru|info)\b', re.IGNORECASE)
+# Ce qu'on sait du nom d'une chanson : il manque quelque chose, il est complet, ou le son a été comparé et rien n'est à changer
+NOM_INCOMPLET, NOM_COMPLET, NOM_COMPARE = 0, 1, 2
+SCORE_FORT, ACCORD_FORT, SOURCES_FORT = 0.95, 0.8, 5    # il en faut plus pour remplacer un nom qui existe déjà
 ACOUSTID = 'https://api.acoustid.org/v2/lookup'
 SCORE_MIN = 0.9             # en dessous, AcoustID n'est pas assez sûr
 ACCORD_MIN = 0.6            # la part des sources qui doivent donner le même artiste et le même titre
@@ -261,6 +268,15 @@ def est_nommee(tags):
     return bool(tags.get('artist') and tags.get('title'))
 
 
+def douteux(nom):
+    """Un nom d'un seul mot peut être un vrai (« Thriller ») ou ne rien vouloir dire (« asnosfbaosfd ») : le son décide."""
+    return len(simple(nom).split()) <= 1
+
+
+def etat_nom(tags):
+    return NOM_COMPLET if est_nommee(tags) and tags.get('album') else NOM_INCOMPLET
+
+
 def fiable(empreinte):
     nombres = array.array('I', empreinte)
     return len(nombres) >= EMPREINTE_MIN and len(set(nombres)) >= VARIETE_MIN
@@ -383,18 +399,22 @@ class Liste:
             CREATE INDEX IF NOT EXISTS par_longueur ON chansons (length(empreinte));
             CREATE TABLE IF NOT EXISTS vues (cle TEXT, chemin BLOB, taille INTEGER, date INTEGER, chanson INTEGER,
                 PRIMARY KEY (cle, chemin));
+            CREATE TABLE IF NOT EXISTS propositions (id INTEGER PRIMARY KEY AUTOINCREMENT, chanson INTEGER UNIQUE, nom TEXT);
+            CREATE TABLE IF NOT EXISTS renommees (chanson INTEGER PRIMARY KEY, chemin BLOB, tags TEXT);
             CREATE TABLE IF NOT EXISTS albums (dossier BLOB PRIMARY KEY, chansons INTEGER, annee TEXT);
             CREATE TABLE IF NOT EXISTS attente (id INTEGER PRIMARY KEY AUTOINCREMENT, cle TEXT, chemin BLOB, taille INTEGER, date INTEGER);""")
         if 'nom' not in {c['name'] for c in self.base.execute('PRAGMA table_info(chansons)')}:
             with self.base:
-                # nom : 0 = à chercher, 1 = correct, 2 = cherché, pas trouvé. La taille -1 fait relire les chansons d'avant.
                 self.base.execute('ALTER TABLE chansons ADD COLUMN acoustid TEXT')
                 self.base.execute('ALTER TABLE chansons ADD COLUMN nom INTEGER DEFAULT 1')
-                self.base.execute('UPDATE chansons SET taille = -1')
+        if self.base.execute('PRAGMA user_version').fetchone()[0] < 1:
+            with self.base:
+                self.base.execute('UPDATE chansons SET taille = -1')        # une ancienne version : tout est relu une fois
+                self.base.execute('PRAGMA user_version = 1')
 
     def noter(self, chemin, infos, numero=None, nom=None):
         s = (MUSIQUE / chemin).stat()
-        nom = int(est_nommee(infos['tags'])) if nom is None else nom
+        nom = etat_nom(infos['tags']) if nom is None else nom
         valeurs = (os.fsencode(chemin), s.st_size, s.st_mtime_ns, infos['md5'], infos['empreinte'], infos['sans_perte'], infos['debit'],
                    infos['acoustid'], nom)
         with self.base:
@@ -648,27 +668,29 @@ def ranger(liste, nom, temp, infos):
     if ancienne and not meilleure(infos, ancienne):
         temp.unlink()
         chemin = os.fsdecode(ancienne['chemin'])
-        if ancienne['nom'] != 1 and est_nommee(infos['tags']) and place() > ancienne['taille']:
+        if ancienne['nom'] != NOM_COMPLET and etat_nom(infos['tags']) == NOM_COMPLET and place() > ancienne['taille'] \
+                and not contredit_tags(tags_du_fichier(MUSIQUE / chemin), infos['tags']):
             nom = {k: infos['tags'][k] for k in ('artist', 'title', 'album') if k in infos['tags']}
             chemin = renommer(liste, ancienne, nom, infos['tags'], 'tri-')      # le doublon, lui, avait le bon nom
         return 'deja', ancienne['id'], chemin
 
     base, extension = os.path.splitext(nom)
     extension = '.wav' if extension.lower() == '.waz' else extension.lower()
-    nommee = est_nommee(infos['tags'])
-    tags = infos['tags'] if nommee else {**infos['tags'], **deviner(base)}
+    nom_connu = etat_nom(infos['tags'])
+    tags = infos['tags'] if est_nommee(infos['tags']) else {**infos['tags'], **deviner(base)}
     with tempfile.TemporaryDirectory(dir=IMPORT, prefix='tri-') as dossier:
         pret, infos, extension = convertir(temp, infos, tags, extension, dossier)
         chemin = ou_ranger(tags, base, extension)
         quoi = 'abimee' if infos['abimee'] else 'nouvelle'
         if ancienne:
             quoi = 'meilleure'
-            nommee = nommee or (chemin.parts[0] == A_TRIER and ancienne['nom'] == 1)
+            if chemin.parts[0] == A_TRIER:
+                nom_connu = ancienne['nom']
             chemin = mettre_de_cote(ancienne, chemin)
         chemin = place_libre(chemin)
         (MUSIQUE / chemin).parent.mkdir(parents=True, exist_ok=True)
         os.replace(pret, MUSIQUE / chemin)
-    return quoi, liste.noter(str(chemin), infos, ancienne['id'] if ancienne else None, int(nommee)), str(chemin)
+    return quoi, liste.noter(str(chemin), infos, ancienne['id'] if ancienne else None, nom_connu), str(chemin)
 
 
 MOTS = {'nouvelle': '✔ nouvelle', 'meilleure': '⬆ meilleure qualité', 'abimee': '⚠ gardée, mais un peu abîmée', 'deja': '＝ déjà là',
@@ -763,67 +785,112 @@ def seul_album(enregistrements):
     return next(iter(albums.values())) if len(albums) == 1 else None
 
 
-def choisir(resultats, duree, connu):
-    """Le nom de la chanson, ou None s'il y a un doute. « connu » : ce que les tags ou le nom du fichier disaient déjà."""
-    groupes = {}
+def groupe_gagnant(resultats, duree):
+    """Donne (les enregistrements qui ont le même artiste et le même titre, vrai si c'est très sûr), ou (None, False)."""
+    groupes, score = {}, {}
     for resultat in resultats:
-        if resultat.get('score', 0) < SCORE_MIN:
-            continue
         for e in resultat.get('recordings') or []:
             artiste = artiste_de(e)
-            if artiste and e.get('title') and abs((e.get('duration') or duree) - duree) <= 10:
-                groupes.setdefault((simple(artiste), simple_titre(e['title'])), []).append(e)
+            if resultat.get('score', 0) >= SCORE_MIN and artiste and e.get('title') and abs((e.get('duration') or duree) - duree) <= 10:
+                cle = simple(artiste), simple_titre(e['title'])
+                groupes.setdefault(cle, []).append(e)
+                score[cle] = max(score.get(cle, 0), resultat['score'])
     if not groupes:
-        return None
+        return None, False
     poids = {g: sum(e.get('sources') or 1 for e in es) for g, es in groupes.items()}
     gagnant = max(poids, key=poids.get)
-    if poids[gagnant] < ACCORD_MIN * sum(poids.values()):
+    accord = poids[gagnant] / sum(poids.values())
+    if accord < ACCORD_MIN:
+        return None, False
+    return groupes[gagnant], score[gagnant] >= SCORE_FORT and accord >= ACCORD_FORT and poids[gagnant] >= SOURCES_FORT
+
+
+def contredit(dit, trouve):
+    dit, trouve = simple(dit), simple(trouve)
+    return bool(dit) and dit not in trouve and trouve not in dit and difflib.SequenceMatcher(None, dit, trouve).ratio() < 0.6
+
+
+def contredit_tags(connu, nom):
+    return any(contredit(connu.get(champ, ''), nom[champ]) for champ in ('artist', 'title'))
+
+
+def choisir(resultats, duree, connu, tout=False):
+    """Le nom de la chanson, ou None s'il y a un doute. « connu » : ce que les tags ou le nom du fichier disaient déjà."""
+    enregistrements, tres_sur = groupe_gagnant(resultats, duree)
+    if not enregistrements:
         return None
-    for champ, trouve in zip(('artist', 'title'), gagnant):
-        dit = simple(connu.get(champ, ''))
-        if dit and dit not in trouve and trouve not in dit and difflib.SequenceMatcher(None, dit, trouve).ratio() < 0.6:
-            return None         # le fichier dit autre chose : on ne tranche pas
-    enregistrements = groupes[gagnant]
     principal = max(enregistrements, key=lambda e: e.get('sources') or 1)
     nom = {'artist': propre(artiste_de(principal)), 'title': propre(principal['title'])}
+    for champ, trouve in nom.items():
+        if contredit(connu.get(champ, ''), trouve) and not (tres_sur and (tout or douteux(connu[champ]))):
+            return None         # le fichier dit autre chose : on ne tranche pas
     album = connu.get('album') or seul_album(enregistrements)
     return {**nom, 'album': propre(album)} if album else nom
 
 
-def ecrire_tags(fichier, nom):
-    """Met le nom dans la chanson, sans toucher au son. Le WAV, l'AIFF et l'AAC sont laissés comme ils sont."""
+def etiquettes(fichier):
+    """Donne (le fichier ouvert par mutagen ou None, {notre champ : son nom dans ce format}). Le WAV, l'AIFF et l'AAC n'en ont pas."""
     import mutagen      # seulement ici : le reste marche sans lui
+    champs = {c: c for c in ('artist', 'title', 'album')}
     try:
         f = mutagen.File(fichier, easy=True)
-        if f is None or type(f).__name__ in ('AIFF', 'WAVE', 'AAC'):
-            return
-        champs = {'artist': 'Author', 'title': 'Title', 'album': 'WM/AlbumTitle'} if type(f).__name__ == 'ASF' else {}
-        if f.tags is None:
-            f.add_tags()
-        for champ, valeur in nom.items():
-            f[champs.get(champ, champ)] = [valeur]
+    except mutagen.MutagenError:
+        return None, champs
+    sorte = type(f).__name__
+    if sorte in ('NoneType', 'AIFF', 'WAVE', 'AAC'):
+        return None, champs
+    return f, {'artist': 'Author', 'title': 'Title', 'album': 'WM/AlbumTitle'} if sorte == 'ASF' else champs
+
+
+def ecrire_tags(fichier, nom):
+    """Met le nom dans la chanson, sans toucher au son. Une valeur None enlève le champ."""
+    import mutagen
+    f, champs = etiquettes(fichier)
+    if f is None:
+        return
+    if f.tags is None:
+        f.add_tags()
+    for champ, valeur in nom.items():
+        cle = champs[champ]
+        if valeur is not None:
+            f[cle] = valeur if isinstance(valeur, list) else [valeur]
+        elif cle in f:
+            del f[cle]
+    try:
         f.save()
-    except (mutagen.MutagenError, KeyError, TypeError, ValueError) as e:
-        print(f'tags pas écrits ({type(e).__name__})', file=sys.stderr)
+    except (OSError, ValueError, mutagen.MutagenError) as e:        # le nom du fichier change quand même
+        print(f'nom pas écrit dans la chanson ({type(e).__name__})', file=sys.stderr)
 
 
-def renommer(liste, chanson, nom, tags, debut='nom-'):
-    """Écrit le nom dans une copie, puis elle prend sa place dans le bon dossier."""
+def renommer(liste, chanson, nom, tags, debut='nom-', vers=None):
+    """Écrit le nom dans une copie, puis elle prend sa place dans le bon dossier, ou à « vers »."""
     vieux = Path(os.fsdecode(chanson['chemin']))
     with tempfile.TemporaryDirectory(dir=IMPORT, prefix=debut) as dossier:
         copie = Path(dossier, 'copie' + vieux.suffix)
         shutil.copyfile(MUSIQUE / vieux, copie)
         ecrire_tags(copie, nom)
-        chemin = ou_ranger({**tags, **nom}, vieux.stem, vieux.suffix)
+        chemin = vers or ou_ranger({**tags, **nom}, vieux.stem, vieux.suffix)
         if chemin != vieux:
             chemin = place_libre(chemin)
         (MUSIQUE / chemin).parent.mkdir(parents=True, exist_ok=True)
         os.replace(copie, MUSIQUE / chemin)
     if chemin != vieux:
         (MUSIQUE / vieux).unlink()
-    liste.noter(str(chemin), {**dict(chanson), 'tags': nom}, chanson['id'], 1)
-    horodater(DETAILS, f'🏷 nom retrouvé : {vieux}  →  {chemin}')
+        enlever_vide((MUSIQUE / vieux).parent)
+    liste.noter(str(chemin), {**dict(chanson), 'tags': nom}, chanson['id'], NOM_COMPLET)
+    horodater(DETAILS, f'🏷 nom changé : {vieux}  →  {chemin}')
     return str(chemin)
+
+
+def enlever_vide(dossier):
+    """Un dossier d'album ou d'artiste qui n'a plus de chansons s'en va, avec la pochette que j'y avais mise."""
+    while dossier != MUSIQUE and MUSIQUE in dossier.parents:
+        if any(not (f.is_file() and f.name in ('cover.jpg', 'cover.png')) for f in dossier.iterdir()):
+            return
+        for f in dossier.iterdir():
+            f.unlink()
+        dossier.rmdir()
+        dossier = dossier.parent
 
 
 def tags_du_fichier(fichier):
@@ -837,43 +904,149 @@ def tags_du_fichier(fichier):
     return vrais_tags(tags)
 
 
-def nommer_une(liste, chanson, cles):
-    """Vrai si le nom a été trouvé."""
+def proposer(liste, chanson, cles, tout):
+    """Compare le son, et note le nouveau nom dans la liste. Le fichier ne change pas. Vrai s'il y a quelque chose à changer."""
     resultats, duree = demander(cles, chanson)
-    with verrou('musique'):
-        actuelle = liste.base.execute('SELECT * FROM chansons WHERE id=? AND nom=0 AND chemin=? AND md5=?',
-                                      (chanson['id'], chanson['chemin'], chanson['md5'])).fetchone()
-        fichier = MUSIQUE / os.fsdecode(chanson['chemin'])
-        if not actuelle or not fichier.exists():
-            return False        # remplacée ou déplacée pendant la recherche
-        tags = tags_du_fichier(fichier)
-        nom = choisir(resultats, duree, {**deviner(fichier.stem), **tags})
-        if nom and place() > fichier.stat().st_size:
-            renommer(liste, actuelle, nom, tags)
-            return True
-        with liste.base:
-            liste.base.execute('UPDATE chansons SET nom=2 WHERE id=?', (chanson['id'],))
-        return False
+    fichier = MUSIQUE / os.fsdecode(chanson['chemin'])
+    tags = tags_du_fichier(fichier)
+    nom = choisir(resultats, duree, {**deviner(fichier.stem), **tags}, tout)
+    if nom and est_nommee(tags) and not contredit_tags(tags, nom):
+        # Le son confirme le nom : il reste écrit comme avant, on ajoute seulement l'album s'il manquait
+        nom = {**nom, 'artist': tags['artist'], 'title': tags['title']} if nom.get('album') and not tags.get('album') else None
+    with liste.base:
+        if nom:
+            liste.base.execute('INSERT OR REPLACE INTO propositions (chanson, nom) VALUES (?,?)', (chanson['id'], json.dumps(nom)))
+        else:
+            liste.base.execute('UPDATE chansons SET nom=? WHERE id=?', (NOM_COMPARE, chanson['id']))
+    return bool(nom)
 
 
-def nommer(liste):
-    a_chercher = [r['id'] for r in liste.base.execute("SELECT id FROM chansons WHERE nom=0 AND acoustid != ''")]
-    if not a_chercher:
-        return
-    combien = pluriel(len(a_chercher), 'chanson n\'a pas de nom complet', 'chansons n\'ont pas de nom complet')
-    try:
-        cles = json.loads(CLES_ACOUSTID.read_text())
-    except OSError:
-        print(f'🏷 {combien}. Pour que je cherche leur nom sur Internet :  importer-musique connecter', flush=True)
-        return
-    print(f'🏷 {combien}, je cherche sur Internet…', flush=True)
-    avancement, trouvees = Avancement('Recherche des noms'), 0
-    for i, numero in enumerate(a_chercher, 1):
+def a_reconnaitre(liste, tout=False):
+    etats = (NOM_INCOMPLET, NOM_COMPLET if tout else NOM_INCOMPLET)
+    return [r['id'] for r in liste.base.execute("SELECT id FROM chansons WHERE nom IN (?, ?) AND acoustid != '' "
+                                                'AND id NOT IN (SELECT chanson FROM propositions) ORDER BY chemin', etats)]
+
+
+def reconnaitre(tout=''):
+    preparer()
+    liste = Liste()
+    numeros = a_reconnaitre(liste, tout == 'tout')
+    cles = json.loads(CLES_ACOUSTID.read_text())
+    print(f'👂 J\'écoute {pluriel(len(numeros), "chanson", "chansons")}. Aucun nom ne change pour l\'instant…', flush=True)
+    avancement = Avancement('Reconnaissance')
+    for i, numero in enumerate(numeros, 1):
         chanson = liste.base.execute('SELECT * FROM chansons WHERE id=?', (numero,)).fetchone()
-        if chanson:
-            trouvees += nommer_une(liste, chanson, cles)
-        avancement.montrer(i, len(a_chercher))
-    print(f'✔ Noms : {pluriel(trouvees, "retrouvé", "retrouvés")}, {len(a_chercher) - trouvees} pas trouvés avec certitude, laissés comme avant.', flush=True)
+        if chanson and (MUSIQUE / os.fsdecode(chanson['chemin'])).exists():
+            proposer(liste, chanson, cles, tout == 'tout')
+        avancement.montrer(i, len(numeros))
+    combien = len(propositions(liste))
+    if combien:
+        print(f'✔ Écoute finie : {pluriel(combien, "nom à changer", "noms à changer")}. Pour voir la liste :  importer-musique liste-noms', flush=True)
+    else:
+        print('✔ Écoute finie : aucun nom à changer avec certitude.', flush=True)
+
+
+def propositions(liste):
+    """Les changements proposés pour les chansons encore là."""
+    lignes = liste.base.execute('SELECT p.id AS numero, p.nom AS nouveau, c.* FROM propositions p JOIN chansons c ON c.id = p.chanson '
+                                'ORDER BY c.chemin').fetchall()
+    return [r for r in lignes if (MUSIQUE / os.fsdecode(r['chemin'])).exists()]
+
+
+def ligne_proposition(r):
+    nom = json.loads(r['nouveau'])
+    album = f'  (album : {nom["album"]})' if nom.get('album') else ''
+    return f'{r["numero"]:>5}.  {propre(os.fsdecode(r["chemin"]))}\n        →  {propre(nom["artist"] + " - " + nom["title"] + album)}'
+
+
+def ouvrir_noms():
+    """Pour les commandes que la personne tape elle-même."""
+    if os.getuid() == 0 or not os.access(MUSIQUE, os.W_OK):
+        raise Refus('❌ Lance cette commande avec ton utilisateur normal, pas avec sudo.')
+    os.umask(0o022)     # Jellyfin doit pouvoir lire les chansons
+    preparer()
+    return Liste()
+
+
+def liste_noms():
+    lignes = propositions(ouvrir_noms())
+    if not lignes:
+        print('Aucun nom à changer. Pour écouter les chansons :  importer-musique reconnaitre')
+        return
+    print('\n'.join(map(ligne_proposition, lignes)))
+    print(f'\n{pluriel(len(lignes), "nom à changer", "noms à changer")}. Rien n\'est fait pour l\'instant. Pour les changer :  importer-musique appliquer-noms')
+
+
+def lire_etiquettes(fichier):
+    """L'artiste, le titre et l'album écrits dans la chanson, tels quels, pour pouvoir les remettre."""
+    f, champs = etiquettes(fichier)
+    if f is None or f.tags is None:
+        return dict.fromkeys(champs)
+    return {champ: [str(v) for v in f[cle]] if cle in f else None for champ, cle in champs.items()}
+
+
+def appliquer_noms():
+    liste = ouvrir_noms()
+    lignes = propositions(liste)
+    if not lignes:
+        raise Refus('Aucun nom à changer.')
+    refuses = set(map(int, re.findall(r'\d+', input('Les numéros à NE PAS changer, séparés par des espaces (ou juste Entrée) : '))))
+    gardes = [r for r in lignes if r['numero'] not in refuses]
+    if input(f'{pluriel(len(gardes), "nom va changer", "noms vont changer")}. Écris OUI pour continuer : ').strip().upper() != 'OUI':
+        raise Refus('Annulé. Je n\'ai rien changé.')
+    faits = 0
+    with verrou('musique'):
+        for r in lignes:
+            if r['numero'] in refuses:
+                with liste.base:
+                    liste.base.execute('UPDATE chansons SET nom=? WHERE id=?', (NOM_COMPLET, r['id']))
+            elif place() > r['taille']:
+                fichier = MUSIQUE / os.fsdecode(r['chemin'])
+                with liste.base:
+                    liste.base.execute('INSERT OR IGNORE INTO renommees VALUES (?,?,?)', (r['id'], r['chemin'], json.dumps(lire_etiquettes(fichier))))
+                renommer(liste, r, json.loads(r['nouveau']), tags_du_fichier(fichier))
+                faits += 1
+            else:
+                continue
+            with liste.base:
+                liste.base.execute('DELETE FROM propositions WHERE id=?', (r['numero'],))
+    print(f'✔ {pluriel(faits, "nom changé", "noms changés")}. Pour revenir en arrière :  importer-musique annuler-noms')
+    if faits:
+        print('   Je cherche les pochettes des nouveaux albums (ton mot de passe peut être demandé).')
+        subprocess.run(['sudo', 'systemctl', 'start', '--no-block', 'importer-musique-noms.service'], check=False)
+
+
+def annuler_noms():
+    liste = ouvrir_noms()
+    lignes = liste.base.execute('SELECT c.*, r.chemin AS avant, r.tags AS etiquettes FROM renommees r JOIN chansons c ON c.id = r.chanson').fetchall()
+    if not lignes:
+        raise Refus('Aucun nom à remettre comme avant.')
+    if input(f'{pluriel(len(lignes), "chanson reprend", "chansons reprennent")} leur ancien nom. Écris OUI pour continuer : ').strip().upper() != 'OUI':
+        raise Refus('Annulé. Je n\'ai rien changé.')
+    with verrou('musique'):
+        for r in lignes:
+            if (MUSIQUE / os.fsdecode(r['chemin'])).exists():
+                renommer(liste, r, json.loads(r['etiquettes']), {}, vers=Path(os.fsdecode(r['avant'])).with_suffix(Path(os.fsdecode(r['chemin'])).suffix))
+            with liste.base:
+                liste.base.execute('DELETE FROM renommees WHERE chanson=?', (r['id'],))
+    print('✔ Les anciens noms sont revenus.')
+
+
+def demander_reconnaissance(tout=''):
+    if tout not in ('', 'tout'):
+        raise Refus('❌ Tape seulement :  importer-musique reconnaitre')
+    liste = ouvrir_noms()
+    if service_actif('importer-musique*.service'):
+        raise Refus('❌ La tour travaille encore sur ta musique. Tape « importer-musique » pour voir où c\'est rendu, et recommence après.')
+    combien = len(a_reconnaitre(liste, tout == 'tout'))
+    if not combien:
+        raise Refus('Aucune chanson à écouter. Pour voir la liste déjà prête :  importer-musique liste-noms')
+    if not CLES_ACOUSTID.exists():
+        connecter()
+    print(f'👂 {pluriel(combien, "chanson", "chansons")} à écouter, environ {max(1, round(combien * 0.8 / 60))} min. Aucun nom ne va changer sans ton OUI.')
+    service = 'importer-musique-reconnaitre-tout.service' if tout else 'importer-musique-reconnaitre.service'
+    subprocess.run(['sudo', 'systemctl', 'start', '--no-block', service], check=True)
+    print('✔ C\'est parti. Tape « importer-musique » pour voir où c\'est rendu.')
 
 
 # ───────── 4. Les pochettes, avec MusicBrainz et le Cover Art Archive ─────────
@@ -1050,11 +1223,11 @@ def completer():
     preparer()
     nettoyer('nom')
     liste = Liste()
-    for etape in (nommer, illustrer_tout):
-        try:
-            etape(liste)
-        except Refus as e:
-            print(e, flush=True)
+    illustrer_tout(liste)
+    incompletes = len(a_reconnaitre(liste))
+    if incompletes and liste.en_attente(1)[1] == 0:
+        print(f'🏷 Il manque le titre, l\'artiste ou l\'album de {pluriel(incompletes, "chanson", "chansons")}. '
+              'Pour que je les reconnaisse au son :  importer-musique reconnaitre', flush=True)
 
 
 # ───────── 5. Remettre la clé au propre ─────────
@@ -1234,6 +1407,9 @@ def demander_rangement():
     print(f'Je vais ranger la musique du dossier « {DESORDRE} » de ta clé dans des dossiers d\'albums.\n'
           'Chaque fichier en désordre est effacé seulement quand sa version classée est vérifiée sur la clé.\n'
           'Tes autres dossiers ne changent pas, sauf si une chanson manquait dans un de tes albums ou va dans « Solo ».')
+    liste = ouvrir_noms()
+    if a_reconnaitre(liste) or propositions(liste):
+        print('⚠ Des chansons n\'ont pas encore leur nom complet. Pour les reconnaître avant, réponds NON et tape :  importer-musique reconnaitre')
     if input('Écris OUI pour continuer : ').strip().upper() != 'OUI':
         raise Refus('Annulé. Je n\'ai rien changé.')
     subprocess.run(['sudo', 'systemctl', 'start', '--no-block', 'importer-musique-ranger.service'], check=True)
@@ -1266,17 +1442,16 @@ def connecter():
     if not os.access(MUSIQUE, os.W_OK) or os.getuid() == 0:
         raise Refus('❌ Lance cette commande avec ton utilisateur normal, pas avec sudo.')
     preparer()
-    print('1. Va sur https://acoustid.org et connecte-toi (gratuit).\n'
-          '2. « Register an application » (https://acoustid.org/new-application) : mets « Ma musique » et 1.0. Ça donne la première clé.\n'
-          '3. « Get an API key » (https://acoustid.org/api-key) donne la deuxième, la tienne.\n')
+    print('1. Va sur https://acoustid.org/login et connecte-toi avec Google ou ton courriel (gratuit).\n'
+          '2. Va sur https://acoustid.org/new-application, mets « Ma musique » comme nom et 1.0 comme version. Ça donne la première clé.\n'
+          '3. Va sur https://acoustid.org/api-key : c\'est la deuxième clé, la tienne.\n')
     cles = {'application': input('Colle la clé de l\'application : ').strip(), 'utilisateur': input('Colle ta clé à toi : ').strip()}
     if not all(re.fullmatch(r'[\w-]{4,64}', c) for c in cles.values()):
         raise Refus('❌ Une des clés n\'a pas l\'air complète. Je n\'ai rien gardé.')
     CLES_ACOUSTID.unlink(missing_ok=True)
     with open(os.open(CLES_ACOUSTID, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), 'w') as f:
         json.dump(cles, f)
-    print('✔ Clés gardées sur la tour. Je cherche les noms maintenant (ton mot de passe peut être demandé).')
-    subprocess.run(['sudo', 'systemctl', 'start', '--no-block', 'importer-musique-noms.service'], check=False)
+    print('✔ Clés gardées sur la tour.\n')
 
 
 def montrer(fichier, lignes, rien):
@@ -1286,14 +1461,16 @@ def montrer(fichier, lignes, rien):
         print(rien)
 
 
-TRAVAUX = {'copier': copier_cle, 'trier': trier, 'completer': completer, 'ranger': ranger_cle}
+A_TAPER = {'connecter': connecter, 'ranger-cle': demander_rangement, 'reconnaitre': demander_reconnaissance, 'liste-noms': liste_noms,
+           'appliquer-noms': appliquer_noms, 'annuler-noms': annuler_noms}
+TRAVAUX = {'copier': copier_cle, 'trier': trier, 'completer': completer, 'reconnaitre': reconnaitre, 'ranger': ranger_cle}
 
 
 def main():
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))   # range les fichiers temporaires et démonte la clé
     action, *reste = sys.argv[1:] or ['etat']
     actions = {'cle': lire_cle, 'tri': lambda: sans_root('trier'), 'noms': lambda: sans_root('completer'),
-               'ranger-service': ranger_en_root, 'connecter': connecter, 'ranger-cle': demander_rangement}
+               'reconnaitre-service': lambda *tout: sans_root('reconnaitre', *tout), 'ranger-service': ranger_en_root, **A_TAPER}
     try:
         if action in actions:
             actions[action](*reste)
@@ -1307,7 +1484,7 @@ def main():
         else:
             montrer(ETAT / 'journal.txt', 8, 'Aucune clé lue pour l\'instant. Branche ta clé dans la tour, ça part tout seul.')
     except Refus as e:
-        if action in ('connecter', 'ranger-cle'):
+        if action in A_TAPER:
             sys.exit(str(e))
         dire(str(e))
 

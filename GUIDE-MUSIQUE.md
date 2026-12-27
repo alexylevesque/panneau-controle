@@ -46,15 +46,25 @@ Avec le nombre de Go permis (ici 256). La musique va sur le disque de films le p
 curl -fsSL https://raw.githubusercontent.com/alexylevesque/panneau-controle/main/serveur/agrandir-musique.sh | bash -s -- 256
 ```
 
-## Retrouver le nom des chansons sans nom
+## Reconnaître les chansons au son, comme Shazam
 
-La tour peut reconnaître une chanson par son son, avec [AcoustID](https://acoustid.org) (gratuit). Seulement l'empreinte du son et la durée sont envoyées. Il faut un compte et deux clés, une seule fois :
+Une fois tout le tri fini, pour les chansons à qui il manque le titre, l'artiste ou l'album :
 
 ```
-importer-musique connecter
+importer-musique reconnaitre
 ```
 
-S'il y a un doute sur le nom, la chanson reste comme elle était. L'album est ajouté seulement s'il n'y en a qu'un possible.
+La première fois, il demande deux clés gratuites d'[AcoustID](https://acoustid.org) et explique où les prendre. Seulement l'empreinte du son et la durée sont envoyées. **Aucun nom ne change à cette étape.** Ensuite :
+
+| Commande | Ce qu'elle fait |
+|---|---|
+| `importer-musique liste-noms` | Montre la liste « ancien nom → nouveau nom » |
+| `importer-musique appliquer-noms` | Change les noms, sauf ceux que tu refuses, après un OUI |
+| `importer-musique annuler-noms` | Remet les noms d'avant |
+
+- C'est le son qui décide, pas l'allure du titre. Si le son confirme « abcedf », le titre reste.
+- S'il y a un doute, la chanson n'est pas dans la liste.
+- `importer-musique reconnaitre tout` compare aussi les chansons qui ont déjà un nom complet. La liste vient avant, comme d'habitude.
 
 ## Les pochettes
 
