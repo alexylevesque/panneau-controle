@@ -22,9 +22,7 @@ jobs:
           mkdir F:\Refuse\sous | Out-Null
           [IO.File]::WriteAllBytes('F:\Refuse\sous\cache.jpg',$b)
           icacls F:\Refuse\sous /inheritance:r /grant "SYSTEM:(OI)(CI)F" | Out-Null
-          net user simple "Zz9!essai-Mdp42" /add | Out-Null
           '@echo off','set SystemDrive=F:','(echo O&echo O)| K:\copier-photos.bat > C:\Users\Public\o.txt 2>&1' | Set-Content -Encoding ascii C:\Users\Public\go.bat
-          $c=New-Object PSCredential('simple',(ConvertTo-SecureString 'Zz9!essai-Mdp42' -AsPlainText -Force))
-          Start-Process cmd -ArgumentList '/c C:\Users\Public\go.bat' -Credential $c -WorkingDirectory C:\Users\Public -Wait
+          runas /trustlevel:0x20000 "C:\Users\Public\go.bat"; sleep 12
           "=== FICH"; Get-Content C:\Users\Public\o.txt -Tail 22; "--- refuses:"; Get-Content K:\Photos-laptop\dossiers-refuses.txt; "=== COMPTE"
           exit 0
