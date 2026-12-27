@@ -3,8 +3,9 @@
 
   importer-musique cle /dev/sdX1   lancé par systemd quand on branche une clé : copie les chansons, puis la clé peut partir
   importer-musique tri             lancé par systemd quand des chansons copiées attendent d'être triées
-  importer-musique noms            lancé par systemd après le tri : cherche le nom des chansons sans nom, sur Internet
+  importer-musique noms            lancé par systemd après le tri : cherche les noms et les pochettes qui manquent, sur Internet
   importer-musique connecter       demande les clés d'AcoustID, pour chercher ces noms
+  importer-musique ranger-cle      remet la musique du laptop au propre sur la clé, un dossier par album
   importer-musique details         ce qui a été fait de chaque chanson
   importer-musique                 affiche où c'est rendu
 
@@ -14,11 +15,13 @@ Le WAV et les autres formats sans perte deviennent des FLAC. Le MP3 et les autre
 """
 
 import array
+import base64
 import concurrent.futures
 import datetime
 import difflib
 import errno
 import fcntl
+import hashlib
 import json
 import os
 import re
@@ -80,6 +83,11 @@ SITE_WEB = re.compile(r'www\.|https?:|\.(com|net|org|ru|info)\b', re.IGNORECASE)
 ACOUSTID = 'https://api.acoustid.org/v2/lookup'
 SCORE_MIN = 0.9             # en dessous, AcoustID n'est pas assez sûr
 ACCORD_MIN = 0.6            # la part des sources qui doivent donner le même artiste et le même titre
+MUSICBRAINZ = 'https://musicbrainz.org/ws/2/release-group/'
+POCHETTES = 'https://coverartarchive.org/release-group/'
+POCHETTE_MAX = 8 * MO
+DESORDRE = 'Musique-laptop'  # sur la clé : ce que copier-musique.bat a pris sur le laptop
+SOLO = 'Solo'                # sur la clé : les chansons seules ou sans album
 PAUSE = 0.4                 # secondes entre deux demandes : AcoustID en permet 3 par seconde
 
 
@@ -136,12 +144,17 @@ def deja_montee(appareil):
     return r.stdout.splitlines()
 
 
-def monter(appareil, systeme, dossier):
+def monter(appareil, systeme, dossier, ecrire=None):
+    """En lecture seule, sauf si « ecrire » donne l'utilisateur qui va ranger la clé."""
     if systeme not in SYSTEMES:
         raise Refus(f'❌ Je ne sais pas lire cette clé (format « {systeme or "inconnu"} »). Mets tes chansons sur une clé en ExFAT ou en FAT32. Ne formate pas celle-ci avant d\'avoir copié ce qu\'il y a dessus.')
     dossier.mkdir(parents=True, exist_ok=True)
     for sorte, option in SYSTEMES[systeme]:
-        options = ','.join(filter(None, ['ro,nosuid,nodev,noexec', option]))
+        mode = 'ro'
+        if ecrire:
+            mode = 'rw' if sorte.startswith('ext') or sorte == 'hfsplus' else f'rw,uid={ecrire.st_uid},gid={ecrire.st_gid}'
+            option = option.replace('noload', '')
+        options = ','.join(filter(None, [mode, 'nosuid,nodev,noexec', option]))
         r = subprocess.run(['mount', '-t', sorte, '-o', options, appareil, str(dossier)], capture_output=True, text=True)
         if r.returncode == 0:
             return
@@ -370,6 +383,7 @@ class Liste:
             CREATE INDEX IF NOT EXISTS par_longueur ON chansons (length(empreinte));
             CREATE TABLE IF NOT EXISTS vues (cle TEXT, chemin BLOB, taille INTEGER, date INTEGER, chanson INTEGER,
                 PRIMARY KEY (cle, chemin));
+            CREATE TABLE IF NOT EXISTS albums (dossier BLOB PRIMARY KEY, chansons INTEGER, annee TEXT);
             CREATE TABLE IF NOT EXISTS attente (id INTEGER PRIMARY KEY AUTOINCREMENT, cle TEXT, chemin BLOB, taille INTEGER, date INTEGER);""")
         if 'nom' not in {c['name'] for c in self.base.execute('PRAGMA table_info(chansons)')}:
             with self.base:
@@ -842,10 +856,7 @@ def nommer_une(liste, chanson, cles):
         return False
 
 
-def nommer():
-    preparer()
-    nettoyer('nom')
-    liste = Liste()
+def nommer(liste):
     a_chercher = [r['id'] for r in liste.base.execute("SELECT id FROM chansons WHERE nom=0 AND acoustid != ''")]
     if not a_chercher:
         return
@@ -863,6 +874,392 @@ def nommer():
             trouvees += nommer_une(liste, chanson, cles)
         avancement.montrer(i, len(a_chercher))
     print(f'✔ Noms : {pluriel(trouvees, "retrouvé", "retrouvés")}, {len(a_chercher) - trouvees} pas trouvés avec certitude, laissés comme avant.', flush=True)
+
+
+# ───────── 4. Les pochettes, avec MusicBrainz et le Cover Art Archive ─────────
+
+def telecharger(url):
+    """Le contenu de l'adresse, ou None s'il n'y a rien là."""
+    demande = urllib.request.Request(url, headers={'User-Agent': 'importer-musique/1.0'})
+    for essai in range(4):
+        time.sleep(1.1 if essai == 0 else 5 * 2 ** essai)      # MusicBrainz permet une demande par seconde
+        try:
+            with urllib.request.urlopen(demande, timeout=30) as r:
+                contenu = r.read(POCHETTE_MAX + 1)
+                return contenu if len(contenu) <= POCHETTE_MAX else None
+        except urllib.error.HTTPError as e:
+            if e.code in (400, 404):
+                return None
+        except OSError:
+            pass
+    raise Refus('❌ Le site des pochettes ne répond pas. Je réessaierai la prochaine fois.')
+
+
+def nom_album(album):
+    """« Album (Deluxe Edition) [Disc 1] » et « Album (2014) » sont le même album que « Album »."""
+    return re.sub(r'[(\[][^)\]]*(deluxe|edition|édition|version|remaster|dis[ck]|cd|explicit|bonus|\d{4})[^)\]]*[)\]]', '', album,
+                  flags=re.IGNORECASE).strip()
+
+
+def choisir_album(groupes, artiste, album):
+    """L'album de MusicBrainz, ou None s'il n'y en a pas exactement un qui a ce nom et cet artiste."""
+    pareils = [g for g in groupes if g.get('score', 0) >= 90 and simple(nom_album(g.get('title', ''))) == simple(nom_album(album))
+               and simple(''.join(c.get('name', '') + c.get('joinphrase', '') for c in g.get('artist-credit') or [])) == simple(artiste)]
+    albums = [g for g in pareils if g.get('primary-type') == 'Album'] or pareils
+    return albums[0] if len(albums) == 1 else None
+
+
+def est_image(contenu):
+    return bool(contenu) and contenu.startswith((b'\xff\xd8\xff', b'\x89PNG\r\n\x1a\n'))
+
+
+def chercher_album(artiste, album):
+    """Donne (l'image ou None, l'année ou '')."""
+    propre_album = nom_album(album)
+    if not simple(propre_album) or not simple(artiste):
+        return None, ''
+    texte = ' AND '.join(f'{champ}:"{valeur}"' for champ, valeur in
+                         (('releasegroup', re.sub(r'["\\]', ' ', propre_album)), ('artist', re.sub(r'["\\]', ' ', artiste))))
+    reponse = telecharger(MUSICBRAINZ + '?' + urllib.parse.urlencode({'query': texte, 'fmt': 'json', 'limit': 25}))
+    try:
+        trouve = choisir_album(json.loads(reponse or '{}').get('release-groups') or [], artiste, album)
+    except ValueError:
+        trouve = None
+    if not trouve or not re.fullmatch(r'[0-9a-f-]{36}', trouve.get('id', '')):
+        return None, ''
+    image = telecharger(f'{POCHETTES}{trouve["id"]}/front-500')
+    annee = trouve.get('first-release-date', '')[:4]
+    return image if est_image(image) else None, annee if annee.isdigit() else ''
+
+
+def ouvrir_tags(fichier):
+    import mutagen      # seulement ici : le reste marche sans lui
+    try:
+        return mutagen.File(fichier)
+    except mutagen.MutagenError:
+        return None
+
+
+def pochette_de(fichier):
+    """L'image déjà dans la chanson, ou None."""
+    f = ouvrir_tags(fichier)
+    sorte = type(f).__name__
+    images = []
+    if sorte == 'MP3' and f.tags:
+        images = [a.data for a in f.tags.getall('APIC')]
+    elif sorte == 'FLAC':
+        images = [i.data for i in f.pictures]
+    elif sorte == 'MP4' and f.tags:
+        images = [bytes(i) for i in f.tags.get('covr', [])]
+    elif sorte in ('OggVorbis', 'OggOpus') and f.tags:
+        from mutagen.flac import Picture
+        images = [Picture(base64.b64decode(i)).data for i in f.tags.get('metadata_block_picture', [])]
+    return next((i for i in images if est_image(i)), None)
+
+
+def mettre_pochette(fichier, image):
+    """Vrai si l'image a été ajoutée. Le son ne change pas. Le WAV, le WMA et quelques autres sont laissés comme ils sont."""
+    from mutagen.flac import Picture
+    from mutagen.id3 import APIC
+    from mutagen.mp4 import MP4Cover
+    f = ouvrir_tags(fichier)
+    sorte, png = type(f).__name__, image.startswith(b'\x89PNG')
+    if sorte not in ('MP3', 'FLAC', 'MP4', 'OggVorbis', 'OggOpus'):
+        return False
+    if f.tags is None:
+        f.add_tags()
+    mime = 'image/png' if png else 'image/jpeg'
+    if sorte == 'MP3':
+        f.tags.add(APIC(encoding=3, mime=mime, type=3, desc='', data=image))
+    elif sorte == 'MP4':
+        f.tags['covr'] = [MP4Cover(image, MP4Cover.FORMAT_PNG if png else MP4Cover.FORMAT_JPEG)]
+    else:
+        photo = Picture()
+        photo.data, photo.type, photo.mime = image, 3, mime
+        if sorte == 'FLAC':
+            f.add_picture(photo)
+        else:
+            f.tags['metadata_block_picture'] = [base64.b64encode(photo.write()).decode('ascii')]
+    f.save()
+    return True
+
+
+def illustrer(liste, chanson, image):
+    """Ajoute l'image dans une copie, puis elle prend la place de la chanson."""
+    fichier = MUSIQUE / os.fsdecode(chanson['chemin'])
+    with verrou('musique'), tempfile.TemporaryDirectory(dir=IMPORT, prefix='nom-') as dossier:
+        if not fichier.exists() or place() < fichier.stat().st_size:
+            return
+        copie = Path(dossier, 'copie' + fichier.suffix)
+        shutil.copyfile(fichier, copie)
+        if not mettre_pochette(copie, image):
+            return
+        os.replace(copie, fichier)
+        s = fichier.stat()
+        with liste.base:
+            liste.base.execute('UPDATE chansons SET taille=?, date=? WHERE id=?', (s.st_size, s.st_mtime_ns, chanson['id']))
+
+
+def albums_de_la_tour(liste):
+    """{dossier « Artiste/Album » : ses chansons}"""
+    albums = {}
+    for r in liste.base.execute('SELECT id, chemin FROM chansons ORDER BY chemin').fetchall():
+        dossier = os.path.dirname(r['chemin'])
+        if dossier.count(b'/') == 1 and not dossier.startswith(os.fsencode(A_TRIER)):
+            albums.setdefault(dossier, []).append(r)
+    return albums
+
+
+def illustrer_album(liste, dossier, chansons):
+    """Donne (vrai si l'album a maintenant une pochette qu'il n'avait pas, l'année ou '')."""
+    images = {r['id']: pochette_de(MUSIQUE / os.fsdecode(r['chemin'])) for r in chansons}
+    image, annee = next((i for i in images.values() if i), None), ''
+    ajoutee = not image
+    if ajoutee:
+        artiste, album = Path(os.fsdecode(dossier)).parts
+        tags = tags_du_fichier(MUSIQUE / os.fsdecode(chansons[0]['chemin']))
+        image, annee = chercher_album(tags.get('album_artist') or tags.get('artist') or artiste, tags.get('album') or album)
+    if not image:
+        return False, annee
+    for r in chansons:
+        if not images[r['id']]:
+            illustrer(liste, r, image)
+    cover = MUSIQUE / os.fsdecode(dossier) / ('cover.png' if image.startswith(b'\x89PNG') else 'cover.jpg')
+    if not list(cover.parent.glob('cover.*')):
+        cover.write_bytes(image)
+    return ajoutee, annee
+
+
+def illustrer_tout(liste):
+    faits = {r['dossier']: r['chansons'] for r in liste.base.execute('SELECT dossier, chansons FROM albums')}
+    albums = [(d, c) for d, c in albums_de_la_tour(liste).items() if faits.get(d) != len(c)]
+    if not albums:
+        return
+    print(f'🖼 Je regarde les pochettes de {pluriel(len(albums), "album", "albums")}…', flush=True)
+    avancement, ajoutees = Avancement('Pochettes'), 0
+    for i, (dossier, chansons) in enumerate(albums, 1):
+        ajoutee, annee = illustrer_album(liste, dossier, chansons)
+        ajoutees += ajoutee
+        with liste.base:
+            liste.base.execute('INSERT OR REPLACE INTO albums VALUES (?,?,?)', (dossier, len(chansons), annee))
+        avancement.montrer(i, len(albums))
+    print(f'✔ Pochettes : {pluriel(ajoutees, "trouvée", "trouvées")} sur Internet.', flush=True)
+
+
+def completer():
+    preparer()
+    nettoyer('nom')
+    liste = Liste()
+    for etape in (nommer, illustrer_tout):
+        try:
+            etape(liste)
+        except Refus as e:
+            print(e, flush=True)
+
+
+# ───────── 5. Remettre la clé au propre ─────────
+
+def sans_annee(dossier):
+    return simple(re.sub(r'\s*[(\[]\d{4}[)\]]\s*$', '', dossier))
+
+
+def dossiers_de_la_cle(liste, chansons):
+    """{numéro de chanson : dossier voulu sur la clé}. Une chanson seule ou sans album va dans « Solo »."""
+    annees = {r['dossier']: r['annee'] for r in liste.base.execute('SELECT dossier, annee FROM albums')}
+    par_nom = {}
+    for dossier, lignes in albums_de_la_tour(liste).items():
+        lignes = [r for r in lignes if r['id'] in chansons]
+        if lignes:
+            par_nom.setdefault(simple(os.path.basename(os.fsdecode(dossier))), []).append((dossier, lignes))
+    voulus = {}
+    for groupes in par_nom.values():
+        total = sum(len(lignes) for _, lignes in groupes)
+        # Beaucoup d'artistes avec une ou deux chansons chacun : c'est une compilation, elle reste ensemble
+        compilation = len(groupes) >= 3 and total <= 2 * len(groupes)
+        for dossier, lignes in groupes:
+            if total == 1 or (len(lignes) == 1 and not compilation):
+                continue
+            artiste, album = Path(os.fsdecode(dossier)).parts
+            tags = tags_du_fichier(MUSIQUE / os.fsdecode(lignes[0]['chemin']))
+            annee = re.match(r'\d{4}', tags.get('date') or tags.get('year') or '')
+            annee = annee.group() if annee else annees.get(dossier) or ''
+            if len(groupes) > 1 and not compilation:
+                album = f'{album} - {artiste}'
+            elif compilation:
+                annee = ''
+            voulu = album if not annee or re.search(r'\(\d{4}\)$', album) else f'{album} ({annee})'
+            voulus.update((r['id'], voulu) for r in lignes)
+    return voulus
+
+
+def nom_sur_la_cle(chanson, voulu):
+    vieux = Path(os.fsdecode(chanson['chemin']))
+    if voulu != SOLO:
+        return vieux.name
+    tags = tags_du_fichier(MUSIQUE / vieux)
+    if not est_nommee(tags):
+        return vieux.name
+    return nom_de_fichier(f'{tags["artist"]} - {tags["title"]}') + vieux.suffix
+
+
+def somme(fichier):
+    h = hashlib.sha256()
+    with open(fichier, 'rb') as f:
+        os.posix_fadvise(f.fileno(), 0, 0, os.POSIX_FADV_DONTNEED)      # relire la clé pour vrai, pas la mémoire
+        while bloc := f.read(MO):
+            h.update(bloc)
+    return h.digest()
+
+
+def ecrire_sur_la_cle(source, dossier, nom, date):
+    """Copie, relit pour vérifier, puis donne le chemin final. Rien n'est écrasé."""
+    dossier.mkdir(exist_ok=True)
+    temp = dossier / '.importer-musique.tmp'
+    try:
+        with open(source, 'rb') as f, open(temp, 'wb') as g:
+            shutil.copyfileobj(f, g, MO)
+            g.flush()
+            os.fsync(g.fileno())
+        if somme(temp) != somme(source):
+            raise Refus('❌ La clé a mal gardé une chanson, elle est peut-être usée. J\'arrête : rien d\'autre n\'est effacé.')
+        final, n = dossier / nom, 2
+        while final.exists():
+            final, n = dossier / f'{Path(nom).stem} ({n}){Path(nom).suffix}', n + 1
+        os.utime(temp, (date, date))
+        os.rename(temp, final)
+        return final
+    finally:
+        temp.unlink(missing_ok=True)
+
+
+def effacer_desordre(liste, racine, cle, lignes):
+    """Efface de « Musique-laptop » les fichiers dont la version classée est sur la clé, s'ils n'ont pas changé depuis l'import."""
+    for r in lignes:
+        fichier = racine / os.fsdecode(r['chemin'])
+        try:
+            s = os.lstat(fichier)
+        except FileNotFoundError:
+            s = None
+        if s and (s.st_size, s.st_mtime_ns) == (r['taille'], r['date']):
+            fichier.unlink()
+            s = None
+        if not s:
+            with liste.base:
+                liste.base.execute('DELETE FROM vues WHERE cle=? AND chemin=?', (cle, r['chemin']))
+
+
+def plan_de_la_cle(liste, racine, cle):
+    """Donne ({chanson : ses fichiers en désordre}, les chansons déjà bien rangées sur la clé)."""
+    desordre, rangees = {}, set()
+    for r in liste.base.execute('SELECT * FROM vues WHERE cle=? AND chanson IN (SELECT id FROM chansons)', (cle,)).fetchall():
+        if r['chemin'].startswith(os.fsencode(DESORDRE + '/')):
+            desordre.setdefault(r['chanson'], []).append(r)
+        elif (racine / os.fsdecode(r['chemin'])).is_file():
+            rangees.add(r['chanson'])
+    return desordre, rangees
+
+
+def ranger_une(liste, racine, cle, chanson, voulu, presents):
+    source = MUSIQUE / os.fsdecode(chanson['chemin'])
+    s = source.stat()
+    if shutil.disk_usage(racine).free < s.st_size + 20 * MO:
+        return False
+    dossier = racine / presents.setdefault(sans_annee(voulu), nom_de_fichier(voulu))
+    final = ecrire_sur_la_cle(source, dossier, nom_sur_la_cle(chanson, voulu), int(s.st_mtime) // 2 * 2)
+    vue = {'id': None, 'cle': cle, 'chemin': os.fsencode(final.relative_to(racine))}
+    t = final.stat()
+    liste.noter_vue({**vue, 'taille': t.st_size, 'date': t.st_mtime_ns}, chanson['id'])    # sinon elle serait reprise la prochaine fois
+    return True
+
+
+def ranger_cle(racine, cle):
+    preparer()
+    racine = Path(racine)
+    with verrou('cle'):
+        liste = Liste()
+        if liste.en_attente(1)[0]:
+            raise Refus('❌ Le tri n\'est pas fini. Recommence après « Tri fini ».')
+        desordre, rangees = plan_de_la_cle(liste, racine, cle)
+        if not desordre:
+            print(f'Rien à ranger : la tour n\'a pas de chansons du dossier « {DESORDRE} » de cette clé.', flush=True)
+            return
+        chansons = {r['id']: r for r in liste.base.execute('SELECT * FROM chansons ORDER BY chemin')
+                    if r['id'] in desordre and (MUSIQUE / os.fsdecode(r['chemin'])).is_file()}
+        voulus = dossiers_de_la_cle(liste, chansons)
+        presents = {sans_annee(d.name): d.name for d in racine.iterdir() if d.is_dir() and d.name != DESORDRE and not d.name.startswith('.')}
+        print(f'⏳ {pluriel(len(chansons), "chanson", "chansons")} à ranger sur la clé. Laisse-la branchée.', flush=True)
+        avancement, compte = Avancement('Rangement de la clé'), {'rangee': 0, 'album': 0, 'place': 0}
+        for i, (numero, chanson) in enumerate(chansons.items(), 1):
+            if numero in rangees:
+                compte['album'] += 1
+            elif ranger_une(liste, racine, cle, chanson, voulus.get(numero, SOLO), presents):
+                compte['rangee'] += 1
+            else:
+                compte['place'] += 1
+                continue
+            effacer_desordre(liste, racine, cle, desordre[numero])
+            avancement.montrer(i, len(chansons))
+        reste = fermer_desordre(racine / DESORDRE)
+        os.sync()
+    texte = f'{compte["rangee"]} rangées, {compte["album"]} que tu avais déjà dans tes dossiers'
+    if compte['place']:
+        texte += f'. ⚠ Pas assez de place pour {pluriel(compte["place"], "chanson", "chansons")}'
+    if reste:
+        texte += f'. Il reste {pluriel(reste, "fichier", "fichiers")} dans « {DESORDRE} », que je n\'ai pas pu lire ou placer'
+    print(f'✔ Clé rangée, tu peux la retirer : {texte}.', flush=True)
+
+
+def fermer_desordre(dossier):
+    """Enlève les dossiers vides. Donne le nombre de fichiers qui restent."""
+    reste = 0
+    for d, _, fichiers in os.walk(dossier, topdown=False):
+        reste += len(fichiers)
+        try:
+            os.rmdir(d)
+        except OSError:
+            pass        # pas vide
+    return reste
+
+
+def service_actif(nom):
+    r = subprocess.run(['systemctl', 'list-units', '--no-legend', '--state=active,activating', nom], capture_output=True, text=True)
+    return bool(r.stdout.strip())
+
+
+def demander_rangement():
+    if os.getuid() == 0:
+        raise Refus('❌ Lance cette commande avec ton utilisateur normal, pas avec sudo.')
+    if service_actif('importer-musique*.service'):
+        raise Refus('❌ La tour travaille encore sur ta musique. Tape « importer-musique » pour voir où c\'est rendu, et recommence après.')
+    print(f'Je vais ranger la musique du dossier « {DESORDRE} » de ta clé dans des dossiers d\'albums.\n'
+          'Chaque fichier en désordre est effacé seulement quand sa version classée est vérifiée sur la clé.\n'
+          'Tes autres dossiers ne changent pas, sauf si une chanson manquait dans un de tes albums ou va dans « Solo ».')
+    if input('Écris OUI pour continuer : ').strip().upper() != 'OUI':
+        raise Refus('Annulé. Je n\'ai rien changé.')
+    subprocess.run(['sudo', 'systemctl', 'start', '--no-block', 'importer-musique-ranger.service'], check=True)
+    print('✔ C\'est parti. Laisse la clé branchée, et tape « importer-musique » pour voir où c\'est rendu.')
+
+
+def ranger_en_root():
+    """Trouve la clé déjà importée, et l'ouvre en écriture pour ce service seulement."""
+    proprio = proprietaire()
+    base = sqlite3.connect(f'file:{urllib.parse.quote(str(IMPORT / "chansons.db"))}?mode=ro', uri=True, timeout=120)
+    connues = {r[0] for r in base.execute('SELECT DISTINCT cle FROM vues')}
+    base.close()
+    for nom in sorted(os.listdir('/sys/class/block')):
+        appareil = f'/dev/{nom}'
+        infos = {} if deja_montee(appareil) else infos_cle(appareil)
+        cle = infos.get('UUID') or infos.get('LABEL')
+        if not cle or cle not in connues:
+            continue
+        dossier = MONTAGES / f'ranger-{nom}'
+        monter(appareil, infos.get('TYPE'), dossier, ecrire=proprio)
+        try:
+            sans_root('ranger', str(dossier), cle)
+        finally:
+            subprocess.run(['umount', str(dossier)], check=False)
+        return
+    raise Refus('❌ Je ne trouve pas ta clé. Branche-la dans la tour, attends la fin de la copie, puis recommence.')
 
 
 def connecter():
@@ -889,13 +1286,14 @@ def montrer(fichier, lignes, rien):
         print(rien)
 
 
-TRAVAUX = {'copier': copier_cle, 'trier': trier, 'nommer': nommer}
+TRAVAUX = {'copier': copier_cle, 'trier': trier, 'completer': completer, 'ranger': ranger_cle}
 
 
 def main():
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))   # range les fichiers temporaires et démonte la clé
     action, *reste = sys.argv[1:] or ['etat']
-    actions = {'cle': lire_cle, 'tri': lambda: sans_root('trier'), 'noms': lambda: sans_root('nommer')}
+    actions = {'cle': lire_cle, 'tri': lambda: sans_root('trier'), 'noms': lambda: sans_root('completer'),
+               'ranger-service': ranger_en_root, 'connecter': connecter, 'ranger-cle': demander_rangement}
     try:
         if action in actions:
             actions[action](*reste)
@@ -904,14 +1302,12 @@ def main():
                 TRAVAUX[reste[0]](*reste[1:])
             except Refus as e:
                 print(e, flush=True)
-        elif action == 'connecter':
-            connecter()
         elif action == 'details':
             montrer(DETAILS, 200, 'Aucune chanson regardée pour l\'instant.')
         else:
             montrer(ETAT / 'journal.txt', 8, 'Aucune clé lue pour l\'instant. Branche ta clé dans la tour, ça part tout seul.')
     except Refus as e:
-        if action == 'connecter':
+        if action in ('connecter', 'ranger-cle'):
             sys.exit(str(e))
         dire(str(e))
 
