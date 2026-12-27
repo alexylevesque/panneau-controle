@@ -1,0 +1,20 @@
+[Unit]
+Description=Reconnaissance au son : toutes les chansons (AcoustID)
+RequiresMountsFor=/mnt/musique
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+# Jellyfin doit pouvoir lire les chansons
+UMask=0022
+ExecStart=/usr/local/bin/importer-musique reconnaitre-service tout
+StateDirectory=importer-musique
+ProtectSystem=strict
+ReadWritePaths=-/mnt/musique
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+Nice=19
+CPUWeight=10
+IOSchedulingClass=idle

@@ -1,5 +1,5 @@
 [Unit]
-Description=Recherche du nom des chansons sur Internet (AcoustID)
+Description=Recherche des pochettes sur Internet
 RequiresMountsFor=/mnt/musique
 Wants=network-online.target
 After=network-online.target
