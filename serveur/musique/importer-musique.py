@@ -76,6 +76,14 @@ VARIETE_MIN = 40            # nombres différents : un son trop simple ressemble
 BITS_DIFFERENTS = 0.15      # sur toute la chanson
 BITS_DIFFERENTS_10S = 0.35  # sur n'importe quel bout de 10 secondes : une autre version (remix, censurée) est gardée
 
+# L'empreinte n'entend presque pas les basses. On les mesure à part, par rapport au reste de la chanson : une version rebassée est gardée
+MESURES = {'tres_graves': 'lowpass=f=33,lowpass=f=33', 'graves': 'highpass=f=36,lowpass=f=70', 'reste': 'highpass=f=150,lowpass=f=1500'}
+GRAVES_DIFFERENTS = 1.5     # décibels : le même enregistrement en MP3 et en FLAC change de moins de 0,3
+GRAVES_MIN = -30            # plus bas, il n'y a pas vraiment de basses à comparer
+REBASSED = 'Rebassed'       # sur la clé et sur la tour : les versions aux basses changées, avec leurs Hz dans le nom
+HZ = re.compile(r'\b([1-6]\d) ?[-,] ?([2-9]\d)(?!\d)')
+REBASSEE = re.compile(r'rebass|bass ?boost|\d ?hz\b|[(\[][1-6]\d ?[-,] ?[2-9]\d(?!\d)', re.IGNORECASE)
+
 PAS_SUDO = '❌ Lance cette commande avec ton utilisateur normal, pas avec sudo.'
 ANNULE = 'Annulé. Je n\'ai rien changé.'
 
@@ -100,7 +108,7 @@ POCHETTE_MAX = 8 * MO
 DESORDRE = 'Musique-laptop'  # sur la clé : ce que copier-musique.bat a pris sur le laptop
 SOLO = 'Solo'                # sur la clé : les chansons seules ou sans album
 # Des dossiers qui ne sont pas des albums, comparés avec simple()
-PAS_ALBUM = {'solo', 'musique laptop', 'musique', 'musiques', 'ma musique', 'music', 'my music', 'mp3', 'flac', 'wav', 'chansons', 'songs',
+PAS_ALBUM = {'solo', 'rebassed', 'musique laptop', 'musique', 'musiques', 'ma musique', 'music', 'my music', 'mp3', 'flac', 'wav', 'chansons', 'songs',
              'divers', 'autres', 'nouveau dossier', 'new folder', 'telechargements', 'downloads', 'itunes', 'itunes media', 'playlist', 'playlists'}
 DISQUE = re.compile(r'(cd|dis[ck]|disque) ?\d{1,2}', re.IGNORECASE)
 ANNEE = re.compile(r'[(\[]\d{4}[)\]]$')
@@ -233,6 +241,31 @@ def entree(fichier):
     return ['-protocol_whitelist', 'file', '-format_whitelist', FORMATS, '-i', f'file:{fichier}']
 
 
+def mesures(dossier):
+    """Le filtre de ffmpeg qui écrit le volume de chaque bande de « MESURES » dans un fichier."""
+    volume = 'asetnsamples=4000,astats=metadata=1:measure_perchannel=none:measure_overall=RMS_level,ametadata=mode=print:key=lavfi.astats.Overall.RMS_level'
+    bandes = ''.join(f';[{nom}_]{filtre},{volume}:file={dossier}/{nom}[{nom}]' for nom, filtre in MESURES.items())
+    return f'[{SON}]aresample=4000,asplit={len(MESURES)}' + ''.join(f'[{nom}_]' for nom in MESURES) + bandes
+
+
+def niveau(fichier):
+    """Le volume moyen de toute la chanson, en décibels : la dernière ligne écrite par ffmpeg."""
+    valeurs = re.findall(r'RMS_level=(-?[\d.]+)', fichier.read_text()) if fichier.exists() else []
+    return max(float(valeurs[-1]), -90) if valeurs else -90
+
+
+def memes_graves(a, b):
+    return all(abs(float(x) - float(y)) <= GRAVES_DIFFERENTS for x, y in zip(a.split(), b.split()))
+
+
+def versions_differentes(a, b):
+    """Vrai si les noms disent que ce sont deux versions : une seule est rebassée, ou elles n'ont pas les mêmes Hz."""
+    if bool(REBASSEE.search(a)) != bool(REBASSEE.search(b)):
+        return True
+    hz_a, hz_b = set(HZ.findall(a)), set(HZ.findall(b))
+    return bool(REBASSEE.search(a) and hz_a and hz_b and not hz_a & hz_b)
+
+
 def analyser(fichier):
     """Ce qu'on sait d'une chanson, ou None si elle ne se lit pas."""
     r = ffmpeg('ffprobe', '-of', 'json', '-show_format', '-show_streams', *entree(fichier))
@@ -246,12 +279,14 @@ def analyser(fichier):
         # Une seule lecture donne tout : la somme de contrôle du son exact, son empreinte, et celle du début pour AcoustID
         r = ffmpeg('ffmpeg', *entree(fichier), '-map', SON, '-c:a', 'pcm_s24le', '-f', 'md5', f'{temp}/md5',
                    '-map', SON, '-ac', '2', '-f', 'chromaprint', '-fp_format', 'raw', f'{temp}/empreinte',
-                   '-map', SON, '-ac', '2', '-t', '120', '-f', 'chromaprint', '-fp_format', 'base64', f'{temp}/acoustid')
+                   '-map', SON, '-ac', '2', '-t', '120', '-f', 'chromaprint', '-fp_format', 'base64', f'{temp}/acoustid',
+                   '-filter_complex', mesures(temp), *(x for nom in MESURES for x in ('-map', f'[{nom}]', '-f', 'null', '-')))
         if r is None or r.returncode:
             return None
         md5 = Path(temp, 'md5').read_text().strip()
         empreinte = Path(temp, 'empreinte').read_bytes()
         acoustid = Path(temp, 'acoustid').read_text().strip()
+        niveaux = {nom: niveau(Path(temp, nom)) for nom in MESURES}
     if md5.endswith('d41d8cd98f00b204e9800998ecf8427e'):    # aucun son
         return None
     tags = {}
@@ -260,7 +295,9 @@ def analyser(fichier):
     sans_perte = bool(SANS_PERTE.match(son.get('codec_name', '')))
     abimee = sans_perte and bool(r.stderr.strip())          # les MP3 ont souvent de petites erreurs sans importance
     return {
-        'md5': md5, 'empreinte': empreinte, 'acoustid': acoustid, 'tags': vrais_tags(tags), 'abimee': abimee,
+        'md5': md5, 'empreinte': empreinte, 'acoustid': acoustid, 'tags': vrais_tags(tags),
+        'graves': ' '.join(f'{max(niveaux[n] - niveaux["reste"], GRAVES_MIN):.2f}' for n in ('tres_graves', 'graves')),
+        'abimee': abimee,
         'sans_perte': sans_perte and not abimee,
         'debit': 0 if abimee else int(son.get('bit_rate') or infos['format'].get('bit_rate') or 0),
         'a_convertir': sans_perte and not abimee and infos['format']['format_name'] != 'flac',
@@ -354,6 +391,7 @@ def deviner(nom):
     """« 03 - Artiste - Titre » donne l'artiste et le titre. Sinon, on ne sait pas."""
     nom = ' '.join(nom.replace('_', ' ').split())
     nom = re.sub(r'^\d{1,3} ?[-._)] ?', '', nom)
+    nom = re.sub(r'^[(\[][^)\]]*[)\]] ?', '', nom)      # « (17-28Hz) Artiste - Titre »
     morceaux = re.split(' [-–—] ', nom, maxsplit=1)
     devine = vrais_tags(dict(zip(('artist', 'title'), morceaux)))
     return devine if len(devine) == 2 else {}
@@ -418,6 +456,11 @@ class Liste:
             with self.base:
                 self.base.execute('ALTER TABLE chansons ADD COLUMN acoustid TEXT')
                 self.base.execute('ALTER TABLE chansons ADD COLUMN nom INTEGER DEFAULT 1')
+        if 'graves' not in {c['name'] for c in self.base.execute('PRAGMA table_info(chansons)')}:
+            with self.base:
+                self.base.execute('ALTER TABLE chansons ADD COLUMN graves TEXT')
+                # Des versions rebassées ont pu passer pour des doublons : ces fichiers seront repris sur la clé et comparés de nouveau
+                self.base.execute('DELETE FROM vues WHERE chanson IN (SELECT chanson FROM vues WHERE chanson != 0 GROUP BY chanson HAVING count(*) > 1)')
         if self.base.execute('PRAGMA user_version').fetchone()[0] < 1:
             with self.base:
                 self.base.execute('UPDATE chansons SET taille = -1')        # une ancienne version : tout est relu une fois
@@ -427,40 +470,51 @@ class Liste:
         s = (MUSIQUE / chemin).stat()
         nom = etat_nom(infos['tags']) if nom is None else nom
         valeurs = (os.fsencode(chemin), s.st_size, s.st_mtime_ns, infos['md5'], infos['empreinte'], infos['sans_perte'], infos['debit'],
-                   infos['acoustid'], nom)
+                   infos['acoustid'], nom, infos['graves'])
         with self.base:
             if numero:
-                self.base.execute('UPDATE chansons SET chemin=?, taille=?, date=?, md5=?, empreinte=?, sans_perte=?, debit=?, acoustid=?, nom=? '
+                self.base.execute('UPDATE chansons SET chemin=?, taille=?, date=?, md5=?, empreinte=?, sans_perte=?, debit=?, acoustid=?, nom=?, graves=? '
                                   'WHERE id=?', (*valeurs, numero))
                 return numero
-            return self.base.execute('INSERT INTO chansons (chemin, taille, date, md5, empreinte, sans_perte, debit, acoustid, nom) '
-                                     'VALUES (?,?,?,?,?,?,?,?,?)', valeurs).lastrowid
+            return self.base.execute('INSERT INTO chansons (chemin, taille, date, md5, empreinte, sans_perte, debit, acoustid, nom, graves) '
+                                     'VALUES (?,?,?,?,?,?,?,?,?,?)', valeurs).lastrowid
 
     def mettre_a_jour(self):
         """Suit ce que la personne a ajouté, déplacé ou effacé elle-même dans le dossier de musique."""
-        connues = {r['chemin']: r for r in self.base.execute('SELECT id, chemin, taille, date, md5 FROM chansons')}
+        connues = {r['chemin']: r for r in self.base.execute('SELECT id, chemin, taille, date, md5, nom, graves FROM chansons')}
         presentes = {os.fsencode(os.path.relpath(f, MUSIQUE)): s for f, s in chansons_du_dossier(MUSIQUE)}
         disparues = {r['md5']: r['id'] for c, r in connues.items() if c not in presentes}
         for chemin, s in presentes.items():
             connue = connues.get(chemin)
-            if connue and (connue['taille'], connue['date']) == (s.st_size, s.st_mtime_ns):
+            inchangee = bool(connue) and (connue['taille'], connue['date']) == (s.st_size, s.st_mtime_ns)
+            if inchangee and connue['graves']:
                 continue
             infos = analyser(MUSIQUE / os.fsdecode(chemin))
             if not infos:
                 continue
             deplacee = None if connue else disparues.pop(infos['md5'], None)
             # Si la personne l'a déplacée elle-même, son classement est le bon
-            self.noter(os.fsdecode(chemin), infos, connue['id'] if connue else deplacee, 1 if deplacee else None)
+            nom = connue['nom'] if inchangee else NOM_COMPLET if deplacee else None
+            self.noter(os.fsdecode(chemin), infos, connue['id'] if connue else deplacee, nom)
         with self.base:
             self.base.executemany('DELETE FROM chansons WHERE id=?', [(i,) for i in disparues.values()])
 
-    def trouver(self, infos):
+    def noms_connus(self, chanson):
+        """Le nom de la chanson sur la tour, et tous ceux qu'elle avait sur les clés."""
+        vues = self.base.execute('SELECT chemin FROM vues WHERE chanson=? ORDER BY chemin', (chanson['id'],))
+        return ' / '.join(os.fsdecode(c) for c in (chanson['chemin'], *(r['chemin'] for r in vues)))
+
+    def meme_version(self, infos, nom, chanson):
+        return (meme_son(infos['empreinte'], chanson['empreinte']) and fiable(chanson['empreinte'])
+                and memes_graves(infos['graves'], chanson['graves'] or '') and not versions_differentes(nom, self.noms_connus(chanson)))
+
+    def trouver(self, infos, nom):
         exacte = self.base.execute('SELECT * FROM chansons WHERE md5=?', (infos['md5'],)).fetchone()
         if exacte or not fiable(infos['empreinte']):
             return exacte
         n = len(infos['empreinte'])
         proches = self.base.execute('SELECT * FROM chansons WHERE length(empreinte) BETWEEN ? AND ?', (n - ECART * 4, n + ECART * 4))
-        return next((r for r in proches if meme_son(infos['empreinte'], r['empreinte']) and fiable(r['empreinte'])), None)
+        return next((r for r in proches.fetchall() if self.meme_version(infos, nom, r)), None)
 
     def deja_vue(self, cle, chemin, s):
         """Vrai si ce fichier de la clé attend d'être trié, est illisible, ou est encore dans la musique."""
@@ -670,12 +724,12 @@ def mettre_de_cote(ancienne, chemin):
     return vieux.with_suffix(chemin.suffix) if chemin.parts[0] == A_TRIER else chemin
 
 
-def ranger(liste, nom, temp, infos):
+def ranger(liste, relatif, temp, infos):
     """Range une chanson copiée. Donne (ce qui s'est passé, son numéro, son chemin)."""
     if not infos:
         temp.unlink()
         return 'illisible', None, None
-    ancienne = liste.trouver(infos)
+    ancienne = liste.trouver(infos, relatif)
     if ancienne and not meilleure(infos, ancienne):
         temp.unlink()
         chemin = os.fsdecode(ancienne['chemin'])
@@ -685,7 +739,7 @@ def ranger(liste, nom, temp, infos):
             chemin = renommer(liste, ancienne, nom, infos['tags'], 'tri-')      # le doublon, lui, avait le bon nom
         return 'deja', ancienne['id'], chemin
 
-    base, extension = os.path.splitext(nom)
+    base, extension = os.path.splitext(os.path.basename(relatif))
     extension = '.wav' if extension.lower() == '.waz' else extension.lower()
     nom_connu = etat_nom(infos['tags'])
     tags = infos['tags'] if est_nommee(infos['tags']) else {**infos['tags'], **deviner(base)}
@@ -726,7 +780,7 @@ def trier():
             for ligne, temp, infos in zip(lignes, fichiers, equipe.map(analyser, fichiers)):
                 relatif = os.fsdecode(ligne['chemin'])
                 with verrou('musique'):
-                    quoi, numero, chemin = ranger(liste, os.path.basename(relatif), temp, infos)
+                    quoi, numero, chemin = ranger(liste, relatif, temp, infos)
                     liste.noter_vue(ligne, numero)
                 compte[quoi] += 1
                 horodater(DETAILS, f'{MOTS[quoi]} : {relatif}' + (f'  →  {chemin}' if chemin else ''))
@@ -938,8 +992,9 @@ def proposer(liste, chanson, cles, tout):
 
 def a_reconnaitre(liste, tout=False):
     etats = (NOM_INCOMPLET, NOM_COMPLET if tout else NOM_INCOMPLET)
-    return [r['id'] for r in liste.base.execute("SELECT id FROM chansons WHERE nom IN (?, ?) AND acoustid != '' "
-                                                'AND id NOT IN (SELECT chanson FROM propositions) ORDER BY chemin', etats)]
+    return [r['id'] for r in liste.base.execute("SELECT id, chemin FROM chansons WHERE nom IN (?, ?) AND acoustid != '' "
+                                                'AND id NOT IN (SELECT chanson FROM propositions) ORDER BY chemin', etats).fetchall()
+            if not REBASSEE.search(liste.noms_connus(r))]       # au son, elles passeraient pour l'originale
 
 
 def reconnaitre(tout=''):
@@ -1168,6 +1223,36 @@ def classer_une(liste, chanson, dossiers):
         complet['album_artist'] = album['artist']       # « Artiste feat. Invité » reste avec son album
     renommer(liste, chanson, nom, complet, etat=etat_nom(complet) or chanson['nom'])
     return True
+
+
+def ranger_rebassee(liste, chanson, nom_cle):
+    """La met dans « Rebassed » avec son nom de la clé, et ses Hz dans le titre."""
+    fichier = MUSIQUE / os.fsdecode(chanson['chemin'])
+    vers = Path(REBASSED, nom_de_fichier(nom_cle) + fichier.suffix)
+    if not fichier.is_file() or place() < chanson['taille']:
+        return False
+    tags = tags_du_fichier(fichier)
+    nom = {k: v for k, v in deviner(nom_cle).items() if not tags.get(k)}
+    titre, hz = nom.get('title') or tags.get('title') or nom_cle, HZ.search(nom_cle)
+    if hz and not HZ.search(titre):
+        titre = f'{titre} ({hz[1]}-{hz[2]} Hz)'
+    if titre != tags.get('title'):
+        nom['title'] = titre
+    renommer(liste, chanson, nom, tags, vers=vers)
+    return True
+
+
+def ranger_rebassees(liste):
+    lignes = liste.base.execute('SELECT v.chemin AS cle, c.id, c.chemin FROM vues v JOIN chansons c ON c.id = v.chanson ORDER BY v.chemin').fetchall()
+    a_faire = {r['id']: Path(os.fsdecode(r['cle'])).stem for r in lignes
+               if REBASSEE.search(os.fsdecode(r['cle'])) and not r['chemin'].startswith(os.fsencode(REBASSED + '/'))}
+    faites = 0
+    for numero, nom_cle in a_faire.items():
+        with verrou('musique'):
+            chanson = liste.base.execute('SELECT * FROM chansons WHERE id=?', (numero,)).fetchone()
+            faites += bool(chanson) and ranger_rebassee(liste, chanson, propre(nom_cle))
+    if faites:
+        print(f'🔊 {pluriel(faites, "version rebassée rangée", "versions rebassées rangées")} dans « {REBASSED} ».', flush=True)
 
 
 def classer_par_dossiers(liste):
@@ -1407,6 +1492,7 @@ def completer():
     preparer()
     nettoyer('nom')
     liste = Liste()
+    ranger_rebassees(liste)
     classer_par_dossiers(liste)
     illustrer_tout(liste)
     incompletes = len(a_reconnaitre(liste))
@@ -1546,6 +1632,7 @@ def ranger_cle(racine, cle):
         chansons = {r['id']: r for r in liste.base.execute('SELECT * FROM chansons ORDER BY chemin')
                     if r['id'] in desordre and (MUSIQUE / os.fsdecode(r['chemin'])).is_file()}
         voulus = dossiers_de_la_cle(liste, chansons.keys() | en_album)
+        voulus.update((i, REBASSED) for i, c in chansons.items() if c['chemin'].startswith(os.fsencode(REBASSED + '/')))
         presents = {sans_annee(d.name): d.name for d in racine.iterdir() if d.is_dir() and d.name != DESORDRE and not d.name.startswith('.')}
         print(f'⏳ {pluriel(len(chansons), "chanson", "chansons")} à ranger sur la clé. Laisse-la branchée.', flush=True)
         avancement, compte = Avancement('Rangement de la clé'), {'rangee': 0, 'album': 0, 'place': 0}
