@@ -38,7 +38,7 @@ echo  Prends une photo de cet ecran si tu n'es pas certain.
 echo.
 set "OK="
 set /p "OK=Est-ce que je copie tout sur la cle ? Ecris O pour oui, puis Entree : "
-if /i not "%OK%"=="O" goto fin
+if /i not "%OK:~0,1%"=="O" goto fin
 
 echo.
 echo  2. Je copie. Laisse la cle branchee.
