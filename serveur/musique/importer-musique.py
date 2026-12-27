@@ -1189,16 +1189,30 @@ def sans_numero(nom):
     return re.sub(r'^\d{1,3} ?[-._)] ?', '', nom)
 
 
-def nom_a_trier(chemin):
-    """L'album d'une chanson de « À trier », ou son titre si elle est seule. '' si elle est rangée ailleurs."""
-    if chemin.parts[0] != A_TRIER:
-        return ''
-    return chemin.parts[1] if len(chemin.parts) == 3 else sans_numero(chemin.stem)
+def nom_a_corriger(chemin, artiste):
+    """L'album d'une chanson de « À trier » ou de cet artiste, ou le titre d'une chanson seule de « À trier ». Sinon ''."""
+    if len(chemin.parts) == 3 and (chemin.parts[0] == A_TRIER or simple(chemin.parts[0]) == simple(artiste)):
+        return chemin.parts[1]
+    return sans_numero(chemin.stem) if len(chemin.parts) == 2 and chemin.parts[0] == A_TRIER else ''
+
+
+def corriger_une(liste, chanson, quoi, artiste):
+    """L'artiste et l'album s'écrivent comme la personne les a tapés, avec les mêmes majuscules."""
+    chemin = Path(os.fsdecode(chanson['chemin']))
+    tags = tags_du_fichier(MUSIQUE / chemin)
+    nom = {k: v for k, v in (('artist', artiste), ('title', sans_numero(chemin.stem))) if not tags.get(k)}
+    vers = None
+    if len(chemin.parts) == 3:
+        nom['album'] = quoi
+        voulu = ou_ranger({'album_artist': artiste, **tags, **nom}, chemin.stem, chemin.suffix)
+        vers = voulu.parent.with_name(nom_de_fichier(quoi)) / voulu.name      # même si le dossier existe déjà sans majuscules
+    complet = {'album_artist': artiste, **tags, **nom}
+    renommer(liste, chanson, nom, complet, vers=vers, etat=etat_nom(complet))
 
 
 def donner_artiste(quoi='', artiste=''):
     """La personne dit de qui est un album ou une chanson de « À trier »."""
-    artiste = propre(artiste).strip()
+    quoi, artiste = propre(quoi).strip(), propre(artiste).strip()
     if not simple(quoi) or not simple(artiste):
         raise Refus('❌ Écris l\'album ou le titre, puis l\'artiste, entre guillemets :  importer-musique artiste "Album" "Artiste"')
     liste = ouvrir_noms()
@@ -1207,16 +1221,14 @@ def donner_artiste(quoi='', artiste=''):
     with verrou('musique'):
         for r in liste.base.execute('SELECT * FROM chansons ORDER BY chemin').fetchall():
             chemin = Path(os.fsdecode(r['chemin']))
-            if simple(nom_a_trier(chemin)) != simple(quoi) or not (MUSIQUE / chemin).is_file() or place() < r['taille']:
+            if simple(nom_a_corriger(chemin, artiste)) != simple(quoi) or not (MUSIQUE / chemin).is_file() or place() < r['taille']:
                 continue
-            tags = tags_du_fichier(MUSIQUE / chemin)
-            nom = {k: v for k, v in (('artist', artiste), ('title', sans_numero(chemin.stem))) if not tags.get(k)}
-            renommer(liste, r, nom, {'album_artist': artiste, **tags}, etat=etat_nom({**tags, **nom}))
+            corriger_une(liste, r, quoi, artiste)
             faites += 1
     if not faites:
         if liste.base.execute('SELECT 1 FROM chansons WHERE taille = -1').fetchone():
             raise Refus('❌ La tour doit d\'abord relire ta musique, ça prend quelques minutes. Tape :  sudo systemctl start importer-musique-tri.service')
-        raise Refus(f'Je ne trouve pas « {propre(quoi)} » dans « {A_TRIER} ».')
+        raise Refus(f'Je ne trouve pas « {quoi} » dans « {A_TRIER} ».')
     print(f'✔ {pluriel(faites, "chanson rangée", "chansons rangées")} avec {artiste}.')
     chercher_pochettes()
 
