@@ -143,7 +143,6 @@ SOLO_VERIFIE = IMPORT / 'solo-verifie'
 IMAGES_GARDEES = IMPORT / 'images-gardees'      # celles des dossiers qui viennent d'être vidés
 IMAGES_CHERCHEES = IMPORT / 'images-cherchees-2'       # les images introuvables ont été cherchées de nouveau, une fois. Le numéro change quand la recherche s'améliore
 DESSINS = Path('/usr/local/share/importer-musique')     # solo.jpg, rebassed.jpg, et album.jpg quand rien n'a été trouvé
-MIX = re.compile(r'mix(?!er)|\bparty\b|\bcompilation\b|\bdj\b|\bd\.j\.', re.IGNORECASE)      # le titre d'un album fait de plusieurs artistes
 DOUBLONS_ACCEPTES = IMPORT / 'doublons-acceptes'    # écrit par tout-ranger : la vidéo et l'audio d'une même chanson deviennent une seule chanson
 PHOTOS_ACCEPTEES = IMPORT / 'photos-acceptees'      # écrit par mettre-photos : chaque chanson prend l'image de son dossier
 PHOTOS_AVANT = IMPORT / 'photos-avant'      # les images qui étaient dans les chansons et dans les dossiers
@@ -2797,9 +2796,11 @@ def reprendre_remix(liste):
               'et je les garderai à part.', flush=True)
 
 
-def tout_ranger():
-    """La seule commande à taper : tout le reste se fait tout seul."""
+def tout_ranger(photos=''):
+    """La seule commande à taper : tout le reste se fait tout seul. Avec « photos », chaque chanson prend aussi l'image de son dossier."""
     ouvrir_noms()
+    if photos == 'photos':
+        PHOTOS_ACCEPTEES.touch()
     for accepte in (DOUBLES_ACCEPTES, DOUBLONS_ACCEPTES):
         accepte.touch()
     for refuse in (SANS_SOLO, SANS_CORRECTIONS):
@@ -3271,21 +3272,17 @@ def remplacer_cover(dossier, image):
     return True
 
 
-def dessin_par_defaut(dossier):
-    """L'image de la personne pour un mix ou une compilation, le disque gris pour le reste."""
-    artiste, album = Path(os.fsdecode(dossier)).parts
-    trouve = MIX.search(album)
-    if simple(artiste) == simple(album) and trouve and not trouve[0].lower().startswith('mix'):     # « DJ Snake » est un artiste, « D.J. Club Mix » non
-        trouve = re.search(r'mix(?!er)', album, re.IGNORECASE)
-    return (dessin('mix') if trouve or simple(artiste) in NOMS_VARIES else b'') or dessin('album')
+def dessin_par_defaut():
+    """L'image de la personne quand rien n'a été trouvé, sinon le disque gris."""
+    return dessin('mix') or dessin('album')
 
 
 def changer_dessins(liste):
-    """Les mix où rien n'a été trouvé avant passent du disque gris à leur image, sans rien chercher de nouveau."""
-    for r in liste.base.execute('SELECT dossier FROM albums WHERE pochette=0').fetchall():
+    """Les dossiers sans vraie pochette passent du disque gris à l'image de la personne, même si un site ne répond pas."""
+    for r in liste.base.execute('SELECT dossier FROM albums WHERE pochette IS NOT 1').fetchall():
         dossier = MUSIQUE / os.fsdecode(r['dossier'])
         if dossier.is_dir() and any(dossier.glob('cover.*')):
-            poser_cover(r['dossier'], dessin_par_defaut(r['dossier']))
+            poser_cover(r['dossier'], dessin_par_defaut())
 
 
 def poser_dessin(dossier):
@@ -3295,7 +3292,7 @@ def poser_dessin(dossier):
         photo = None if simple(artiste) in NOMS_VARIES else photo_artiste(sans_invite(artiste))
     except SiteMuet:
         photo = None
-    poser_cover(dossier, photo or dessin_par_defaut(dossier))
+    poser_cover(dossier, photo or dessin_par_defaut())
 
 
 def dossiers_d_artistes(liste):
@@ -3439,6 +3436,7 @@ def completer():
         minutes = next(attentes, None) if rates else None
         if not minutes:
             break
+        verifier_pochettes(liste)       # pendant que le site se repose
         print(f'⏳ {pluriel(len(rates), "album", "albums")} à réessayer, un site ne répondait pas ({raison}). Je réessaie tout seul dans {minutes} min.', flush=True)
         time.sleep(60 * minutes)
         for dossier in rates:
