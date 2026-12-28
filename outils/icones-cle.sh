@@ -12,7 +12,7 @@ fi
 faits=0
 rates=0
 shopt -s nullglob
-for image in "${VOLUMES:-/Volumes}"/*/*/.pochette.{jpg,png}; do
+for image in "${VOLUMES:-/Volumes}"/*/*/.pochette.{jpg,png} "${VOLUMES:-/Volumes}"/*/*/CD*/.pochette.png; do
   dossier="$(dirname "$image")"
   resultat="$(osascript -l JavaScript - "$image" "$dossier" <<'JXA'
 ObjC.import('AppKit');

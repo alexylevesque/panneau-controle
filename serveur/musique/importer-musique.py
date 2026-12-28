@@ -11,6 +11,9 @@
   importer-musique artiste "Album" "Artiste"   dit de qui est un album ou une chanson restés dans « À trier »
   importer-musique annuler-solo    remet les chansons seules dans leurs dossiers d'avant sur la tour. « remettre-solo » les regroupe de nouveau
   importer-musique doubles         montre les albums écrits de plusieurs façons, et les réunit après un OUI. « annuler-doubles » les remet comme avant
+  importer-musique tout-ranger     fait tout : doublons mis de côté, albums, artistes, « Solo », « Humour » et pochettes
+  importer-musique liste-doublons  montre les doublons mis de côté. « annuler-doublons » les remet
+  importer-musique humour "nom"    met un long fichier dans « Humour »
   importer-musique bilan           combien d'albums ont une pochette, et ce qui reste à regarder
   importer-musique connecter       demande les clés d'AcoustID, pour reconnaître les chansons
   importer-musique ranger-cle      remet la musique du laptop au propre sur la clé, un dossier par album
@@ -29,6 +32,7 @@ import datetime
 import difflib
 import errno
 import fcntl
+import functools
 import hashlib
 import http.client
 import json
@@ -114,6 +118,8 @@ MUSICBRAINZ = 'https://musicbrainz.org/ws/2/release-group/'
 POCHETTES = 'https://coverartarchive.org/release-group/'
 NUMERO_MB = re.compile(r'[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}')
 AUDIODB = 'https://www.theaudiodb.com/api/v1/json/123/searchalbum.php'      # la clé gratuite, la même pour tout le monde
+AUDIODB_ARTISTE = 'https://www.theaudiodb.com/api/v1/json/123/search.php'
+ADRESSE_AUDIODB = re.compile(r'https://(\w+\.)?theaudiodb\.com/images/[\w/.-]+')
 NOUVEL_ESSAI = (10, 20, 40)  # minutes avant de redemander les pochettes à un site qui ne répondait pas
 POCHETTE_MAX = 8 * MO
 EN_MEME_TEMPS = 8           # albums cherchés à la fois : le site des images est lent, mais il n'a pas de limite
@@ -125,7 +131,23 @@ LOT = 20                     # chansons regroupées à la fois
 SANS_SOLO = IMPORT / 'sans-solo'    # écrit par annuler-solo : la tour ne regroupe plus rien
 DOUBLES_ACCEPTES = IMPORT / 'doubles-acceptes'      # écrit après un OUI : les albums écrits de plusieurs façons sont réunis
 SOLO_VERIFIE = IMPORT / 'solo-verifie'
-IMAGE_SOLO = Path('/usr/local/share/importer-musique/solo.jpg')
+DESSINS = Path('/usr/local/share/importer-musique')     # solo.jpg, rebassed.jpg, et album.jpg quand rien n'a été trouvé
+DOUBLONS_ACCEPTES = IMPORT / 'doublons-acceptes'    # écrit par tout-ranger : la vidéo et l'audio d'une même chanson deviennent une seule chanson
+DOUBLONS = IMPORT / 'doublons'      # ce qui a été mis de côté. Rien n'y est effacé
+IMAGES = IMPORT / 'images'          # les pochettes de « Solo » et « Rebassed » faites par la personne, prises sur sa clé
+REMIX_REPRIS = IMPORT / 'remix-repris'
+HUMOUR = 'Humour'           # les spectacles et les sketchs : à part de la musique
+# Seulement pour les fichiers de plus de 15 minutes. Une chanson n'est jamais regardée
+MOTS_HUMOUR = re.compile(r'\b(humou?r|humoristes?|comi(que|c|cs)|comed(y|ie|ian)|stand ?up|sketch(es|s)?|one (wo)?man show|juste pour rire|just for laughs|spectacle|'
+                         r'jean marc parent|martin matte|louis jose houde|mike ward|peter macleod|patrick huard|lise dion|rachid badouri|michel barrette|'
+                         r'francois perusse|stephane rousseau|claudine mercier|laurent paquin|philippe laprise|maxim martin|daniel lemire|yvon deschamps|'
+                         r'denis drolet|guy nantel|jean michel anctil|mario jean|gad elmaleh|florence foresti|kevin hart|eddie murphy|dave chappelle|bill burr|'
+                         r'george carlin|russell peters|jean marie bigard|jamel debbouze|francois morency|francois massicotte|andre sauve|mariana mazza|'
+                         r'adib alkhalidey|sugar sammy|robin williams|chris rock|les grandes gueules|rock et belles oreilles|ding et dong)\b')
+MOTS_MUSIQUE = re.compile(r'\b(mega ?mix|mix(ed)?|dj|medley|full album|album|cd|hits|music|musique|dance|remix|songs?|chansons?|concert|live|playlist|vol(ume)?)\b')
+VIDEO = re.compile(r'\b(official|officiel(le)?|oficial|video|videoclip|clip|clipe|audio|lyrics?|letra|paroles|visuali[sz]er|hq|hd|4k)\b')
+RATES_DE_SUITE = 20
+ECART_VIDEO = 15            # secondes : au-delà, ce n'est peut-être pas la même version
 PETIT = 2                    # chansons : en dessous de trois, « Album (Deluxe) » est un morceau de « Album »
 COLLABORATION = re.compile(r', | & | and | et | x | vs\.? | with | avec | / ', re.IGNORECASE)
 VARIES = 'Various Artists'   # le nom que Jellyfin et MusicBrainz donnent à l'artiste d'une compilation
@@ -144,6 +166,8 @@ FICHE_SOLO = f'<?xml version="1.0" encoding="utf-8" standalone="yes"?>\n<album>\
 # Des dossiers qui ne sont pas des albums, comparés avec simple()
 PAS_ALBUM = {'solo', 'rebassed', 'musique laptop', 'musique', 'musiques', 'ma musique', 'music', 'my music', 'mp3', 'flac', 'wav', 'chansons', 'songs',
              'divers', 'autres', 'nouveau dossier', 'new folder', 'telechargements', 'downloads', 'itunes', 'itunes media', 'playlist', 'playlists'}
+# « Album (Disc 2) », « Album CD2 »
+FIN_DISQUE = re.compile(r'(?<=\S)[\s,:([-]+(?:cd|dis[ck]|disque) ?(\d{1,2})[)\]]?$', re.IGNORECASE)
 DISQUE = re.compile(r'(cd|dis[ck]|disque) ?\d{1,2}', re.IGNORECASE)
 ANNEE = re.compile(r'[(\[]\d{4}[)\]]$')
 PISTE = re.compile(r'(?:\d-)?(\d{1,2})(?: ?[-._)] ?| +)(?=\S)')
@@ -169,6 +193,32 @@ def horodater(fichier, message):
     heure = datetime.datetime.now().strftime('%Y-%m-%d %H:%M')
     with open(fichier, 'a', encoding='utf-8') as f:
         f.write(f'{heure}  {propre(message)}\n')
+
+
+class Rates:
+    """Une chanson qui pose problème reste où elle est, et le travail continue. Trop de ratés de suite : c'est le disque, il faut s'arrêter."""
+    def __init__(self):
+        self.chansons, self.de_suite = set(), 0
+
+    def tenter(self, liste, numero, action, *args):
+        """Le résultat de l'action, ou None si elle a raté."""
+        if numero in self.chansons:
+            return None
+        try:
+            resultat = action(*args)
+        except Exception as e:
+            self.chansons.add(numero)
+            self.de_suite += 1
+            chanson = None if isinstance(e, sqlite3.Error) else liste.chanson(numero)
+            horodater(DETAILS, f'⚠ laissée où elle est ({type(e).__name__} : {e}) : {os.fsdecode(chanson["chemin"]) if chanson else numero}')
+            if self.de_suite >= RATES_DE_SUITE:
+                raise
+            return None
+        self.de_suite = 0
+        return resultat
+
+
+RATES = Rates()
 
 
 def dire(message):
@@ -246,6 +296,18 @@ def sans_root(*args):
         raise Refus('❌ Erreur imprévue. Envoie-moi ce que ça affiche :  journalctl -u "importer-musique*" -n 40')
 
 
+def completer_en_service():
+    """Une erreur imprévue n'arrête pas la nuit : ça reprend tout seul où c'était rendu."""
+    for minutes in (1, 5, 15, 30, 0):
+        try:
+            return sans_root('completer')
+        except Refus:
+            if not minutes:
+                raise
+            dire(f'⏳ Une erreur a coupé le rangement. Je reprends tout seul où j\'étais rendu dans {minutes} min.')
+            time.sleep(60 * minutes)
+
+
 def lire_cle(demande):
     appareil = vrai_appareil(demande)
     montee = deja_montee(appareil)
@@ -302,6 +364,17 @@ def versions_differentes(a, b):
         return True
     hz_a, hz_b = set(HZ.findall(a)), set(HZ.findall(b))
     return bool(REBASSEE.search(a) and hz_a and hz_b and not hz_a & hz_b)
+
+
+def familles(nom):
+    """Ce que le nom dit de la version : remix, concert, megamix…"""
+    return {VERSIONS[m] for m in mots_du_nom(SANS_VERSION.sub('', nom)) if m in VERSIONS}
+
+
+def remix_different(nom, chanson, liste):
+    """Vrai si un seul des deux noms parle d'un remix : même si le son est presque pareil, les deux sont gardées."""
+    dit = familles(Path(nom).stem)
+    return all(dit != familles(Path(c).stem) for c in liste.noms_connus(chanson).split(' / '))
 
 
 def mesurer_graves(fichier):
@@ -547,6 +620,9 @@ class Liste:
             CREATE TABLE IF NOT EXISTS renommees (chanson INTEGER PRIMARY KEY, chemin BLOB, tags TEXT);
             CREATE TABLE IF NOT EXISTS regroupees (chanson INTEGER PRIMARY KEY, chemin BLOB, tags TEXT);
             CREATE TABLE IF NOT EXISTS albums (dossier BLOB PRIMARY KEY, chansons INTEGER, annee TEXT);
+            CREATE TABLE IF NOT EXISTS noms (chanson INTEGER PRIMARY KEY, date INTEGER, artiste TEXT, titre TEXT, disque INTEGER);
+            CREATE TABLE IF NOT EXISTS doublons (chanson INTEGER PRIMARY KEY, garde INTEGER, a_cote TEXT, avant TEXT);
+            CREATE TABLE IF NOT EXISTS humour (chanson INTEGER PRIMARY KEY);
             CREATE TABLE IF NOT EXISTS fichiers (somme BLOB PRIMARY KEY, chanson INTEGER);
             CREATE TABLE IF NOT EXISTS attente (id INTEGER PRIMARY KEY AUTOINCREMENT, cle TEXT, chemin BLOB, taille INTEGER, date INTEGER);""")
         if 'nom' not in {c['name'] for c in self.base.execute('PRAGMA table_info(chansons)')}:
@@ -650,6 +726,32 @@ class Liste:
         with self.base:
             self.base.execute('DELETE FROM regroupees WHERE chanson=?', (numero,))
 
+    def nom_lu(self, chanson):
+        """(artiste, titre) d'après la chanson, ou d'après le nom du fichier. Noté dans la liste, pour ne pas relire 9000 fichiers à chaque fois."""
+        note = self.base.execute('SELECT artiste, titre FROM noms WHERE chanson=? AND date=?', (chanson['id'], chanson['date'])).fetchone()
+        if note:
+            return note['artiste'], note['titre']
+        fichier, origine = MUSIQUE / os.fsdecode(chanson['chemin']), self.origine(chanson)
+        lues = {**(lire_etiquettes(fichier) if fichier.is_file() else {}), **self.regroupee(chanson)[1]}
+        disque = re.match(r'\s*(\d{1,2})', (lues.get('disc') or [''])[0])
+        lues = vrais_tags({k: propre(lues[k][0]).strip() for k in ('artist', 'title') if lues.get(k)})
+        nom = {**deviner(origine.stem), **lues}
+        if not nom.get('artist') and len(origine.parts) > 1 and origine.parts[0] not in (A_TRIER, SOLO):
+            nom['artist'] = origine.parts[0]
+        with self.base:
+            self.base.execute('INSERT OR REPLACE INTO noms VALUES (?,?,?,?,?)',
+                              (chanson['id'], chanson['date'], nom.get('artist', ''), nom.get('title', ''), int(disque[1]) if disque else None))
+        return nom.get('artist', ''), nom.get('title', '')
+
+    def disque_de(self, chanson):
+        """Le numéro du disque, d'après l'album ou les étiquettes de la chanson, ou None."""
+        origine = self.origine(chanson)
+        dit = FIN_DISQUE.search(origine.parts[1]) if len(origine.parts) == 3 else None
+        if dit:
+            return int(dit[1])
+        self.nom_lu(chanson)
+        return self.base.execute('SELECT disque FROM noms WHERE chanson=?', (chanson['id'],)).fetchone()[0]
+
     def noms_connus(self, chanson):
         """Le nom de la chanson sur la tour, et tous ceux qu'elle avait sur les clés."""
         vues = self.base.execute('SELECT chemin FROM vues WHERE chanson=? ORDER BY chemin', (chanson['id'],))
@@ -665,7 +767,7 @@ class Liste:
 
     def meme_version(self, infos, nom, chanson):
         if not meme_son(infos['empreinte'], chanson['empreinte']) or not fiable(chanson['empreinte']) \
-                or versions_differentes(nom, self.noms_connus(chanson)):
+                or versions_differentes(nom, self.noms_connus(chanson)) or remix_different(nom, chanson, self):
             return False
         infos['graves'] = infos['graves'] or mesurer_graves(infos['fichier'])
         return memes_graves(infos['graves'], self.graves_de(chanson))
@@ -859,6 +961,10 @@ def copier_cle(racine, cle, appareil=None):
         nettoyer('cle')
         liste = Liste()
         liste.oublier_perdues()
+        try:
+            prendre_images(racine)
+        except OSError as e:        # une image illisible n'empêche pas de prendre les chansons
+            print(f'⚠ Je n\'ai pas pu lire tes images de « {SOLO} » et « {REBASSED} » ({e.strerror}).', flush=True)
         chansons = list(chansons_du_dossier(racine))
         if not chansons:
             print('Aucune chanson sur cette clé. Tu peux la retirer.', flush=True)
@@ -1458,7 +1564,7 @@ def ecrire_noms_acceptes(liste):
                     liste.base.execute('INSERT OR IGNORE INTO renommees VALUES (?,?,?)', (r['id'], os.fsencode(liste.origine(r)), json.dumps(avant)))
             liste.graver()
             for r in lignes:
-                renommer(liste, r, json.loads(r['nouveau']), liste.tags(r))
+                RATES.tenter(liste, r['id'], lambda c: renommer(liste, c, json.loads(c['nouveau']), liste.tags(c)), r)
                 with liste.base:
                     liste.base.execute('DELETE FROM propositions WHERE id=?', (r['numero'],))
         faits += len(lignes)
@@ -1635,7 +1741,7 @@ def ranger_rebassees(liste):
     for numero, nom_cle in a_faire.items():
         with verrou('musique'):
             chanson = liste.chanson(numero)
-            faites += bool(chanson) and ranger_rebassee(liste, chanson, propre(nom_cle))
+            faites += bool(chanson and RATES.tenter(liste, numero, ranger_rebassee, liste, chanson, propre(nom_cle)))
     if faites:
         print(f'🔊 {pluriel(faites, "version rebassée rangée", "versions rebassées rangées")} dans « {REBASSED} ».', flush=True)
 
@@ -1650,7 +1756,7 @@ def classer_par_dossiers(liste):
         avancement.montrer(i, len(numeros))
         with verrou('musique'):
             chanson = liste.chanson(numero)
-            classees += bool(chanson) and chanson['nom'] != NOM_COMPLET and classer_une(liste, chanson, dossiers)
+            classees += bool(chanson and chanson['nom'] != NOM_COMPLET and RATES.tenter(liste, numero, classer_une, liste, chanson, dossiers))
     if classees:
         print(f'📁 {pluriel(classees, "chanson classée", "chansons classées")} d\'après les dossiers de ta clé.', flush=True)
 
@@ -1721,8 +1827,9 @@ def cle_artiste(artiste):
 
 
 def cle_album(album):
-    """« Album (Deluxe Edition) » est le même album que « Album », mais le disque 2 n'est pas le disque 1."""
-    return simple(nom_album(album)), tuple(re.findall(r'(?:dis[ck]|disque|cd|vol|volume) ?(\d+)', simple(album)))
+    """« Album (Deluxe Edition) » et « Album CD2 » sont le même album que « Album », mais le volume 2 n'est pas le volume 1."""
+    album = FIN_DISQUE.sub('', album)
+    return simple(nom_album(album)), tuple(re.findall(r'(?:vol|volume) ?(\d+)', simple(album)))
 
 
 def variantes(noms, cle):
@@ -1737,7 +1844,7 @@ def meme_album(lignes):
     """Sépare les chansons d'un album écrit de plusieurs façons. Une ou deux chansons vont avec le reste, mais deux vrais albums restent séparés."""
     ecritures = {}
     for ligne in lignes:
-        ecritures.setdefault(simple(ligne[2]), []).append(ligne)
+        ecritures.setdefault(simple(FIN_DISQUE.sub('', ligne[2])), []).append(ligne)
     principal, *autres = sorted(ecritures, key=lambda e: (-len(ecritures[e]), e))
     ensemble = ecritures[principal] + [ligne for e in autres if len(ecritures[e]) <= PETIT for ligne in ecritures[e]]
     return [ensemble, *(ecritures[e] for e in autres if len(ecritures[e]) > PETIT)]
@@ -1795,9 +1902,75 @@ def par_artiste(lignes, ensembles):
     return groupes
 
 
+class DossierArtiste(tuple):
+    """(dossier de l'artiste, dossier de ses chansons seules). « nom » : l'artiste, comme il s'écrit dans les chansons."""
+    nom = ''
+
+
+def premier_artiste(artiste, connus):
+    """« Drake & Rihanna » compte pour « Drake », s'il a d'autres chansons."""
+    seul = sans_invite(artiste)
+    chef = COLLABORATION.split(seul, maxsplit=1)[0].strip()
+    return chef if cle_artiste(chef) in connus else seul
+
+
+def spectacles(liste):
+    """Donne (les longs fichiers qui sont sûrement de l'humour, ceux qu'il faudrait regarder). Un megamix n'est ni l'un ni l'autre."""
+    choisis, surs, a_voir = {r['chanson'] for r in liste.base.execute('SELECT chanson FROM humour')}, [], []
+    for r in liste.base.execute("SELECT * FROM chansons WHERE md5 LIKE 'long %' OR length(empreinte) > ? ORDER BY chemin", (LONG_MIX * 32,)).fetchall():
+        noms = simple(liste.noms_connus(r) + ' ' + ' '.join(liste.nom_lu(r)))
+        if MOTS_MUSIQUE.search(noms) and not MOTS_HUMOUR.search(noms) or 'megamix' in noms.replace(' ', ''):
+            continue
+        (surs if r['id'] in choisis or MOTS_HUMOUR.search(noms) else a_voir).append(r)
+    return surs, a_voir
+
+
+def mettre_dans_humour(mots=''):
+    """La personne dit qu'un long fichier est un spectacle d'humour."""
+    liste = ouvrir_noms()
+    _, a_voir = spectacles(liste)
+    trouves = [r for r in a_voir if simple(mots) and simple(mots) in simple(os.fsdecode(r['chemin']))]
+    if not trouves:
+        print('Les longs fichiers qui pourraient être de l\'humour :', *(f'  {os.fsdecode(r["chemin"])}' for r in a_voir), sep='\n')
+        raise Refus(f'Pour en mettre un dans « {HUMOUR} », écris un bout de son nom :  importer-musique humour "un bout du nom"')
+    with liste.base:
+        liste.base.executemany('INSERT OR REPLACE INTO humour VALUES (?)', [(r['id'],) for r in trouves])
+    print(f'✔ {pluriel(len(trouves), "fichier va", "fichiers vont")} dans « {HUMOUR} ».')
+    chercher_pochettes()
+
+
+def regrouper_par_artiste(liste, plan):
+    """Un artiste qui a au moins deux chansons seules a un dossier à son nom. Les autres, et les megamix, restent dans « Solo »."""
+    humour = DossierArtiste((HUMOUR, HUMOUR))
+    humour.nom = HUMOUR
+    plan.update((r['id'], humour) for r in spectacles(liste)[0] if r['id'] in plan)
+    noms = {n: liste.nom_lu(liste.chanson(n)) for n, album in plan.items() if album is None}
+    noms = {n: artiste for n, (artiste, titre) in noms.items() if 'megamix' not in simple(titre)}
+    connus, groupes = {cle_artiste(sans_invite(a)) for a in noms.values()}, {}
+    for numero, artiste in noms.items():
+        artiste = premier_artiste(artiste, connus)
+        if simple(artiste) and simple(artiste) not in NOMS_VARIES and not FAUX_NOM.fullmatch(artiste):
+            groupes.setdefault(cle_artiste(artiste), []).append((numero, artiste))
+    vrais = {tuple(map(simple, album)) for album in plan.values() if album}
+    for lignes in groupes.values():
+        if len(lignes) < 2:
+            continue
+        ecrits = [a for _, a in lignes]
+        nom = max(sorted(set(ecrits)), key=ecrits.count)
+        dossier = dossier_existant(Path(), nom_de_fichier(nom)).name
+        sous_dossier = nom_de_fichier(nom)
+        if (simple(dossier), simple(sous_dossier)) in vrais:       # il a aussi un album à son nom
+            sous_dossier += ' (solo)'
+        endroit = DossierArtiste((dossier, sous_dossier))
+        endroit.nom = nom + (' (solo)' if sous_dossier.endswith(' (solo)') else '')
+        plan.update((n, endroit) for n, _ in lignes)
+
+
 def dossier_commun(ici, artiste, titres):
     """Le dossier de l'album : celui où sont déjà la plupart de ses chansons, sinon celui qu'elles avaient avant « Solo »."""
-    deja = [p[:2] for p in ici if len(p) == 3 and p[0] != SOLO and cle_artiste(p[0]) == cle_artiste(artiste) and simple(p[1]) in map(simple, titres)]
+    if len({d[1] for d in map(FIN_DISQUE.search, titres) if d}) > 1:
+        titres = [FIN_DISQUE.sub('', t) for t in titres]        # « Album CD1 » et « Album CD2 » vont dans « Album »
+    deja = [p[:2] for p in ici if len(p) in (3, 4) and p[0] != SOLO and cle_artiste(p[0]) == cle_artiste(artiste) and simple(p[1]) in map(simple, titres)]
     if deja:
         return max(sorted(set(deja)), key=deja.count)
     dossier = dossier_existant(Path(), nom_de_fichier(artiste))
@@ -1824,14 +1997,33 @@ def plan_des_albums(liste, seulement=None):
                 if len(lignes) > 1:
                     membres = [n for n, _, _ in lignes]
                     plan.update(dict.fromkeys(membres, dossier_commun([ici[n] for n in membres], artiste, [album for _, _, album in lignes])))
+    regrouper_par_artiste(liste, plan)
     return plan
+
+
+def disques(liste, plan):
+    """{numéro de chanson : « CD1 »}, pour les albums qui ont au moins deux chansons sur au moins deux disques."""
+    albums = {}
+    for numero, album in plan.items():
+        if album and not isinstance(album, DossierArtiste) and album[0] != A_TRIER:
+            disque = liste.disque_de(liste.chanson(numero))
+            if disque:
+                albums.setdefault(album, {}).setdefault(disque, []).append(numero)
+    return {n: f'CD{disque}' for par_disque in albums.values() if sum(len(ns) > 1 for ns in par_disque.values()) > 1
+            for disque, ns in par_disque.items() for n in ns}
+
+
+def dossier_album(chemin):
+    """Le dossier de l'album d'une chanson : « Artiste/Album » pour « Artiste/Album/CD1/01 Titre.mp3 »."""
+    dossier = os.path.dirname(chemin)
+    return os.path.dirname(dossier) if dossier.count(b'/') == 2 and re.fullmatch(rb'CD\d+', os.path.basename(dossier)) else dossier
 
 
 def albums_en_double(liste, plan):
     """{dossier de l'album : {dossier de chaque morceau : combien de chansons}}, pour les albums écrits de plusieurs façons par le même artiste."""
     morceaux = {}
     for numero, album in plan.items():
-        if album and simple(album[0]) not in NOMS_VARIES:
+        if album and not isinstance(album, DossierArtiste) and simple(album[0]) not in NOMS_VARIES:
             morceau = liste.origine(liste.chanson(numero)).parts[:2]
             comptes = morceaux.setdefault(album, {})
             comptes[morceau] = comptes.get(morceau, 0) + 1
@@ -1847,7 +2039,8 @@ def montrer_doubles():
     """La liste des albums en double, puis un OUI pour les réunir. Le son et les titres ne changent pas."""
     liste = ouvrir_noms()
     plan = plan_des_albums(liste)
-    a_bouger = {album for n, album in plan.items() if album and geste(liste, liste.chanson(n), album)}
+    cds = disques(liste, plan)
+    a_bouger = {album for n, album in plan.items() if album and geste(liste, liste.chanson(n), album, cds.get(n))}
     doubles = {album: comptes for album, comptes in albums_en_double(liste, plan).items() if album in a_bouger}
     if not doubles:
         raise Refus('Aucun album en double.')
@@ -1877,11 +2070,11 @@ def annuler_doubles():
     print(f'✔ {pluriel(faites, "chanson est retournée", "chansons sont retournées")} dans leur dossier d\'avant.')
 
 
-def mettre_dans_solo(liste, chanson):
-    """L'artiste et le titre restent. L'album d'avant est noté dans la liste, pour pouvoir y revenir."""
+def mettre_dans_solo(liste, chanson, artiste=None):
+    """Dans « Solo », ou dans le dossier de l'artiste. L'artiste et le titre restent. L'album d'avant est noté dans la liste, pour pouvoir y revenir."""
     vieux, origine = Path(os.fsdecode(chanson['chemin'])), liste.origine(chanson)
     tags, avant = liste.tags(chanson), lire_etiquettes(MUSIQUE / vieux)
-    nom = {**dict.fromkeys(CHAMPS_ALBUM), 'album': SOLO, 'album_artist': VARIES}
+    nom = {**dict.fromkeys(CHAMPS_ALBUM), 'album': artiste.nom if artiste else SOLO, 'album_artist': artiste.nom.removesuffix(' (solo)') if artiste else VARIES}
     if len(origine.parts) > 1 and origine.parts[0] not in (A_TRIER, SOLO):      # le nom du fichier en sait parfois plus que ses tags
         titre = PISTE.sub('', origine.stem, count=1) if len(origine.parts) == 3 else origine.stem
         nom.update({k: v for k, v in (('artist', tags.get('album_artist') or origine.parts[0]), ('title', titre)) if not tags.get(k)})
@@ -1891,6 +2084,10 @@ def mettre_dans_solo(liste, chanson):
         deja = simple(complet['title']).startswith(simple(complet['artist']) + ' ')     # le titre commence déjà par l'artiste
         base = complet['title'] if deja else f'{complet["artist"]} - {complet["title"]}'
     liste.retenir(chanson, {k: avant[k] for k in nom})
+    if artiste:
+        vers = Path(*artiste, (nom_de_fichier(complet.get('title') or base) or 'chanson') + vieux.suffix)
+        renommer(liste, chanson, nom, {}, vers=vers, etat=chanson['nom'], regrouper=True)
+        return
     vers = vieux if vieux.parts[0] == SOLO else Path(SOLO, (nom_de_fichier(base) or 'chanson') + vieux.suffix)
     renommer(liste, chanson, nom, {}, vers=vers, etat=chanson['nom'], regrouper=True)
 
@@ -1901,29 +2098,36 @@ def sortir(liste, chanson):
     renommer(liste, chanson, {}, {}, vers=vers, etat=chanson['nom'])
 
 
-def rejoindre(liste, chanson, artiste, titre):
-    """Met la chanson avec le reste de son album, rangé sous un autre artiste."""
+def rejoindre(liste, chanson, artiste, titre, disque=None):
+    """Met la chanson avec le reste de son album, rangé sous un autre artiste, ou dans le dossier de son disque."""
     ici, origine = Path(os.fsdecode(chanson['chemin'])), liste.origine(chanson)
-    liste.retenir(chanson, {'album_artist': lire_etiquettes(MUSIQUE / ici).get('album_artist')})
+    avant = lire_etiquettes(MUSIQUE / ici)
+    liste.retenir(chanson, {k: avant.get(k) for k in ('album', 'album_artist', 'disc')})
     nom = dict(liste.regroupee(chanson)[1])         # si elle était dans « Solo », son album revient
-    if artiste != A_TRIER:
+    if artiste not in (A_TRIER, origine.parts[0]):
         nom['album_artist'] = artiste
     if simple(titre) != simple(origine.parts[1]):
         nom['album'] = titre
-    renommer(liste, chanson, nom, {}, vers=Path(artiste, titre) / origine.with_suffix(ici.suffix).name, etat=chanson['nom'], regrouper=True)
+    if disque:
+        nom['disc'] = disque.removeprefix('CD')
+    dossier = Path(artiste, titre, disque or '')
+    renommer(liste, chanson, nom, {}, vers=dossier / origine.with_suffix(ici.suffix).name, etat=chanson['nom'], regrouper=True)
 
 
-def geste(liste, chanson, album):
+def geste(liste, chanson, album, disque=None):
     """Ce qu'il faut faire pour que la chanson soit à sa place dans le plan, ou None si elle y est déjà."""
     ici, regroupee = Path(os.fsdecode(chanson['chemin'])).parts, liste.regroupee(chanson)[0]
     if album is None:
         a_sa_place = ici[0] == SOLO and (regroupee or len(ici) > 2)
         return None if a_sa_place else mettre_dans_solo
-    if tuple(ici[:2]) == tuple(album):
+    voulu = (*album, disque) if disque else tuple(album)
+    if ici[:-1] == voulu:
         return None
-    if liste.origine(chanson).parts[:2] == tuple(album):
+    if isinstance(album, DossierArtiste):
+        return lambda l, c: mettre_dans_solo(l, c, album)
+    if liste.origine(chanson).parts[:-1] == voulu:
         return sortir if regroupee else None
-    return lambda l, c: rejoindre(l, c, *album)
+    return lambda l, c: rejoindre(l, c, *voulu)
 
 
 def retenir_toutes(liste, chansons):
@@ -1936,28 +2140,57 @@ def retenir_toutes(liste, chansons):
     liste.graver()
 
 
-def regrouper_lot(liste, plan, numeros):
+def regrouper_lot(liste, plan, cds, numeros):
     """Donne le nombre de chansons qui ont changé de place."""
     faites = 0
     with verrou('musique'):
-        lot = [(c, geste(liste, c, plan[c['id']])) for c in filter(None, map(liste.chanson, numeros))]
+        lot = [(c, geste(liste, c, plan[c['id']], cds.get(c['id']))) for c in filter(None, map(liste.chanson, numeros))]
         lot = [(c, action) for c, action in lot if action and (MUSIQUE / os.fsdecode(c['chemin'])).is_file()]
         retenir_toutes(liste, [c for c, action in lot if action is not sortir])
         for chanson, action in lot:
             if place() > chanson['taille']:
-                action(liste, chanson)
-                faites += 1
+                RATES.tenter(liste, chanson['id'], action, liste, chanson)
+                faites += chanson['id'] not in RATES.chansons
     return faites
 
 
+def poser_fichier(fichier, contenu):
+    if contenu and not (fichier.is_file() and fichier.read_bytes() == contenu):
+        temp = IMPORT / f'nom-{fichier.name}'
+        temp.write_bytes(contenu)
+        os.replace(temp, fichier)
+
+
+def dessin(nom, extension='.jpg'):
+    """L'image faite par la personne si elle a été prise sur sa clé, sinon la mienne."""
+    return next((f.read_bytes() for f in (IMAGES / f'{nom}{extension}', DESSINS / f'{nom}{extension}') if f.is_file()), b'')
+
+
 def habiller_solo():
-    """« Solo » a sa propre fiche et sa propre image. Sinon, Jellyfin prend l'image d'une de ses chansons."""
-    for nom, contenu in (('album.nfo', FICHE_SOLO.encode()), ('cover.jpg', IMAGE_SOLO.read_bytes() if IMAGE_SOLO.is_file() else b'')):
-        fichier = MUSIQUE / SOLO / nom
-        if contenu and not (fichier.is_file() and fichier.read_bytes() == contenu):
-            temp = IMPORT / f'nom-{nom}'
-            temp.write_bytes(contenu)
-            os.replace(temp, fichier)
+    """« Solo » et « Rebassed » ont leur propre image. Sinon, Jellyfin prend l'image d'une de leurs chansons."""
+    if (MUSIQUE / SOLO).is_dir():
+        poser_fichier(MUSIQUE / SOLO / 'album.nfo', FICHE_SOLO.encode())
+        poser_fichier(MUSIQUE / SOLO / 'cover.jpg', dessin('solo'))
+    if (MUSIQUE / REBASSED).is_dir():
+        poser_fichier(MUSIQUE / REBASSED / 'cover.jpg', dessin('rebassed'))
+
+
+def prendre_images(racine):
+    """Les pochettes que la personne a faites pour « Solo » et « Rebassed », sur sa clé."""
+    for dossier in Path(racine).iterdir():
+        if simple(dossier.name) not in (simple(SOLO), simple(REBASSED)) or dossier.is_symlink() or not dossier.is_dir():
+            continue
+        for image in sorted(dossier.iterdir()):
+            if image.name.lower() in ('cover.jpg', 'cover.jpeg', 'cover.png', 'folder.jpg') and stat.S_ISREG(image.lstat().st_mode) \
+                    and image.stat().st_size <= POCHETTE_MAX and est_image(image.read_bytes()):
+                IMAGES.mkdir(exist_ok=True)
+                poser_fichier(IMAGES / f'{simple(dossier.name)}.jpg', image.read_bytes())
+                break
+
+
+def corriger_solo(liste, chanson):
+    renommer(liste, chanson, {**dict.fromkeys(CHAMPS_ALBUM), 'album': SOLO, 'album_artist': VARIES}, {},
+             vers=Path(os.fsdecode(chanson['chemin'])), etat=chanson['nom'], regrouper=True)
 
 
 def verifier_solo(liste):
@@ -1977,33 +2210,233 @@ def verifier_solo(liste):
         with verrou('musique'):
             chanson = liste.chanson(r['id'])
             if chanson and chanson['chemin'] == r['chemin'] and fichier.is_file() and place() > chanson['taille']:
-                renommer(liste, chanson, {**dict.fromkeys(CHAMPS_ALBUM), 'album': SOLO, 'album_artist': VARIES}, {},
-                         vers=Path(os.fsdecode(chanson['chemin'])), etat=chanson['nom'], regrouper=True)
-                corrigees += 1
+                RATES.tenter(liste, r['id'], corriger_solo, liste, chanson)
+                corrigees += r['id'] not in RATES.chansons
     SOLO_VERIFIE.touch()
     if corrigees:
         print(f'✔ {pluriel(corrigees, "chanson corrigée", "chansons corrigées")} dans « {SOLO} » : elles avaient un autre artiste d\'album.', flush=True)
 
 
 def regrouper_seules(liste):
-    """Met la tour dans le même ordre que la clé : les albums ensemble, et tout le reste dans « Solo »."""
+    """Met la tour dans le même ordre que la clé : les albums ensemble, les chansons seules avec leur artiste, et le reste dans « Solo »."""
     if SANS_SOLO.exists():
         return
     plan = plan_des_albums(liste)
     doubles = doubles_a_voir(liste, plan)
-    a_faire = [n for n, album in plan.items() if album not in doubles and geste(liste, liste.chanson(n), album)]
+    cds = disques(liste, plan)
+    a_faire = [n for n, album in plan.items() if album not in doubles and geste(liste, liste.chanson(n), album, cds.get(n))]
     if a_faire:
-        print(f'📀 {pluriel(len(a_faire), "chanson", "chansons")} à regrouper : les albums ensemble, et les chansons seules dans « {SOLO} »…', flush=True)
+        print(f'📀 {pluriel(len(a_faire), "chanson", "chansons")} à regrouper : les albums, les dossiers d\'artistes et « {SOLO} »…', flush=True)
     faites, avancement = 0, Avancement('Regroupement')
     for debut in range(0, len(a_faire), LOT):
-        faites += regrouper_lot(liste, plan, a_faire[debut:debut + LOT])
+        faites += regrouper_lot(liste, plan, cds, a_faire[debut:debut + LOT])
         avancement.montrer(min(debut + LOT, len(a_faire)), len(a_faire))
+    habiller_solo()
+    for dossier in {(MUSIQUE / os.fsdecode(c['chemin'])).parent for c in filter(None, map(liste.chanson, cds))}:
+        if re.fullmatch(r'CD\d+', dossier.name) and dossier.is_dir():
+            poser_fichier(dossier / 'cover.png', dessin('disque', '.png'))
     if (MUSIQUE / SOLO).is_dir():
-        habiller_solo()
         verifier_solo(liste)
     if faites:
-        seules = sum(album is None for album in plan.values())
-        print(f'✔ Albums regroupés comme sur ta clé, avec {pluriel(seules, "chanson seule", "chansons seules")} dans « {SOLO} ».', flush=True)
+        seules, artistes = sum(album is None for album in plan.values()), {a for a in plan.values() if isinstance(a, DossierArtiste)}
+        print(f'✔ Albums regroupés, avec {pluriel(len(artistes), "dossier d\'artiste", "dossiers d\'artistes")} et '
+              f'{pluriel(seules, "chanson seule", "chansons seules")} dans « {SOLO} ».', flush=True)
+
+
+def cle_chanson(artiste, titre):
+    """La même clé pour « Daft Punk - One More Time (Official Video) » et « One More Time ». Un remix ou un concert garde son mot, donc une autre clé."""
+    titre = re.sub(r'[(\[ ](feat|ft|featuring)\b.*', '', titre, flags=re.IGNORECASE)
+    mots = simple(re.sub(r'\b(official |music )+(video|audio)\b', 'video', simple(titre)))
+    mots = VIDEO.sub(' ', mots).split()
+    artiste = cle_artiste(COLLABORATION.split(sans_invite(artiste), maxsplit=1)[0])
+    if ' '.join(mots).startswith(artiste + ' '):
+        mots = mots[len(artiste.split()):]
+    return (artiste, ' '.join(mots)) if artiste and mots else None
+
+
+def meme_enregistrement(a, b):
+    """Moins sévère que « meme_son » : une vidéo peut avoir quelques secondes de plus au début ou à la fin. Le milieu doit être le même partout."""
+    if len(a) > len(b):
+        a, b = b, a
+    n, m, bout = len(a) // 4, len(b) // 4, EMPREINTE_MIN
+    if not fiable(a) or m - n > ECART_VIDEO * 8:
+        return False
+    marge, decalages = ECART_VIDEO * 8, []
+    for i in range(1, 8):
+        debut = i * (n - bout) // 8
+        x = int.from_bytes(a[debut * 4:(debut + bout) * 4], 'little')
+        essais = range(max(debut - marge, 0), min(debut + marge, m - bout) + 1)
+        score, ou = min(((x ^ int.from_bytes(b[j * 4:(j + bout) * 4], 'little')).bit_count(), j) for j in essais)
+        if score < 0.25 * 32 * bout:
+            decalages.append(ou - debut)
+    return len(decalages) >= 6 and max(decalages) - min(decalages) <= 4
+
+
+def est_doublon(liste, a, b):
+    """Vrai si une seule est la vidéo de l'autre, avec le même son. Une version rebassée, un remix ou un montage de DJ n'en est pas un."""
+    noms = [liste.noms_connus(r) for r in (a, b)]
+    stems = [[Path(c).stem for c in nom.split(' / ')] for nom in noms]
+    if any(REBASSEE.search(nom) for nom in noms) or {frozenset(familles(x)) for x in stems[0]} != {frozenset(familles(x)) for x in stems[1]}:
+        return False
+    if not any(VIDEO.search(simple(x)) for x in (*stems[0], *stems[1])) or not meme_enregistrement(a['empreinte'], b['empreinte']):
+        return False
+    graves = [[float(x) for x in liste.graves_de(r).split()] for r in (a, b)]
+    return all(graves) and all(abs(x - y) <= 2 * GRAVES_DIFFERENTS for x, y in zip(*graves))
+
+
+def en_texte(ligne):
+    return {k: ['octets', base64.b64encode(v).decode()] if isinstance(v, bytes) else v for k, v in dict(ligne).items()}
+
+
+def en_ligne(texte):
+    return {k: base64.b64decode(v[1]) if isinstance(v, list) else v for k, v in texte.items()}
+
+
+def ecarter(liste, garde, doublon, dans_album):
+    """Met le doublon de côté. Si lui seul était dans un album, la chanson gardée y prend sa place."""
+    vieux = Path(os.fsdecode(doublon['chemin']))
+    a_cote = DOUBLONS / f'{doublon["id"]} {vieux.name}'
+    vues = [en_texte(v) for v in liste.base.execute('SELECT cle, chemin FROM vues WHERE chanson=?', (doublon['id'],))]
+    regroupee = liste.base.execute('SELECT * FROM regroupees WHERE chanson=?', (doublon['id'],)).fetchone()
+    avant = {'ligne': en_texte(doublon), 'vues': vues, 'regroupee': en_texte(regroupee) if regroupee else None,
+             'garde': [str(liste.origine(garde)), {**lire_etiquettes(MUSIQUE / os.fsdecode(garde['chemin'])), **liste.regroupee(garde)[1]}]}
+    vraies = {**lire_etiquettes(MUSIQUE / vieux), **liste.regroupee(doublon)[1]}
+    place_du_doublon = liste.origine(doublon)
+    with liste.base:
+        liste.base.execute('INSERT OR REPLACE INTO doublons VALUES (?,?,?,?)', (doublon['id'], garde['id'], a_cote.name, json.dumps(avant)))
+    liste.graver()
+    os.replace(MUSIQUE / vieux, a_cote)
+    with liste.base:
+        liste.base.execute('UPDATE vues SET chanson=? WHERE chanson=?', (garde['id'], doublon['id']))
+        liste.base.execute('DELETE FROM regroupees WHERE chanson=?', (doublon['id'],))
+        liste.base.execute('DELETE FROM chansons WHERE id=?', (doublon['id'],))
+    if dans_album:
+        nom = {k: vraies[k] for k in CHAMPS_ALBUM}
+        renommer(liste, garde, nom, {}, vers=place_du_doublon.with_suffix(Path(os.fsdecode(garde['chemin'])).suffix), etat=garde['nom'])
+    enlever_vide((MUSIQUE / vieux).parent)
+    horodater(DETAILS, f'🗂 doublon mis de côté : {vieux}  →  la version gardée est {os.fsdecode(liste.chanson(garde["id"])["chemin"])}')
+
+
+def ecarter_doublons(liste):
+    """La vidéo et l'audio de la même chanson : le plus gros fichier reste, l'autre est mis de côté."""
+    if not DOUBLONS_ACCEPTES.exists():
+        return
+    DOUBLONS.mkdir(exist_ok=True)
+    groupes, plan = {}, plan_des_albums(liste)
+    refuses = {r['chanson'] for r in liste.base.execute('SELECT chanson FROM doublons WHERE garde = 0')}      # la personne les a remis
+    chansons, avancement = liste.base.execute('SELECT * FROM chansons ORDER BY chemin').fetchall(), Avancement('Lecture des noms')
+    for i, r in enumerate(chansons):
+        avancement.montrer(i, len(chansons))
+        artiste, titre = RATES.tenter(liste, r['id'], liste.nom_lu, r) or ('', '')
+        cle = cle_chanson(artiste, titre or PISTE.sub('', liste.origine(r).stem, count=1))
+        if cle and r['id'] not in refuses and not r['chemin'].startswith(os.fsencode(REBASSED + '/')):
+            groupes.setdefault(cle, []).append(r['id'])
+    ecartes, avancement = 0, Avancement('Recherche des doublons')
+    for i, numeros in enumerate(groupes.values()):
+        avancement.montrer(i, len(groupes))
+        if len(numeros) > 1:
+            ecartes += ecarter_groupe(liste, numeros, plan)
+    if ecartes:
+        print(f'🗂 {pluriel(ecartes, "doublon mis de côté", "doublons mis de côté")}, rien n\'est effacé. La liste :  importer-musique liste-doublons', flush=True)
+
+
+def ecarter_groupe(liste, numeros, plan):
+    """Donne le nombre de doublons écartés, dans les chansons qui ont le même artiste et le même titre."""
+    ecartes, gardes = 0, []
+    for chanson in sorted(filter(None, map(liste.chanson, numeros)), key=lambda c: -c['taille']):       # le plus gros fichier en premier
+        for numero in gardes:
+            with verrou('musique'):
+                garde, doublon = liste.chanson(numero), liste.chanson(chanson['id'])
+                fichiers = [MUSIQUE / os.fsdecode(c['chemin']) for c in (garde, doublon) if c]
+                if len(fichiers) < 2 or not all(f.is_file() for f in fichiers) or place() < garde['taille'] \
+                        or not RATES.tenter(liste, chanson['id'], est_doublon, liste, garde, doublon):
+                    continue
+                albums = [plan.get(c['id']) for c in (garde, doublon)]
+                vrais = [bool(a) and not isinstance(a, DossierArtiste) for a in albums]
+                if all(vrais) and tuple(albums[0]) != tuple(albums[1]):     # deux vrais albums : aucun ne perd sa chanson
+                    continue
+                RATES.tenter(liste, chanson['id'], ecarter, liste, garde, doublon, vrais[1] and not vrais[0])
+                ecartes += chanson['id'] not in RATES.chansons
+                break
+        else:
+            gardes.append(chanson['id'])
+    return ecartes
+
+
+def liste_doublons():
+    liste = ouvrir_noms()
+    lignes = liste.base.execute('SELECT * FROM doublons WHERE garde != 0 ORDER BY a_cote').fetchall()
+    for r in lignes:
+        avant, garde = en_ligne(json.loads(r['avant'])['ligne']), liste.chanson(r['garde'])
+        print(f'  de côté : {os.fsdecode(avant["chemin"])}  ({avant["taille"] / MO:.1f} Mo)')
+        print(f'  gardée  : {os.fsdecode(garde["chemin"])}  ({garde["taille"] / MO:.1f} Mo)\n' if garde else '  gardée  : elle n\'est plus là\n')
+    print(f'{pluriel(len(lignes), "doublon", "doublons")} dans {DOUBLONS}\nPour tout remettre comme avant :  importer-musique annuler-doublons')
+
+
+def annuler_doublons():
+    """Chaque doublon revient à sa place, et ne sera plus mis de côté."""
+    liste, revenus = ouvrir_noms(), 0
+    for r in liste.base.execute('SELECT * FROM doublons WHERE garde != 0').fetchall():
+        avant, fichier = json.loads(r['avant']), DOUBLONS / r['a_cote']
+        if not fichier.is_file():
+            continue        # la personne l'a effacé elle-même
+        with verrou('musique'):
+            garde = liste.chanson(r['garde'])
+            origine, tags = avant['garde']
+            if garde and str(liste.origine(garde)) != origine and (MUSIQUE / os.fsdecode(garde['chemin'])).is_file():
+                renommer(liste, garde, tags, {}, vers=Path(origine).with_suffix(Path(os.fsdecode(garde['chemin'])).suffix), etat=garde['nom'])
+            remettre_doublon(liste, r['chanson'], fichier, avant)
+            revenus += 1
+    print(f'✔ {pluriel(revenus, "doublon est revenu", "doublons sont revenus")} dans la musique.')
+    chercher_pochettes()
+
+
+def remettre_doublon(liste, numero, fichier, avant):
+    ligne = en_ligne(avant['ligne'])
+    chemin = place_libre(Path(os.fsdecode(ligne['chemin'])))
+    (MUSIQUE / chemin).parent.mkdir(parents=True, exist_ok=True)
+    os.replace(fichier, MUSIQUE / chemin)
+    ligne['chemin'] = os.fsencode(chemin)
+    with liste.base:
+        for table, valeurs in (('chansons', ligne), ('regroupees', avant['regroupee'] and en_ligne(avant['regroupee']))):
+            if valeurs:
+                liste.base.execute(f'INSERT OR REPLACE INTO {table} ({", ".join(valeurs)}) VALUES ({", ".join("?" * len(valeurs))})', tuple(valeurs.values()))
+        for vue in map(en_ligne, avant['vues']):
+            liste.base.execute('UPDATE vues SET chanson=? WHERE cle=? AND chemin=?', (numero, vue['cle'], vue['chemin']))
+        liste.base.execute('UPDATE doublons SET garde = 0 WHERE chanson=?', (numero,))
+
+
+def reprendre_remix(liste):
+    """Une seule fois : un remix que l'ancien tri a pris pour l'originale sera repris sur la clé, et gardé à part."""
+    if REMIX_REPRIS.exists():
+        return
+    groupes, a_reprendre = {}, []
+    for v in liste.base.execute('SELECT v.cle, v.chemin, v.chanson, c.chemin AS ici FROM vues v JOIN chansons c ON c.id = v.chanson ORDER BY v.chemin').fetchall():
+        groupes.setdefault(v['chanson'], []).append(v)
+    for numero, vues in groupes.items():
+        dit = familles(liste.origine(liste.chanson(numero)).stem)
+        if len(vues) > 1:
+            a_reprendre += [v for v in vues if familles(Path(os.fsdecode(v['chemin'])).stem) - dit]
+    with liste.base:
+        liste.base.executemany('DELETE FROM vues WHERE cle=? AND chemin=?', [(v['cle'], v['chemin']) for v in a_reprendre])
+        liste.base.executemany('DELETE FROM fichiers WHERE chanson=?', {(v['chanson'],) for v in a_reprendre})
+    for v in a_reprendre:
+        horodater(DETAILS, f'🎛 remix à reprendre : {os.fsdecode(v["chemin"])}  (pris pour {os.fsdecode(v["ici"])})')
+    REMIX_REPRIS.touch()
+    if a_reprendre:
+        print(f'🎛 {pluriel(len(a_reprendre), "remix avait", "remix avaient")} le même son qu\'une autre chanson. Je les reprendrai la prochaine fois que tu branches ta clé, '
+              'et je les garderai à part.', flush=True)
+
+
+def tout_ranger():
+    """La seule commande à taper : tout le reste se fait tout seul."""
+    ouvrir_noms()
+    for accepte in (DOUBLES_ACCEPTES, DOUBLONS_ACCEPTES):
+        accepte.touch()
+    SANS_SOLO.unlink(missing_ok=True)
+    subprocess.run(['sudo', 'systemctl', 'restart', '--no-block', 'importer-musique-noms.service'], check=True)
+    print('✔ C\'est parti, et rien ne sera effacé. Tu peux fermer le Terminal : la tour continue toute seule.\n'
+          '  Pour voir où c\'est rendu :  importer-musique\n  Quand c\'est fini :  importer-musique bilan')
 
 
 def annuler_solo():
@@ -2128,7 +2561,17 @@ def sur_audiodb(artiste, album):
     pareils = [a for a in reponse.get('album') or [] if cle_artiste(a.get('strArtist') or '') == cle_artiste(artiste)
                and simple(nom_album(a.get('strAlbum') or '')) == simple(album)]
     adresse = pareils[0].get('strAlbumThumb') or '' if len(pareils) == 1 else ''
-    return telecharger(adresse) if re.fullmatch(r'https://(\w+\.)?theaudiodb\.com/images/[\w/.-]+', adresse) else None
+    return telecharger(adresse) if ADRESSE_AUDIODB.fullmatch(adresse) else None
+
+
+@functools.lru_cache(maxsize=64)
+def photo_artiste(artiste):
+    """La photo de l'artiste, ou None s'il n'y a pas exactement un artiste de ce nom."""
+    reponse = telecharger_json(AUDIODB_ARTISTE + '?' + urllib.parse.urlencode({'s': artiste}))
+    pareils = [a for a in reponse.get('artists') or [] if cle_artiste(a.get('strArtist') or '') == cle_artiste(artiste)]
+    adresse = pareils[0].get('strArtistThumb') or '' if len(pareils) == 1 else ''
+    image = telecharger(adresse) if ADRESSE_AUDIODB.fullmatch(adresse) else None
+    return image if est_image(image) else None
 
 
 def chercher_album(artiste, album, groupe=''):
@@ -2226,16 +2669,45 @@ def albums_de_la_tour(liste):
     """{dossier « Artiste/Album » : ses chansons}"""
     albums = {}
     for r in liste.base.execute('SELECT id, chemin FROM chansons ORDER BY chemin').fetchall():
-        dossier = os.path.dirname(r['chemin'])
+        dossier = dossier_album(r['chemin'])
         if dossier.count(b'/') == 1 and not dossier.startswith(os.fsencode(A_TRIER)):
             albums.setdefault(dossier, []).append(r)
     return albums
 
 
-def trouver_pochette(dossier, chansons):
+def a_une_pochette(dossier):
+    """Une vraie image dans le dossier, pas celle que je mets quand je n'ai rien trouvé."""
+    return any(f.read_bytes() != dessin('album') for f in (MUSIQUE / os.fsdecode(dossier)).glob('cover.*'))
+
+
+def trouver_photo(dossier, images):
+    """Pour un dossier d'artiste : sa photo, sinon l'image d'une de ses chansons."""
+    if dossier == os.fsencode(f'{HUMOUR}/{HUMOUR}'):
+        return {}, dessin('humour') or None, '', ''
+    if a_une_pochette(dossier):
+        return {}, next((MUSIQUE / os.fsdecode(dossier)).glob('cover.*')).read_bytes(), '', ''
+    try:
+        photo, raison = photo_artiste(Path(os.fsdecode(dossier)).parts[0]), ''
+    except SiteMuet as e:
+        photo, raison = None, str(e)
+    photo = photo or (None if raison else next((i for i in images.values() if i), None))
+    return {}, photo, '', raison        # l'image de chaque chanson reste la sienne
+
+
+def trouver_sans_arreter(dossier, chansons, d_artiste):
+    try:
+        return trouver_pochette(dossier, chansons, d_artiste)
+    except Exception as e:      # une chanson abîmée ou une réponse bizarre d'un site
+        horodater(DETAILS, f'⚠ pochette laissée de côté ({type(e).__name__} : {e}) : {os.fsdecode(dossier)}')
+        return {}, None, '', ''
+
+
+def trouver_pochette(dossier, chansons, d_artiste=False):
     """Donne ({chanson : son image ou None}, l'image de l'album ou None, l'année ou '', la raison d'un raté ou ''). N'écrit rien."""
     fichiers = {r['id']: MUSIQUE / os.fsdecode(r['chemin']) for r in chansons}
     images = {numero: pochette_de(f) for numero, f in fichiers.items() if f.exists()}
+    if d_artiste:
+        return trouver_photo(dossier, images)
     image = next((i for i in images.values() if i), None)
     if image or not images:
         return images, image, '', ''
@@ -2250,14 +2722,30 @@ def poser_pochette(liste, dossier, chansons, images, image):
     """Met l'image dans les chansons qui n'en ont pas, et à côté. Vrai si l'album n'en avait aucune."""
     for r in chansons:
         if r['id'] in images and not images[r['id']]:
-            illustrer(liste, r, image)
+            RATES.tenter(liste, r['id'], illustrer, liste, r, image)
+    poser_cover(dossier, image)
+    return not any(images.values())
+
+
+def poser_cover(dossier, image):
     dossier = MUSIQUE / os.fsdecode(dossier)
     with verrou('musique'):
-        if dossier.is_dir() and not list(dossier.glob('cover.*')):      # l'album a pu changer de nom pendant la recherche
-            temp = IMPORT / 'nom-cover'
-            temp.write_bytes(image)
-            os.replace(temp, dossier / ('cover.png' if image.startswith(b'\x89PNG') else 'cover.jpg'))
-    return not any(images.values())
+        if image and dossier.is_dir() and not a_une_pochette(os.fsencode(dossier.relative_to(MUSIQUE))):     # l'album a pu changer de nom pendant la recherche
+            nom = 'cover.png' if image.startswith(b'\x89PNG') else 'cover.jpg'
+            poser_fichier(dossier / nom, image)
+            for vieille in dossier.glob('cover.*'):
+                if vieille.name != nom:
+                    vieille.unlink()
+
+
+def poser_dessin(dossier):
+    """Rien trouvé pour l'album : la photo de l'artiste, sinon mon dessin. Une vraie pochette le remplacera si elle est trouvée un jour."""
+    artiste = Path(os.fsdecode(dossier)).parts[0]
+    try:
+        photo = None if simple(artiste) in NOMS_VARIES else photo_artiste(sans_invite(artiste))
+    except SiteMuet:
+        photo = None
+    poser_cover(dossier, photo or dessin('album'))
 
 
 def albums_a_illustrer(liste, essayes):
@@ -2270,7 +2758,8 @@ def illustrer_tout(liste, essayes):
     albums = albums_a_illustrer(liste, essayes)
     essayes.update((d, len(c)) for d, c in albums)
     print(f'🖼 Je regarde les pochettes de {pluriel(len(albums), "album", "albums")}…', flush=True)
-    ajoutees, rates, raison = illustrer_albums(liste, albums, 'Pochettes')
+    d_artiste = {os.fsencode('/'.join(d)) for d in plan_des_albums(liste).values() if isinstance(d, DossierArtiste)}
+    ajoutees, rates, raison = illustrer_albums(liste, albums, 'Pochettes', d_artiste)
     print(f'✔ Pochettes : {pluriel(ajoutees, "trouvée", "trouvées")} sur Internet.', flush=True)
     return [d for d, _ in rates], raison
 
@@ -2280,7 +2769,7 @@ def montrer_bilan():
     liste = ouvrir_noms()
     albums, plan = albums_de_la_tour(liste), plan_des_albums(liste)
     regardes = {r['dossier'] for r in liste.base.execute('SELECT dossier FROM albums WHERE pochette IS NOT NULL')}
-    sans = [os.fsdecode(d) for d in albums if not any((MUSIQUE / os.fsdecode(d)).glob('cover.*'))]
+    sans = [os.fsdecode(d) for d in albums if not a_une_pochette(d)]
     introuvables = [d for d in sans if os.fsencode(d) in regardes]
     seuls = [os.fsdecode(d) for d, chansons in albums.items() if len(chansons) == 1]
     for titre, lignes in (('Albums sans pochette trouvée', introuvables), ('Albums d\'une seule chanson', seuls)):
@@ -2290,15 +2779,26 @@ def montrer_bilan():
           f'et {len(sans) - len(introuvables)} pas encore cherchées.\n'
           f'🎵 {pluriel(sum(c is None for c in plan.values()), "chanson", "chansons")} dans « {SOLO} », {pluriel(len(seuls), "album", "albums")} d\'une seule chanson, '
           f'{pluriel(len(doubles_a_voir(liste, plan)), "album", "albums")} en double.')
+    _, a_voir = spectacles(liste)
+    if a_voir:
+        print('🎭 Longs fichiers à regarder (humour ou musique?) :', *(f'  {os.fsdecode(r["chemin"])}' for r in a_voir), sep='\n')
+    noms = []
+    for r in liste.base.execute('SELECT * FROM chansons').fetchall():
+        artiste, titre = liste.nom_lu(r)
+        mots = mots_du_nom(titre or PISTE.sub('', liste.origine(r).stem, count=1))      # le nom du fichier compte comme un titre, pas « Piste 01 »
+        noms.append((artiste, not all(m.isdigit() or m in MOTS_SANS_NOM for m in mots)))
+    a_cote = liste.base.execute('SELECT count(*) FROM doublons WHERE garde != 0').fetchone()[0]
+    print(f'🏷 {sum(not t for _, t in noms)} sans titre, {sum(not a for a, _ in noms)} sans artiste.\n'
+          f'🗂 {pluriel(a_cote, "doublon mis de côté, rien n\'est effacé", "doublons mis de côté, rien n\'est effacé")}. La liste :  importer-musique liste-doublons')
 
 
-def illustrer_albums(liste, albums, texte):
+def illustrer_albums(liste, albums, texte, d_artiste):
     """Donne (le nombre de pochettes trouvées, les albums ratés, la dernière raison). Un raté n'arrête pas les autres."""
     avancement, ajoutees, rates, derniere, de_suite, fait = Avancement(texte), 0, [], '', 0, 0
     with concurrent.futures.ThreadPoolExecutor(EN_MEME_TEMPS) as equipe:
         for debut in range(0, len(albums), EN_MEME_TEMPS * 4):
             groupe = albums[debut:debut + EN_MEME_TEMPS * 4]
-            for (dossier, chansons), (images, image, annee, raison) in zip(groupe, equipe.map(lambda a: trouver_pochette(*a), groupe)):
+            for (dossier, chansons), (images, image, annee, raison) in zip(groupe, equipe.map(lambda a: trouver_sans_arreter(*a, a[0] in d_artiste), groupe)):
                 fait += 1
                 if raison:
                     rates.append((dossier, chansons))
@@ -2307,6 +2807,8 @@ def illustrer_albums(liste, albums, texte):
                 de_suite = 0
                 if image:
                     ajoutees += poser_pochette(liste, dossier, chansons, images, image)
+                else:
+                    poser_dessin(dossier)
                 with liste.base:
                     liste.base.execute('INSERT OR REPLACE INTO albums VALUES (?,?,?,?)', (dossier, len(chansons), annee, bool(image)))
                 avancement.montrer(fait, len(albums))
@@ -2326,6 +2828,8 @@ def completer():
     while True:
         ranger_rebassees(liste)
         classer_par_dossiers(liste)
+        reprendre_remix(liste)
+        ecarter_doublons(liste)
         regrouper_seules(liste)
         if albums_a_illustrer(liste, essayes):
             nouveaux, pourquoi = illustrer_tout(liste, essayes)     # des noms ont pu changer pendant ce temps : on regarde encore après
@@ -2339,6 +2843,10 @@ def completer():
         for dossier in rates:
             essayes.pop(dossier, None)
         rates = {}
+    if RATES.chansons:
+        print(f'⚠ {pluriel(len(RATES.chansons), "chanson pose problème et reste", "chansons posent problème et restent")} où elles étaient, rien n\'est perdu. '
+              'La liste :  importer-musique details', flush=True)
+    print('🎉 Tout est rangé. Pour le résumé :  importer-musique bilan', flush=True)
     if rates:
         print(f'⚠ {pluriel(len(rates), "album", "albums")} sans réponse ({raison}). Je réessaierai la prochaine fois.', flush=True)
     incompletes = len(a_reconnaitre(liste))
@@ -2369,12 +2877,13 @@ def dossiers_de_la_cle(liste, chansons):
             artiste, album = endroit or origine[:2]
             artistes.setdefault(simple(album), set()).add(simple(artiste))
     voulus = {}
-    for (artiste, album), lignes in albums.items():
+    for endroit, lignes in albums.items():
+        (artiste, album), d_artiste = endroit, isinstance(endroit, DossierArtiste)
         voulu, annee = album, ''
-        if simple(artiste) not in NOMS_VARIES:
+        if simple(artiste) not in NOMS_VARIES and not d_artiste:
             tags = liste.tags(lignes[0])
             annee = re.match(r'\d{4}', tags.get('date') or tags.get('year') or '')
-            annee = annee.group() if annee else annees.get(os.path.dirname(lignes[0]['chemin'])) or ''
+            annee = annee.group() if annee else annees.get(dossier_album(lignes[0]['chemin'])) or ''
             if len(artistes[simple(album)]) > 1:
                 voulu = f'{album} - {artiste}'
         if annee and not re.search(r'\(\d{4}\)$', voulu):
@@ -2408,12 +2917,13 @@ def nommer_dossiers(liste, voulus, chansons, deja, presents):
     return {numero: noms[voulus.get(numero, SOLO)] for numero in chansons}
 
 
-def laisser_pochette(chanson, dossier):
+def laisser_pochette(source, dossier):
     """Une image cachée dans un nouveau dossier : icones-cle.sh en fait l'icône du dossier, sur le Mac."""
-    image = next((MUSIQUE / os.fsdecode(chanson['chemin'])).parent.glob('cover.*'), None)
-    if (dossier / 'Icon\r').exists():      # il a déjà son icône
+    image = next((MUSIQUE / source).glob('cover.*'), None)
+    if not image or shutil.disk_usage(dossier).free < 20 * MO or list(dossier.glob('cover.*')):      # la personne y a déjà mis son image
         return
-    if image and shutil.disk_usage(dossier).free > 20 * MO:
+    shutil.copyfile(image, dossier / image.name)
+    if not (dossier / 'Icon\r').exists():      # il a déjà son icône
         shutil.copyfile(image, dossier / f'.pochette{image.suffix}')
 
 
@@ -2491,11 +3001,15 @@ def ranger_une(liste, racine, cle, chanson, nom_dossier):
     s = source.stat()
     if shutil.disk_usage(racine).free < s.st_size + 20 * MO:
         return False
-    dossier = racine / nom_dossier
-    nouveau = not dossier.exists()
+    album, ici = racine / nom_dossier, os.path.dirname(chanson['chemin'])
+    dans_disque = ici != dossier_album(chanson['chemin'])
+    dossier = album / os.fsdecode(os.path.basename(ici)) if dans_disque else album
+    nouveau, nouveau_disque = not album.exists(), dans_disque and not dossier.exists()
     final = ecrire_sur_la_cle(source, dossier, nom_sur_la_cle(chanson, nom_dossier), int(s.st_mtime) // 2 * 2)
     if nom_dossier == SOLO or (nouveau and nom_dossier != REBASSED):
-        laisser_pochette(chanson, dossier)
+        laisser_pochette(os.fsdecode(dossier_album(chanson['chemin'])), album)
+    if nouveau_disque:
+        laisser_pochette(os.fsdecode(ici), dossier)
     vue = {'id': None, 'cle': cle, 'chemin': os.fsencode(final.relative_to(racine))}
     t = final.stat()
     liste.noter_vue({**vue, 'taille': t.st_size, 'date': t.st_mtime_ns}, chanson['id'])    # sinon elle serait reprise la prochaine fois
@@ -2622,14 +3136,15 @@ def montrer(fichier, lignes, rien):
 
 A_TAPER = {'connecter': connecter, 'ranger-cle': demander_rangement, 'reconnaitre': demander_reconnaissance, 'liste-noms': liste_noms,
            'appliquer-noms': appliquer_noms, 'annuler-noms': annuler_noms, 'artiste': donner_artiste, 'annuler-solo': annuler_solo, 'remettre-solo': remettre_solo,
-           'doubles': montrer_doubles, 'annuler-doubles': annuler_doubles, 'bilan': montrer_bilan}
+           'doubles': montrer_doubles, 'annuler-doubles': annuler_doubles, 'bilan': montrer_bilan, 'tout-ranger': tout_ranger,
+           'liste-doublons': liste_doublons, 'annuler-doublons': annuler_doublons, 'humour': mettre_dans_humour}
 TRAVAUX = {'copier': copier_cle, 'trier': trier, 'completer': completer, 'reconnaitre': reconnaitre, 'ranger': ranger_cle}
 
 
 def main():
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))   # range les fichiers temporaires et démonte la clé
     action, *reste = sys.argv[1:] or ['etat']
-    actions = {'cle': lire_cle, 'tri': lambda: sans_root('trier'), 'noms': lambda: sans_root('completer'),
+    actions = {'cle': lire_cle, 'tri': lambda: sans_root('trier'), 'noms': completer_en_service,
                'reconnaitre-service': lambda *tout: sans_root('reconnaitre', *tout), 'ranger-service': ranger_en_root, **A_TAPER}
     try:
         if action in actions:

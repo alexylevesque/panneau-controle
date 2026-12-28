@@ -123,3 +123,23 @@ curl -fsSL https://raw.githubusercontent.com/alexylevesque/panneau-controle/main
 ```
 
 La pochette devient l'icône du dossier. Tes autres dossiers ne changent pas.
+
+## Tout ranger d'un coup
+
+Une seule commande, sur la tour. Elle met aussi le panneau à jour, et on peut la recoller sans danger :
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/alexylevesque/panneau-controle/main/serveur/tout-ranger.sh | bash
+```
+
+Elle travaille toute seule ensuite, même si le Terminal est fermé ou si la tour redémarre. Rien n'est effacé.
+
+- Un album d'au moins deux chansons a son dossier. Le même album en deux dossiers devient un seul album.
+- Un album à plusieurs disques a des dossiers `CD1`, `CD2`…, avec un disque transparent (`cover.png`). Les chansons gardent la vraie pochette.
+- Les chansons seules d'un artiste vont dans un dossier à son nom quand il en a au moins deux. Sinon, elles vont dans « Solo », comme les megamix.
+- La vidéo et l'audio de la même chanson sont un doublon : le plus gros fichier reste, l'autre va dans `/mnt/musique/.import/doublons`. Un remix n'est jamais un doublon de l'originale.
+- Les spectacles d'humour vont dans « Humour ». Pour en ajouter un : `importer-musique humour "nom du fichier"`.
+- Une chanson qui pose problème reste où elle est, et elle est notée dans `importer-musique details`.
+
+Pour voir le résultat : `importer-musique bilan`. Pour revenir en arrière : `importer-musique annuler-doublons`, `annuler-doubles` ou `annuler-solo`.
+La liste des doublons : `importer-musique liste-doublons`.
