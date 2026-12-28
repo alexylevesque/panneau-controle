@@ -128,6 +128,7 @@ POCHETTE_MAX = 8 * MO
 EN_MEME_TEMPS = 8           # albums cherchés à la fois : le site des images est lent, mais il n'a pas de limite
 RATES_MAX = 10              # albums de suite sans réponse : le site est en panne
 DESORDRE = 'Musique-laptop'  # sur la clé : ce que copier-musique.bat a pris sur le laptop
+ALBUMS, ARTISTES = 'Albums', 'Artistes'     # sur la clé : les vrais albums et les compilations, et les chansons seules d'un artiste
 PAPA = 'Laptop de papa'      # sur la clé : des documents en transit, pas de la musique. On n'y lit rien et on n'y change rien
 SOLO = 'Solo'                # sur la clé et sur la tour : les chansons seules, sans album ou inconnues
 LOT = 20                     # chansons regroupées à la fois
@@ -172,7 +173,7 @@ ARTISTE_ALBUM = {'albumartist', 'album artist', 'album_artist'}
 # Jellyfin lit ce fichier : il garde le nom « Solo » et ne cherche pas une pochette au hasard sur Internet
 FICHE_SOLO = f'<?xml version="1.0" encoding="utf-8" standalone="yes"?>\n<album>\n  <title>{SOLO}</title>\n  <albumartist>{VARIES}</albumartist>\n  <lockdata>true</lockdata>\n</album>\n'
 # Des dossiers qui ne sont pas des albums, comparés avec simple()
-PAS_ALBUM = {'solo', 'rebassed', 'musique laptop', 'musique', 'musiques', 'ma musique', 'music', 'my music', 'mp3', 'flac', 'wav', 'chansons', 'songs',
+PAS_ALBUM = {'albums', 'artistes', 'solo', 'rebassed', 'musique laptop', 'musique', 'musiques', 'ma musique', 'music', 'my music', 'mp3', 'flac', 'wav', 'chansons', 'songs',
              'divers', 'autres', 'nouveau dossier', 'new folder', 'telechargements', 'downloads', 'itunes', 'itunes media', 'playlist', 'playlists'}
 # « Album (Disc 2) », « Album CD2 »
 FIN_DISQUE = re.compile(r'(?<=\S)[\s,:([-]+(?:cd|dis[ck]|disque) ?(\d{1,2})[)\]]?$', re.IGNORECASE)
@@ -1652,6 +1653,8 @@ def demander_reconnaissance(tout=''):
 def dossier_d_origine(chemin):
     """Le dossier de la chanson sur la clé. « Album/CD 1 » compte pour « Album »."""
     dossier = Path(os.fsdecode(chemin)).parent
+    if dossier.parts[:1] == (ARTISTES,):
+        return Path()       # « Artistes/Queen » n'est pas un album
     return dossier.parent if DISQUE.fullmatch(dossier.name) else dossier
 
 
@@ -3260,7 +3263,7 @@ def sans_annee(dossier):
 
 
 def dossiers_de_la_cle(liste, chansons):
-    """{numéro de chanson : dossier voulu sur la clé}. Celles qui n'y sont pas vont dans « Solo »."""
+    """{numéro de chanson : dossier voulu sur la clé, comme « Albums/Discovery (2001) »}. Celles qui n'y sont pas vont dans « Solo »."""
     annees = {r['dossier']: r['annee'] for r in liste.base.execute('SELECT dossier, annee FROM albums')}
     albums, artistes = {}, {}
     plan = plan_des_albums(liste, chansons)
@@ -3286,6 +3289,8 @@ def dossiers_de_la_cle(liste, chansons):
                 voulu = f'{album} - {artiste}'
         if annee and not re.search(r'\(\d{4}\)$', voulu):
             voulu = f'{voulu} ({annee})'
+        if artiste != HUMOUR:       # « Humour » reste à côté, comme « Solo »
+            voulu = f'{ARTISTES if d_artiste else ALBUMS}/{nom_de_fichier(voulu)}'
         voulus.update((r['id'], voulu) for r in lignes)
     return voulus
 
@@ -3295,8 +3300,8 @@ def albums_deja_sur_la_cle(liste, racine, cle):
     votes = {}
     for r in liste.base.execute('SELECT v.chemin AS cle, c.id, c.chemin FROM vues v JOIN chansons c ON c.id = v.chanson WHERE v.cle=? ORDER BY v.chemin', (cle,)):
         dossier, album = dossier_d_origine(r['cle']), os.path.dirname(os.fsencode(liste.origine(r)))
-        if len(dossier.parts) == 1 and dossier.name not in (DESORDRE, SOLO, REBASSED) and album.count(b'/') == 1 and (racine / dossier).is_dir():
-            votes.setdefault(album, []).append(dossier.name)
+        if len(dossier.parts) == 2 and dossier.parts[0] == ALBUMS and album.count(b'/') == 1 and (racine / dossier).is_dir():
+            votes.setdefault(album, []).append(str(dossier))
     return {album: max(noms, key=noms.count) for album, noms in votes.items()}
 
 
@@ -3307,12 +3312,57 @@ def nommer_dossiers(liste, voulus, chansons, deja, presents):
         albums.setdefault(voulus.get(numero, SOLO), set()).add(os.path.dirname(os.fsencode(liste.origine(chanson))))
     noms = {}
     for voulu, dossiers in albums.items():
-        connu = None if voulu in (SOLO, REBASSED) else next((deja[d] for d in sorted(dossiers) if d in deja), None)
-        nom = voulu
-        if not connu and presents.get(sans_annee(voulu)) in deja.values():
-            nom = f'{os.fsdecode(min(dossiers)).split("/")[0]} - {voulu}'
-        noms[voulu] = connu or presents.setdefault(sans_annee(nom), nom_de_fichier(nom))
+        *groupe, nom = Path(voulu).parts
+        connu = next((deja[d] for d in sorted(dossiers) if d in deja), None) if groupe == [ALBUMS] else None
+        if not connu and presents.get((*groupe, sans_annee(nom))) in deja.values():
+            nom = f'{os.fsdecode(min(dossiers)).split("/")[0]} - {nom}'
+        noms[voulu] = connu or presents.setdefault((*groupe, sans_annee(nom)), str(Path(*groupe, nom_de_fichier(nom))))
     return {numero: noms[voulus.get(numero, SOLO)] for numero in chansons}
+
+
+def dossiers_presents(racine):
+    """{(« Albums », nom simplifié) : « Albums/Nom (2001) »}, et {(nom simplifié,) : nom} pour ce qui est à côté."""
+    presents = {}
+    for groupe in ((), (ALBUMS,), (ARTISTES,)):
+        endroit = racine.joinpath(*groupe)
+        for d in sorted(endroit.iterdir()) if endroit.is_dir() else ():
+            if d.is_dir() and d.name not in (DESORDRE, PAPA) and not d.name.startswith('.'):
+                presents[(*groupe, sans_annee(d.name))] = str(d.relative_to(racine))
+    return presents
+
+
+def est_de_la_musique(dossier, chansons):
+    """Faux pour un dossier de photos ou de documents où traîne une chanson : celui-là ne bouge pas."""
+    fichiers = [f for _, _, noms in os.walk(dossier) for f in noms if not f.startswith(('.', 'cover.', 'Icon'))]
+    return 2 * chansons >= len(fichiers)
+
+
+def separer_la_cle(liste, racine, cle):
+    """Les dossiers déjà à la racine de la clé vont dans « Albums », ou dans « Artistes » si ce sont des chansons seules. Rien n'est recopié.
+    Seulement ceux où la tour connaît des chansons. Donne le nombre de dossiers déplacés."""
+    plan, contenu, deplaces = plan_des_albums(liste), {}, 0
+    for r in liste.base.execute('SELECT chemin, chanson FROM vues WHERE cle=? AND chanson IN (SELECT id FROM chansons)', (cle,)):
+        parties = Path(os.fsdecode(r['chemin'])).parts
+        if len(parties) > 1 and parties[0] not in (DESORDRE, PAPA, ALBUMS, ARTISTES) and simple(parties[0]) not in (*PAS_ALBUM, simple(HUMOUR)):
+            contenu.setdefault(parties[0], []).append(r['chanson'])
+    for nom, chansons in contenu.items():
+        seules = sum(isinstance(plan.get(n), DossierArtiste) for n in chansons)
+        groupe = ARTISTES if 2 * seules > len(chansons) else ALBUMS
+        vieux, nouveau = racine / nom, racine / groupe / nom
+        if vieux.is_dir() and not est_de_la_musique(vieux, len(chansons)):
+            continue
+        if vieux.is_dir() and not nouveau.exists():
+            nouveau.parent.mkdir(exist_ok=True)
+            os.rename(vieux, nouveau)
+            deplaces += 1
+        elif vieux.exists() or not nouveau.is_dir():        # les deux existent : on ne mélange rien
+            continue
+        with liste.base:        # aussi après une coupure, quand le dossier avait eu le temps de bouger
+            debut = os.fsencode(f'{nom}/')
+            for r in liste.base.execute('SELECT chemin FROM vues WHERE cle=?', (cle,)).fetchall():
+                if r['chemin'].startswith(debut):
+                    liste.base.execute('UPDATE OR REPLACE vues SET chemin=? WHERE cle=? AND chemin=?', (os.fsencode(f'{groupe}/') + r['chemin'], cle, r['chemin']))
+    return deplaces
 
 
 def laisser_pochette(source, dossier):
@@ -3346,7 +3396,7 @@ def somme(fichier):
 
 def ecrire_sur_la_cle(source, dossier, nom, date):
     """Copie, relit pour vérifier, puis donne le chemin final. Rien n'est écrasé."""
-    dossier.mkdir(exist_ok=True)
+    dossier.mkdir(parents=True, exist_ok=True)
     temp = dossier / '.importer-musique.tmp'
     try:
         with open(source, 'rb') as f, open(temp, 'wb') as g:
@@ -3389,7 +3439,7 @@ def plan_de_la_cle(liste, racine, cle):
             desordre.setdefault(r['chanson'], []).append(r)
         elif (racine / os.fsdecode(r['chemin'])).is_file():
             rangees.add(r['chanson'])
-            if simple(str(dossier_d_origine(r['chemin']))) not in ('', simple(SOLO)):
+            if r['chemin'].startswith(os.fsencode(ARTISTES + '/')) or simple(str(dossier_d_origine(r['chemin']))) not in ('', simple(SOLO)):
                 en_album.add(r['chanson'])
     return desordre, rangees, en_album
 
@@ -3421,16 +3471,19 @@ def ranger_cle(racine, cle):
         liste = Liste()
         if liste.en_attente(1)[0]:
             raise Refus('❌ Le tri n\'est pas fini. Recommence après « Tri fini ».')
+        deplaces = separer_la_cle(liste, racine, cle)
+        if deplaces:
+            print(f'📁 {pluriel(deplaces, "dossier déplacé", "dossiers déplacés")} dans « {ALBUMS} » et « {ARTISTES} ».', flush=True)
         desordre, rangees, en_album = plan_de_la_cle(liste, racine, cle)
         if not desordre:
+            os.sync()
             print(f'Rien à ranger : la tour n\'a pas de chansons du dossier « {DESORDRE} » de cette clé.', flush=True)
             return
         chansons = {r['id']: r for r in liste.base.execute('SELECT * FROM chansons ORDER BY chemin')
                     if r['id'] in desordre and (MUSIQUE / os.fsdecode(r['chemin'])).is_file()}
         voulus = dossiers_de_la_cle(liste, chansons.keys() | en_album)
         voulus.update((i, REBASSED) for i, c in chansons.items() if c['chemin'].startswith(os.fsencode(REBASSED + '/')))
-        presents = {sans_annee(d.name): d.name for d in racine.iterdir() if d.is_dir() and d.name not in (DESORDRE, PAPA) and not d.name.startswith('.')}
-        dossiers = nommer_dossiers(liste, voulus, chansons, albums_deja_sur_la_cle(liste, racine, cle), presents)
+        dossiers = nommer_dossiers(liste, voulus, chansons, albums_deja_sur_la_cle(liste, racine, cle), dossiers_presents(racine))
         print(f'⏳ {pluriel(len(chansons), "chanson", "chansons")} à ranger sur la clé. Laisse-la branchée.', flush=True)
         avancement, compte = Avancement('Rangement de la clé'), {'rangee': 0, 'album': 0, 'place': 0}
         for i, (numero, chanson) in enumerate(chansons.items(), 1):
@@ -3475,9 +3528,9 @@ def demander_rangement():
         raise Refus(PAS_SUDO)
     if service_actif('importer-musique*.service'):
         raise Refus('❌ La tour travaille encore sur ta musique. Tape « importer-musique » pour voir où c\'est rendu, et recommence après.')
-    print(f'Je vais ranger la musique du dossier « {DESORDRE} » de ta clé dans des dossiers d\'albums.\n'
+    print(f'Je vais ranger la musique du dossier « {DESORDRE} » de ta clé dans deux dossiers : « {ALBUMS} » et « {ARTISTES} ».\n'
           'Chaque fichier en désordre est effacé seulement quand sa version classée est vérifiée sur la clé.\n'
-          'Tes autres dossiers ne changent pas, sauf si une chanson manquait dans un de tes albums ou va dans « Solo ».')
+          f'Tes dossiers d\'albums déjà sur la clé vont aussi dans « {ALBUMS} », avec tout ce qu\'ils contiennent. « {SOLO} », « {REBASSED} » et « {PAPA} » restent où ils sont.')
     liste = ouvrir_noms()
     if a_reconnaitre(liste) or propositions(liste):
         print('⚠ Des chansons n\'ont pas encore leur nom complet. Pour les reconnaître avant, réponds NON et tape :  importer-musique reconnaitre')
