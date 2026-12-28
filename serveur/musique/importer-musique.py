@@ -118,12 +118,16 @@ ACOUSTID = 'https://api.acoustid.org/v2/lookup'
 SCORE_MIN = 0.9             # en dessous, AcoustID n'est pas assez sûr
 ACCORD_MIN = 0.6            # la part des sources qui doivent donner le même artiste et le même titre
 MUSICBRAINZ = 'https://musicbrainz.org/ws/2/release-group/'
+ENREGISTREMENTS = 'https://musicbrainz.org/ws/2/recording/'
 POCHETTES = 'https://coverartarchive.org/release-group/'
 NUMERO_MB = re.compile(r'[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}')
 AUDIODB = 'https://www.theaudiodb.com/api/v1/json/123/searchalbum.php'      # la clé gratuite, la même pour tout le monde
 AUDIODB_ARTISTE = 'https://www.theaudiodb.com/api/v1/json/123/search.php'
 ADRESSE_AUDIODB = re.compile(r'https://(\w+\.)?theaudiodb\.com/images/[\w/.-]+')
+DEEZER = 'https://api.deezer.com/search'      # sans compte. Seulement quand les autres sites n'ont pas l'image
+ADRESSE_DEEZER = re.compile(r'https://[\w-]+\.dzcdn\.net/images/(?:cover|artist)/\w+/[\w.-]+')     # sans numéro d'image, c'est leur image vide
 NOUVEL_ESSAI = (10, 20, 40)  # minutes avant de redemander les pochettes à un site qui ne répondait pas
+CHANSONS_CHERCHEES, DISQUES_ESSAYES = 4, 6     # pour trouver l'image d'un artiste par ses chansons
 POCHETTE_MAX = 8 * MO
 EN_MEME_TEMPS = 8           # albums cherchés à la fois : le site des images est lent, mais il n'a pas de limite
 RATES_MAX = 10              # albums de suite sans réponse : le site est en panne
@@ -137,7 +141,7 @@ SANS_CORRECTIONS = IMPORT / 'sans-corrections'  # écrit par annuler-corrections
 DOUBLES_ACCEPTES = IMPORT / 'doubles-acceptes'      # écrit après un OUI : les albums écrits de plusieurs façons sont réunis
 SOLO_VERIFIE = IMPORT / 'solo-verifie'
 IMAGES_GARDEES = IMPORT / 'images-gardees'      # celles des dossiers qui viennent d'être vidés
-COMPILATIONS_CHERCHEES = IMPORT / 'compilations-cherchees'      # les pochettes introuvables ont été cherchées de nouveau, une fois
+IMAGES_CHERCHEES = IMPORT / 'images-cherchees-2'       # les images introuvables ont été cherchées de nouveau, une fois. Le numéro change quand la recherche s'améliore
 DESSINS = Path('/usr/local/share/importer-musique')     # solo.jpg, rebassed.jpg, et album.jpg quand rien n'a été trouvé
 DOUBLONS_ACCEPTES = IMPORT / 'doublons-acceptes'    # écrit par tout-ranger : la vidéo et l'audio d'une même chanson deviennent une seule chanson
 DOUBLONS = IMPORT / 'doublons'      # ce qui a été mis de côté. Rien n'y est effacé
@@ -2839,7 +2843,7 @@ class Site:
                 self.prochain = max(self.prochain, time.monotonic() + 5 * 2 ** (self.refus - 1))
 
 
-SITES = {'musicbrainz.org': Site(1.1), 'www.theaudiodb.com': Site(2.1)}      # TheAudioDB : 30 demandes par minute
+SITES = {'musicbrainz.org': Site(1.1), 'www.theaudiodb.com': Site(2.1), 'api.deezer.com': Site(0.3)}      # TheAudioDB : 30 demandes par minute
 
 
 def telecharger(url):
@@ -2962,6 +2966,90 @@ def photo_artiste(artiste):
     return image if est_image(image) else None
 
 
+def ecritures(artiste):
+    """« Captain GQ » s'écrit aussi « Captain G.Q. »."""
+    points = re.sub(r'\b[A-Z]{2,4}\b', lambda m: '.'.join(m[0]) + '.', artiste)
+    colle = re.sub(r'\b(?:[A-Za-z]\.){2,}', lambda m: m[0].replace('.', ''), artiste)
+    return list(dict.fromkeys((artiste, points, colle)))
+
+
+def cle_titre(titre):
+    """« You Got Me (Extended Mix) » et « Papa - Clip Officiel » : seulement « you got me » et « papa »."""
+    titre = re.split(r' [-–—|] | \(?(?:ft|feat|featuring)\b', titre, maxsplit=1, flags=re.IGNORECASE)[0]
+    return simple(re.sub(r'[(\[].*', '', titre))
+
+
+def par_chanson(artiste, titres):
+    """La pochette d'un disque de cet artiste où se trouve une de ses chansons, ou None. L'artiste et la chanson doivent correspondre tous les deux :
+    un autre artiste du même nom n'a pas les mêmes chansons. Une compilation ne compte pas."""
+    noms, essayes = ' OR '.join('"' + re.sub(r'["\\]', ' ', nom) + '"' for nom in ecritures(artiste)), set()
+    for cle in list(dict.fromkeys(c for c in map(cle_titre, titres) if len(c) >= 4))[:CHANSONS_CHERCHEES]:
+        reponse = telecharger_json(ENREGISTREMENTS + '?' + urllib.parse.urlencode({'query': f'recording:"{cle}" AND artist:({noms})', 'fmt': 'json', 'limit': 50}))
+        for groupe in disques_de(reponse.get('recordings') or [], artiste, cle):
+            if groupe in essayes or len(essayes) >= DISQUES_ESSAYES:
+                continue
+            essayes.add(groupe)
+            image = telecharger(f'{POCHETTES}{groupe}/front-500')
+            if est_image(image):
+                return image
+    return None
+
+
+def demander_a_deezer(suite):
+    reponse = telecharger_json(DEEZER + suite)
+    if 'error' in reponse:      # trop de demandes à la fois : à réessayer, ça ne veut pas dire que l'image n'existe pas
+        raise SiteMuet('api.deezer.com est occupé')
+    return reponse
+
+
+def sur_deezer(artiste, titres):
+    """La pochette du disque où se trouve une de ses chansons, ou None. L'artiste et la chanson doivent correspondre tous les deux."""
+    for cle in list(dict.fromkeys(c for c in map(cle_titre, titres) if len(c) >= 4))[:CHANSONS_CHERCHEES]:
+        reponse = demander_a_deezer('?' + urllib.parse.urlencode({'q': f'{artiste} {cle}', 'limit': 25}))
+        bonnes = [c for c in reponse.get('data') or [] if cle_titre(c.get('title') or '') == cle
+                  and cle_artiste((c.get('artist') or {}).get('name') or '') == cle_artiste(artiste)]
+        # Le disque qui porte le nom de la chanson d'abord, puis la photo de l'artiste, puis un autre disque : c'est souvent une compilation
+        bonnes.sort(key=lambda c: cle_titre((c.get('album') or {}).get('title') or '') != cle)
+        for chanson in bonnes:
+            disque, photo = chanson.get('album') or {}, (chanson.get('artist') or {}).get('picture_big')
+            du_nom = cle_titre(disque.get('title') or '') == cle
+            for adresse in (disque.get('cover_big'), photo) if du_nom else (photo, disque.get('cover_big')):
+                image = telecharger(adresse) if ADRESSE_DEEZER.fullmatch(adresse or '') else None
+                if est_image(image):
+                    return image
+    return None
+
+
+def album_sur_deezer(artiste, album):
+    """La pochette, ou None s'il n'y a pas d'album de ce nom et de cet artiste. Pour une compilation, le nom du DJ compte aussi."""
+    varies = artiste == VARIES
+    cle, permis = (cle_compilation(album), {cle_presentateur(n) for n in (*NOMS_VARIES, *presentateurs())}) if varies else (simple(album), set())
+    if len(cle) < 2 or varies and (len(cle) < 5 or cle == simple(album) and not re.search(r'\d', cle)):
+        return None
+    reponse = demander_a_deezer('/album?' + urllib.parse.urlencode({'q': cle if varies else f'{artiste} {album}', 'limit': 25}))
+    for a in reponse.get('data') or []:
+        nom, titre = (a.get('artist') or {}).get('name') or '', a.get('title') or ''
+        pareil = cle_compilation(titre) == cle and cle_presentateur(nom) in permis if varies else simple(nom_album(titre)) == cle and cle_artiste(nom) == cle_artiste(artiste)
+        if pareil and ADRESSE_DEEZER.fullmatch(a.get('cover_big') or ''):
+            return telecharger(a['cover_big'])
+    return None
+
+
+def disques_de(enregistrements, artiste, cle):
+    """Les numéros MusicBrainz des disques de l'artiste qui ont cette chanson, celui qui porte son nom en premier."""
+    trouves = {}
+    for e in enregistrements:
+        noms = ''.join(c.get('name', '') + c.get('joinphrase', '') for c in e.get('artist-credit') or [])
+        if cle_titre(e.get('title', '')) != cle or cle_artiste(sans_invite(noms)) != cle_artiste(artiste):
+            continue
+        for disque in e.get('releases') or []:
+            groupe = disque.get('release-group') or {}
+            de_varies = any(simple(c.get('name', '')) in NOMS_VARIES for c in disque.get('artist-credit') or [])
+            if NUMERO_MB.fullmatch(groupe.get('id', '')) and not de_varies and not groupe.get('secondary-types'):
+                trouves.setdefault(groupe['id'], cle_titre(groupe.get('title', '')) != cle)
+    return sorted(trouves, key=trouves.get)
+
+
 def chercher_album(artiste, album, groupe=''):
     """Donne (l'image ou None, l'année ou '', la raison d'un raté ou ''). Un site qui ne répond pas n'empêche pas de demander à l'autre."""
     album = nom_album(album)
@@ -2982,6 +3070,8 @@ def chercher_album(artiste, album, groupe=''):
     if not est_image(image):
         try:
             image = sur_audiodb(artiste, album)
+            if not est_image(image):
+                image = album_sur_deezer(artiste, album)
         except SiteMuet as e:
             raison = raison or str(e)
     return (image, annee, '') if est_image(image) else (None, annee, raison)
@@ -3070,8 +3160,8 @@ def a_une_pochette(dossier):
     return any(f.read_bytes() != dessin('album') for f in (MUSIQUE / os.fsdecode(dossier)).glob('cover.*'))
 
 
-def trouver_photo(dossier, images):
-    """Pour un dossier d'artiste : sa photo, sinon l'image d'une de ses chansons."""
+def trouver_photo(dossier, images, titres):
+    """Pour un dossier d'artiste : sa photo, sinon l'image d'une de ses chansons, sinon la pochette d'un de ses disques."""
     if dossier == os.fsencode(f'{HUMOUR}/{HUMOUR}'):
         return {}, dessin('humour') or None, '', ''
     if a_une_pochette(dossier):
@@ -3081,7 +3171,13 @@ def trouver_photo(dossier, images):
     except SiteMuet as e:
         photo, raison = None, str(e)
     photo = photo or (None if raison else next((i for i in images.values() if i), None))
-    return {}, photo, '', raison        # l'image de chaque chanson reste la sienne
+    for chercher in (par_chanson, sur_deezer):       # un site qui ne répond pas n'empêche pas de demander à l'autre
+        if not photo:
+            try:
+                photo = chercher(Path(os.fsdecode(dossier)).parts[0], titres)
+            except SiteMuet as e:
+                raison = raison or str(e)
+    return {}, photo, '', '' if photo else raison        # l'image de chaque chanson reste la sienne
 
 
 def trouver_sans_arreter(dossier, chansons, d_artiste):
@@ -3097,7 +3193,8 @@ def trouver_pochette(dossier, chansons, d_artiste=False):
     fichiers = {r['id']: MUSIQUE / os.fsdecode(r['chemin']) for r in chansons}
     images = {numero: pochette_de(f) for numero, f in fichiers.items() if f.exists()}
     if d_artiste:
-        return trouver_photo(dossier, images)
+        tags = {numero: tags_du_fichier(f) for numero, f in fichiers.items() if f.exists()}
+        return trouver_photo(dossier, images, [t.get('title') or PISTE.sub('', fichiers[n].stem, count=1) for n, t in tags.items()])
     image = next((i for i in images.values() if i), None)
     if image or not images:
         return images, image, '', ''
@@ -3217,10 +3314,10 @@ def completer():
         liste, essayes = Liste(), {}
         liste.mettre_a_jour()       # une panne a pu couper un déplacement
     ecrire_noms_acceptes(liste)
-    if not COMPILATIONS_CHERCHEES.exists():     # les albums cherchés avant que je connaisse les compilations de MC Mario et des autres
+    if not IMAGES_CHERCHEES.exists():     # les albums cherchés avant que je sache chercher par chanson
         with liste.base:
             liste.base.execute('UPDATE albums SET pochette=NULL WHERE pochette=0')
-        COMPILATIONS_CHERCHEES.touch()
+        IMAGES_CHERCHEES.touch()
     while True:
         ranger_rebassees(liste)
         classer_par_dossiers(liste)

@@ -43,7 +43,7 @@
   function choisir() {
     var mots = simple($('mqCherche').value).split(/\s+/).filter(Boolean), l = { artistes: [], albums: [] };
     dossiers.forEach(function (d) {
-      if (sansSeul && d.pochette) return;
+      if (sansSeul && d.pochette && !d.gris) return;
       var t = simple(d.chemin);
       if (!mots.length || (trouves && trouves[d.chemin]) || mots.every(function (m) { return t.indexOf(m) >= 0; })) l[d.artiste ? 'artistes' : 'albums'].push(d);
     });
@@ -63,7 +63,7 @@
       ong[i].className = o === vu ? 'on' : '';
       ong[i].innerHTML = (o === 'albums' ? 'Albums' : 'Artistes') + '<small>' + tout[o].length + '</small>';
     }
-    var sans = dossiers.filter(function (d) { return !d.pochette; }).length;
+    var sans = dossiers.filter(function (d) { return !d.pochette || d.gris; }).length;
     $('mqSans').style.display = sans || sansSeul ? '' : 'none';
     $('mqSans').textContent = sans + ' sans pochette';
     $('mqSans').className = 'pt-b' + (sansSeul ? ' on' : '');
@@ -99,7 +99,7 @@
     x.chansons.concat(x.pochette ? [x.pochette] : []).forEach(function (f) { l.push({ nom: f, image: vignette(x.chemin, f, x.v) }); });
     $('mqListe').style.display = 'none'; $('mqDossier').style.display = '';
     $('mqNom').textContent = x.nom;
-    $('mqSous').textContent = (x.dans ? x.dans + ' · ' : '') + chansons(x.n) + (x.pochette ? '' : ' · sans pochette');
+    $('mqSous').textContent = (x.dans ? x.dans + ' · ' : '') + chansons(x.n) + (x.pochette && !x.gris ? '' : ' · sans pochette');
     remplir(dedans, l, tuile);
   }
   function entrer(d, y) {
