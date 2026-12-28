@@ -73,6 +73,7 @@ Garde **Fully Kiosk** et **Pont iPhone**.
   Il y a aussi un **Terminal**, protégé par un code que tu choisis la première fois.
 - **Photos** (et vidéos : la Z200 en fait une version légère 720p que la tablette peut lire) : une nouvelle section qui montre le dossier `~/Photos` de la Z200, protégée par un mot de passe.
   Tu peux y créer des dossiers et ajouter des photos (même depuis Safari sur l'iPhone : ouvre `http://192.168.2.99:8080`).
+- **Musique** : les dossiers de `/mnt/musique` avec leurs pochettes, comme une clé USB. Tu entres dans un dossier, tu regardes, tu ressors. Rien n'est joué ni changé.
 
 ## Si quelque chose ne marche pas
 
