@@ -1533,6 +1533,7 @@
 </style>
 <link rel="stylesheet" href="/accueil.css">
 <link rel="stylesheet" href="/pages.css">
+<link rel="stylesheet" href="/musique.css">
 <script src="/lib/qrcode.js"></script>
 </head>
 <body>
@@ -2180,6 +2181,27 @@
     <div class="pt-nom" id="ptNom"></div>
   </div>
 
+  <!-- Musique : les dossiers de la Z200 avec leurs pochettes, pour regarder seulement (musique.js, musique.css) -->
+  <div class="view" id="v-musique">
+    <div class="ph-card pt-carte">
+      <div class="mq-page" id="mqListe">
+        <div class="pt-haut">
+          <div class="mq-n" id="mqN"></div>
+          <a class="pt-b" id="mqSans" style="display:none"></a>
+          <input class="mq-cherche" id="mqCherche" type="search" aria-label="Chercher un album, un artiste ou une chanson" placeholder="Album, artiste ou chanson" autocomplete="off">
+        </div>
+        <div class="mq-g" id="mqGrille"><div class="mq-vide">Je lis tes dossiers…</div></div>
+      </div>
+      <div class="mq-page" id="mqDossier" style="display:none">
+        <div class="pt-haut">
+          <button class="pt-b" id="mqRetour">‹ Retour</button>
+          <div class="mq-ti"><b id="mqNom"></b><small id="mqSous"></small></div>
+        </div>
+        <div class="mq-g" id="mqDedans"></div>
+      </div>
+    </div>
+  </div>
+
   <!-- Réglages (pour l'instant : juste la mise à jour) -->
   <div class="view" id="v-reglages">
     <div class="rg-side" id="rgSide"><a data-rg="ecran" class="on"><span class="rg-ic" style="background:#5856d6"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9c0-.5 0-1-.1-1.4A5.5 5.5 0 0 1 12.4 3.1C12.3 3 12.1 3 12 3z"/></svg></span>Écran</a><a data-rg="accueil"><span class="rg-ic" style="background:#ff9500"><svg viewBox="0 0 24 24"><path d="M3 3h8v8H3zm10 0h8v8h-8zM3 13h8v8H3zm10 0h8v8h-8z"/></svg></span>Accueil</a><a data-rg="imprimante"><span class="rg-ic" style="background:#34c759"><svg viewBox="0 0 24 24"><path d="M3 2h18a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zm1 2v16h16V4zm2 2h12v2h-5v1.5h1.5L12 12l-2.5-2.5H11V8H6zm1 10h10v2H7z"/></svg></span>Imprimante 3D</a><a data-rg="tablette"><span class="rg-ic" style="background:#30b0c7"><svg viewBox="0 0 24 24"><path d="M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm0 2v14h12V4zm6 15a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/></svg></span>Tablette</a><a data-rg="reveil"><span class="rg-ic" style="background:#ff2d55"><svg viewBox="0 0 24 24"><path d="M12 5a8 8 0 1 0 0 16 8 8 0 0 0 0-16zm0 2a6 6 0 1 1 0 12 6 6 0 0 1 0-12zm-1 2v5l3.5 2.1 1-1.6L13 13V9zM6.3 2.2 2 5.8l1.3 1.5 4.3-3.6zm11.4 0-1.3 1.5 4.3 3.6L22 5.8z"/></svg></span>Réveil</a><a data-rg="systeme"><span class="rg-ic" style="background:#8e8e93"><svg viewBox="0 0 24 24"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1L11 21h4l.4-2.9a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></span>Système</a><a data-rg="plustard"><span class="rg-ic" style="background:#af52de"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 2a8 8 0 1 1 0 16 8 8 0 0 1 0-16zm-1 3v6l5 3 1-1.7-4-2.4V7z"/></svg></span>À faire plus tard</a></div>
@@ -2333,6 +2355,7 @@
     <a data-v="commissions" aria-label="Commissions"><svg class="li"><use href="#i-panier"/></svg><span>Commissions</span></a>
     <a data-v="ia" aria-label="IA"><svg class="li"><use href="#i-ia"/></svg><span>IA</span></a>
     <a id="navPhotos" style="display:none" aria-label="Photos"><svg class="li"><use href="#i-photo"/></svg><span>Photos</span></a>
+    <a id="navMusique" style="display:none" aria-label="Musique"><svg class="li"><use href="#i-note"/></svg><span>Musique</span></a>
     <div class="vide"></div>
     <a class="extra" id="navCloche" aria-label="Notifications"><svg class="li"><use href="#i-cloche"/></svg><i id="navPt"></i></a>
     <a data-v="reglages" aria-label="Réglages"><svg class="li"><use href="#i-reglages"/></svg><span>Réglages</span></a>
@@ -2396,13 +2419,14 @@
   // ---- Navigation ----
   var navLinks = $('nav').getElementsByTagName('a');
   var SOUS = { imprimante: 'maison', ecran: 'tele', top: 'appareils' };   // pages rangées dans un onglet (ex. Imprimante dans Maison)
-  var TITRES = { accueil: 'Accueil', tele: 'Télé', ecran: 'Temps d\'écran', appareils: 'Appareils', top: 'Top de la semaine', imprimante: 'Imprimante 3D', maison: 'Maison', commissions: 'Commissions', ia: 'IA', photos: 'Photos', reglages: 'Réglages' };
+  var TITRES = { accueil: 'Accueil', tele: 'Télé', ecran: 'Temps d\'écran', appareils: 'Appareils', top: 'Top de la semaine', imprimante: 'Imprimante 3D', maison: 'Maison', commissions: 'Commissions', ia: 'IA', photos: 'Photos', musique: 'Musique', reglages: 'Réglages' };
   var COMPACT = window.matchMedia ? window.matchMedia('(max-width: 700px), (max-height: 520px)') : { matches: false };
   function show(v) {
     if (v === 'tele') setTimeout(npCharger, 0);
     if (v === 'tele' || v === 'ecran') setTimeout(teCharger, 0);
     if (v === 'commissions') setTimeout(cmOuvert, 0);
     if (v === 'top') setTimeout(tpCharger, 0);
+    if (v === 'musique') setTimeout(mqOuvrir, 0);
     for (var i = 0; i < navLinks.length; i++) {
       var a = navLinks[i]; if (!a.getAttribute('data-v')) continue;
       a.className = a.getAttribute('data-v') === (SOUS[v] || v) ? 'on' : '';
@@ -2429,13 +2453,13 @@
       if (!r || !r.ok) toast((r && r.error) || 'Erreur', true);
     });
   }
-  // Ordi : le clavier sert de télécommande dans Télé (flèches, Entrée, Échap), et les chiffres 1 à 8 changent de section.
+  // Ordi : le clavier sert de télécommande dans Télé (flèches, Entrée, Échap), et les chiffres 1 à 9 changent de section.
   document.addEventListener('keydown', function (e) {
     var t = e.target, tag = t && t.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable) || e.ctrlKey || e.metaKey || e.altKey) return;
     if (document.querySelector('.sheet.show, .call.show, .pt-plein[style*="flex"]')) return;
     var k = e.key;
-    if (/^[1-8]$/.test(k)) {
+    if (/^[1-9]$/.test(k)) {
       var vis = [].filter.call(navLinks, function (a) { return a.style.display !== 'none' && a.getAttribute('data-v'); });
       var a = vis[+k - 1]; if (a) { e.preventDefault(); a.click(); } return;
     }
@@ -6585,5 +6609,6 @@
   setInterval(refreshTv, 30000); setInterval(refreshMeteo, 60000);
 </script>
 <script src="/accueil.js"></script>
+<script src="/musique.js"></script>
 </body>
 </html>

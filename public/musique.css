@@ -1,0 +1,36 @@
+/* Page Musique : les dossiers et leurs pochettes, comme une clé USB. Pas de flou ni d'animation, la tablette est vieille. */
+.mq-page { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.mq-page .pt-haut { flex: none; }
+.mq-n { flex: 1; min-width: 0; font-size: 15px; color: var(--muted); white-space: nowrap; }
+.mq-cherche { width: 300px; min-width: 0; height: 44px; padding: 0 16px; border: 1px solid var(--glass-b); border-radius: 14px; background: var(--champ); color: var(--txt); font: inherit; font-size: 16px; outline: none; }
+#mqSans.on { background: var(--creme); color: var(--creme-t); }
+#mqRetour { flex: none; border: 0; color: var(--txt); font: inherit; font-size: 17px; padding: 13px 20px 13px 14px; }
+.mq-ti { flex: 1; min-width: 0; margin-left: 8px; }
+.mq-ti b, .mq-ti small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mq-ti b { font-family: var(--titres); font-size: 32px; font-weight: 400; line-height: 38px; }
+.mq-ti small { font-size: 15px; color: var(--muted); }
+.mq-g { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 10px 20px 24px; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); grid-gap: 22px 18px; align-content: start; }
+.mq-t { min-width: 0; color: var(--txt); text-align: center; text-decoration: none; }
+a.mq-t:active { opacity: .6; }
+/* Le carré tient par le « padding » : les vieux navigateurs n'ont pas aspect-ratio */
+.mq-im { position: relative; display: block; padding-top: 100%; border-radius: 14px; background: var(--glass); overflow: hidden; }
+.mq-im .li { position: absolute; left: 50%; top: 50%; width: 38%; height: 38%; margin: -19% 0 0 -19%; stroke-width: 1; color: var(--muted); }
+.mq-im img + .li { display: none; }
+.mq-im img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; }
+/* Un disque : rond, sans fond. « fait » : la pochette de l'album en forme de disque, avec son trou */
+.disque .mq-im { border-radius: 50%; }
+.disque.oui .mq-im { background: none; }
+.disque.oui .mq-im img { object-fit: contain; }
+.disque.fait .mq-im:after { content: ''; position: absolute; left: 41%; top: 41%; width: 18%; height: 18%; box-sizing: border-box; border: 5px solid rgba(255,255,255,.55); border-radius: 50%; background: var(--c1); }
+.mq-t b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin-top: 9px; font-size: 15px; font-weight: 600; line-height: 19px; word-wrap: break-word; }
+.mq-t.f b { -webkit-line-clamp: 3; font-size: 14px; font-weight: 400; }
+.mq-t small { display: block; margin-top: 2px; font-size: 13px; line-height: 17px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mq-vide { grid-column: 1 / -1; padding: 60px 10px; font-size: 17px; text-align: center; color: var(--muted); }
+@media (max-width: 700px), (max-height: 520px) {
+  .mq-g { padding: 8px 14px 20px; grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); grid-gap: 16px 12px; }
+  .mq-cherche { order: -1; flex: 1 1 100%; width: 100%; }
+  .mq-page .pt-haut { flex-wrap: wrap; }
+  #mqDossier .pt-haut { flex-wrap: nowrap; }
+  .mq-ti b { font-size: 24px; line-height: 28px; }
+  .mq-t b, .mq-t.f b { font-size: 13px; line-height: 17px; }
+}
