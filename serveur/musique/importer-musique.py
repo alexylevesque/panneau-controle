@@ -2269,10 +2269,11 @@ def regrouper_seules(liste):
 # ───────── 5 bis. Corriger les noms d'après ce que la tour sait déjà ─────────
 
 A_IDENTIFIER = 'À identifier'     # les pistes de CD sans nom, quand même leur dossier ne dit rien
-AJOUT = re.compile(r'[,;]|\s*[,;&/]|\s+(\(?(feat|ft|featuring|with|avec|vs|x|y|and|et)\b)', re.IGNORECASE)
+AJOUT = re.compile(r' ?[,;&/]| \(?(?:feat|ft|featuring|with|avec|vs|x|y|and|et)\b', re.IGNORECASE)
 NUMERO_PISTE = re.compile(r'(?:\d{1,3} )?(?:piste|track|audiotrack) ?(\d{1,3})(?: \d{1,2})?(?: \(\d+\))*', re.IGNORECASE)
 # Des dossiers où la personne a mis un peu de tout : leur nom n'est pas celui d'un CD
-VRAC = re.compile(r'\b(classer|trier|dossier|audio cd|cd audio|megamix|accapella|acapella|car|music|musique|unknown|variee?s?)\b|^(dance|latin|rock|punk|country|house|pop|rap)( \d+)?$')
+VRAC = re.compile(r'\b(classer|trier|dossier|cd audio|megamix|accapella|acapella|car|music|musique|unknown|varie|varies|variee)\b')
+GENRES = {'audio cd', 'dance', 'latin', 'rock', 'punk', 'country', 'house', 'pop', 'rap'}      # « Dance 90 » aussi
 VRAC_TITRE = re.compile(r'megamix|mega mix|minimix|mini mix|mashup|\bvs\b|star academie')
 REPRISE = re.compile(r'(.+?) ?\( ?([^()]{3,30}) COVER ?\)$')      # « Titre (French version) (Une telle cover) »
 
@@ -2309,17 +2310,21 @@ class Correcteur:
                 self.dossiers.setdefault(cle.parent, []).append(origine.parts[:2] if len(origine.parts) == 3 else None)
         # Le même artiste écrit « AKON » et « Akon » : l'écriture la plus fréquente gagne, et pas tout en majuscules
         self.comptes = {cle: sum(noms.values()) for cle, noms in ecrits.items()}
-        self.bons = {cle: max(sorted(noms), key=lambda n: (noms[n], not n.isupper())) for cle, noms in ecrits.items()
-                     if cle not in savoir['homonymes']} | savoir['bons']
+        self.bons = {cle: self.plus_frequent(noms) for cle, noms in ecrits.items() if cle not in savoir['homonymes']}
+        self.bons.update(savoir['bons'])
         surs = [n for cle, noms in ecrits.items() for n in noms if sum(noms.values()) >= 2 and len(simple(n).split()) >= 2]
         self.connus = {tuple(simple(n).split()): self.bons.get(cle_artiste(n), n)
                        for n in (*surs, *savoir['connus'], *savoir['humoristes'], *(f for autres in savoir['ecritures'].values() for f in autres)) if simple(n)}
+
+    @staticmethod
+    def plus_frequent(noms):
+        return max(sorted(noms), key=lambda n: (noms[n], not n.isupper()))
 
     def premier(self, artiste):
         """« Wisin & Yandel feat. Akon » donne (« Wisin & Yandel », « feat. Akon »)."""
         if cle_artiste(artiste) in self.savoir['bons']:
             return artiste, ''
-        mots = [m for m in re.finditer(r'\S+', artiste)]
+        mots = list(re.finditer(r'\S+', artiste))
         for n in range(len(mots) - 1, 0, -1):       # un duo connu garde son « & »
             debut = artiste[:mots[n - 1].end()].rstrip(',;')
             if cle_artiste(debut) in self.savoir['bons'] and AJOUT.match(artiste[len(debut):]):
@@ -2356,7 +2361,7 @@ class Correcteur:
         numero = f'Piste {int(piste):02d}'
         if album and vrais.count(album) >= max(3, len(vrais) / 2) and album[0] != A_TRIER:
             return {'title': numero, 'album': album[1], 'album_artist': album[0], 'artist': album[0], 'track': str(int(piste))}
-        if not simple(nom) or simple(nom) in PAS_ALBUM or VRAC.search(simple(nom)) or FAUX_NOM.fullmatch(nom):
+        if not simple(nom) or simple(nom) in PAS_ALBUM or re.sub(r' \d+$', '', simple(nom)) in GENRES or VRAC.search(simple(nom)) or FAUX_NOM.fullmatch(nom):
             return {'title': f'{numero} ({nom})' if simple(nom) else numero, 'album': A_IDENTIFIER, 'album_artist': A_IDENTIFIER, 'artist': A_IDENTIFIER, 'track': None}
         return {'title': numero, 'album': nom, 'album_artist': VARIES, 'artist': VARIES, 'track': str(int(piste))}
 
@@ -2365,25 +2370,26 @@ class Correcteur:
         piste = NUMERO_PISTE.fullmatch(titre or origine.stem)
         if piste and simple(artiste) in ('', simple(A_TRIER)):
             return self.sans_nom(piste[1], cle)
-        nom, dans_album = {}, len(origine.parts) == 3
-        if dans_album:
-            nom = self.corriger_album(origine)
+        dans_album = len(origine.parts) == 3
+        nom = self.corriger_album(origine) if dans_album else {}
         if artiste:
             bon = self.bien_ecrit(artiste)
             if bon != artiste:
                 nom['artist'] = bon
-            premier = self.premier(bon)[0]
-            debut = re.match(r'(.+?) ?(?: [-–—|]|[:|]|-) ', titre)
-            fin = titre[debut.end():].strip() if debut else ''
-            if simple(fin) and simple(fin) not in {*NOMS_VARIES, 'mix', 'youtube'} and cle_artiste(self.bien_ecrit(debut[1])) == cle_artiste(premier):
-                envers = self.a_l_envers(premier, fin)
-                if envers:
-                    nom.update(artist=envers[0], title=f'{debut[1]} {envers[1]}'.strip())
-                else:
-                    nom['title'] = fin
+            nom.update(self.sans_repeter(bon, titre))
         elif not dans_album:
             nom = self.trouver_artiste(titre or origine.stem)
         return nom
+
+    def sans_repeter(self, artiste, titre):
+        """« Akon - Beautiful » d'Akon devient « Beautiful ». « Ça me manque - Éric Lapointe » donne aussi le vrai artiste."""
+        premier = self.premier(artiste)[0]
+        debut = re.match(r'(.+?) ?(?: [-–—|]|[:|]|-) ', titre)
+        fin = titre[debut.end():].strip() if debut else ''
+        if simple(fin) in ('', 'mix', 'youtube', *NOMS_VARIES) or cle_artiste(self.bien_ecrit(debut[1])) != cle_artiste(premier):
+            return {}
+        envers = self.a_l_envers(premier, fin)
+        return {'artist': envers[0], 'title': f'{debut[1]} {envers[1]}'.strip()} if envers else {'title': fin}
 
     def a_l_envers(self, artiste, titre):
         """« Ça me manque - Éric Lapointe (vidéo) » : l'artiste est dans le titre. Donne (« Éric Lapointe », « (vidéo) »), ou None."""
@@ -2434,11 +2440,12 @@ class Correcteur:
 
 def propre_titre(texte):
     """Enlève ce qui traîne autour d'un titre pris dans un nom de fichier : « (2) », « .wmv »… « Artiste "Titre" » devient « Artiste - Titre »."""
-    texte = texte.replace('\\"', '"')
-    texte = re.sub(r'(\.(wmv|mp4|mpg|avi)|_youtube_original| \(\d{1,2}\))+$', '', texte.strip(), flags=re.IGNORECASE)
-    texte = re.sub(r'(?<=\w)\s+[\\_]*["“„]([^"“”„]+)[\\_]*["”“]?', r' - \1 ', texte)
+    texte = ' '.join(texte.replace('\\"', '"').split())
+    for _ in range(3):
+        texte = re.sub(r'(?:\.(?:wmv|mp4|mpg|avi)|_youtube_original| \(\d{1,2}\))$', '', texte, flags=re.IGNORECASE)
+    texte = re.sub(r'(?<=\w) [\\_]?["“„]([^"“”„]+)["”“]?', r' - \1 ', texte)
     texte = ' '.join(re.sub(r'[_♫"“”„]', ' ', texte).split())
-    return re.sub(r'^[\s\-–—|:/,;~!*#.]+|[\s\-–—|:/,;~*@\\]+$', '', texte)
+    return texte.lstrip(' -–—|:/,;~!*#.').rstrip(' -–—|:/,;~*@\\')
 
 
 def corriger_noms(liste):
