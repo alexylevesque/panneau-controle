@@ -144,6 +144,7 @@ IMAGES_GARDEES = IMPORT / 'images-gardees'      # celles des dossiers qui vienne
 IMAGES_CHERCHEES = IMPORT / 'images-cherchees-2'       # les images introuvables ont été cherchées de nouveau, une fois. Le numéro change quand la recherche s'améliore
 DESSINS = Path('/usr/local/share/importer-musique')     # solo.jpg, rebassed.jpg, et album.jpg quand rien n'a été trouvé
 DOUBLONS_ACCEPTES = IMPORT / 'doublons-acceptes'    # écrit par tout-ranger : la vidéo et l'audio d'une même chanson deviennent une seule chanson
+DOSSIERS_LUS = IMPORT / 'dossiers-lus.json'         # les chansons sans nom complet dont le dossier ne dit rien : relues seulement si quelque chose change
 PHOTOS_ACCEPTEES = IMPORT / 'photos-acceptees'      # écrit par mettre-photos : chaque chanson prend l'image de son dossier
 PHOTOS_AVANT = IMPORT / 'photos-avant'      # les images qui étaient dans les chansons et dans les dossiers
 PHOTOS_VUES = IMPORT / 'photos-vues.json'       # les pochettes déjà regardées, pour trouver les images de vidéo
@@ -1723,6 +1724,8 @@ class Dossiers:
     """Les dossiers de la clé, d'après ce qui a été noté pendant la copie : pas besoin de la clé."""
     def __init__(self, liste):
         self.liste, self.contenu, self.origines, self.tags, self.albums = liste, {}, {}, {}, {}
+        self.etats = {}
+        self.dates = {r['id']: r['date'] for r in liste.base.execute('SELECT id, date FROM chansons')}
         for r in liste.base.execute('SELECT v.cle, v.chemin, c.id FROM vues v JOIN chansons c ON c.id = v.chanson ORDER BY v.chemin'):
             dossier = dossier_d_origine(r['chemin'])
             if dossier.parts:
@@ -1745,6 +1748,17 @@ class Dossiers:
         """Donne (l'album, le nom de la chanson sur la clé), ou None. Un album dont on connaît l'artiste passe en premier."""
         trouves = [(self.album(endroit), nom) for endroit, nom in self.origines.get(numero, [])]
         return max((t for t in trouves if t[0]), key=lambda t: bool(t[0]['artist']), default=None)
+
+    def etat(self, numero):
+        """Change dès qu'une chanson de ses dossiers est ajoutée, enlevée ou modifiée. Vient de la liste, sans ouvrir de fichier."""
+        voisines = [self.etat_dossier(endroit) for endroit, _ in self.origines.get(numero, [])]
+        return hashlib.sha256(repr((numero, self.dates.get(numero), voisines)).encode()).hexdigest()
+
+    def etat_dossier(self, endroit):
+        if endroit not in self.etats:
+            contenu = [(nom, i, self.dates.get(i)) for nom, i in self.contenu[endroit]]
+            self.etats[endroit] = hashlib.sha256(repr((str(endroit), contenu)).encode('utf-8', 'surrogateescape')).hexdigest()
+        return self.etats[endroit]
 
 
 def classer_une(liste, chanson, dossiers):
@@ -1797,17 +1811,37 @@ def ranger_rebassees(liste):
         print(f'🔊 {pluriel(faites, "version rebassée rangée", "versions rebassées rangées")} dans « {REBASSED} ».', flush=True)
 
 
+def lire_dossiers_lus():
+    try:
+        return json.loads(DOSSIERS_LUS.read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return {}
+
+
+def noter_json(fichier, contenu):
+    temp = IMPORT / f'nom-{fichier.stem}'
+    temp.write_text(json.dumps(contenu, ensure_ascii=False), encoding='utf-8')
+    os.replace(temp, fichier)
+
+
 def classer_par_dossiers(liste):
     """Une chanson à qui il manque un nom, mais bien rangée sur la clé, prend l'album de son dossier."""
     numeros = [r['id'] for r in liste.base.execute('SELECT id FROM chansons WHERE nom != ? ORDER BY chemin', (NOM_COMPLET,))]
     if not numeros:
         return
     dossiers, classees, avancement = Dossiers(liste), 0, Avancement('Lecture des dossiers de ta clé')
+    lus = lire_dossiers_lus()
+    etats = {n: dossiers.etat(n) for n in numeros}
+    numeros = [n for n in numeros if lus.get(str(n)) != etats[n]]      # avec quelques nouvelles chansons, on ne relit pas toutes les autres
     for i, numero in enumerate(numeros):
         avancement.montrer(i, len(numeros))
         with verrou('musique'):
             chanson = liste.chanson(numero)
-            classees += bool(chanson and chanson['nom'] != NOM_COMPLET and RATES.tenter(liste, numero, classer_une, liste, chanson, dossiers))
+            faite = RATES.tenter(liste, numero, classer_une, liste, chanson, dossiers) if chanson and chanson['nom'] != NOM_COMPLET else None
+        classees += bool(faite)
+        if faite is False and place() >= chanson['taille']:
+            lus[str(numero)] = etats[numero]
+    noter_json(DOSSIERS_LUS, lus)
     if classees:
         print(f'📁 {pluriel(classees, "chanson classée", "chansons classées")} d\'après les dossiers de ta clé.', flush=True)
 
@@ -3608,9 +3642,7 @@ def verifier_pochettes(liste):
 
 
 def noter_vues(vues):
-    temp = IMPORT / 'nom-photos-vues'
-    temp.write_text(json.dumps(vues, ensure_ascii=False), encoding='utf-8')
-    os.replace(temp, PHOTOS_VUES)
+    noter_json(PHOTOS_VUES, vues)
 
 
 def photos_a_voir():
