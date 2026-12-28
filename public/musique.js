@@ -3,7 +3,7 @@
 (function () {
   var LOT = 90;              // tuiles ajoutées à la fois : « Solo » a des milliers de chansons, et la tablette est vieille
   var dossiers = [], chemin = [],   // chemin : les dossiers ouverts, l'un dans l'autre, avec la place où on était rendu
-     sansSeul = false, trouves = null, tour = 0, demande = 0;
+     onglet = 'artistes', sansSeul = false, trouves = null, tour = 0, demande = 0;
   var grille = $('mqGrille'), dedans = $('mqDedans');
 
   function s(n) { return n > 1 ? 's' : ''; }
@@ -39,26 +39,42 @@
     if (im && im.tagName === 'IMG' && im.parentNode && im.parentNode.className === 'mq-im') im.parentNode.removeChild(im);
   }, true);
 
-  function montrerListe() {
-    var mots = simple($('mqCherche').value).split(/\s+/).filter(Boolean);
-    var l = dossiers.filter(function (d) {
-      if (sansSeul && d.pochette) return false;
-      if (!mots.length || (trouves && trouves[d.chemin])) return true;
+  // Les dossiers à montrer, dans chaque section
+  function choisir() {
+    var mots = simple($('mqCherche').value).split(/\s+/).filter(Boolean), l = { artistes: [], albums: [] };
+    dossiers.forEach(function (d) {
+      if (sansSeul && d.pochette) return;
       var t = simple(d.chemin);
-      return mots.every(function (m) { return t.indexOf(m) >= 0; });
+      if (!mots.length || (trouves && trouves[d.chemin]) || mots.every(function (m) { return t.indexOf(m) >= 0; })) l[d.artiste ? 'artistes' : 'albums'].push(d);
     });
+    return l;
+  }
+  // Solo, Rebassed et Humour d'abord, puis les artistes
+  function aPart(d) { return !d.dans || simple(d.chemin) === 'humour/humour'; }
+
+  function montrerListe() {
+    var tout = choisir(), autre = onglet === 'albums' ? 'artistes' : 'albums';
+    // Une recherche qui trouve seulement dans l'autre section la montre, sans changer celle qui est choisie
+    var vu = !tout[onglet].length && tout[autre].length ? autre : onglet, l = tout[vu];
+    if (vu === 'artistes') l = l.filter(aPart).concat(l.filter(function (d) { return !aPart(d); }));
+    var ong = $('mqOng').getElementsByTagName('a');
+    for (var i = 0; i < ong.length; i++) {
+      var o = ong[i].getAttribute('data-o');
+      ong[i].className = o === vu ? 'on' : '';
+      ong[i].innerHTML = (o === 'albums' ? 'Albums' : 'Artistes') + '<small>' + tout[o].length + '</small>';
+    }
     var sans = dossiers.filter(function (d) { return !d.pochette; }).length;
     $('mqSans').style.display = sans || sansSeul ? '' : 'none';
     $('mqSans').textContent = sans + ' sans pochette';
     $('mqSans').className = 'pt-b' + (sansSeul ? ' on' : '');
-    $('mqN').textContent = l.length + ' dossier' + s(l.length);
     if (!l.length) {
       grille.onscroll = null;
       grille.innerHTML = '<div class="mq-vide">' + (dossiers.length ? 'Aucun dossier trouvé.' : 'Aucune musique pour l\'instant.') + '</div>';
       return;
     }
     remplir(grille, l, function (d) {
-      return tuile({ i: dossiers.indexOf(d), nom: d.nom, sous: (d.dans ? d.dans + ' · ' : '') + chansons(d.n), image: d.pochette ? vignette(d.chemin, d.pochette, d.v) : '' });
+      var dans = d.dans && simple(d.dans) !== simple(d.nom) ? d.dans + ' · ' : '';
+      return tuile({ i: dossiers.indexOf(d), nom: d.nom, sous: dans + chansons(d.n), image: d.pochette ? vignette(d.chemin, d.pochette, d.v) : '' });
     });
   }
 
@@ -118,6 +134,12 @@
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && $('v-musique').className.indexOf(' on') >= 0) sortir();
   });
+  $('mqOng').onclick = function (e) {
+    var a = e.target.closest('a[data-o]');
+    if (!a) return;
+    onglet = a.getAttribute('data-o');
+    montrerListe();
+  };
   $('mqSans').onclick = function () { sansSeul = !sansSeul; montrerListe(); };
   $('mqCherche').oninput = function () {
     var moi = ++tour, texte = this.value.trim();
