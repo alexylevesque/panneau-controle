@@ -791,6 +791,9 @@
       };
       const boiteMenu = e('div', 'choix');
       if (p.audio.length > 1) boiteMenu.append(e('h2', '', 'Langue'), e('div', '', ...p.audio.map(a => op(a.nom, a.index === l.piste, () => changerPiste(a.index, l.sousTitre)))));
+      const francaises = p.audio.filter(a => a.langue === 'fr'), iciPiste = francaises.find(a => a.index === l.piste);
+      // Le fichier ne dit pas toujours laquelle est du Québec : on peut le dire en l'écoutant
+      if (francaises.length > 1 && iciPiste) boiteMenu.append(e('div', '', iciPiste.region === 'qc' ? op('Ce n’est pas celle du Québec', false, () => marquerQuebec(null)) : op('C’est celle du Québec', false, () => marquerQuebec(l.piste))));
       if (p.sousTitres.length) boiteMenu.append(e('h2', '', 'Sous-titres'), e('div', '', op('Aucun', l.sousTitre < 0, () => changerPiste(l.piste, -1)), ...p.sousTitres.map(s => op(s.nom, s.index === l.sousTitre, () => changerPiste(l.piste, s.index)))));
       if (petite()) boiteMenu.append(e('h2', '', 'Image'), e('div', '', ...[['Normale', 'normale'], ['Plus nette', 'essai']].map(([nom, choix]) => op(nom, !!netteArret === (choix === 'essai'), () => { ecrireLocal('image', choix); reglerImage(); }))));
       if (!ops.length) boiteMenu.append(e('h2', '', 'Langue'), e('div', '', op(p.audio[0]?.nom || 'Une seule piste', true, () => {})));
@@ -799,9 +802,16 @@
       montrer();
     }
     function fermerMenu() { menu.noeud.remove(); menu = null; montrer(); }
+    async function marquerQuebec(piste) {
+      try {
+        l.film.pistes = await api('quebec', { id: f.id, piste });
+        ecrireLocal('region', piste === null ? '' : 'qc');
+        avis(piste === null ? 'C’est noté' : 'C’est noté : Français (QC)');
+      } catch (error) { avis(error.message); }
+    }
     function changerPiste(piste, sousTitre) {
       const a = l.film.pistes.audio.find(x => x.index === piste);
-      if (a && piste !== l.piste) ecrireLocal('langue', a.langue);
+      if (a && piste !== l.piste) { ecrireLocal('langue', a.langue); ecrireLocal('region', a.region || (l.film.pistes.audio.some(x => x.region) ? 'autre' : '')); }
       lancer(ici(), { piste, sousTitre });
     }
 
@@ -833,12 +843,14 @@
       cachee: sortir,   // l'app passe en arrière-plan : on arrête le film, la place est gardée
       fin: quitter,
     });
-    // On garde la dernière langue choisie, si ce film l'a
+    // On garde la dernière langue choisie, si ce film l'a. En français, celle du Québec passe d'abord, sauf si une autre a été choisie.
     async function pisteVoulue() {
       const langue = lireLocal('langue');
       if (!langue) return {};
       try {
-        const a = (await api('film', { id: f.id })).pistes.audio.find(x => x.langue === langue);
+        const memes = (await api('film', { id: f.id })).pistes.audio.filter(x => x.langue === langue);
+        const region = lireLocal('region') || 'qc';
+        const a = memes.find(x => x.region === region) || memes[0];
         return a ? { piste: a.index } : {};
       } catch (error) {
         console.warn(error);   // tant pis pour la langue, le film joue quand même

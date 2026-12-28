@@ -12,7 +12,9 @@ const ROOT = path.join(__dirname, '..', '..');
 const FICHIER = path.join(ROOT, 'cine.json');
 const titres = require('./titres');
 const bandes = require('./bandes');
+const { decrire: nommerPistes } = require('./pistes');
 const PLACES = path.join(ROOT, 'cine-places.json');
+const QUEBEC = path.join(ROOT, 'cine-quebec.json');
 // La version montrée dans Ciné : le numéro du dernier changement fusionné et sa date. Lue au démarrage, comme le reste du code.
 let versionCine = '';
 execFile(commande('git'), ['log', '-1', '--date=format-local:%Y-%m-%d %H:%M', '--format=%cd %s'], { cwd: ROOT, timeout: 10000 }, (err, sortie) => {
@@ -235,7 +237,7 @@ module.exports = (cfg) => {
   function version(x, tous) {
     const numero = x.ProviderIds?.Tmdb;
     if (!numero || tous.filter(y => y.ProviderIds?.Tmdb === numero).length < 2) return '';
-    const audio = pistes(x).audio;
+    const audio = pistes(x, x.Id).audio;
     return audio.length ? audio[0].nom : '';
   }
 
@@ -363,35 +365,34 @@ module.exports = (cfg) => {
     return Object.assign(filmPlace(x), {
       realisation: noms('Director').slice(0, 2),
       acteurs: gens.filter(p => p.Type === 'Actor').slice(0, 7).map(p => ({ id: p.Id, nom: p.Name, role: p.Role || '', photo: p.PrimaryImageTag || '' })),
-      pistes: pistes(source),
+      pistes: pistes(source, x.Id),
     });
   }
 
-  const LANGUES = {
-    fr: 'Français', en: 'Anglais', es: 'Espagnol', de: 'Allemand', it: 'Italien', ja: 'Japonais', pt: 'Portugais',
-  };
-  const COURT = { fre: 'fr', fra: 'fr', eng: 'en', spa: 'es', ger: 'de', deu: 'de', ita: 'it', jpn: 'ja', por: 'pt' };
-  function pistes(source) {
+  function pistes(source, id) {
     const flux = source.MediaStreams || [];
     const video = flux.find(s => s.Type === 'Video') || {};
-    const decrire = type => {
-      const vus = {};
-      return flux.filter(s => s.Type === type).map(s => {
-        const langue = COURT[s.Language] || s.Language || '';
-        let nom = LANGUES[langue] || s.Title || s.DisplayTitle || 'Piste';
-        if (s.IsForced) nom += ' (forcés)';
-        vus[nom] = (vus[nom] || 0) + 1;
-        if (vus[nom] > 1) nom += ' ' + vus[nom];
-        return { index: s.Index, langue, nom, texte: !!s.IsTextSubtitleStream };
-      });
-    };
     return {
-      audio: decrire('Audio'),
+      audio: nommerPistes(source, 'Audio', quebec[id]),
       // Les sous-titres d'un DVD sont des images : la tour doit les dessiner dans le film. Elle suit en format DVD, pas en HD.
-      sousTitres: decrire('Subtitle').filter(s => s.texte || (video.Width || 0) <= 1024),
+      sousTitres: nommerPistes(source, 'Subtitle').filter(s => s.texte || (video.Width || 0) <= 1024),
       audioDefaut: source.DefaultAudioStreamIndex,
       source: source.Id,
     };
+  }
+
+  // La piste du Québec, marquée à la main quand le fichier ne le dit pas : { film: numéro de la piste }
+  let quebec = {};
+  try { quebec = JSON.parse(fs.readFileSync(QUEBEC, 'utf8')); } catch (error) { if (error.code !== 'ENOENT') console.warn('[cine] pistes du Québec illisibles :', error.message); }
+  async function marquerQuebec({ id, piste }) {
+    const { audio } = (await details(id)).pistes;
+    if (piste !== null && !audio.some(a => a.index === piste && a.langue === 'fr')) throw new Error('Cette piste n’est pas en français');
+    const cle = idValide(id).toLowerCase();
+    if (piste === null) delete quebec[cle];
+    else quebec[cle] = piste;
+    fs.writeFileSync(QUEBEC + '.tmp', JSON.stringify(quebec));
+    fs.renameSync(QUEBEC + '.tmp', QUEBEC);
+    return (await details(id)).pistes;
   }
 
   // ---- Lecture ----
@@ -515,6 +516,7 @@ module.exports = (cfg) => {
       lecture: { label: 'Lire un film', run: lecture },
       suivi: { label: 'Suivi de la lecture', run: suivi },
       vu: { label: 'Marquer comme vu', run: marquer },
+      quebec: { label: 'Marquer la version du Québec', run: marquerQuebec },
     },
   };
 };
