@@ -3338,7 +3338,13 @@ def mettre_pochettes_choisies(liste):
 def albums_a_illustrer(liste, essayes):
     faits = {r['dossier']: r['chansons'] for r in liste.base.execute('SELECT dossier, chansons FROM albums WHERE pochette IS NOT NULL')}
     return [(d, c) for d, c in albums_de_la_tour(liste).items() if len(c) != essayes.get(d)
-            and (len(c) != faits.get(d) or not any((MUSIQUE / os.fsdecode(d)).glob('cover.*')))]       # un dossier vidé puis rempli a perdu son image
+            and (len(c) != faits.get(d) or not any((MUSIQUE / os.fsdecode(d)).glob('cover.*')))       # un dossier vidé puis rempli a perdu son image
+            and not a_mon_image(d)]
+
+
+def a_mon_image(dossier):
+    """L'image de la personne est déjà là : c'est son choix, on ne cherche plus. Une image dans choix.json la remplace."""
+    return bool(dessin('mix')) and any(f.read_bytes() == dessin('mix') for f in (MUSIQUE / os.fsdecode(dossier)).glob('cover.*'))
 
 
 def illustrer_tout(liste, essayes):
@@ -3358,7 +3364,7 @@ def montrer_bilan():
     albums, plan = albums_de_la_tour(liste), plan_des_albums(liste)
     regardes = {r['dossier'] for r in liste.base.execute('SELECT dossier FROM albums WHERE pochette IS NOT NULL')}
     sans = [os.fsdecode(d) for d in albums if not a_une_pochette(d)]
-    introuvables = [d for d in sans if os.fsencode(d) in regardes]
+    introuvables = [d for d in sans if os.fsencode(d) in regardes or a_mon_image(d)]
     seuls = [os.fsdecode(d) for d, chansons in albums.items() if len(chansons) == 1]
     for titre, lignes in (('Albums sans pochette trouvée', introuvables), ('Albums d\'une seule chanson', seuls)):
         if lignes:
