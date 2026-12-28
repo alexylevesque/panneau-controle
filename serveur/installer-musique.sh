@@ -12,8 +12,8 @@ TEMP=$(mktemp -d)
 trap 'rm -rf "$TEMP"' EXIT
 SERVICES=(importer-musique@.service importer-musique-tri.service importer-musique-tri.path importer-musique-noms.service importer-musique-ranger.service
   importer-musique-reconnaitre.service importer-musique-reconnaitre-tout.service)
-for f in importer-musique.py solo.jpg "${SERVICES[@]}"; do
-  curl -fsSL "$SOURCE/$f" -o "$TEMP/$f"
+for f in importer-musique.py solo.jpg rebassed.jpg album.jpg humour.jpg disque.png "${SERVICES[@]}"; do
+  curl -fsSL --retry 5 --retry-all-errors --retry-delay 5 "$SOURCE/$f" -o "$TEMP/$f"
 done
 
 echo "▶ Installation (ton mot de passe peut être demandé)"
@@ -25,7 +25,8 @@ if ! ffmpeg -hide_banner -muxers 2>/dev/null | grep -w chromaprint >/dev/null; t
   echo "❌ Ce ffmpeg ne sait pas reconnaître les chansons (il manque chromaprint). Je n'ai rien installé." >&2; exit 1
 fi
 sudo install -m 755 "$TEMP/importer-musique.py" /usr/local/bin/importer-musique
-sudo install -D -m 644 "$TEMP/solo.jpg" /usr/local/share/importer-musique/solo.jpg
+sudo install -d /usr/local/share/importer-musique
+sudo install -m 644 "$TEMP"/{solo,rebassed,album,humour}.jpg "$TEMP/disque.png" /usr/local/share/importer-musique/
 for f in "${SERVICES[@]}"; do sudo install -m 644 "$TEMP/$f" /etc/systemd/system/; done
 # Seulement les clés et disques USB : les disques à l'intérieur de la tour ne sont jamais touchés
 cat > "$TEMP/99-importer-musique.rules" <<'REGLE'
@@ -61,6 +62,10 @@ sudo systemctl start --no-block importer-musique-noms.service      # range aussi
 sudo systemctl start importer-musique-tri.path      # reprend tout seul s'il reste des chansons à trier
 
 echo
+if [[ -n "${SANS_CLE:-}" ]]; then
+  echo "✔ Rangement à jour."
+  exit 0
+fi
 if mountpoint -q /mnt/musique; then
   echo "✔ C'est prêt! Branche ta clé dans la tour (si elle y est déjà, retire-la et remets-la)."
 else
