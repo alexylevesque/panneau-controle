@@ -15,10 +15,10 @@ SERVICES=(importer-musique@.service importer-musique-tri.service importer-musiqu
 for f in importer-musique.py solo.jpg rebassed.jpg album.jpg humour.jpg disque.png artistes.json "${SERVICES[@]}"; do
   curl -fsSL --retry 5 --retry-all-errors --retry-delay 5 "$SOURCE/$f" -o "$TEMP/$f"
 done
-# Les pochettes choisies à la main : pochettes.json dit laquelle va dans quel dossier
+# Les pochettes choisies à la main : choix.json dit laquelle va dans quel dossier
 mkdir "$TEMP/pochettes"
-curl -fsSL --retry 5 --retry-all-errors --retry-delay 5 "$SOURCE/pochettes/pochettes.json" -o "$TEMP/pochettes/pochettes.json"
-{ grep -oE '"[a-z0-9-]+\.(jpg|png)"' "$TEMP/pochettes/pochettes.json" || true; } | tr -d '"' | while read -r f; do
+curl -fsSL --retry 5 --retry-all-errors --retry-delay 5 "$SOURCE/pochettes/choix.json" -o "$TEMP/pochettes/choix.json"
+{ grep -oE '"[a-z0-9-]+\.(jpg|png)"' "$TEMP/pochettes/choix.json" || true; } | tr -d '"' | while read -r f; do
   curl -fsSL --retry 5 --retry-all-errors --retry-delay 5 "$SOURCE/pochettes/$f" -o "$TEMP/pochettes/$f"
 done
 

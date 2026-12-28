@@ -3251,9 +3251,9 @@ def dossiers_d_artistes(liste):
 
 
 def mettre_pochettes_choisies(liste):
-    """Les images choisies par la personne passent avant toutes les autres. Dans un dossier d'artiste, chaque chanson garde la sienne."""
+    """Les images choisies par la personne passent avant toutes les autres. Dans un dossier d'artiste, « Humour » et « À identifier », chaque chanson garde la sienne."""
     try:
-        choix = json.loads((DESSINS / 'pochettes' / 'pochettes.json').read_text(encoding='utf-8'))
+        choix = json.loads((DESSINS / 'pochettes' / 'choix.json').read_text(encoding='utf-8'))
     except (OSError, ValueError):
         return
     choix = {tuple(map(simple, dossier.split('/'))): DESSINS / 'pochettes' / nom for dossier, nom in choix.items()}
@@ -3263,7 +3263,8 @@ def mettre_pochettes_choisies(liste):
         image = fichier.read_bytes() if fichier and fichier.is_file() else None
         if not est_image(image):
             continue
-        for r in chansons if dossier not in d_artiste else ():
+        a_part = dossier in d_artiste or Path(os.fsdecode(dossier)).parts[0] in (HUMOUR, A_IDENTIFIER)       # une piste identifiée plus tard partirait avec la mauvaise image
+        for r in chansons if not a_part else ():
             chanson = MUSIQUE / os.fsdecode(r['chemin'])
             if chanson.exists() and pochette_de(chanson) != image:
                 RATES.tenter(liste, r['id'], illustrer, liste, r, image)
