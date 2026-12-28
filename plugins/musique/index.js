@@ -23,6 +23,17 @@ const EN_MEME_TEMPS = 3;    // images faites à la fois : la Z200 reste fluide
 const ordre = new Intl.Collator('fr', { numeric: true, sensitivity: 'base' });
 const simple = t => t.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
 
+// Un dossier d'artiste a ses chansons seules : « Queen/Queen », ou « Queen/Queen (solo) » s'il a aussi un album à son nom.
+// Solo, Rebassed et Humour sont directement à la racine, ou « Humour/Humour ». Tout le reste est un album.
+// Les chansons d'un album ont leur numéro devant (« 01 Titre ») : un album qui porte le nom de l'artiste n'est donc pas pris pour son dossier.
+function estArtiste(d, dossiers) {
+  if (!d.dans) return true;
+  const nom = simple(d.nom), artiste = simple(d.dans);
+  if (nom === artiste + ' (solo)') return true;
+  if (nom !== artiste || d.disques.length || dossiers.has(d.chemin + ' (solo)')) return false;
+  return d.chansons.filter(c => /^\d{2,3} /.test(c)).length <= d.chansons.length / 2;
+}
+
 // Tous les dossiers qui contiennent directement des chansons ou des disques, peu importe leur profondeur
 async function parcourir(racine) {
   const dossiers = new Map();
@@ -119,7 +130,7 @@ module.exports = (cfg) => {
   }
 
   const compter = d => d.disques.reduce((n, c) => n + (index.get(c)?.chansons.length || 0), d.chansons.length);
-  const resume = d => ({ chemin: d.chemin, nom: d.nom, dans: d.dans, n: compter(d), pochette: d.pochette, v: d.version });
+  const resume = d => ({ artiste: estArtiste(d, index), chemin: d.chemin, nom: d.nom, dans: d.dans, n: compter(d), pochette: d.pochette, v: d.version });
 
   return {
     name: 'Musique',
