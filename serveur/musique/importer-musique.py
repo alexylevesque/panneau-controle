@@ -28,6 +28,7 @@ Le WAV et les autres formats sans perte deviennent des FLAC. Le MP3 et les autre
 
 import array
 import base64
+import collections
 import concurrent.futures
 import datetime
 import difflib
@@ -134,6 +135,8 @@ SANS_SOLO = IMPORT / 'sans-solo'    # écrit par annuler-solo : la tour ne regro
 SANS_CORRECTIONS = IMPORT / 'sans-corrections'  # écrit par annuler-corrections
 DOUBLES_ACCEPTES = IMPORT / 'doubles-acceptes'      # écrit après un OUI : les albums écrits de plusieurs façons sont réunis
 SOLO_VERIFIE = IMPORT / 'solo-verifie'
+IMAGES_GARDEES = IMPORT / 'images-gardees'      # celles des dossiers qui viennent d'être vidés
+COMPILATIONS_CHERCHEES = IMPORT / 'compilations-cherchees'      # les pochettes introuvables ont été cherchées de nouveau, une fois
 DESSINS = Path('/usr/local/share/importer-musique')     # solo.jpg, rebassed.jpg, et album.jpg quand rien n'a été trouvé
 DOUBLONS_ACCEPTES = IMPORT / 'doublons-acceptes'    # écrit par tout-ranger : la vidéo et l'audio d'une même chanson deviennent une seule chanson
 DOUBLONS = IMPORT / 'doublons'      # ce qui a été mis de côté. Rien n'y est effacé
@@ -155,6 +158,7 @@ ECART_VIDEO = 15            # secondes : au-delà, ce n'est peut-être pas la m�
 PETIT = 2                    # chansons : en dessous de trois, « Album (Deluxe) » est un morceau de « Album »
 COLLABORATION = re.compile(r', | & | and | et | x | vs\.? | with | avec | / ', re.IGNORECASE)
 VARIES = 'Various Artists'   # le nom que Jellyfin et MusicBrainz donnent à l'artiste d'une compilation
+ROMAINS = {'ii': '2', 'iii': '3', 'iv': '4', 'vi': '6', 'vii': '7', 'viii': '8', 'ix': '9'}
 NOMS_VARIES = {'various artists', 'various', 'artistes varies', 'divers artistes', 'va', 'v a'}
 # Trop d'artistes ont un album de ce nom : des chansons qui le partagent ne font pas une compilation
 ALBUM_BANAL = re.compile(r'(the |les )?((very |tout )?best( of)?|(greatest|grands|plus grands) (hits|succes)|hits|gold|live|unplugged|singles?|'
@@ -1320,9 +1324,23 @@ def enlever_vide(dossier):
         if any(not (f.is_file() and f.name in ('cover.jpg', 'cover.png', 'album.nfo')) for f in dossier.iterdir()):
             return
         for f in dossier.iterdir():
-            f.unlink()
+            if f.suffix == '.nfo':
+                f.unlink()
+                continue
+            gardee = IMAGES_GARDEES / f.relative_to(MUSIQUE)        # les chansons peuvent revenir dans le même dossier
+            gardee.parent.mkdir(parents=True, exist_ok=True)
+            os.replace(f, gardee)
         dossier.rmdir()
         dossier = dossier.parent
+
+
+def rendre_images():
+    """Un dossier vidé puis rempli de nouveau, parce que toutes ses chansons ont changé de nom, retrouve son image."""
+    for gardee in sorted(IMAGES_GARDEES.rglob('cover.*')):
+        dossier = MUSIQUE / gardee.relative_to(IMAGES_GARDEES).parent
+        if dossier.is_dir() and not any(dossier.glob('cover.*')):
+            os.replace(gardee, dossier / gardee.name)
+    shutil.rmtree(IMAGES_GARDEES, ignore_errors=True)
 
 
 def tags_du_fichier(fichier):
@@ -1925,13 +1943,60 @@ class DossierArtiste(tuple):
     nom = ''
 
 
-def premier_artiste(artiste, connus):
-    """« Drake & Rihanna » compte pour « Drake », s'il a d'autres chansons."""
-    seul, savoir = sans_invite(artiste), corrections()
-    if savoir and cle_artiste(seul) in savoir['bons']:
-        return savoir['bons'][cle_artiste(seul)]        # un vrai duo : « Wisin & Yandel »
-    chef = COLLABORATION.split(seul, maxsplit=1)[0].strip()
-    return chef if cle_artiste(chef) in connus else seul
+def duo_connu(artiste, bons):
+    """Le début de « Wisin & Yandel, Akon » qui est un artiste connu, avec son « & ». Sinon ''."""
+    mots = list(re.finditer(r'\S+', artiste))
+    for n in range(len(mots) - 1, 0, -1):
+        debut = artiste[:mots[n - 1].end()].rstrip(',;')
+        if cle_artiste(debut) in bons and AJOUT.match(artiste[len(debut):]):
+            return debut
+    return ''
+
+
+def chef_de_file(artiste):
+    """« Daddy Yankee y Nicky Jam » donne « Daddy Yankee »."""
+    return AVEC_UN_AUTRE.split(sans_invite(artiste), maxsplit=1)[0].strip()
+
+
+class Meneurs:
+    """À quel artiste compte chaque chanson. « artistes » : l'artiste de chacune, avec ses invités."""
+    def __init__(self, artistes):
+        self.bons, ensemble = (corrections() or {}).get('bons', {}), {}
+        seuls = [cle_artiste(sans_invite(a)) for a in artistes]
+        self.seuls = set(seuls)
+        self.duos = {cle for cle, nombre in collections.Counter(seuls).items() if nombre > 1}
+        for artiste, seul in zip(artistes, seuls):
+            ensemble.setdefault(cle_artiste(chef_de_file(artiste)), set()).add(seul)
+        self.chefs = {chef for chef, noms in ensemble.items() if len(noms) > 1}      # « Abraham Mateo, Farruko » et « Abraham Mateo, Yandel »
+
+    def premier(self, artiste):
+        """« Drake & Rihanna » compte pour « Drake », s'il a d'autres chansons."""
+        seul = sans_invite(artiste)
+        connu = seul if cle_artiste(seul) in self.bons else duo_connu(seul, self.bons)
+        if connu:
+            return self.bons[cle_artiste(connu)]        # un vrai duo : « Wisin & Yandel »
+        chef = chef_de_file(seul)
+        if cle_artiste(chef) in self.seuls:
+            return chef
+        if cle_artiste(seul) in self.duos:      # « Jesse & Joy » chantent toujours ensemble
+            return seul
+        return duo_connu(seul, self.duos) or (chef if cle_artiste(chef) in self.chefs else seul)
+
+
+def series(noms):
+    """Les volumes d'une même série : « D.J. Club Mix Vol. 1 », « D.J. Club Mix Vol. 3 ». Donne {nom de la série : ses chansons}.
+    « noms » : {numéro : le nom d'artiste, ou le titre s'il n'y a pas d'artiste}"""
+    trouvees = {}
+    for numero, nom in noms.items():
+        volume = VOLUME.match(' '.join(nom.replace('_', ' ').split()))
+        if volume and len(simple(volume[1]).split()) > 1 and simple(volume[1])[0].isalpha():
+            trouvees.setdefault(simple(volume[1]), []).append((numero, volume[1], int(volume[2])))
+    series = {}
+    for cle, volumes in trouvees.items():
+        if len({v for _, _, v in volumes}) > 1:
+            membres = {n for n, _, _ in volumes} | {n for n, nom in noms.items() if f'{simple(nom)} '.startswith(f'{cle} ')}
+            series[Correcteur.plus_frequent(collections.Counter(ecrit for _, ecrit, _ in volumes))] = membres
+    return series
 
 
 def spectacles(liste):
@@ -1968,14 +2033,17 @@ def regrouper_par_artiste(liste, plan):
     if savoir:
         plan.update((n, humour) for n, (artiste, _) in noms.items() if cle_artiste(sans_invite(artiste)) in savoir['comiques'])
         noms = {n: nom for n, nom in noms.items() if plan[n] is None}
-    noms = {n: artiste for n, (artiste, titre) in noms.items() if 'megamix' not in simple(titre)}
-    connus, groupes = {cle_artiste(sans_invite(a)) for a in noms.values()}, {}
+    ensembles = series({n: artiste if simple(artiste) and simple(artiste) not in NOMS_VARIES else titre or liste.origine(liste.chanson(n)).stem
+                        for n, (artiste, titre) in noms.items()}) if savoir else {}
+    dans_serie = set().union(*ensembles.values())
+    noms = {n: artiste for n, (artiste, titre) in noms.items() if n not in dans_serie and 'megamix' not in simple(titre)}
+    meneurs, groupes = Meneurs(list(noms.values())), {}
     for numero, artiste in noms.items():
-        artiste = premier_artiste(artiste, connus)
+        artiste = meneurs.premier(artiste)
         if simple(artiste) and simple(artiste) not in NOMS_VARIES and not FAUX_NOM.fullmatch(artiste):
             groupes.setdefault(cle_artiste(artiste), []).append((numero, artiste))
     vrais = {tuple(map(simple, album)) for album in plan.values() if album}
-    for lignes in groupes.values():
+    for lignes in [*groupes.values(), *([(n, nom) for n in membres] for nom, membres in ensembles.items())]:
         if len(lignes) < 2:
             continue
         ecrits = [a for _, a in lignes]
@@ -2275,6 +2343,10 @@ NUMERO_PISTE = re.compile(r'(?:\d{1,3} )?(?:piste|track|audiotrack) ?(\d{1,3})(?
 VRAC = re.compile(r'\b(classer|trier|dossier|cd audio|megamix|accapella|acapella|car|music|musique|unknown|varie|varies|variee)\b')
 GENRES = {'audio cd', 'dance', 'latin', 'rock', 'punk', 'country', 'house', 'pop', 'rap'}      # « Dance 90 » aussi
 VRAC_TITRE = re.compile(r'megamix|mega mix|minimix|mini mix|mashup|\bvs\b|star academie')
+FIN_DE_TITRE = re.compile(r'[(\[]|\d{4}$|(?:official|officiel|video|audio|clip|web clip|videoclip|lyrics?|paroles?|letra|live|hd|hq|full|remix|rremix|original|with|traduction|traducao)\b')
+# « Daddy Yankee y Nicky Jam », « Daddy Yankee 🐝 Rkm & Ken-Y »
+AVEC_UN_AUTRE = re.compile(COLLABORATION.pattern + r'| y | \+ | [^\w\s!-/:-@\[-`{-~’…]+ ', re.IGNORECASE)
+VOLUME = re.compile(r'(.+?),? (?:#|n° ?|vol(?:ume)?\.? ?)?(\d{1,4})\b', re.IGNORECASE)
 REPRISE = re.compile(r'(.+?) ?\( ?([^()]{3,30}) COVER ?\)$')      # « Titre (French version) (Une telle cover) »
 
 
@@ -2324,12 +2396,7 @@ class Correcteur:
         """« Wisin & Yandel feat. Akon » donne (« Wisin & Yandel », « feat. Akon »)."""
         if cle_artiste(artiste) in self.savoir['bons']:
             return artiste, ''
-        mots = list(re.finditer(r'\S+', artiste))
-        for n in range(len(mots) - 1, 0, -1):       # un duo connu garde son « & »
-            debut = artiste[:mots[n - 1].end()].rstrip(',;')
-            if cle_artiste(debut) in self.savoir['bons'] and AJOUT.match(artiste[len(debut):]):
-                return debut, artiste[len(debut):]
-        seul = COLLABORATION.split(sans_invite(artiste), maxsplit=1)[0].rstrip()
+        seul = duo_connu(artiste, self.savoir['bons']) or COLLABORATION.split(sans_invite(artiste), maxsplit=1)[0].rstrip()
         return seul, artiste[len(seul):]
 
     def bien_ecrit(self, artiste):
@@ -2370,20 +2437,45 @@ class Correcteur:
         piste = NUMERO_PISTE.fullmatch(titre or origine.stem)
         if piste and simple(artiste) in ('', simple(A_TRIER)):
             return self.sans_nom(piste[1], cle)
+        vrai = self.pris_pour_un_titre(artiste, titre, origine)
+        if vrai:
+            return vrai
         dans_album = len(origine.parts) == 3
         nom = self.corriger_album(origine) if dans_album else {}
-        if artiste:
+        if artiste and (dans_album or simple(artiste) not in NOMS_VARIES):
             bon = self.bien_ecrit(artiste)
             if bon != artiste:
                 nom['artist'] = bon
-            nom.update(self.sans_repeter(bon, titre))
+            nom.update(self.sans_repeter(artiste, titre) or self.sans_repeter(bon, titre))
         elif not dans_album:
             nom = self.trouver_artiste(titre or origine.stem)
         return nom
 
+    def est_connu(self, artiste):
+        return tuple(simple(artiste).split()) in self.connus or cle_artiste(artiste) in self.savoir['bons']
+
+    def pris_pour_un_titre(self, artiste, titre, origine):
+        """« Colonel Reyel/Love Story - (Clip officiel) » : l'artiste est le dossier, pas « Love Story ». Donne le vrai nom, ou {}."""
+        dossier, lu = origine.parts[0], deviner(origine.stem)
+        if len(origine.parts) != 2 or dossier in (A_TRIER, SOLO) or not artiste or lu.get('artist') != artiste or self.est_connu(artiste):
+            return {}
+        chef, fin = self.premier(dossier)[0], lu['title']
+        if not self.est_connu(chef) and (any(map(self.est_connu, COLLABORATION.split(sans_invite(artiste)))) or not (
+                self.comptes.get(cle_artiste(chef)) or FIN_DE_TITRE.match(fin if fin[0] in '([' else simple(fin)))):
+            return {}
+        debut = re.match(r'(.+?) [-–—] ', titre)
+        if debut and simple(debut[1]) == simple(dossier):
+            titre = titre[debut.end():]
+        elif titre == fin:
+            titre = origine.stem
+        return {'artist': self.bien_ecrit(dossier), 'title': titre.strip()}
+
     def sans_repeter(self, artiste, titre):
         """« Akon - Beautiful » d'Akon devient « Beautiful ». « Ça me manque - Éric Lapointe » donne aussi le vrai artiste."""
         premier = self.premier(artiste)[0]
+        pareil = re.match(re.escape(artiste) + r' [-–—|] (?=.*\w)', titre, re.IGNORECASE)
+        if pareil and simple(titre[pareil.end():]) not in ('mix', 'youtube', *NOMS_VARIES):
+            return {'title': titre[pareil.end():].strip()}     # « Corona feat. Ice Mc - Megamix »
         debut = re.match(r'(.+?) ?(?: [-–—|]|[:|]|-) ', titre)
         fin = titre[debut.end():].strip() if debut else ''
         if simple(fin) in ('', 'mix', 'youtube', *NOMS_VARIES) or cle_artiste(self.bien_ecrit(debut[1])) != cle_artiste(premier):
@@ -2422,8 +2514,10 @@ class Correcteur:
         artiste, album = origine.parts[:2]
         nom = {}
         regle = self.savoir['albums'].get(album)
-        if regle and regle['artiste'] == artiste:
+        if regle and artiste in regle['artistes']:
             nom = {'album': regle['album']}
+            if regle.get('ensemble') and artiste != VARIES:     # le même album était coupé en deux
+                nom['album_artist'] = VARIES
             if regle.get('vrai_artiste'):
                 nom.update(artist=regle['vrai_artiste'], album_artist=regle['vrai_artiste'])
             return nom
@@ -2814,6 +2908,38 @@ def sur_musicbrainz(artiste, album, groupe):
     return telecharger(f'{POCHETTES}{groupe}/front-500'), annee if annee.isdigit() else ''
 
 
+def cle_compilation(titre):
+    """« M.C. Mario Mixdown 2000 » et « Mixdown 2000 », ou « Le Beat 2 » et « Le Beat, Volume 2 », sont la même compilation."""
+    texte = re.sub(r'\b([dm]) ([jc])\b', r'\1\2', simple(nom_album(titre)))
+    for nom in presentateurs():
+        texte = re.sub(rf'\b{cle_presentateur(nom)}( s)?\b( presents?)?', ' ', texte)
+    texte = re.sub(r'\b(volume|vol)\b', ' ', texte)
+    return ' '.join(ROMAINS.get(mot, mot) for mot in texte.split())
+
+
+def cle_presentateur(nom):
+    return re.sub(r'\b([dm]) ([jc])\b', r'\1\2', simple(nom))
+
+
+def presentateurs():
+    """Les DJ dont le nom est sur des compilations : MusicBrainz les met à leur nom, pas à « Various Artists »."""
+    return (lire_artistes() or {}).get('presentateurs', [])
+
+
+def compilation_sur_musicbrainz(album):
+    """L'image, ou None s'il n'y a pas exactement une compilation de ce nom. Un nom sans numéro ni DJ est trop vague : « Party Mix »."""
+    cle = cle_compilation(album)
+    if len(cle) < 5 or (cle == simple(album) and not re.search(r'\d', cle)):
+        return None
+    noms = ' OR '.join(f'"{nom}"' for nom in (VARIES, *presentateurs()))
+    texte = f'releasegroup:({" AND ".join(mot for mot in cle.split() if len(mot) > 1 or mot.isdigit())}) AND artist:({noms})'
+    reponse = telecharger_json(MUSICBRAINZ + '?' + urllib.parse.urlencode({'query': texte, 'fmt': 'json', 'limit': 50}))
+    permis = {cle_presentateur(nom) for nom in (VARIES, *presentateurs())}
+    pareils = [g.get('id', '') for g in reponse.get('release-groups') or [] if cle_compilation(g.get('title', '')) == cle
+               and cle_presentateur(''.join(c.get('name', '') + c.get('joinphrase', '') for c in g.get('artist-credit') or [])) in permis]
+    return telecharger(f'{POCHETTES}{pareils[0]}/front-500') if len(pareils) == 1 and NUMERO_MB.fullmatch(pareils[0]) else None
+
+
 def sur_audiodb(artiste, album):
     """L'image, ou None s'il n'y a pas exactement un album de ce nom. Jellyfin se sert aussi de ce site."""
     reponse = telecharger_json(AUDIODB + '?' + urllib.parse.urlencode({'s': artiste, 'a': album}))
@@ -2846,6 +2972,8 @@ def chercher_album(artiste, album, groupe=''):
         if not est_image(image) and simple(sans_invite(artiste)) not in ('', simple(artiste)):
             artiste = sans_invite(artiste)
             image, annee = sur_musicbrainz(artiste, album, '')
+        if not est_image(image) and artiste == VARIES:
+            image = compilation_sur_musicbrainz(album)
     except SiteMuet as e:
         raison = str(e)
     if not est_image(image):
@@ -3009,7 +3137,8 @@ def poser_dessin(dossier):
 
 def albums_a_illustrer(liste, essayes):
     faits = {r['dossier']: r['chansons'] for r in liste.base.execute('SELECT dossier, chansons FROM albums WHERE pochette IS NOT NULL')}
-    return [(d, c) for d, c in albums_de_la_tour(liste).items() if len(c) not in (faits.get(d), essayes.get(d))]
+    return [(d, c) for d, c in albums_de_la_tour(liste).items() if len(c) != essayes.get(d)
+            and (len(c) != faits.get(d) or not any((MUSIQUE / os.fsdecode(d)).glob('cover.*')))]       # un dossier vidé puis rempli a perdu son image
 
 
 def illustrer_tout(liste, essayes):
@@ -3085,6 +3214,10 @@ def completer():
         liste, essayes = Liste(), {}
         liste.mettre_a_jour()       # une panne a pu couper un déplacement
     ecrire_noms_acceptes(liste)
+    if not COMPILATIONS_CHERCHEES.exists():     # les albums cherchés avant que je connaisse les compilations de MC Mario et des autres
+        with liste.base:
+            liste.base.execute('UPDATE albums SET pochette=NULL WHERE pochette=0')
+        COMPILATIONS_CHERCHEES.touch()
     while True:
         ranger_rebassees(liste)
         classer_par_dossiers(liste)
@@ -3092,6 +3225,8 @@ def completer():
         reprendre_remix(liste)
         ecarter_doublons(liste)
         regrouper_seules(liste)
+        with verrou('musique'):
+            rendre_images()
         if albums_a_illustrer(liste, essayes):
             nouveaux, pourquoi = illustrer_tout(liste, essayes)     # des noms ont pu changer pendant ce temps : on regarde encore après
             rates, raison = {**rates, **dict.fromkeys(nouveaux)}, pourquoi or raison
@@ -3104,6 +3239,8 @@ def completer():
         for dossier in rates:
             essayes.pop(dossier, None)
         rates = {}
+    for dossier in rates:       # le site n'a pas répondu : une image simple en attendant la prochaine fois
+        poser_dessin(dossier)
     if RATES.chansons:
         print(f'⚠ {pluriel(len(RATES.chansons), "chanson pose problème et reste", "chansons posent problème et restent")} où elles étaient, rien n\'est perdu. '
               'La liste :  importer-musique details', flush=True)

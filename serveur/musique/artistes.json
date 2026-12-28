@@ -26,6 +26,12 @@
     "Alexis y Fido": ["Alexis + Fido", "Alexis & Fido"],
     "Baby Rasta & Gringo": ["Baby Rasta y Gringo"],
     "Chino & Nacho": ["Chino y Nacho"],
+    "Jesse & Joy": ["Jesse y Joy"],
+    "Cali y El Dandee": ["Cali & El Dandee"],
+    "Charly Lownoise & Mental Theo": [],
+    "Dimitri Vegas & Like Mike": [],
+    "Vitaa & Slimane": ["Vitaa, Slimane"],
+    "Real McCoy": ["M.C. Sar & The Real McCoy", "The Real McCoy"],
     "Wisin & Yandel": ["Wisin y Yandel"],
     "Zion & Lennox": ["Zion y Lennox"],
     "Maroon 5": ["Maron 5"],
@@ -92,10 +98,13 @@
   ],
   "humoristes": [
     "Jean-Marc Parent", "Daniel Lemire", "Ben et Jarrod", "Jean-Thomas Jobin", "Korine Côté", "Jérémy Demay", "Pierre Hébert", "Rachid Badouri",
-    "Jean-Claude Gélinas", "L'Événement JMP", "Blague Routier", "La pensée du camionneur"
+    "Jean-Claude Gélinas", "L'Événement JMP", "Événement JMP", "Blague Routier", "La pensée du camionneur"
   ],
+  "presentateurs": ["MC Mario", "MC Mario Mastermind", "Daniel Desnoyers", "Chris Sheppard"],
   "albums": {
-    "Daft Punk": {"artiste": "Discovery", "album": "Discovery", "vrai_artiste": "Daft Punk"},
-    "MC Mario -": {"artiste": "Various Artists", "album": "MC Mario - Most Wanted Of 2008"}
+    "Daft Punk": {"artistes": ["Discovery"], "album": "Discovery", "vrai_artiste": "Daft Punk"},
+    "MC Mario -": {"artistes": ["Various Artists"], "album": "MC Mario - Most Wanted Of 2008"},
+    "Star Académie": {"artistes": ["Star Académie"], "album": "Star Académie", "ensemble": true},
+    "Star Académie 2004": {"artistes": ["Star Académie", "Star Académie 2004"], "album": "Star Académie 2004", "ensemble": true}
   }
 }

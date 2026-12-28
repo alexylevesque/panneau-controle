@@ -136,7 +136,7 @@ Elle travaille toute seule ensuite, même si le Terminal est fermé ou si la tou
 
 - Un album d'au moins deux chansons a son dossier. Le même album en deux dossiers devient un seul album.
 - Un album à plusieurs disques a des dossiers `CD1`, `CD2`…, avec un disque transparent (`cover.png`). Les chansons gardent la vraie pochette.
-- Les chansons seules d'un artiste vont dans un dossier à son nom quand il en a au moins deux. Sinon, elles vont dans « Solo », comme les megamix.
+- Les chansons seules d'un artiste vont dans un dossier à son nom quand il en a au moins deux. Sinon, elles vont dans « Solo », comme les megamix. Les volumes d'une même série, comme « D.J. Club Mix Vol. 1 » et « Vol. 3 », vont ensemble dans un dossier au nom de la série.
 - La vidéo et l'audio de la même chanson sont un doublon : le plus gros fichier reste, l'autre va dans `/mnt/musique/.import/doublons`. Un remix n'est jamais un doublon de l'originale.
 - Les spectacles d'humour vont dans « Humour ». Pour en ajouter un : `importer-musique humour "nom du fichier"`.
 - Le même artiste écrit de plusieurs façons, comme « 50cent » et « 50 Cent », prend la bonne écriture. Un titre comme « Boney M Daddy cool » donne l'artiste et le titre. La liste des artistes connus est dans `serveur/musique/artistes.json`.
