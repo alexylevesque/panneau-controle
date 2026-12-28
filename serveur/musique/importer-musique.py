@@ -143,6 +143,7 @@ SOLO_VERIFIE = IMPORT / 'solo-verifie'
 IMAGES_GARDEES = IMPORT / 'images-gardees'      # celles des dossiers qui viennent d'être vidés
 IMAGES_CHERCHEES = IMPORT / 'images-cherchees-2'       # les images introuvables ont été cherchées de nouveau, une fois. Le numéro change quand la recherche s'améliore
 DESSINS = Path('/usr/local/share/importer-musique')     # solo.jpg, rebassed.jpg, et album.jpg quand rien n'a été trouvé
+MIX = re.compile(r'mix(?!er)|\bparty\b|\bcompilation\b|\bdj\b|\bd\.j\.', re.IGNORECASE)      # le titre d'un album fait de plusieurs artistes
 DOUBLONS_ACCEPTES = IMPORT / 'doublons-acceptes'    # écrit par tout-ranger : la vidéo et l'audio d'une même chanson deviennent une seule chanson
 DOUBLONS = IMPORT / 'doublons'      # ce qui a été mis de côté. Rien n'y est effacé
 IMAGES = IMPORT / 'images'          # les pochettes de « Solo » et « Rebassed » faites par la personne, prises sur sa clé
@@ -3159,7 +3160,7 @@ def albums_de_la_tour(liste):
 
 def a_une_pochette(dossier):
     """Une vraie image dans le dossier, pas celle que je mets quand je n'ai rien trouvé."""
-    return any(f.read_bytes() != dessin('album') for f in (MUSIQUE / os.fsdecode(dossier)).glob('cover.*'))
+    return any(f.read_bytes() not in (dessin('album'), dessin('mix')) for f in (MUSIQUE / os.fsdecode(dossier)).glob('cover.*'))
 
 
 def trouver_photo(dossier, images, titres):
@@ -3236,6 +3237,23 @@ def remplacer_cover(dossier, image):
     return True
 
 
+def dessin_par_defaut(dossier):
+    """L'image de la personne pour un mix ou une compilation, le disque gris pour le reste."""
+    artiste, album = Path(os.fsdecode(dossier)).parts
+    trouve = MIX.search(album)
+    if simple(artiste) == simple(album) and trouve and not trouve[0].lower().startswith('mix'):     # « DJ Snake » est un artiste, « D.J. Club Mix » non
+        trouve = re.search(r'mix(?!er)', album, re.IGNORECASE)
+    return (dessin('mix') if trouve or simple(artiste) in NOMS_VARIES else b'') or dessin('album')
+
+
+def changer_dessins(liste):
+    """Les mix où rien n'a été trouvé avant passent du disque gris à leur image, sans rien chercher de nouveau."""
+    for r in liste.base.execute('SELECT dossier FROM albums WHERE pochette=0').fetchall():
+        dossier = MUSIQUE / os.fsdecode(r['dossier'])
+        if dossier.is_dir() and any(dossier.glob('cover.*')):
+            poser_cover(r['dossier'], dessin_par_defaut(r['dossier']))
+
+
 def poser_dessin(dossier):
     """Rien trouvé pour l'album : la photo de l'artiste, sinon mon dessin. Une vraie pochette le remplacera si elle est trouvée un jour."""
     artiste = Path(os.fsdecode(dossier)).parts[0]
@@ -3243,7 +3261,7 @@ def poser_dessin(dossier):
         photo = None if simple(artiste) in NOMS_VARIES else photo_artiste(sans_invite(artiste))
     except SiteMuet:
         photo = None
-    poser_cover(dossier, photo or dessin('album'))
+    poser_cover(dossier, photo or dessin_par_defaut(dossier))
 
 
 def dossiers_d_artistes(liste):
@@ -3370,6 +3388,7 @@ def completer():
         with verrou('musique'):
             rendre_images()
         mettre_pochettes_choisies(liste)
+        changer_dessins(liste)
         if albums_a_illustrer(liste, essayes):
             nouveaux, pourquoi = illustrer_tout(liste, essayes)     # des noms ont pu changer pendant ce temps : on regarde encore après
             rates, raison = {**rates, **dict.fromkeys(nouveaux)}, pourquoi or raison
