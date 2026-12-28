@@ -147,6 +147,7 @@ MOTS_HUMOUR = re.compile(r'\b(humou?r|humoristes?|comi(que|c|cs)|comed(y|ie|ian)
 MOTS_MUSIQUE = re.compile(r'\b(mega ?mix|mix(ed)?|dj|medley|full album|album|cd|hits|music|musique|dance|remix|songs?|chansons?|concert|live|playlist|vol(ume)?)\b')
 VIDEO = re.compile(r'\b(official|officiel(le)?|oficial|video|videoclip|clip|clipe|audio|lyrics?|letra|paroles|visuali[sz]er|hq|hd|4k)\b')
 RATES_DE_SUITE = 20
+ECART_AUDIO = 5              # secondes : deux copies de la même chanson. Un montage de DJ est plus long ou plus court
 ECART_VIDEO = 15            # secondes : au-delà, ce n'est peut-être pas la même version
 PETIT = 2                    # chansons : en dessous de trois, « Album (Deluxe) » est un morceau de « Album »
 COLLABORATION = re.compile(r', | & | and | et | x | vs\.? | with | avec | / ', re.IGNORECASE)
@@ -1823,7 +1824,8 @@ def dossiers_de_la_personne(liste):
 
 
 def cle_artiste(artiste):
-    return re.sub(r'^the (?=.)', '', simple(artiste.replace('&', ' and ')))
+    """La même clé pour « 50 Cent » et « 50cent », « The Beatles » et « Beatles »."""
+    return re.sub(r'^the (?=.)', '', simple(artiste.replace('&', ' and '))).replace(' ', '')
 
 
 def cle_album(album):
@@ -2249,19 +2251,19 @@ def cle_chanson(artiste, titre):
     mots = simple(re.sub(r'\b(official |music )+(video|audio)\b', 'video', simple(titre)))
     mots = VIDEO.sub(' ', mots).split()
     artiste = cle_artiste(COLLABORATION.split(sans_invite(artiste), maxsplit=1)[0])
-    if ' '.join(mots).startswith(artiste + ' '):
-        mots = mots[len(artiste.split()):]
+    debut = next((n for n in range(1, len(mots)) if ''.join(mots[:n]) == artiste), 0)       # « Artiste Titre »
+    mots = mots[debut:]
     return (artiste, ' '.join(mots)) if artiste and mots else None
 
 
-def meme_enregistrement(a, b):
+def meme_enregistrement(a, b, ecart):
     """Moins sévère que « meme_son » : une vidéo peut avoir quelques secondes de plus au début ou à la fin. Le milieu doit être le même partout."""
     if len(a) > len(b):
         a, b = b, a
     n, m, bout = len(a) // 4, len(b) // 4, EMPREINTE_MIN
-    if not fiable(a) or m - n > ECART_VIDEO * 8:
+    if not fiable(a) or m - n > ecart * 8:
         return False
-    marge, decalages = ECART_VIDEO * 8, []
+    marge, decalages = ecart * 8, []
     for i in range(1, 8):
         debut = i * (n - bout) // 8
         x = int.from_bytes(a[debut * 4:(debut + bout) * 4], 'little')
@@ -2273,12 +2275,13 @@ def meme_enregistrement(a, b):
 
 
 def est_doublon(liste, a, b):
-    """Vrai si une seule est la vidéo de l'autre, avec le même son. Une version rebassée, un remix ou un montage de DJ n'en est pas un."""
+    """Vrai si c'est le même son, avec plus de tolérance quand l'une est la vidéo de l'autre. Une version rebassée, un remix ou un montage de DJ n'en est pas un."""
     noms = [liste.noms_connus(r) for r in (a, b)]
     stems = [[Path(c).stem for c in nom.split(' / ')] for nom in noms]
     if any(REBASSEE.search(nom) for nom in noms) or {frozenset(familles(x)) for x in stems[0]} != {frozenset(familles(x)) for x in stems[1]}:
         return False
-    if not any(VIDEO.search(simple(x)) for x in (*stems[0], *stems[1])) or not meme_enregistrement(a['empreinte'], b['empreinte']):
+    video = any(VIDEO.search(simple(x)) for x in (*stems[0], *stems[1]))
+    if not meme_enregistrement(a['empreinte'], b['empreinte'], ECART_VIDEO if video else ECART_AUDIO):
         return False
     graves = [[float(x) for x in liste.graves_de(r).split()] for r in (a, b)]
     return all(graves) and all(abs(x - y) <= 2 * GRAVES_DIFFERENTS for x, y in zip(*graves))
@@ -2318,7 +2321,7 @@ def ecarter(liste, garde, doublon, dans_album):
 
 
 def ecarter_doublons(liste):
-    """La vidéo et l'audio de la même chanson : le plus gros fichier reste, l'autre est mis de côté."""
+    """La même chanson en double, ou sa vidéo et son audio : le plus gros fichier reste, l'autre est mis de côté."""
     if not DOUBLONS_ACCEPTES.exists():
         return
     DOUBLONS.mkdir(exist_ok=True)
