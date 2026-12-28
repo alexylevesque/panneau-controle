@@ -3,6 +3,7 @@
 # À lancer sur la Z200, avec ton utilisateur normal (pas root) :
 #   curl -fsSL https://raw.githubusercontent.com/alexylevesque/panneau-controle/main/serveur/tout-ranger.sh | bash
 # Rien n'est effacé. On peut la recoller sans danger : elle reprend où elle était rendue. Elle n'arrête aucune conversion de DVD.
+# À la toute fin, pour mettre aussi l'image du dossier dans chaque chanson :  … | bash -s photos
 set -euo pipefail
 BASE="${RANGER_SOURCE:-https://raw.githubusercontent.com/alexylevesque/panneau-controle/main/serveur}"
 
@@ -28,7 +29,7 @@ tout_ranger() {
   echo "▶ Mise à jour du panneau, pour la page Musique"
   if mettre_panneau_a_jour; then echo "✔ Panneau à jour."; else echo "⚠ Le panneau n'a pas pu se mettre à jour. La musique continue quand même."; fi
   echo
-  importer-musique tout-ranger < /dev/null
+  importer-musique tout-ranger "$@" < /dev/null
 }
 
-tout_ranger
+tout_ranger "$@"
