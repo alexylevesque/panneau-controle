@@ -15,6 +15,9 @@ mettre_panneau_a_jour() {
 
 tout_ranger() {
   if [[ "$(id -u)" = "0" ]]; then echo "❌ Lance cette commande avec ton utilisateur normal, pas avec sudo." >&2; exit 1; fi
+  if [[ "$(uname -s)" != "Linux" ]]; then
+    echo "❌ Tu es sur ton Mac. Cette commande va sur la tour : tape d'abord  ssh alexy@192.168.2.99  puis recolle-la." >&2; exit 1
+  fi
   if ! mountpoint -q "${MUSIQUE_DOSSIER:-/mnt/musique}"; then
     echo "❌ L'espace musique n'est pas branché. Je n'ai rien changé." >&2; exit 1
   fi
