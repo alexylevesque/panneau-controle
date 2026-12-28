@@ -8,6 +8,7 @@
   importer-musique liste-noms      montre la liste « ancien nom → nouveau nom »
   importer-musique appliquer-noms  change les noms de la liste, après un OUI
   importer-musique annuler-noms    remet les noms d'avant
+  importer-musique annuler-corrections   remet les noms d'artistes et les titres d'avant les corrections automatiques
   importer-musique artiste "Album" "Artiste"   dit de qui est un album ou une chanson restés dans « À trier »
   importer-musique annuler-solo    remet les chansons seules dans leurs dossiers d'avant sur la tour. « remettre-solo » les regroupe de nouveau
   importer-musique doubles         montre les albums écrits de plusieurs façons, et les réunit après un OUI. « annuler-doubles » les remet comme avant
@@ -34,6 +35,7 @@ import errno
 import fcntl
 import functools
 import hashlib
+import html
 import http.client
 import json
 import os
@@ -129,6 +131,7 @@ PAPA = 'Laptop de papa'      # sur la clé : des documents en transit, pas de la
 SOLO = 'Solo'                # sur la clé et sur la tour : les chansons seules, sans album ou inconnues
 LOT = 20                     # chansons regroupées à la fois
 SANS_SOLO = IMPORT / 'sans-solo'    # écrit par annuler-solo : la tour ne regroupe plus rien
+SANS_CORRECTIONS = IMPORT / 'sans-corrections'  # écrit par annuler-corrections
 DOUBLES_ACCEPTES = IMPORT / 'doubles-acceptes'      # écrit après un OUI : les albums écrits de plusieurs façons sont réunis
 SOLO_VERIFIE = IMPORT / 'solo-verifie'
 DESSINS = Path('/usr/local/share/importer-musique')     # solo.jpg, rebassed.jpg, et album.jpg quand rien n'a été trouvé
@@ -147,6 +150,7 @@ MOTS_HUMOUR = re.compile(r'\b(humou?r|humoristes?|comi(que|c|cs)|comed(y|ie|ian)
 MOTS_MUSIQUE = re.compile(r'\b(mega ?mix|mix(ed)?|dj|medley|full album|album|cd|hits|music|musique|dance|remix|songs?|chansons?|concert|live|playlist|vol(ume)?)\b')
 VIDEO = re.compile(r'\b(official|officiel(le)?|oficial|video|videoclip|clip|clipe|audio|lyrics?|letra|paroles|visuali[sz]er|hq|hd|4k)\b')
 RATES_DE_SUITE = 20
+ECART_AUDIO = 5              # secondes : deux copies de la même chanson. Un montage de DJ est plus long ou plus court
 ECART_VIDEO = 15            # secondes : au-delà, ce n'est peut-être pas la même version
 PETIT = 2                    # chansons : en dessous de trois, « Album (Deluxe) » est un morceau de « Album »
 COLLABORATION = re.compile(r', | & | and | et | x | vs\.? | with | avec | / ', re.IGNORECASE)
@@ -622,6 +626,7 @@ class Liste:
             CREATE TABLE IF NOT EXISTS albums (dossier BLOB PRIMARY KEY, chansons INTEGER, annee TEXT);
             CREATE TABLE IF NOT EXISTS noms (chanson INTEGER PRIMARY KEY, date INTEGER, artiste TEXT, titre TEXT, disque INTEGER);
             CREATE TABLE IF NOT EXISTS doublons (chanson INTEGER PRIMARY KEY, garde INTEGER, a_cote TEXT, avant TEXT);
+            CREATE TABLE IF NOT EXISTS corrigees (chanson INTEGER PRIMARY KEY, chemin BLOB, tags TEXT, fait TEXT);
             CREATE TABLE IF NOT EXISTS humour (chanson INTEGER PRIMARY KEY);
             CREATE TABLE IF NOT EXISTS fichiers (somme BLOB PRIMARY KEY, chanson INTEGER);
             CREATE TABLE IF NOT EXISTS attente (id INTEGER PRIMARY KEY AUTOINCREMENT, cle TEXT, chemin BLOB, taille INTEGER, date INTEGER);""")
@@ -1574,13 +1579,25 @@ def ecrire_noms_acceptes(liste):
 
 
 def annuler_noms():
+    remettre_noms('renommees')
+
+
+def annuler_corrections():
+    remettre_noms('corrigees')
+
+
+def remettre_noms(table):
+    """Chaque chanson de cette liste reprend le nom et les étiquettes qu'elle avait avant."""
     liste = ouvrir_noms()
-    lignes = liste.base.execute('SELECT c.*, r.chemin AS avant, r.tags AS etiquettes FROM renommees r JOIN chansons c ON c.id = r.chanson').fetchall()
+    lignes = liste.base.execute(f'SELECT c.*, r.chemin AS avant, r.tags AS etiquettes FROM {table} r JOIN chansons c ON c.id = r.chanson').fetchall()
     if not lignes:
         raise Refus('Aucun nom à remettre comme avant.')
     if input(f'{pluriel(len(lignes), "chanson reprend", "chansons reprennent")} leur ancien nom. Écris OUI pour continuer : ').strip().upper() != 'OUI':
         raise Refus(ANNULE)
-    NOMS_ACCEPTES.unlink(missing_ok=True)
+    if table == 'corrigees':
+        SANS_CORRECTIONS.touch()
+    else:
+        NOMS_ACCEPTES.unlink(missing_ok=True)
     avancement = Avancement('Anciens noms')
     for i, ligne in enumerate(lignes, 1):
         avancement.montrer(i, len(lignes))
@@ -1589,7 +1606,7 @@ def annuler_noms():
             if (MUSIQUE / os.fsdecode(r['chemin'])).exists():
                 renommer(liste, r, json.loads(r['etiquettes']), {}, vers=Path(os.fsdecode(r['avant'])).with_suffix(Path(os.fsdecode(r['chemin'])).suffix))
             with liste.base:
-                liste.base.execute('DELETE FROM renommees WHERE chanson=?', (r['id'],))
+                liste.base.execute(f'DELETE FROM {table} WHERE chanson=?', (r['id'],))
     regrouper_seules(liste)
     print('✔ Les anciens noms sont revenus.')
 
@@ -1823,7 +1840,8 @@ def dossiers_de_la_personne(liste):
 
 
 def cle_artiste(artiste):
-    return re.sub(r'^the (?=.)', '', simple(artiste.replace('&', ' and ')))
+    """La même clé pour « 50 Cent » et « 50cent », « The Beatles » et « Beatles »."""
+    return re.sub(r'^the (?=.)', '', simple(artiste.replace('&', ' and '))).replace(' ', '')
 
 
 def cle_album(album):
@@ -1909,7 +1927,9 @@ class DossierArtiste(tuple):
 
 def premier_artiste(artiste, connus):
     """« Drake & Rihanna » compte pour « Drake », s'il a d'autres chansons."""
-    seul = sans_invite(artiste)
+    seul, savoir = sans_invite(artiste), corrections()
+    if savoir and cle_artiste(seul) in savoir['bons']:
+        return savoir['bons'][cle_artiste(seul)]        # un vrai duo : « Wisin & Yandel »
     chef = COLLABORATION.split(seul, maxsplit=1)[0].strip()
     return chef if cle_artiste(chef) in connus else seul
 
@@ -1944,7 +1964,10 @@ def regrouper_par_artiste(liste, plan):
     humour = DossierArtiste((HUMOUR, HUMOUR))
     humour.nom = HUMOUR
     plan.update((r['id'], humour) for r in spectacles(liste)[0] if r['id'] in plan)
-    noms = {n: liste.nom_lu(liste.chanson(n)) for n, album in plan.items() if album is None}
+    noms, savoir = {n: liste.nom_lu(liste.chanson(n)) for n, album in plan.items() if album is None}, corrections()
+    if savoir:
+        plan.update((n, humour) for n, (artiste, _) in noms.items() if cle_artiste(sans_invite(artiste)) in savoir['comiques'])
+        noms = {n: nom for n, nom in noms.items() if plan[n] is None}
     noms = {n: artiste for n, (artiste, titre) in noms.items() if 'megamix' not in simple(titre)}
     connus, groupes = {cle_artiste(sans_invite(a)) for a in noms.values()}, {}
     for numero, artiste in noms.items():
@@ -2243,25 +2266,259 @@ def regrouper_seules(liste):
               f'{pluriel(seules, "chanson seule", "chansons seules")} dans « {SOLO} ».', flush=True)
 
 
+# ───────── 5 bis. Corriger les noms d'après ce que la tour sait déjà ─────────
+
+A_IDENTIFIER = 'À identifier'     # les pistes de CD sans nom, quand même leur dossier ne dit rien
+AJOUT = re.compile(r' ?[,;&/]| \(?(?:feat|ft|featuring|with|avec|vs|x|y|and|et)\b', re.IGNORECASE)
+NUMERO_PISTE = re.compile(r'(?:\d{1,3} )?(?:piste|track|audiotrack) ?(\d{1,3})(?: \d{1,2})?(?: \(\d+\))*', re.IGNORECASE)
+# Des dossiers où la personne a mis un peu de tout : leur nom n'est pas celui d'un CD
+VRAC = re.compile(r'\b(classer|trier|dossier|cd audio|megamix|accapella|acapella|car|music|musique|unknown|varie|varies|variee)\b')
+GENRES = {'audio cd', 'dance', 'latin', 'rock', 'punk', 'country', 'house', 'pop', 'rap'}      # « Dance 90 » aussi
+VRAC_TITRE = re.compile(r'megamix|mega mix|minimix|mini mix|mashup|\bvs\b|star academie')
+REPRISE = re.compile(r'(.+?) ?\( ?([^()]{3,30}) COVER ?\)$')      # « Titre (French version) (Une telle cover) »
+
+
+@functools.cache
+def lire_artistes():
+    """Les bonnes façons d'écrire les artistes, et ceux qu'on reconnaît au début d'un titre. C'est une liste générale, à côté du programme."""
+    try:
+        savoir = json.loads((DESSINS / 'artistes.json').read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return None
+    savoir['bons'] = {cle_artiste(faux): bon for bon, autres in savoir['ecritures'].items() for faux in (bon, *autres)}
+    savoir['homonymes'] = {cle_artiste(a) for a in savoir['homonymes']}
+    savoir['comiques'] = {cle_artiste(a) for a in savoir['humoristes']}
+    return savoir
+
+
+def corrections():
+    """Ce que la tour sait des artistes, ou None si la personne a remis les noms d'avant."""
+    return None if SANS_CORRECTIONS.exists() else lire_artistes()
+
+
+class Correcteur:
+    """Dit ce qu'il faut changer dans le nom d'une chanson. Ne lit que la liste, jamais les fichiers."""
+    def __init__(self, savoir, chansons):
+        """« chansons » : [(artiste, titre, chemin d'origine, chemin sur la clé)]"""
+        self.savoir, ecrits, self.dossiers = savoir, {}, {}     # dossiers : {dossier de la clé : l'album de chacune de ses chansons, ou None}
+        for artiste, _, origine, cle in chansons:
+            premier = self.premier(artiste)[0]
+            if premier:
+                comptes = ecrits.setdefault(cle_artiste(premier), {})
+                comptes[premier] = comptes.get(premier, 0) + 1
+            if cle:
+                self.dossiers.setdefault(cle.parent, []).append(origine.parts[:2] if len(origine.parts) == 3 else None)
+        # Le même artiste écrit « AKON » et « Akon » : l'écriture la plus fréquente gagne, et pas tout en majuscules
+        self.comptes = {cle: sum(noms.values()) for cle, noms in ecrits.items()}
+        self.bons = {cle: self.plus_frequent(noms) for cle, noms in ecrits.items() if cle not in savoir['homonymes']}
+        self.bons.update(savoir['bons'])
+        surs = [n for cle, noms in ecrits.items() for n in noms if sum(noms.values()) >= 2 and len(simple(n).split()) >= 2]
+        self.connus = {tuple(simple(n).split()): self.bons.get(cle_artiste(n), n)
+                       for n in (*surs, *savoir['connus'], *savoir['humoristes'], *(f for autres in savoir['ecritures'].values() for f in autres)) if simple(n)}
+
+    @staticmethod
+    def plus_frequent(noms):
+        return max(sorted(noms), key=lambda n: (noms[n], not n.isupper()))
+
+    def premier(self, artiste):
+        """« Wisin & Yandel feat. Akon » donne (« Wisin & Yandel », « feat. Akon »)."""
+        if cle_artiste(artiste) in self.savoir['bons']:
+            return artiste, ''
+        mots = list(re.finditer(r'\S+', artiste))
+        for n in range(len(mots) - 1, 0, -1):       # un duo connu garde son « & »
+            debut = artiste[:mots[n - 1].end()].rstrip(',;')
+            if cle_artiste(debut) in self.savoir['bons'] and AJOUT.match(artiste[len(debut):]):
+                return debut, artiste[len(debut):]
+        seul = COLLABORATION.split(sans_invite(artiste), maxsplit=1)[0].rstrip()
+        return seul, artiste[len(seul):]
+
+    def bien_ecrit(self, artiste):
+        premier, suite = self.premier(artiste)
+        return self.bons.get(cle_artiste(premier), premier) + suite if premier else artiste
+
+    def couper(self, texte):
+        """« Boney M Daddy cool » donne (« Boney M », « Daddy cool »), si l'artiste est connu. Sinon None."""
+        mots = [(m.start(), m.end()) for m in re.finditer(r"[^\W_]+(?:[.'’][^\W_]+)*\.?", texte)]
+        simples = [simple(texte[a:b]).split() for a, b in mots]
+        for n in range(min(len(mots) - 1, 7), 0, -1):
+            nom = self.connus.get(tuple(s for bout in simples[:n] for s in bout))
+            if nom:
+                return nom, texte[mots[n - 1][1]:]
+        if len(mots) > 9 or re.search(r'[)\]]$| x ', texte):
+            return None         # la fin n'est pas l'artiste : une liste de noms, ou « (feat. Un tel) »
+        for n in range(min(len(mots) - 1, 5), 0, -1):
+            nom = self.connus.get(tuple(s for bout in simples[-n:] for s in bout))
+            if nom and len(simple(nom)) >= 6 and simple(nom) not in NOMS_VARIES:
+                return nom, re.sub(r"(\b(de|par|by)|\bd['’])\s*$", '', texte[:mots[-n][0]], flags=re.IGNORECASE)
+        return None
+
+    def sans_nom(self, piste, cle):
+        """Une « Piste 05 » d'un CD copié sans ses noms : son dossier dit souvent de quel CD elle vient."""
+        dossier = cle.parent if cle else Path()
+        nom = propre(dossier.name)
+        vrais = self.dossiers.get(dossier, [])
+        album = max(sorted(set(filter(None, vrais))), key=vrais.count, default=None)
+        numero = f'Piste {int(piste):02d}'
+        if album and vrais.count(album) >= max(3, len(vrais) / 2) and album[0] != A_TRIER:
+            return {'title': numero, 'album': album[1], 'album_artist': album[0], 'artist': album[0], 'track': str(int(piste))}
+        if not simple(nom) or simple(nom) in PAS_ALBUM or re.sub(r' \d+$', '', simple(nom)) in GENRES or VRAC.search(simple(nom)) or FAUX_NOM.fullmatch(nom):
+            return {'title': f'{numero} ({nom})' if simple(nom) else numero, 'album': A_IDENTIFIER, 'album_artist': A_IDENTIFIER, 'artist': A_IDENTIFIER, 'track': None}
+        return {'title': numero, 'album': nom, 'album_artist': VARIES, 'artist': VARIES, 'track': str(int(piste))}
+
+    def corriger(self, artiste, titre, origine, cle):
+        """Donne ce qui change : {champ : valeur}. {} si le nom est déjà bon."""
+        piste = NUMERO_PISTE.fullmatch(titre or origine.stem)
+        if piste and simple(artiste) in ('', simple(A_TRIER)):
+            return self.sans_nom(piste[1], cle)
+        dans_album = len(origine.parts) == 3
+        nom = self.corriger_album(origine) if dans_album else {}
+        if artiste:
+            bon = self.bien_ecrit(artiste)
+            if bon != artiste:
+                nom['artist'] = bon
+            nom.update(self.sans_repeter(bon, titre))
+        elif not dans_album:
+            nom = self.trouver_artiste(titre or origine.stem)
+        return nom
+
+    def sans_repeter(self, artiste, titre):
+        """« Akon - Beautiful » d'Akon devient « Beautiful ». « Ça me manque - Éric Lapointe » donne aussi le vrai artiste."""
+        premier = self.premier(artiste)[0]
+        debut = re.match(r'(.+?) ?(?: [-–—|]|[:|]|-) ', titre)
+        fin = titre[debut.end():].strip() if debut else ''
+        if simple(fin) in ('', 'mix', 'youtube', *NOMS_VARIES) or cle_artiste(self.bien_ecrit(debut[1])) != cle_artiste(premier):
+            return {}
+        envers = self.a_l_envers(premier, fin)
+        return {'artist': envers[0], 'title': f'{debut[1]} {envers[1]}'.strip()} if envers else {'title': fin}
+
+    def a_l_envers(self, artiste, titre):
+        """« Ça me manque - Éric Lapointe (vidéo) » : l'artiste est dans le titre. Donne (« Éric Lapointe », « (vidéo) »), ou None."""
+        fin = sans_invite(re.sub(r'( letra| paroles| lyrics|[(|\[].*)$', '', titre, flags=re.IGNORECASE))
+        vrai = self.connus.get(tuple(simple(fin).split()))
+        sur = vrai and ':' not in titre and self.comptes.get(cle_artiste(vrai), 0) >= 5
+        inconnu = self.comptes.get(cle_artiste(artiste), 0) <= 2 and cle_artiste(artiste) not in self.savoir['bons']
+        return (vrai, titre[len(fin):].strip()) if sur and inconnu else None
+
+    def trouver_artiste(self, texte):
+        """L'artiste écrit dans le titre, si on est sûr de le reconnaître."""
+        bouts = [b.strip() for b in re.split(r'\||_ ', texte)]
+        if len(bouts) >= 3 and re.match(r'La Voix \d', texte):
+            return {'artist': bouts[1], 'title': f'{bouts[-1]} ({bouts[0]})'}
+        texte = propre_titre(texte)
+        reprise = REPRISE.fullmatch(texte)
+        if reprise:
+            return {'artist': reprise[2].strip().title(), 'title': reprise[1]}
+        coupe = None if VRAC_TITRE.search(simple(texte)) else self.couper(texte)
+        if not coupe or not simple(coupe[1]):
+            return {}
+        artiste, titre = coupe[0], coupe[1].lstrip('! ')
+        invite = re.match(r'\s*((?:feat|ft|featuring|with|&|et|y)\.? .+?)(?: [-–|/]+ ?|[-:] )(.+)', titre, re.IGNORECASE)
+        if invite and simple(invite[2]):
+            return {'artist': f'{artiste} {invite[1].strip()}', 'title': propre_titre(invite[2])}
+        # « Sash! feat Tina Cousins Mysterious Times » : on ne sait pas où finit l'invité, le titre reste au complet
+        return {'artist': artiste, 'title': texte if re.match(r'\s*(feat|ft|featuring|with|&|et|y)\.? ', titre, re.IGNORECASE) else propre_titre(titre)}
+
+    def corriger_album(self, origine):
+        artiste, album = origine.parts[:2]
+        nom = {}
+        regle = self.savoir['albums'].get(album)
+        if regle and regle['artiste'] == artiste:
+            nom = {'album': regle['album']}
+            if regle.get('vrai_artiste'):
+                nom.update(artist=regle['vrai_artiste'], album_artist=regle['vrai_artiste'])
+            return nom
+        bon = html.unescape(re.sub(r'^\d{4} (?=.+ - )', '', album))
+        debut, _, fin = bon.partition(' - ')
+        if fin and bon != album and cle_artiste(debut) == cle_artiste(artiste):
+            bon = re.sub(r' - \(single\)$', '', fin, flags=re.IGNORECASE)
+        if bon != album:
+            nom['album'] = bon
+        if artiste not in (A_TRIER, SOLO) and cle_artiste(self.bien_ecrit(artiste)) != cle_artiste(artiste):
+            nom['album_artist'] = self.bien_ecrit(artiste)
+        return nom
+
+
+def propre_titre(texte):
+    """Enlève ce qui traîne autour d'un titre pris dans un nom de fichier : « (2) », « .wmv »… « Artiste "Titre" » devient « Artiste - Titre »."""
+    texte = ' '.join(texte.replace('\\"', '"').split())
+    for _ in range(3):
+        texte = re.sub(r'(?:\.(?:wmv|mp4|mpg|avi)|_youtube_original| \(\d{1,2}\))$', '', texte, flags=re.IGNORECASE)
+    texte = re.sub(r'(?<=\w) [\\_]?["“„]([^"“”„]+)["”“]?', r' - \1 ', texte)
+    texte = ' '.join(re.sub(r'[_♫"“”„]', ' ', texte).split())
+    return texte.lstrip(' -–—|:/,;~!*#.').rstrip(' -–—|:/,;~*@\\')
+
+
+def corriger_noms(liste):
+    """Les fautes dans les noms d'artistes, les artistes cachés dans les titres, et les « Piste 05 » avec leur CD. Tout peut revenir : annuler-corrections."""
+    savoir = corrections()
+    if not savoir:
+        return
+    vues = {r['chanson']: Path(os.fsdecode(r['chemin'])) for r in liste.base.execute('SELECT chanson, min(chemin) AS chemin FROM vues GROUP BY chanson')}
+    chansons, lues, avancement = liste.base.execute('SELECT * FROM chansons ORDER BY chemin').fetchall(), {}, Avancement('Lecture des noms')
+    for i, r in enumerate(chansons):
+        avancement.montrer(i, len(chansons))
+        nom = None if r['chemin'].startswith(os.fsencode(REBASSED + '/')) else RATES.tenter(liste, r['id'], liste.nom_lu, r)
+        if nom:
+            lues[r['id']] = (*nom, liste.origine(r), vues.get(r['id']))
+    correcteur = Correcteur(savoir, lues.values())
+    deja = {r['chanson']: json.loads(r['fait']) for r in liste.base.execute('SELECT chanson, fait FROM corrigees')}
+    a_faire = {numero: nom for numero, nom in ((n, correcteur.corriger(*lu)) for n, lu in lues.items()) if nom and deja.get(numero) != nom}
+    if not a_faire:
+        return
+    print(f'✏ {pluriel(len(a_faire), "nom à corriger", "noms à corriger")}…', flush=True)
+    faits, avancement, numeros = 0, Avancement('Corrections'), list(a_faire)
+    for debut in range(0, len(numeros), LOT):
+        faits += corriger_lot(liste, {n: a_faire[n] for n in numeros[debut:debut + LOT]}, correcteur)
+        avancement.montrer(min(debut + LOT, len(numeros)), len(numeros))
+    print(f'✔ {pluriel(faits, "nom corrigé", "noms corrigés")}. Pour revenir en arrière :  importer-musique annuler-corrections', flush=True)
+
+
+def corriger_lot(liste, noms, correcteur):
+    """« noms » : {numéro : ce qui change}. Donne le nombre de noms corrigés."""
+    with verrou('musique'):
+        lot = [c for c in filter(None, map(liste.chanson, noms)) if (MUSIQUE / os.fsdecode(c['chemin'])).is_file() and place() > c['taille']]
+        for c in lot:
+            avant = {**lire_etiquettes(MUSIQUE / os.fsdecode(c['chemin'])), **liste.regroupee(c)[1]}
+            with liste.base:
+                liste.base.execute('INSERT OR IGNORE INTO corrigees VALUES (?,?,?,?)', (c['id'], os.fsencode(liste.origine(c)), json.dumps(avant), '{}'))
+        liste.graver()
+        for c in lot:
+            RATES.tenter(liste, c['id'], corriger_nom, liste, c, noms[c['id']], correcteur)
+    return sum(c['id'] not in RATES.chansons for c in lot)
+
+
+def corriger_nom(liste, chanson, change, correcteur):
+    tags = liste.tags(chanson)
+    nom, de_l_album = dict(change), tags.get('album_artist')
+    if de_l_album and 'album_artist' not in nom and correcteur.bien_ecrit(de_l_album) != de_l_album:
+        nom['album_artist'] = correcteur.bien_ecrit(de_l_album)
+    artiste, titre = liste.nom_lu(chanson)      # parfois connus seulement par le nom du fichier, qui va changer
+    lus = {'artist': artiste, 'title': titre or PISTE.sub('', liste.origine(chanson).stem, count=1)}
+    nom = {**{k: v for k, v in lus.items() if v and not tags.get(k)}, **nom}
+    renommer(liste, chanson, nom, tags, etat=chanson['nom'])
+    with liste.base:
+        liste.base.execute('UPDATE corrigees SET fait=? WHERE chanson=?', (json.dumps(change), chanson['id']))
+
+
 def cle_chanson(artiste, titre):
     """La même clé pour « Daft Punk - One More Time (Official Video) » et « One More Time ». Un remix ou un concert garde son mot, donc une autre clé."""
     titre = re.sub(r'[(\[ ](feat|ft|featuring)\b.*', '', titre, flags=re.IGNORECASE)
     mots = simple(re.sub(r'\b(official |music )+(video|audio)\b', 'video', simple(titre)))
     mots = VIDEO.sub(' ', mots).split()
     artiste = cle_artiste(COLLABORATION.split(sans_invite(artiste), maxsplit=1)[0])
-    if ' '.join(mots).startswith(artiste + ' '):
-        mots = mots[len(artiste.split()):]
+    debut = next((n for n in range(1, len(mots)) if ''.join(mots[:n]) == artiste), 0)       # « Artiste Titre »
+    mots = mots[debut:]
     return (artiste, ' '.join(mots)) if artiste and mots else None
 
 
-def meme_enregistrement(a, b):
+def meme_enregistrement(a, b, ecart):
     """Moins sévère que « meme_son » : une vidéo peut avoir quelques secondes de plus au début ou à la fin. Le milieu doit être le même partout."""
     if len(a) > len(b):
         a, b = b, a
     n, m, bout = len(a) // 4, len(b) // 4, EMPREINTE_MIN
-    if not fiable(a) or m - n > ECART_VIDEO * 8:
+    if not fiable(a) or m - n > ecart * 8:
         return False
-    marge, decalages = ECART_VIDEO * 8, []
+    marge, decalages = ecart * 8, []
     for i in range(1, 8):
         debut = i * (n - bout) // 8
         x = int.from_bytes(a[debut * 4:(debut + bout) * 4], 'little')
@@ -2273,12 +2530,13 @@ def meme_enregistrement(a, b):
 
 
 def est_doublon(liste, a, b):
-    """Vrai si une seule est la vidéo de l'autre, avec le même son. Une version rebassée, un remix ou un montage de DJ n'en est pas un."""
+    """Vrai si c'est le même son, avec plus de tolérance quand l'une est la vidéo de l'autre. Une version rebassée, un remix ou un montage de DJ n'en est pas un."""
     noms = [liste.noms_connus(r) for r in (a, b)]
     stems = [[Path(c).stem for c in nom.split(' / ')] for nom in noms]
     if any(REBASSEE.search(nom) for nom in noms) or {frozenset(familles(x)) for x in stems[0]} != {frozenset(familles(x)) for x in stems[1]}:
         return False
-    if not any(VIDEO.search(simple(x)) for x in (*stems[0], *stems[1])) or not meme_enregistrement(a['empreinte'], b['empreinte']):
+    video = any(VIDEO.search(simple(x)) for x in (*stems[0], *stems[1]))
+    if not meme_enregistrement(a['empreinte'], b['empreinte'], ECART_VIDEO if video else ECART_AUDIO):
         return False
     graves = [[float(x) for x in liste.graves_de(r).split()] for r in (a, b)]
     return all(graves) and all(abs(x - y) <= 2 * GRAVES_DIFFERENTS for x, y in zip(*graves))
@@ -2318,7 +2576,7 @@ def ecarter(liste, garde, doublon, dans_album):
 
 
 def ecarter_doublons(liste):
-    """La vidéo et l'audio de la même chanson : le plus gros fichier reste, l'autre est mis de côté."""
+    """La même chanson en double, ou sa vidéo et son audio : le plus gros fichier reste, l'autre est mis de côté."""
     if not DOUBLONS_ACCEPTES.exists():
         return
     DOUBLONS.mkdir(exist_ok=True)
@@ -2433,7 +2691,8 @@ def tout_ranger():
     ouvrir_noms()
     for accepte in (DOUBLES_ACCEPTES, DOUBLONS_ACCEPTES):
         accepte.touch()
-    SANS_SOLO.unlink(missing_ok=True)
+    for refuse in (SANS_SOLO, SANS_CORRECTIONS):
+        refuse.unlink(missing_ok=True)
     subprocess.run(['sudo', 'systemctl', 'restart', '--no-block', 'importer-musique-noms.service'], check=True)
     print('✔ C\'est parti, et rien ne sera effacé. Tu peux fermer le Terminal : la tour continue toute seule.\n'
           '  Pour voir où c\'est rendu :  importer-musique\n  Quand c\'est fini :  importer-musique bilan')
@@ -2786,7 +3045,8 @@ def montrer_bilan():
     for r in liste.base.execute('SELECT * FROM chansons').fetchall():
         artiste, titre = liste.nom_lu(r)
         mots = mots_du_nom(titre or PISTE.sub('', liste.origine(r).stem, count=1))      # le nom du fichier compte comme un titre, pas « Piste 01 »
-        noms.append((artiste, not all(m.isdigit() or m in MOTS_SANS_NOM for m in mots)))
+        connue = liste.origine(r).parts[0] != A_IDENTIFIER
+        noms.append((connue and artiste, connue and bool(artiste and titre or not all(m.isdigit() or m in MOTS_SANS_NOM for m in mots))))
     a_cote = liste.base.execute('SELECT count(*) FROM doublons WHERE garde != 0').fetchone()[0]
     print(f'🏷 {sum(not t for _, t in noms)} sans titre, {sum(not a for a, _ in noms)} sans artiste.\n'
           f'🗂 {pluriel(a_cote, "doublon mis de côté, rien n\'est effacé", "doublons mis de côté, rien n\'est effacé")}. La liste :  importer-musique liste-doublons')
@@ -2828,6 +3088,7 @@ def completer():
     while True:
         ranger_rebassees(liste)
         classer_par_dossiers(liste)
+        corriger_noms(liste)
         reprendre_remix(liste)
         ecarter_doublons(liste)
         regrouper_seules(liste)
@@ -3135,7 +3396,7 @@ def montrer(fichier, lignes, rien):
 
 
 A_TAPER = {'connecter': connecter, 'ranger-cle': demander_rangement, 'reconnaitre': demander_reconnaissance, 'liste-noms': liste_noms,
-           'appliquer-noms': appliquer_noms, 'annuler-noms': annuler_noms, 'artiste': donner_artiste, 'annuler-solo': annuler_solo, 'remettre-solo': remettre_solo,
+           'appliquer-noms': appliquer_noms, 'annuler-noms': annuler_noms, 'annuler-corrections': annuler_corrections, 'artiste': donner_artiste, 'annuler-solo': annuler_solo, 'remettre-solo': remettre_solo,
            'doubles': montrer_doubles, 'annuler-doubles': annuler_doubles, 'bilan': montrer_bilan, 'tout-ranger': tout_ranger,
            'liste-doublons': liste_doublons, 'annuler-doublons': annuler_doublons, 'humour': mettre_dans_humour}
 TRAVAUX = {'copier': copier_cle, 'trier': trier, 'completer': completer, 'reconnaitre': reconnaitre, 'ranger': ranger_cle}
