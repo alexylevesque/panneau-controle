@@ -15,6 +15,12 @@ SERVICES=(importer-musique@.service importer-musique-tri.service importer-musiqu
 for f in importer-musique.py solo.jpg rebassed.jpg album.jpg humour.jpg disque.png artistes.json "${SERVICES[@]}"; do
   curl -fsSL --retry 5 --retry-all-errors --retry-delay 5 "$SOURCE/$f" -o "$TEMP/$f"
 done
+# Les pochettes choisies à la main : pochettes.json dit laquelle va dans quel dossier
+mkdir "$TEMP/pochettes"
+curl -fsSL --retry 5 --retry-all-errors --retry-delay 5 "$SOURCE/pochettes/pochettes.json" -o "$TEMP/pochettes/pochettes.json"
+{ grep -oE '"[a-z0-9-]+\.(jpg|png)"' "$TEMP/pochettes/pochettes.json" || true; } | tr -d '"' | while read -r f; do
+  curl -fsSL --retry 5 --retry-all-errors --retry-delay 5 "$SOURCE/pochettes/$f" -o "$TEMP/pochettes/$f"
+done
 
 echo "▶ Installation (ton mot de passe peut être demandé)"
 if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null || ! /usr/bin/python3 -Ic 'import mutagen' 2>/dev/null; then
@@ -25,8 +31,9 @@ if ! ffmpeg -hide_banner -muxers 2>/dev/null | grep -w chromaprint >/dev/null; t
   echo "❌ Ce ffmpeg ne sait pas reconnaître les chansons (il manque chromaprint). Je n'ai rien installé." >&2; exit 1
 fi
 sudo install -m 755 "$TEMP/importer-musique.py" /usr/local/bin/importer-musique
-sudo install -d /usr/local/share/importer-musique
+sudo install -d /usr/local/share/importer-musique/pochettes
 sudo install -m 644 "$TEMP"/{solo,rebassed,album,humour}.jpg "$TEMP/disque.png" "$TEMP/artistes.json" /usr/local/share/importer-musique/
+sudo install -m 644 "$TEMP"/pochettes/* /usr/local/share/importer-musique/pochettes/
 for f in "${SERVICES[@]}"; do sudo install -m 644 "$TEMP/$f" /etc/systemd/system/; done
 # Seulement les clés et disques USB : les disques à l'intérieur de la tour ne sont jamais touchés
 cat > "$TEMP/99-importer-musique.rules" <<'REGLE'
