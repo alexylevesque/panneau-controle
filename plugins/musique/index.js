@@ -16,6 +16,9 @@ const POCHETTE = /^cover\.(jpe?g|png)$/i;
 const IMAGE = /\.(jpe?g|png)$/i;
 const DISQUE = /^(cd|dis[ck]|disque) ?\d{1,2}$/i;
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47]);
+// Le disque gris que la tour met quand elle n'a rien trouvé : ce n'est pas une vraie pochette
+const DISQUES_GRIS = ['/usr/local/share/importer-musique/album.jpg', path.join(__dirname, '..', '..', 'serveur', 'musique', 'album.jpg')]
+  .map(f => { try { return fs.readFileSync(f); } catch (e) { return null; } }).filter(Boolean);
 const FRAIS = 30000;        // la liste est relue si elle est plus vieille que ça
 const TAILLE = 360;         // pixels
 const EN_MEME_TEMPS = 3;    // images faites à la fois : la Z200 reste fluide
@@ -32,6 +35,13 @@ function estArtiste(d, dossiers) {
   if (nom === artiste + ' (solo)') return true;
   if (nom !== artiste || d.disques.length || dossiers.has(d.chemin + ' (solo)')) return false;
   return d.chansons.filter(c => /^\d{2,3} /.test(c)).length <= d.chansons.length / 2;
+}
+
+async function estGris(fichier, taille) {
+  const pareils = DISQUES_GRIS.filter(g => g.length === taille);
+  if (!pareils.length) return false;
+  const image = await fs.promises.readFile(fichier).catch(() => null);
+  return !!image && pareils.some(g => g.equals(image));
 }
 
 // Tous les dossiers qui contiennent directement des chansons ou des disques, peu importe leur profondeur
@@ -58,7 +68,8 @@ async function parcourir(racine) {
     // L'image d'un disque peut porter un autre nom que cover
     const pochette = fichiers.find(f => POCHETTE.test(f)) || (DISQUE.test(nom) && fichiers.find(f => IMAGE.test(f))) || '';
     const stat = await fs.promises.stat(path.join(complet, pochette)).catch(() => null);
-    dossiers.set(rel, { chemin: rel, nom, dans: dans === '.' ? '' : dans, chansons, disques, disque: false, pochette, version: stat ? Math.round(stat.mtimeMs) : 0 });
+    const gris = !!pochette && !!stat && await estGris(path.join(complet, pochette), stat.size);
+    dossiers.set(rel, { gris, chemin: rel, nom, dans: dans === '.' ? '' : dans, chansons, disques, disque: false, pochette, version: stat ? Math.round(stat.mtimeMs) : 0 });
   }
   await lire('');
   return dossiers;
@@ -130,7 +141,7 @@ module.exports = (cfg) => {
   }
 
   const compter = d => d.disques.reduce((n, c) => n + (index.get(c)?.chansons.length || 0), d.chansons.length);
-  const resume = d => ({ artiste: estArtiste(d, index), chemin: d.chemin, nom: d.nom, dans: d.dans, n: compter(d), pochette: d.pochette, v: d.version });
+  const resume = d => ({ artiste: estArtiste(d, index), chemin: d.chemin, nom: d.nom, dans: d.dans, n: compter(d), pochette: d.pochette, gris: d.gris, v: d.version });
 
   return {
     name: 'Musique',
