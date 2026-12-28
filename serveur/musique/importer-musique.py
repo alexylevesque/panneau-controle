@@ -3115,6 +3115,7 @@ def mettre_pochette(fichier, image):
         f.add_tags()
     mime = 'image/png' if png else 'image/jpeg'
     if sorte == 'MP3':
+        f.tags.delall('APIC')
         f.tags.add(APIC(encoding=3, mime=mime, type=3, desc='', data=image))
     elif sorte == 'MP4':
         f.tags['covr'] = [MP4Cover(image, MP4Cover.FORMAT_PNG if png else MP4Cover.FORMAT_JPEG)]
@@ -3122,6 +3123,7 @@ def mettre_pochette(fichier, image):
         photo = Picture()
         photo.data, photo.type, photo.mime = image, 3, mime
         if sorte == 'FLAC':
+            f.clear_pictures()
             f.add_picture(photo)
         else:
             f.tags['metadata_block_picture'] = [base64.b64encode(photo.write()).decode('ascii')]
@@ -3218,11 +3220,20 @@ def poser_cover(dossier, image):
     dossier = MUSIQUE / os.fsdecode(dossier)
     with verrou('musique'):
         if image and dossier.is_dir() and not a_une_pochette(os.fsencode(dossier.relative_to(MUSIQUE))):     # l'album a pu changer de nom pendant la recherche
-            nom = 'cover.png' if image.startswith(b'\x89PNG') else 'cover.jpg'
-            poser_fichier(dossier / nom, image)
-            for vieille in dossier.glob('cover.*'):
-                if vieille.name != nom:
-                    vieille.unlink()
+            remplacer_cover(dossier, image)
+
+
+def remplacer_cover(dossier, image):
+    """Vrai si l'image a changé."""
+    nom = 'cover.png' if image.startswith(b'\x89PNG') else 'cover.jpg'
+    vieilles = list(dossier.glob('cover.*'))
+    if not dossier.is_dir() or [v.name for v in vieilles] == [nom] and vieilles[0].read_bytes() == image:
+        return False
+    poser_fichier(dossier / nom, image)
+    for vieille in vieilles:
+        if vieille.name != nom:
+            vieille.unlink()
+    return True
 
 
 def poser_dessin(dossier):
@@ -3233,6 +3244,36 @@ def poser_dessin(dossier):
     except SiteMuet:
         photo = None
     poser_cover(dossier, photo or dessin('album'))
+
+
+def dossiers_d_artistes(liste):
+    return {os.fsencode('/'.join(d)) for d in plan_des_albums(liste).values() if isinstance(d, DossierArtiste)}
+
+
+def mettre_pochettes_choisies(liste):
+    """Les images choisies par la personne passent avant toutes les autres. Dans un dossier d'artiste, chaque chanson garde la sienne."""
+    try:
+        choix = json.loads((DESSINS / 'pochettes' / 'pochettes.json').read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return
+    choix = {tuple(map(simple, dossier.split('/'))): DESSINS / 'pochettes' / nom for dossier, nom in choix.items()}
+    d_artiste, mises = dossiers_d_artistes(liste), 0
+    for dossier, chansons in albums_de_la_tour(liste).items():
+        fichier = choix.get(tuple(map(simple, Path(os.fsdecode(dossier)).parts)))
+        image = fichier.read_bytes() if fichier and fichier.is_file() else None
+        if not est_image(image):
+            continue
+        for r in chansons if dossier not in d_artiste else ():
+            chanson = MUSIQUE / os.fsdecode(r['chemin'])
+            if chanson.exists() and pochette_de(chanson) != image:
+                RATES.tenter(liste, r['id'], illustrer, liste, r, image)
+        with verrou('musique'):
+            mises += remplacer_cover(MUSIQUE / os.fsdecode(dossier), image)
+        with liste.base:
+            annee = liste.base.execute('SELECT annee FROM albums WHERE dossier=?', (dossier,)).fetchone()
+            liste.base.execute('INSERT OR REPLACE INTO albums VALUES (?,?,?,?)', (dossier, len(chansons), annee['annee'] if annee else '', True))
+    if mises:
+        print(f'🖼 {pluriel(mises, "pochette choisie par toi mise", "pochettes choisies par toi mises")}.', flush=True)
 
 
 def albums_a_illustrer(liste, essayes):
@@ -3246,7 +3287,7 @@ def illustrer_tout(liste, essayes):
     albums = albums_a_illustrer(liste, essayes)
     essayes.update((d, len(c)) for d, c in albums)
     print(f'🖼 Je regarde les pochettes de {pluriel(len(albums), "album", "albums")}…', flush=True)
-    d_artiste = {os.fsencode('/'.join(d)) for d in plan_des_albums(liste).values() if isinstance(d, DossierArtiste)}
+    d_artiste = dossiers_d_artistes(liste)
     ajoutees, rates, raison = illustrer_albums(liste, albums, 'Pochettes', d_artiste)
     print(f'✔ Pochettes : {pluriel(ajoutees, "trouvée", "trouvées")} sur Internet.', flush=True)
     return [d for d, _ in rates], raison
@@ -3327,6 +3368,7 @@ def completer():
         regrouper_seules(liste)
         with verrou('musique'):
             rendre_images()
+        mettre_pochettes_choisies(liste)
         if albums_a_illustrer(liste, essayes):
             nouveaux, pourquoi = illustrer_tout(liste, essayes)     # des noms ont pu changer pendant ce temps : on regarde encore après
             rates, raison = {**rates, **dict.fromkeys(nouveaux)}, pourquoi or raison

@@ -83,6 +83,8 @@ L'album d'avant est gardé en note. Pour tout remettre comme avant sur la tour :
 
 Après chaque tri, la tour cherche les pochettes qui manquent sur [MusicBrainz](https://musicbrainz.org) et le [Cover Art Archive](https://coverartarchive.org) (gratuits, sans compte). Si l'image n'y est pas, elle essaie [TheAudioDB](https://www.theaudiodb.com), le site que Jellyfin utilise aussi. En dernier, elle regarde sur Deezer. Pour un dossier d'artiste, elle cherche aussi par titre de chanson, et l'artiste et la chanson doivent correspondre tous les deux. Si un site est occupé, elle réessaie toute seule plus tard. Seulement les noms de l'artiste, de l'album et des chansons sont envoyés. S'il y a un doute sur l'album, rien n'est ajouté. Pour les chansons de `Solo`, rien n'est cherché, mais une image déjà dans la chanson reste.
 
+Une image choisie à la main passe avant toutes les autres et n'est jamais remplacée : mets-la dans `serveur/musique/pochettes/`, avec son dossier dans `pochettes.json` (« Artiste/Album »), puis relance `tout-ranger.sh`.
+
 `importer-musique bilan` dit combien d'albums ont une pochette, et lesquels n'en ont pas. Dans Jellyfin, il faut relancer une analyse de la bibliothèque pour les voir.
 
 ## Les albums en double
