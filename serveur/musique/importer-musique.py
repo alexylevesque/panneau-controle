@@ -3572,6 +3572,7 @@ def verifier_pochettes(liste):
     """Les mauvaises pochettes sont remplacées si l'officielle est trouvée. Les autres doutes sont notés pour la personne. Chaque pochette est regardée une fois."""
     avant, vues, d_artiste, choisies = lire_vues(), {}, dossiers_d_artistes(liste), pochettes_choisies()
     albums, avancement, changees, de_suite = albums_de_la_tour(liste), Avancement('Vérification des pochettes'), 0, 0
+    regardees = 0
     for i, (dossier, chansons) in enumerate(albums.items()):
         avancement.montrer(i, len(albums))
         nom = os.fsdecode(dossier)
@@ -3595,7 +3596,8 @@ def verifier_pochettes(liste):
         cover = next((MUSIQUE / nom).glob('cover.*'), None)
         if cover:
             vues[nom] = [*etat_cover(cover), verdict]
-        if i % 50 == 0:
+        regardees += 1
+        if regardees % 10 == 0:     # une panne de courant ne fait presque rien recommencer
             noter_vues({**avant, **vues})
     noter_vues(vues)
     if changees:
