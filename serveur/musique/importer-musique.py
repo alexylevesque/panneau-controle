@@ -145,6 +145,14 @@ IMAGES_CHERCHEES = IMPORT / 'images-cherchees-2'       # les images introuvables
 DESSINS = Path('/usr/local/share/importer-musique')     # solo.jpg, rebassed.jpg, et album.jpg quand rien n'a été trouvé
 MIX = re.compile(r'mix(?!er)|\bparty\b|\bcompilation\b|\bdj\b|\bd\.j\.', re.IGNORECASE)      # le titre d'un album fait de plusieurs artistes
 DOUBLONS_ACCEPTES = IMPORT / 'doublons-acceptes'    # écrit par tout-ranger : la vidéo et l'audio d'une même chanson deviennent une seule chanson
+PHOTOS_ACCEPTEES = IMPORT / 'photos-acceptees'      # écrit par mettre-photos : chaque chanson prend l'image de son dossier
+PHOTOS_AVANT = IMPORT / 'photos-avant'      # les images qui étaient dans les chansons et dans les dossiers
+PHOTOS_VUES = IMPORT / 'photos-vues.json'       # les pochettes déjà regardées, pour trouver les images de vidéo
+LOGOS = IMPORT / 'logos-mis.txt'        # la somme des images qui ne sont pas de vraies pochettes, une fois rapetissées
+IMAGE_DIFFERENTE = 12               # bits sur 64 : au-delà, deux images ne montrent pas la même chose
+DOUTES = {'video': '❓ Une image de vidéo, et je n\'ai pas trouvé la vraie', 'melange': '❓ Prise d\'une seule chanson, et je n\'ai pas trouvé la vraie',
+          'differente': '❓ Pas comme la pochette officielle, peut-être une autre édition (pas changée)'}
+PHOTO_MAX = 500                     # pixels : une radio de char n'affiche pas toujours une plus grosse image
 DOUBLONS = IMPORT / 'doublons'      # ce qui a été mis de côté. Rien n'y est effacé
 IMAGES = IMPORT / 'images'          # les pochettes de « Solo » et « Rebassed » faites par la personne, prises sur sa clé
 REMIX_REPRIS = IMPORT / 'remix-repris'
@@ -638,6 +646,7 @@ class Liste:
             CREATE TABLE IF NOT EXISTS doublons (chanson INTEGER PRIMARY KEY, garde INTEGER, a_cote TEXT, avant TEXT);
             CREATE TABLE IF NOT EXISTS corrigees (chanson INTEGER PRIMARY KEY, chemin BLOB, tags TEXT, fait TEXT);
             CREATE TABLE IF NOT EXISTS humour (chanson INTEGER PRIMARY KEY);
+            CREATE TABLE IF NOT EXISTS photos (chanson INTEGER PRIMARY KEY, avant TEXT, mise TEXT, date INTEGER);
             CREATE TABLE IF NOT EXISTS fichiers (somme BLOB PRIMARY KEY, chanson INTEGER);
             CREATE TABLE IF NOT EXISTS attente (id INTEGER PRIMARY KEY AUTOINCREMENT, cle TEXT, chemin BLOB, taille INTEGER, date INTEGER);""")
         if 'nom' not in {c['name'] for c in self.base.execute('PRAGMA table_info(chansons)')}:
@@ -3025,7 +3034,7 @@ def album_sur_deezer(artiste, album):
     """La pochette, ou None s'il n'y a pas d'album de ce nom et de cet artiste. Pour une compilation, le nom du DJ compte aussi."""
     varies = artiste == VARIES
     cle, permis = (cle_compilation(album), {cle_presentateur(n) for n in (*NOMS_VARIES, *presentateurs())}) if varies else (simple(album), set())
-    if len(cle) < 2 or varies and (len(cle) < 5 or cle == simple(album) and not re.search(r'\d', cle)):
+    if not cle or varies and (len(cle) < 5 or cle == simple(album) and not re.search(r'\d', cle)):
         return None
     reponse = demander_a_deezer('/album?' + urllib.parse.urlencode({'q': cle if varies else f'{artiste} {album}', 'limit': 25}))
     for a in reponse.get('data') or []:
@@ -3086,8 +3095,17 @@ def ouvrir_tags(fichier):
         return None
 
 
+def somme_image(image):
+    return hashlib.sha256(image).hexdigest()
+
+
 def pochette_de(fichier):
-    """L'image déjà dans la chanson, ou None."""
+    """La vraie image déjà dans la chanson, ou None. Un logo mis par mettre-photos ne compte pas."""
+    image = image_dans(fichier)
+    return None if image and LOGOS.is_file() and somme_image(image) in LOGOS.read_text().split() else image
+
+
+def image_dans(fichier):
     f = ouvrir_tags(fichier)
     sorte = type(f).__name__
     images = []
@@ -3117,7 +3135,7 @@ def mettre_pochette(fichier, image):
     mime = 'image/png' if png else 'image/jpeg'
     if sorte == 'MP3':
         f.tags.delall('APIC')
-        f.tags.add(APIC(encoding=3, mime=mime, type=3, desc='', data=image))
+        f.tags.add(APIC(encoding=0, mime=mime, type=3, desc='', data=image))
     elif sorte == 'MP4':
         f.tags['covr'] = [MP4Cover(image, MP4Cover.FORMAT_PNG if png else MP4Cover.FORMAT_JPEG)]
     else:
@@ -3132,20 +3150,36 @@ def mettre_pochette(fichier, image):
     return True
 
 
+def enlever_image(fichier):
+    f = ouvrir_tags(fichier)
+    sorte = type(f).__name__
+    if sorte == 'MP3' and f.tags:
+        f.tags.delall('APIC')
+    elif sorte == 'FLAC':
+        f.clear_pictures()
+    elif sorte in ('MP4', 'OggVorbis', 'OggOpus') and f.tags:
+        f.tags.pop('covr' if sorte == 'MP4' else 'metadata_block_picture', None)
+    else:
+        return False
+    f.save()
+    return True
+
+
 def illustrer(liste, chanson, image):
-    """Ajoute l'image dans une copie, puis elle prend la place de la chanson."""
+    """Ajoute l'image dans une copie, puis elle prend la place de la chanson. Sans image, enlève celle qui y est."""
     fichier = MUSIQUE / os.fsdecode(chanson['chemin'])
     with verrou('musique'), tempfile.TemporaryDirectory(dir=IMPORT, prefix='nom-') as dossier:
         if not fichier.exists() or place() < fichier.stat().st_size:
-            return
+            return False
         copie = Path(dossier, 'copie' + fichier.suffix)
         shutil.copyfile(fichier, copie)
-        if not mettre_pochette(copie, image):
-            return
+        if not (mettre_pochette(copie, image) if image else enlever_image(copie)):
+            return False
         os.replace(copie, fichier)
         s = fichier.stat()
         with liste.base:
             liste.base.execute('UPDATE chansons SET taille=?, date=? WHERE id=?', (s.st_size, s.st_mtime_ns, chanson['id']))
+    return True
 
 
 def albums_de_la_tour(liste):
@@ -3268,23 +3302,32 @@ def dossiers_d_artistes(liste):
     return {os.fsencode('/'.join(d)) for d in plan_des_albums(liste).values() if isinstance(d, DossierArtiste)}
 
 
-def mettre_pochettes_choisies(liste):
-    """Les images choisies par la personne passent avant toutes les autres. Dans un dossier d'artiste, « Humour » et « À identifier », chaque chanson garde la sienne."""
+def pochettes_choisies():
+    """{(artiste, album) simplifiés : le fichier de l'image}"""
     try:
         choix = json.loads((DESSINS / 'pochettes' / 'choix.json').read_text(encoding='utf-8'))
     except (OSError, ValueError):
-        return
-    choix = {tuple(map(simple, dossier.split('/'))): DESSINS / 'pochettes' / nom for dossier, nom in choix.items()}
+        return {}
+    return {cle_dossier(dossier): DESSINS / 'pochettes' / nom for dossier, nom in choix.items()}
+
+
+def cle_dossier(dossier):
+    return tuple(map(simple, dossier.split('/')))
+
+
+def mettre_pochettes_choisies(liste):
+    """Les images choisies par la personne passent avant toutes les autres. Dans un dossier d'artiste, « Humour » et « À identifier », chaque chanson garde la sienne."""
+    choix = pochettes_choisies()
     d_artiste, mises = dossiers_d_artistes(liste), 0
     for dossier, chansons in albums_de_la_tour(liste).items():
-        fichier = choix.get(tuple(map(simple, Path(os.fsdecode(dossier)).parts)))
+        fichier = choix.get(cle_dossier(os.fsdecode(dossier)))
         image = fichier.read_bytes() if fichier and fichier.is_file() else None
         if not est_image(image):
             continue
         a_part = dossier in d_artiste or Path(os.fsdecode(dossier)).parts[0] in (HUMOUR, A_IDENTIFIER)       # une piste identifiée plus tard partirait avec la mauvaise image
         for r in chansons if not a_part else ():
             chanson = MUSIQUE / os.fsdecode(r['chemin'])
-            if chanson.exists() and pochette_de(chanson) != image:
+            if chanson.exists() and not pochette_de(chanson):       # les autres la prennent avec mettre-photos, qui garde l'ancienne
                 RATES.tenter(liste, r['id'], illustrer, liste, r, image)
         with verrou('musique'):
             mises += remplacer_cover(MUSIQUE / os.fsdecode(dossier), image)
@@ -3403,6 +3446,9 @@ def completer():
         rates = {}
     for dossier in rates:       # le site n'a pas répondu : une image simple en attendant la prochaine fois
         poser_dessin(dossier)
+    verifier_pochettes(liste)
+    if PHOTOS_ACCEPTEES.exists():
+        mettre_photos(liste)
     if RATES.chansons:
         print(f'⚠ {pluriel(len(RATES.chansons), "chanson pose problème et reste", "chansons posent problème et restent")} où elles étaient, rien n\'est perdu. '
               'La liste :  importer-musique details', flush=True)
@@ -3413,6 +3459,250 @@ def completer():
     if incompletes and liste.en_attente(1)[1] == 0:
         print(f'🏷 Il manque le titre, l\'artiste ou l\'album de {pluriel(incompletes, "chanson", "chansons")}. '
               'Pour que je les reconnaisse au son :  importer-musique reconnaitre', flush=True)
+
+
+# ───────── La même image dans toutes les chansons d'un dossier ─────────
+
+def convertir_image(image, *options):
+    """L'image passée dans ffmpeg, ou None. Seulement du JPEG ou du PNG : rien d'autre n'est ouvert."""
+    format_ = 'png_pipe' if image.startswith(b'\x89PNG') else 'jpeg_pipe'
+    try:
+        r = subprocess.run(['ffmpeg', '-v', 'error', '-protocol_whitelist', 'pipe', '-f', format_, '-i', 'pipe:0', '-frames:v', '1', *options, 'pipe:1'],
+                           input=image, capture_output=True, timeout=60)
+    except subprocess.TimeoutExpired:
+        return None
+    return r.stdout if r.returncode == 0 else None
+
+
+def petite_image(image):
+    """Un JPEG simple d'au plus 500 pixels : certaines radios de char n'affichent ni le PNG, ni les grosses images."""
+    cote = f'min({PHOTO_MAX}\\,'
+    return convertir_image(image, '-vf', f"scale=w='{cote}iw)':h='{cote}ih)':force_original_aspect_ratio=decrease:force_divisible_by=2",
+                           '-pix_fmt', 'yuvj420p', '-c:v', 'mjpeg', '-q:v', '3', '-map_metadata', '-1', '-f', 'image2pipe')
+
+
+def de_video(image):
+    """Vrai pour une image de vidéo : elle n'est pas carrée, ou elle a des bandes noires en haut et en bas."""
+    taille = 32
+    gris = convertir_image(image, '-vf', f'scale={taille}:{taille},format=gray', '-f', 'rawvideo') or b''
+    forme = re.match(rb'P5\s+(\d+)\s+(\d+)', convertir_image(image, '-vf', 'format=gray', '-c:v', 'pgm', '-f', 'image2pipe') or b'')
+    if len(gris) != taille * taille or not forme:
+        return False
+    large, haut = map(int, forme.groups())
+    bandes, milieu = gris[:taille * 3] + gris[-taille * 3:], gris[taille * 10:taille * 22]
+    return not 0.87 < large / haut < 1.15 or max(bandes) < 24 and sum(milieu) > 40 * len(milieu)
+
+
+def empreinte_image(image):
+    """64 bits qui se ressemblent quand les images se ressemblent, peu importe leur taille."""
+    gris = convertir_image(image, '-vf', 'scale=9:8:flags=area,format=gray', '-f', 'rawvideo') or b''
+    return sum((gris[9 * y + x] > gris[9 * y + x + 1]) << (8 * y + x) for y in range(8) for x in range(8)) if len(gris) == 72 else None
+
+
+def pareilles(a, b):
+    a, b = empreinte_image(a), empreinte_image(b)
+    return a is not None and b is not None and (a ^ b).bit_count() <= IMAGE_DIFFERENTE
+
+
+def chercher_mieux(dossier, chansons, d_artiste):
+    """La pochette officielle d'un album, ou la photo d'un artiste, ou None. Peut lever SiteMuet."""
+    artiste, album = Path(os.fsdecode(dossier)).parts
+    if d_artiste:
+        titres = [PISTE.sub('', Path(os.fsdecode(r['chemin'])).stem, count=1) for r in chansons]
+        return photo_artiste(artiste) or par_chanson(artiste, titres) or sur_deezer(artiste, titres)
+    image = album_sur_deezer(VARIES if simple(artiste) in NOMS_VARIES else artiste, nom_album(album))
+    if est_image(image):
+        return image
+    image, _, raison = chercher_album(artiste, album)
+    if raison:
+        raise SiteMuet(raison)
+    return image
+
+
+def pourquoi_douter(image, chansons, d_artiste):
+    """« video », ou « melange » quand chaque chanson de l'album a sa propre image : celle du dossier vient alors d'une seule chanson."""
+    if de_video(image):
+        return 'video'
+    if d_artiste:
+        return ''
+    images = {somme_image(i): i for i in filter(None, (pochette_de(MUSIQUE / os.fsdecode(r['chemin'])) for r in chansons))}
+    images.pop(somme_image(image), None)
+    return 'melange' if any(not pareilles(image, i) for i in images.values()) else ''
+
+
+def lire_vues():
+    try:
+        return json.loads(PHOTOS_VUES.read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return {}
+
+
+def etat_cover(cover):
+    s = cover.stat()
+    return [s.st_size, s.st_mtime_ns]
+
+
+def verifier_cover(dossier, chansons, cover, d_artiste):
+    """Donne le verdict pour cette pochette : « bonne », « changee », ou la raison du doute. Peut lever SiteMuet."""
+    image, nom = cover.read_bytes(), os.fsdecode(dossier)
+    doute = pourquoi_douter(image, chansons, d_artiste)
+    if d_artiste and not doute:
+        return 'bonne'
+    officielle = chercher_mieux(dossier, chansons, d_artiste)
+    if not est_image(officielle):
+        return doute or 'bonne'
+    if pareilles(image, officielle):
+        return 'bonne'
+    if not doute:       # elle est carrée et la même dans toutes les chansons : peut-être une autre édition. La personne décide
+        return 'differente'
+    garder_image(image)
+    with verrou('musique'):
+        if not (MUSIQUE / nom).is_dir():
+            return doute
+        remplacer_cover(MUSIQUE / nom, officielle)
+    horodater(DETAILS, f'🖼 pochette remplacée : {nom}  (avant : {somme_image(image)})')
+    return 'changee'
+
+
+def verifier_pochettes(liste):
+    """Les mauvaises pochettes sont remplacées si l'officielle est trouvée. Les autres doutes sont notés pour la personne. Chaque pochette est regardée une fois."""
+    avant, vues, d_artiste, choisies = lire_vues(), {}, dossiers_d_artistes(liste), pochettes_choisies()
+    albums, avancement, changees, de_suite = albums_de_la_tour(liste), Avancement('Vérification des pochettes'), 0, 0
+    for i, (dossier, chansons) in enumerate(albums.items()):
+        avancement.montrer(i, len(albums))
+        nom = os.fsdecode(dossier)
+        cover = next((MUSIQUE / nom).glob('cover.*'), None)
+        if not cover or cle_dossier(nom) in choisies or cle_dossier(nom)[0] in (simple(HUMOUR), simple(A_IDENTIFIER)) or not a_une_pochette(dossier):
+            continue
+        if avant.get(nom, [])[:2] == etat_cover(cover):
+            vues[nom] = avant[nom]
+            continue
+        if de_suite >= RATES_MAX:       # un site est en panne : les autres seront regardées la prochaine fois
+            continue
+        try:
+            verdict, de_suite = verifier_cover(dossier, chansons, cover, dossier in d_artiste), 0
+        except SiteMuet:
+            de_suite += 1
+            continue
+        except Exception as e:      # une chanson abîmée ou une réponse bizarre d'un site
+            horodater(DETAILS, f'⚠ pochette pas vérifiée ({type(e).__name__} : {e}) : {nom}')
+            continue
+        changees += verdict == 'changee'
+        cover = next((MUSIQUE / nom).glob('cover.*'), None)
+        if cover:
+            vues[nom] = [*etat_cover(cover), verdict]
+        if i % 50 == 0:
+            noter_vues({**avant, **vues})
+    noter_vues(vues)
+    if changees:
+        print(f'🖼 {pluriel(changees, "mauvaise pochette remplacée", "mauvaises pochettes remplacées")} par la vraie.', flush=True)
+    douteuses = sum(v[2] in DOUTES for v in vues.values())
+    if changees or douteuses:
+        print(f'❓ {pluriel(douteuses, "pochette à vérifier", "pochettes à vérifier")}. La liste :  importer-musique photos-a-voir', flush=True)
+
+
+def noter_vues(vues):
+    temp = IMPORT / 'nom-photos-vues'
+    temp.write_text(json.dumps(vues, ensure_ascii=False), encoding='utf-8')
+    os.replace(temp, PHOTOS_VUES)
+
+
+def photos_a_voir():
+    ouvrir_noms()
+    vues = {nom: v[2] for nom, v in sorted(lire_vues().items()) if (MUSIQUE / nom).is_dir()}
+    for verdict, titre in {**DOUTES, 'changee': '🖼 Changées pour la vraie pochette (l\'ancienne est gardée)'}.items():
+        noms = [n for n, v in vues.items() if v == verdict]
+        if noms:
+            print(f'{titre} :', *(f'  {n}' for n in noms), '', sep='\n')
+    if not any(v in (*DOUTES, 'changee') for v in vues.values()):
+        print('Aucune pochette à vérifier.')
+
+
+def garder_image(image):
+    """Une image d'avant, gardée une seule fois même si toutes les chansons d'un album ont la même."""
+    nom = somme_image(image)
+    PHOTOS_AVANT.mkdir(exist_ok=True)
+    poser_fichier(PHOTOS_AVANT / nom, image)
+    return nom
+
+
+def mettre_photo(liste, chanson, petite, mise):
+    """Vrai si la chanson a pris l'image. Celle d'avant est gardée, seulement la première fois."""
+    fichier = MUSIQUE / os.fsdecode(chanson['chemin'])
+    ancienne = image_dans(fichier)
+    if somme_image(ancienne or b'') != mise:
+        if place() < 2 * len(ancienne or b''):
+            return False
+        with liste.base:
+            liste.base.execute('INSERT OR IGNORE INTO photos VALUES (?,?,NULL,NULL)', (chanson['id'], garder_image(ancienne) if ancienne else ''))
+        liste.graver()
+        if not illustrer(liste, chanson, petite):
+            return False
+    with liste.base:
+        liste.base.execute('INSERT INTO photos VALUES (?,?,?,?) ON CONFLICT(chanson) DO UPDATE SET mise=excluded.mise, date=excluded.date',
+                           (chanson['id'], mise, mise, liste.chanson(chanson['id'])['date']))
+    return True
+
+
+def mettre_photos(liste):
+    """Toutes les chansons d'un dossier prennent l'image de son cover.jpg, y compris dans « Solo ». Le son ne change pas."""
+    deja = {r['chanson']: (r['mise'], r['date']) for r in liste.base.execute('SELECT * FROM photos')}
+    logos = {dessin(n) for n in ('album', 'mix', 'solo', 'rebassed', 'humour')}
+    logos |= {f.read_bytes() for cle, f in pochettes_choisies().items() if cle[0] in (simple(HUMOUR), simple(A_IDENTIFIER)) and f.is_file()}
+    chansons = [r for r in liste.base.execute('SELECT id, chemin, date FROM chansons ORDER BY chemin').fetchall() if not r['chemin'].startswith(os.fsencode(A_TRIER))]
+    avancement, images, mises, sans = Avancement('Photo dans chaque chanson'), {}, 0, 0
+    for i, r in enumerate(chansons):
+        avancement.montrer(i, len(chansons))
+        dossier = dossier_album(r['chemin'])
+        if dossier not in images:
+            cover = next((MUSIQUE / os.fsdecode(dossier)).glob('cover.*'), None)
+            image = cover.read_bytes() if cover else b''
+            petite = petite_image(image) if est_image(image) else None
+            images = {dossier: (petite, somme_image(petite) if petite else '')}     # une seule à la fois dans la mémoire
+            if petite and image in logos:
+                noter_logo(images[dossier][1])
+        petite, mise = images[dossier]
+        if petite and deja.get(r['id']) != (mise, r['date']) and (MUSIQUE / os.fsdecode(r['chemin'])).is_file():
+            faite = RATES.tenter(liste, r['id'], mettre_photo, liste, r, petite, mise)
+            mises, sans = mises + bool(faite), sans + (faite is False)
+    if mises:
+        print(f'🖼 {pluriel(mises, "chanson a", "chansons ont")} maintenant la photo de leur dossier. Pour revenir en arrière :  importer-musique annuler-photos', flush=True)
+    if sans:
+        print(f'⚠ {pluriel(sans, "chanson ne peut pas", "chansons ne peuvent pas")} garder une image (WAV, WMA…), ou il manque de place.', flush=True)
+
+
+def noter_logo(numero):
+    if not LOGOS.is_file() or numero not in LOGOS.read_text().split():
+        with open(LOGOS, 'a', encoding='utf-8') as f:
+            f.write(numero + '\n')
+
+
+def demander_photos():
+    ouvrir_noms()
+    print('Toutes les chansons vont prendre la photo du cover.jpg de leur dossier. Les anciennes images sont gardées, et le son ne change pas.')
+    if input('Écris OUI pour continuer : ').strip().upper() != 'OUI':
+        raise Refus(ANNULE)
+    PHOTOS_ACCEPTEES.touch()
+    subprocess.run(['sudo', 'systemctl', 'restart', '--no-block', 'importer-musique-noms.service'], check=True)
+    print('✔ C\'est parti. Tu peux fermer le Terminal. Pour voir où c\'est rendu :  importer-musique')
+
+
+def annuler_photos():
+    """Chaque chanson reprend l'image qu'elle avait, ou aucune."""
+    liste = ouvrir_noms()
+    if service_actif('importer-musique*.service'):
+        raise Refus('❌ La tour travaille encore sur ta musique. Tape « importer-musique » pour voir où c\'est rendu, et recommence après.')
+    PHOTOS_ACCEPTEES.unlink(missing_ok=True)
+    lignes = liste.base.execute('SELECT c.*, p.avant FROM photos p JOIN chansons c ON c.id = p.chanson ORDER BY c.chemin').fetchall()
+    avancement, faites = Avancement('Anciennes images'), 0
+    for i, r in enumerate(lignes):
+        avancement.montrer(i, len(lignes))
+        ancienne = (PHOTOS_AVANT / r['avant']).read_bytes() if r['avant'] else None
+        if RATES.tenter(liste, r['id'], illustrer, liste, r, ancienne):
+            with liste.base:
+                liste.base.execute('DELETE FROM photos WHERE chanson=?', (r['id'],))
+            faites += 1
+    print(f'✔ {pluriel(faites, "chanson a repris", "chansons ont repris")} son ancienne image.' if faites < 2 else f'✔ {faites} chansons ont repris leur ancienne image.')
 
 
 # ───────── 7. Remettre la clé au propre ─────────
@@ -3747,7 +4037,8 @@ def montrer(fichier, lignes, rien):
 A_TAPER = {'connecter': connecter, 'ranger-cle': demander_rangement, 'reconnaitre': demander_reconnaissance, 'liste-noms': liste_noms,
            'appliquer-noms': appliquer_noms, 'annuler-noms': annuler_noms, 'annuler-corrections': annuler_corrections, 'artiste': donner_artiste, 'annuler-solo': annuler_solo, 'remettre-solo': remettre_solo,
            'doubles': montrer_doubles, 'annuler-doubles': annuler_doubles, 'bilan': montrer_bilan, 'tout-ranger': tout_ranger,
-           'liste-doublons': liste_doublons, 'annuler-doublons': annuler_doublons, 'humour': mettre_dans_humour}
+           'liste-doublons': liste_doublons, 'annuler-doublons': annuler_doublons, 'humour': mettre_dans_humour,
+           'mettre-photos': demander_photos, 'annuler-photos': annuler_photos, 'photos-a-voir': photos_a_voir}
 TRAVAUX = {'copier': copier_cle, 'trier': trier, 'completer': completer, 'reconnaitre': reconnaitre, 'ranger': ranger_cle}
 
 
