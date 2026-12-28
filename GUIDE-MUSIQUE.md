@@ -85,6 +85,10 @@ Après chaque tri, la tour cherche les pochettes qui manquent sur [MusicBrainz](
 
 Une image choisie à la main passe avant toutes les autres et n'est jamais remplacée : mets-la dans `serveur/musique/pochettes/`, avec son dossier dans `choix.json` (« Artiste/Album »), puis relance `tout-ranger.sh`. Un mix ou une compilation sans pochette trouvée prend `mix.jpg`, et le reste prend le disque gris (`album.jpg`). Une vraie pochette trouvée plus tard les remplace.
 
+La tour vérifie aussi chaque pochette une fois. Une image de vidéo, ou l'image d'une seule chanson, est remplacée par la pochette officielle si l'artiste et l'album correspondent. Les doutes sont dans `importer-musique photos-a-voir`.
+
+En dernier, `importer-musique mettre-photos` met la photo du `cover.jpg` dans toutes les chansons de chaque dossier, y compris `Solo`, pour qu'elle se voie aussi sur une radio de char. Le son ne change pas. Pour remettre les anciennes images : `importer-musique annuler-photos`.
+
 `importer-musique bilan` dit combien d'albums ont une pochette, et lesquels n'en ont pas. Dans Jellyfin, il faut relancer une analyse de la bibliothèque pour les voir.
 
 ## Les albums en double
