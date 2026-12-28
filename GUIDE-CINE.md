@@ -35,6 +35,10 @@ Ciné montre un code. Scanne le code QR avec l'iPhone, connecte-toi à Jellyfin 
 
 Aucun bon choix ? Prends **Aucun de ceux-là** : Ciné garde le titre que tu as écrit.
 
+## Français du Québec
+
+Dans **Bas > Réglages**, Ciné écrit **Français (QC)** ou **Français (France)** quand le fichier le dit. Les DVD ne le disent presque jamais. Dans ce cas, choisis une piste en français, écoute, puis prends **C'est celle du Québec** dans le même menu. Ciné s'en souvient pour ce film et la met en premier.
+
 ## Bandes-annonces
 
 - **À l'accueil** : reste 2 secondes sur un film, et sa bande-annonce part en haut. Reste encore 10 secondes, et elle prend tout l'écran. Retour l'arrête, le centre ouvre le film.
