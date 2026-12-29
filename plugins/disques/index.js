@@ -13,6 +13,7 @@ const { juger, details } = require('./sante');
 const FICHIER = path.join(__dirname, '..', '..', 'disques.json');
 const SANTE = '/run/sante-disques/sante.json';
 const MINUTE = 60000, JOUR = 24 * 60 * MINUTE;
+const MUSIQUE = '/mnt/musique';
 const VERIFIER = 5 * MINUTE;
 const VIEUX = 2 * 60 * MINUTE;       // la santé est lue aux 30 minutes : après 2 h, quelque chose ne roule plus
 const DISPARU = 8 * MINUTE;          // absent à deux vérifications de suite, pas juste une seconde
@@ -48,6 +49,16 @@ function espaces(d, montes) {
   const noms = [...points].filter(p => p && !/^\/(boot|snap)/.test(p)).sort((a, b) => a.localeCompare(b)).map(stats.nomDisque);
   const ici = noms.length && Number(d.fssize) > 0 ? [{ nom: noms.join(' · '), total: Number(d.fssize), libre: Number(d.fsavail) }] : [];
   return ici.concat(...(d.children || []).map(e => espaces(e, montes)));
+}
+
+// La musique partage l'espace d'un disque de films : on montre la place qu'elle prend.
+// Compter prend du temps : c'est fait à part, une fois par heure, quand le disque n'a rien d'autre à faire. La page n'attend jamais.
+let musique = 0;
+function peserMusique() {
+  execFile(commande('nice'), ['-n', '19', commande('ionice'), '-c', '3', commande('du'), '-s', '--block-size=1', MUSIQUE], { timeout: 30 * MINUTE }, (err, sortie) => {
+    const n = Number.parseInt(sortie, 10);   // un dossier illisible donne une erreur, mais le total est bon quand même
+    if (n > 0 && !err?.killed) musique = n;
+  });
 }
 
 function lireSante() {
@@ -118,6 +129,10 @@ module.exports = () => {
     } catch (e) { console.error('[disques] ' + e.message); }
     finally { enCours = false; }
   }
+  if (fs.existsSync(MUSIQUE)) {
+    peserMusique();
+    setInterval(peserMusique, 60 * MINUTE);
+  }
   setTimeout(verifier, 20000);
   setInterval(verifier, VERIFIER);
 
@@ -135,7 +150,10 @@ module.exports = () => {
     },
     async status() {
       const { presents, partis, sante } = await lire();
-      return { disques: presents.concat(partis), espaces: stats.mesurer().disques, installe: !!sante, lu: sante?.t, vieux: !!sante && Date.now() - sante.t > VIEUX };
+      const reserves = stats.mesurer().disques;
+      // Si la musique a sa propre partition, elle est déjà dans la liste
+      const partage = !reserves.some(e => e.point === MUSIQUE) && [...montages().values()].some(p => p.has(MUSIQUE));
+      return { disques: presents.concat(partis), espaces: reserves, musique: partage ? { taille: musique } : null, installe: !!sante, lu: sante?.t, vieux: !!sante && Date.now() - sante.t > VIEUX };
     },
   };
 };
