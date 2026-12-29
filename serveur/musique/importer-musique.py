@@ -3542,14 +3542,14 @@ def pareilles(a, b):
     return a is not None and b is not None and (a ^ b).bit_count() <= IMAGE_DIFFERENTE
 
 
-def chercher_mieux(dossier, chansons, d_artiste):
-    """La pochette officielle d'un album, ou la photo d'un artiste, ou None. Peut lever SiteMuet."""
+def chercher_mieux(dossier, chansons, d_artiste, partout=True):
+    """La pochette officielle d'un album, ou la photo d'un artiste, ou None. Sans « partout », seulement sur Deezer, qui répond vite. Peut lever SiteMuet."""
     artiste, album = Path(os.fsdecode(dossier)).parts
     if d_artiste:
         titres = [PISTE.sub('', Path(os.fsdecode(r['chemin'])).stem, count=1) for r in chansons]
         return photo_artiste(artiste) or par_chanson(artiste, titres) or sur_deezer(artiste, titres)
     image = album_sur_deezer(VARIES if simple(artiste) in NOMS_VARIES else artiste, nom_album(album))
-    if est_image(image):
+    if est_image(image) or not partout:
         return image
     image, _, raison = chercher_album(artiste, album)
     if raison:
@@ -3586,7 +3586,12 @@ def verifier_cover(dossier, chansons, cover, d_artiste):
     doute = pourquoi_douter(image, chansons, d_artiste)
     if d_artiste and not doute:
         return 'bonne'
-    officielle = chercher_mieux(dossier, chansons, d_artiste)
+    try:
+        officielle = chercher_mieux(dossier, chansons, d_artiste, partout=bool(doute))
+    except SiteMuet:
+        if not doute:
+            raise
+        officielle = None       # la personne la voit dans sa liste, au lieu d'attendre le site à chaque rangement
     if not est_image(officielle):
         return doute or 'bonne'
     if pareilles(image, officielle):
