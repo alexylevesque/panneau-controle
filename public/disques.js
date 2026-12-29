@@ -17,6 +17,10 @@
   function espace(e) {
     return '<div class="ph-card dq-e"><small>' + esc(e.nom) + '</small><b>' + taille(e.libreGo * 1e9) + '<i>libres sur ' + taille(e.totalGo * 1e9) + '</i></b>' + barre(e.pct) + '</div>';
   }
+  // La musique est sur un disque de films : l'espace libre est déjà compté dans Films
+  function musique(m) {
+    return '<div class="ph-card dq-e"><small>Musique</small><b>' + (m.taille ? taille(m.taille) + '<i>de chansons</i>' : '…<i>je compte tes chansons</i>') + '</b><p>Partage l\'espace libre des films</p></div>';
+  }
   function mesure(nom, valeur) { return '<div><small>' + nom + '</small><b>' + valeur + '</b></div>'; }
   function sante(d) {
     if (d.disparu) return ['mal', 'Disparu'];
@@ -61,7 +65,7 @@
       var lache = r.disques.filter(function (d) { return d.rang === 2; }).length;
       $('navDisquesPt').className = lache ? 'on' : '';
       window.dqLache = lache;
-      var h = avis(r) + '<div class="section">Espace libre</div><div class="dq-g">' + r.espaces.map(espace).join('') + '</div>' +
+      var h = avis(r) + '<div class="section">Espace libre</div><div class="dq-g">' + r.espaces.map(espace).join('') + (r.musique ? musique(r.musique) : '') + '</div>' +
         '<div class="section">Santé des disques' + (r.lu ? '<small>Lue à ' + new Date(r.lu).getHours() + ':' + two(new Date(r.lu).getMinutes()) + '</small>' : '') + '</div>' +
         '<div class="dq-g">' + r.disques.sort(function (a, b) { return (b.rang || 0) - (a.rang || 0); }).map(disque).join('') + '</div>';
       if (h === avant) return;   // rien de neuf : la tablette est lente, on ne redessine pas
