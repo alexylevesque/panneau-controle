@@ -23,7 +23,7 @@
     return RANGS[d.rang] || ['', 'Santé inconnue'];
   }
   // « WDC WD20EFRX-68EUZN0 » -> « WD20EFRX » : la marque est déjà dans le titre
-  function modele(m) { return m.replace(/^(WDC|SAMSUNG|TOSHIBA) /i, '').split('-')[0]; }
+  function modele(m) { return m.replace(/^(WDC|SAMSUNG|TOSHIBA) (SSD )?/i, '').split('-')[0]; }
   function occupation(d) {
     if (d.disparu) return '';
     if (!d.espaces.length) return '<p class="dq-ou">Pas encore utilisé</p>';

@@ -22,29 +22,43 @@ const MARQUES = [[/^(WDC|WD)/i, 'Western Digital'], [/^samsung/i, 'Samsung'], [/
 
 function lsblk() {
   return new Promise((resolve, reject) => {
-    execFile(commande('lsblk'), ['-Jbo', 'NAME,TYPE,TRAN,MODEL,SERIAL,SIZE,ROTA,MOUNTPOINT,FSSIZE,FSAVAIL'], { timeout: 15000 }, (err, sortie) => {
+    execFile(commande('lsblk'), ['-Jbo', 'NAME,MAJ:MIN,TYPE,TRAN,MODEL,SERIAL,SIZE,ROTA,MOUNTPOINT,FSSIZE,FSAVAIL'], { timeout: 15000 }, (err, sortie) => {
       if (err) return reject(err);
       try { resolve(JSON.parse(sortie).blockdevices); } catch (e) { reject(e); }
     });
   });
 }
 
+// Où chaque partition est montée (« 8:33 » : ['/mnt/films-2', '/mnt/musique']). lsblk donne un seul endroit par partition,
+// et la musique est un dossier du disque de films, montré ailleurs (voir serveur/agrandir-musique.sh).
+function montages() {
+  const m = new Map();
+  let lignes = [];
+  try { lignes = fs.readFileSync('/proc/self/mountinfo', 'utf8').split('\n'); } catch (e) { /* lsblk suffit */ }
+  for (const l of lignes) {
+    const [, , numero, racine, point] = l.split(' ');
+    if (point && (racine === '/' || /^\/(home|mnt|media|srv)\//.test(point))) m.set(numero, (m.get(numero) || new Set()).add(point));
+  }
+  return m;
+}
+
 // Tout ce qui est monté à partir de ce disque, même à travers un RAID ou un LVM
-function espaces(d) {
-  const ici = d.mountpoint && Number(d.fssize) > 0 && !/^\/(boot|snap)/.test(d.mountpoint)
-    ? [{ nom: stats.nomDisque(d.mountpoint), total: Number(d.fssize), libre: Number(d.fsavail) }] : [];
-  return ici.concat(...(d.children || []).map(espaces));
+function espaces(d, montes) {
+  const points = new Set([d.mountpoint, ...(montes.get(d['maj:min']) || [])]);
+  const noms = [...points].filter(p => p && !/^\/(boot|snap)/.test(p)).sort((a, b) => a.localeCompare(b)).map(stats.nomDisque);
+  const ici = noms.length && Number(d.fssize) > 0 ? [{ nom: noms.join(' · '), total: Number(d.fssize), libre: Number(d.fsavail) }] : [];
+  return ici.concat(...(d.children || []).map(e => espaces(e, montes)));
 }
 
 function lireSante() {
   try { return JSON.parse(fs.readFileSync(SANTE, 'utf8')); } catch (e) { return null; }   // pas encore installé
 }
 
-function decrire(d, sante) {
+function decrire(d, sante, montes) {
   const modele = (d.model || '').trim(), ssd = !d.rota, s = sante?.disques[d.serial || d.name];
   const marque = MARQUES.find(m => m[0].test(modele));
   return { cle: d.serial || d.name, marque: marque ? marque[1] : modele || 'Disque', modele, serie: (d.serial || '').slice(-4), ssd,
-    taille: Number(d.size), espaces: espaces(d), ...juger(s, ssd), ...details(s, ssd) };
+    taille: Number(d.size), espaces: espaces(d, montes), ...juger(s, ssd), ...details(s, ssd) };
 }
 
 const nommer = d => d.marque + ' de ' + (d.taille >= 1e12 ? (d.taille / 1e12).toFixed(1).replace(/\.0$/, '').replace('.', ',') + ' To' : Math.round(d.taille / 1e9) + ' Go');
@@ -60,8 +74,8 @@ module.exports = () => {
   }
 
   async function lire() {
-    const sante = lireSante();
-    const presents = (await lsblk()).filter(d => d.type === 'disk' && INTERNES.has(d.tran) && Number(d.size) > 0).map(d => decrire(d, sante));
+    const sante = lireSante(), montes = montages();
+    const presents = (await lsblk()).filter(d => d.type === 'disk' && INTERNES.has(d.tran) && Number(d.size) > 0).map(d => decrire(d, sante, montes));
     const cles = new Set(presents.map(d => d.cle));
     const partis = Object.entries(vus).filter(([cle, v]) => !cles.has(cle) && Date.now() - v.vu > DISPARU)
       .map(([cle, v]) => ({ cle, marque: v.marque, modele: v.modele, serie: v.serie, taille: v.taille, ssd: v.ssd, disparu: true, rang: 2, espaces: [],
