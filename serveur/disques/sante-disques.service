@@ -1,0 +1,15 @@
+[Unit]
+Description=Lecture de la santé des disques pour le panneau
+
+[Service]
+Type=oneshot
+UMask=0022
+ExecStart=/usr/local/bin/sante-disques
+RuntimeDirectory=sante-disques
+RuntimeDirectoryPreserve=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+NoNewPrivileges=yes
+Nice=10
