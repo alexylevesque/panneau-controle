@@ -387,6 +387,7 @@
     if (c && c.joue) p.push(c.m.titre + ' joue sur l\'iPhone');
     if (imp && imp.connecte && imp.etat === 'RUNNING') p.push('impression à ' + (imp.pourcent || 0) + ' %');
     if (METEO && METEO.description) p.push(String(METEO.description).toLowerCase() + ' dehors');
+    if (window.dqLache) p.unshift('attention, un disque de la tour a un problème');
     var t = p.join(' · ') || 'Tout est calme à la maison';
     mettre('atSous', esc(t.charAt(0).toUpperCase() + t.slice(1)));
   }

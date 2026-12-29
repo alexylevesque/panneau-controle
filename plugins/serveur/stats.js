@@ -141,4 +141,4 @@ function appareil() {
     vu: dernier.t, connecte: true, bluetooth: true, ilYa: 0, raccourci: true, stats: dernier };
 }
 
-module.exports = { ACTIF, appareil, mesurer: () => dernier || (ACTIF ? mesurer() : null) };
+module.exports = { ACTIF, appareil, nomDisque, mesurer: () => dernier || (ACTIF ? mesurer() : null) };

@@ -1534,6 +1534,7 @@
 <link rel="stylesheet" href="/accueil.css">
 <link rel="stylesheet" href="/pages.css">
 <link rel="stylesheet" href="/musique.css">
+<link rel="stylesheet" href="/disques.css">
 <script src="/lib/qrcode.js"></script>
 </head>
 <body>
@@ -1558,6 +1559,7 @@
   <symbol id="i-pompe" viewBox="0 0 24 24"><path d="M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0v-6.998a2 2 0 0 0-.59-1.42L18 5" /><path d="M14 21V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v16" /><path d="M2 21h13" /><path d="M3 9h11" /></symbol>
   <symbol id="i-colis" viewBox="0 0 24 24"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z" /><path d="M12 22V12" /><polyline points="3.29 7 12 12 20.71 7" /><path d="m7.5 4.27 9 5.15" /></symbol>
   <symbol id="i-ordi" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="3" rx="2" /><line x1="8" x2="16" y1="21" y2="21" /><line x1="12" x2="12" y1="17" y2="21" /></symbol>
+  <symbol id="i-disque" viewBox="0 0 24 24"><line x1="22" x2="2" y1="12" y2="12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/><line x1="6" x2="6.01" y1="16" y2="16"/><line x1="10" x2="10.01" y1="16" y2="16"/></symbol>
   <symbol id="i-serveur" viewBox="0 0 24 24"><rect width="20" height="8" x="2" y="2" rx="2" ry="2" /><rect width="20" height="8" x="2" y="14" rx="2" ry="2" /><line x1="6" x2="6.01" y1="6" y2="6" /><line x1="6" x2="6.01" y1="18" y2="18" /></symbol>
   <symbol id="i-cloche" viewBox="0 0 24 24"><path d="M10.268 21a2 2 0 0 0 3.464 0" /><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326" /></symbol>
   <symbol id="i-reglages" viewBox="0 0 24 24"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" /><circle cx="12" cy="12" r="3" /></symbol>
@@ -2204,6 +2206,11 @@
   </div>
 
   <!-- Réglages (pour l'instant : juste la mise à jour) -->
+  <!-- Disques : l'espace libre et la santé de chaque disque de la tour (disques.js, disques.css) -->
+  <div class="view" id="v-disques">
+    <div class="dq-page" id="dqPage"><div class="mq-vide">Je regarde tes disques…</div></div>
+  </div>
+
   <div class="view" id="v-reglages">
     <div class="rg-side" id="rgSide"><a data-rg="ecran" class="on"><span class="rg-ic" style="background:#5856d6"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9c0-.5 0-1-.1-1.4A5.5 5.5 0 0 1 12.4 3.1C12.3 3 12.1 3 12 3z"/></svg></span>Écran</a><a data-rg="accueil"><span class="rg-ic" style="background:#ff9500"><svg viewBox="0 0 24 24"><path d="M3 3h8v8H3zm10 0h8v8h-8zM3 13h8v8H3zm10 0h8v8h-8z"/></svg></span>Accueil</a><a data-rg="imprimante"><span class="rg-ic" style="background:#34c759"><svg viewBox="0 0 24 24"><path d="M3 2h18a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zm1 2v16h16V4zm2 2h12v2h-5v1.5h1.5L12 12l-2.5-2.5H11V8H6zm1 10h10v2H7z"/></svg></span>Imprimante 3D</a><a data-rg="tablette"><span class="rg-ic" style="background:#30b0c7"><svg viewBox="0 0 24 24"><path d="M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm0 2v14h12V4zm6 15a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/></svg></span>Tablette</a><a data-rg="reveil"><span class="rg-ic" style="background:#ff2d55"><svg viewBox="0 0 24 24"><path d="M12 5a8 8 0 1 0 0 16 8 8 0 0 0 0-16zm0 2a6 6 0 1 1 0 12 6 6 0 0 1 0-12zm-1 2v5l3.5 2.1 1-1.6L13 13V9zM6.3 2.2 2 5.8l1.3 1.5 4.3-3.6zm11.4 0-1.3 1.5 4.3 3.6L22 5.8z"/></svg></span>Réveil</a><a data-rg="systeme"><span class="rg-ic" style="background:#8e8e93"><svg viewBox="0 0 24 24"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1L11 21h4l.4-2.9a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></span>Système</a><a data-rg="plustard"><span class="rg-ic" style="background:#af52de"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 2a8 8 0 1 1 0 16 8 8 0 0 1 0-16zm-1 3v6l5 3 1-1.7-4-2.4V7z"/></svg></span>À faire plus tard</a></div>
     <div class="rg-main">
@@ -2357,6 +2364,7 @@
     <a data-v="ia" aria-label="IA"><svg class="li"><use href="#i-ia"/></svg><span>IA</span></a>
     <a id="navPhotos" style="display:none" aria-label="Photos"><svg class="li"><use href="#i-photo"/></svg><span>Photos</span></a>
     <a id="navMusique" style="display:none" aria-label="Musique"><svg class="li"><use href="#i-note"/></svg><span>Musique</span></a>
+    <a id="navDisques" style="display:none" aria-label="Disques"><svg class="li"><use href="#i-disque"/></svg><span>Disques</span><i id="navDisquesPt"></i></a>
     <div class="vide"></div>
     <a class="extra" id="navCloche" aria-label="Notifications"><svg class="li"><use href="#i-cloche"/></svg><i id="navPt"></i></a>
     <a data-v="reglages" aria-label="Réglages"><svg class="li"><use href="#i-reglages"/></svg><span>Réglages</span></a>
@@ -2420,7 +2428,7 @@
   // ---- Navigation ----
   var navLinks = $('nav').getElementsByTagName('a');
   var SOUS = { imprimante: 'maison', ecran: 'tele', top: 'appareils' };   // pages rangées dans un onglet (ex. Imprimante dans Maison)
-  var TITRES = { accueil: 'Accueil', tele: 'Télé', ecran: 'Temps d\'écran', appareils: 'Appareils', top: 'Top de la semaine', imprimante: 'Imprimante 3D', maison: 'Maison', commissions: 'Commissions', ia: 'IA', photos: 'Photos', musique: 'Musique', reglages: 'Réglages' };
+  var TITRES = { accueil: 'Accueil', tele: 'Télé', ecran: 'Temps d\'écran', appareils: 'Appareils', top: 'Top de la semaine', imprimante: 'Imprimante 3D', maison: 'Maison', commissions: 'Commissions', ia: 'IA', photos: 'Photos', musique: 'Musique', disques: 'Disques', reglages: 'Réglages' };
   var COMPACT = window.matchMedia ? window.matchMedia('(max-width: 700px), (max-height: 520px)') : { matches: false };
   function show(v) {
     if (v === 'tele') setTimeout(npCharger, 0);
@@ -2428,6 +2436,7 @@
     if (v === 'commissions') setTimeout(cmOuvert, 0);
     if (v === 'top') setTimeout(tpCharger, 0);
     if (v === 'musique') setTimeout(mqOuvrir, 0);
+    if (v === 'disques') setTimeout(dqOuvrir, 0);
     for (var i = 0; i < navLinks.length; i++) {
       var a = navLinks[i]; if (!a.getAttribute('data-v')) continue;
       a.className = a.getAttribute('data-v') === (SOUS[v] || v) ? 'on' : '';
@@ -6611,5 +6620,6 @@
 </script>
 <script src="/accueil.js"></script>
 <script src="/musique.js"></script>
+<script src="/disques.js"></script>
 </body>
 </html>

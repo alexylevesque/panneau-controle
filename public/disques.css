@@ -1,0 +1,35 @@
+/* Page Disques : l'espace libre en haut, une carte par disque en bas. Pas de flou ni d'animation, la tablette est vieille. */
+.dq-page { flex: 1; min-width: 0; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.dq-page .section { margin: 4px 6px 10px; } .dq-page .section small { margin-left: 12px; font-size: 14px; color: var(--muted); }
+.dq-g { display: grid; grid-gap: 14px; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); margin-bottom: 18px; }
+.dq-page .ph-card { min-width: 0; margin: 0; }
+.dq-e { padding: 16px 20px 20px; }
+.dq-e small { display: block; font-size: 15px; color: var(--muted); }
+.dq-e b { display: block; margin: 2px 0 10px; font-family: var(--titres); font-size: 34px; font-weight: 400; line-height: 40px; white-space: nowrap; }
+.dq-e b i { margin-left: 8px; font-family: Inter, sans-serif; font-size: 14px; font-style: normal; color: var(--muted); }
+.dq-barre { height: 8px; border-radius: 4px; background: var(--piste); overflow: hidden; }
+.dq-barre i { display: block; height: 100%; border-radius: 4px; background: var(--ok); }
+.dq-barre i.moyen { background: var(--warm); } .dq-barre i.mal { background: var(--bad); }
+.dq-d { display: flex; flex-direction: column; align-items: stretch; padding: 18px 20px 20px; background: var(--c2); }
+.dq-d.mal { border-color: var(--bad); } .dq-d.moyen { border-color: var(--warm); }
+.dq-t { display: flex; align-items: center; } .dq-t > div { min-width: 0; }
+.dq-t .li { flex: none; width: 34px; height: 34px; margin-right: 14px; color: var(--accent); }
+.dq-t b, .dq-t small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dq-t b { font-size: 18px; font-weight: 600; line-height: 24px; } .dq-t small { font-size: 13px; color: var(--muted); }
+.dq-s { align-self: flex-start; margin-top: 14px; padding: 5px 13px; border-radius: 999px; background: var(--glass-on); font-size: 14px; font-weight: 600; }
+.ok .dq-s { color: var(--ok); } .moyen .dq-s { color: var(--warm); } .mal .dq-s { background: var(--bad); color: #2a1010; }
+.jour .mal .dq-s { color: #fff; }
+.dq-r { margin-top: 10px; font-size: 15px; line-height: 21px; }
+.dq-m { display: flex; margin-top: 14px; } .dq-m div { flex: 1; min-width: 0; }
+.dq-m small { display: block; font-size: 13px; color: var(--muted); }
+.dq-m b { font-family: var(--titres); font-size: 26px; font-weight: 400; line-height: 32px; white-space: nowrap; }
+.dq-n { flex: 1; min-height: 14px; }
+.dq-ou { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 14px; } .dq-ou span { flex: none; margin-left: 10px; color: var(--muted); }
+.dq-d button { border: 0; color: var(--txt); font: inherit; font-size: 15px; background: var(--glass-on); }
+.dq-page .dq-avis { display: block; padding: 18px 20px; margin-bottom: 18px; border-color: var(--orange); }
+.dq-avis b { display: block; font-size: 17px; font-weight: 600; } .dq-avis small { font-size: 15px; color: var(--muted); }
+.dq-avis code { display: block; margin-top: 10px; font-size: 13px; line-height: 19px; word-break: break-all; color: var(--muted); -webkit-user-select: text; user-select: text; }
+#navDisquesPt { background: var(--bad); border: 2px solid var(--c1); width: 14px; height: 14px; }
+/* Avec Disques, le menu a 9 sections : un peu plus serré sur les écrans qui ont la hauteur de la tablette ou moins */
+@media (min-width: 701px) and (min-height: 521px) and (max-height: 810px) { .nav a { height: 47px; margin-bottom: 5px; } }
+@media (max-width: 700px), (max-height: 520px) { .dq-g { grid-template-columns: minmax(0, 1fr); } .dq-page { flex: none; overflow: visible; } }
