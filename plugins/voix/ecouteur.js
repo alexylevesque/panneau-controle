@@ -3,7 +3,8 @@
 // openWakeWord n'a pas de modèle « Hey Pablo ». Deux juges doivent dire oui presque en même temps : un petit modèle du nom
 // « Pablo » (nom.js) et la ressemblance avec la voix apprise de la maison (voix.js). Un seul des deux se trompait trop souvent :
 // de loin ou avec la télé, le modèle du nom entendait « Pablo » dans des phrases ordinaires.
-// Dans le silence (silence.js), rien n'est calculé : le son est gardé, puis repris dès qu'il y a du bruit.
+// Dans le silence (silence.js), rien n'est calculé. S'il y a du bruit, un petit modèle (8 fois moins cher que le reste) cherche
+// d'abord une voix : la musique ou la vaisselle ne font pas tout calculer. Le son est gardé, puis repris dès qu'une voix arrive.
 // « Hey Jarvis » (modèle général) sert seulement tant que « Hey Pablo » n'est pas appris.
 const Voix = require('./voix');
 const scoreNom = require('./nom');
@@ -20,7 +21,9 @@ const VOIX_RECENTE = 1.2 * HZ;            // avant de se réveiller, on vérifie
 const VOIX_MIN = 160;                    // ms de voix. Dans le silence, le bruit du micro est très amplifié et peut ressembler au mot
 const ENSEMBLE = 3;                      // blocs : les deux juges n'ont pas toujours leur meilleur score au même instant
 const SPECTRES = 11;                     // blocs de spectre à refaire avant la première empreinte (76 lignes, 8 par bloc, et le contexte)
-const GARDES = SPECTRES + EMP_LONG;      // blocs gardés pendant le silence (2,2 s) : de quoi refaire tout ce que les modèles regardent
+const GARDES = SPECTRES + EMP_LONG;      // blocs gardés quand personne ne parle (2,2 s) : de quoi refaire tout ce que les modèles regardent
+const VOIX_POSSIBLE = 0.2;               // plus bas que ce qu'il faut pour se réveiller (0,4) : dans le doute, on calcule
+const SUITE = 19;                        // blocs calculés après la dernière voix (1,5 s) : le score arrive un peu après le mot
 const VOLUME = 2600, GAIN_MAX = 30;      // volume visé pour la voix, et amplification maximale (quelqu'un loin du micro)
 
 function decaler(tampon, nouveau) {
@@ -38,7 +41,7 @@ class Ecouteur {
     this.juges = [];                     // les derniers avis des deux juges
     this.silence = new Silence();
     this.volume = 0;                     // du dernier bloc, sans amplification
-    this.sautes = [];                    // les derniers blocs du silence, pas encore calculés
+    this.sautes = [];                    // les derniers blocs sans voix, pas encore calculés
     this.jarvis = true;                  // le modèle général « Hey Jarvis » compte aussi
     this.contexte = new Float32Array(BLOC + 480);
     this.mels = new Float32Array(MEL_LONG * MEL);
@@ -55,12 +58,15 @@ class Ecouteur {
     this.mesure = { blocs: 0, energie: 0, score: 0 };
     this.db = -100;                      // volume du micro, sans amplification
     this.vadZero();
+    this.guet = this.vadNeuf();          // la recherche d'une voix, à part de celle qui suit la phrase
+    this.voixReste = SUITE;
   }
 
-  vadZero() {
+  vadNeuf() {
     const zero = () => new this.m.ort.Tensor('float32', new Float32Array(128), [2, 1, 64]);
-    this.h = zero(); this.c = zero();
+    return { h: zero(), c: zero() };
   }
+  vadZero() { this.vad = this.vadNeuf(); }
 
   // Pablo parle : on n'écoute rien pendant ce temps.
   taire(ms) {
@@ -106,8 +112,9 @@ class Ecouteur {
 
   async traiter(brut) {
     const bloc = this.amplifier(brut);
-    const calme = this.silence.ajouter(this.volume) && !this.mot && !this.phrase;
-    const score = calme ? this.sauter(bloc) : await this.scoreJarvis(bloc);
+    const calme = this.silence.ajouter(this.volume);
+    const utile = this.mot || this.phrase || (!calme && await this.voixPossible(bloc));
+    const score = utile ? await this.scoreJarvis(bloc) : this.sauter(bloc);
     decaler(this.recent, bloc);
     this.mesurer(brut, score);
     if (this.mot) return this.suivreMot(bloc);
@@ -127,14 +134,21 @@ class Ecouteur {
     this.signaler({ type: 'eveil', score, voix, db: this.db });
   }
 
-  // Silence : on garde le bloc sans rien calculer
+  // Il y a du bruit : est-ce que ça peut être quelqu'un qui parle, ou qui vient de parler ?
+  async voixPossible(bloc) {
+    if (await this.probParole(bloc, this.guet) > VOIX_POSSIBLE) this.voixReste = SUITE;
+    else if (this.voixReste > 0) this.voixReste--;
+    return this.voixReste > 0;
+  }
+
+  // Personne ne parle : on garde le bloc sans rien calculer
   sauter(bloc) {
     this.sautes.push(bloc);
     if (this.sautes.length > GARDES) this.sautes.shift();
     return 0;
   }
 
-  // Le bruit revient : on refait ce que les modèles auraient vu juste avant, pour ne pas perdre le début du mot
+  // Une voix arrive : on refait ce que les modèles auraient vu juste avant, pour ne pas perdre le début du mot
   async rattraper() {
     const blocs = this.sautes;
     this.sautes = [];
@@ -182,15 +196,15 @@ class Ecouteur {
   }
 
   // Probabilité que quelqu'un parle (marche aussi avec de la musique derrière)
-  async probParole(bloc) {
+  async probParole(bloc, vad = this.vad) {
     const { ort, parole } = this.m;
     let max = 0;
     for (let i = 0; i < BLOC; i += BLOC / 2) {
       const r = await parole.run({
         input: new ort.Tensor('float32', Float32Array.from(bloc.subarray(i, i + BLOC / 2), v => v / 32768), [1, BLOC / 2]),
-        sr: new ort.Tensor('int64', BigInt64Array.from([BigInt(HZ)]), []), h: this.h, c: this.c,
+        sr: new ort.Tensor('int64', BigInt64Array.from([BigInt(HZ)]), []), h: vad.h, c: vad.c,
       });
-      this.h = r.hn; this.c = r.cn;
+      vad.h = r.hn; vad.c = r.cn;
       max = Math.max(max, r.output.data[0]);
     }
     return max;

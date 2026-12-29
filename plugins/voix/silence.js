@@ -6,6 +6,8 @@ const DEPASSE = 1.5;                     // volume par rapport au fond (environ 
 const FENETRE = 63;                      // blocs de 80 ms : 5 s
 const SUITE = 19;                        // blocs calculés après le dernier bruit (1,5 s) : la fin du mot, et les pauses
 
+// Le micro de la tablette bouge d'environ 5 dB même au calme : l'écouteur vérifie donc aussi si c'est une voix (ecouteur.js).
+
 class Silence {
   constructor() {
     this.avant = Infinity;               // le plus bas de la fenêtre précédente
