@@ -858,11 +858,11 @@ class Liste:
 
 
 def chansons_du_dossier(racine):
-    """Les vrais fichiers de musique, sans suivre les liens, et sans les dossiers cachés ni les « ._ » du Mac."""
+    """Les vrais fichiers de musique, sans suivre les liens, et sans les dossiers cachés ni les « ._ » du Mac. Une chanson peut commencer par « .. »."""
     for dossier, sous_dossiers, fichiers in os.walk(racine):
         sous_dossiers[:] = sorted(d for d in sous_dossiers if not d.startswith(('.', '$')) and d not in ('System Volume Information', PAPA))
         for nom in sorted(fichiers):
-            if nom.startswith('.') or os.path.splitext(nom)[1].lower() not in EXTENSIONS:
+            if nom.startswith('._') or os.path.splitext(nom)[1].lower() not in EXTENSIONS:
                 continue
             chemin = os.path.join(dossier, nom)
             try:
@@ -3760,7 +3760,8 @@ def annuler_photos():
 
 COTE = (SOLO, REBASSED, HUMOUR, A_IDENTIFIER)      # ces dossiers restent à côté de « Albums » et « Artistes »
 TEMP_CLE = '.importer-musique.tmp'
-VIEUX_RESTES = re.compile(r'(cover|folder|albumart.*)\.(jpe?g|png)|icon\r|\.ds_store|\._.*|\.pochette\..*|thumbs\.db|desktop\.ini', re.IGNORECASE)
+# L'icône d'un dossier du Mac s'appelle « Icon\r ». Sur une clé ExFAT ou FAT32, Linux lit « Icon\uf00d »
+VIEUX_RESTES = re.compile(r'(cover|folder|albumart.*)\.(jpe?g|png)|icon[\r\uf00d]|\.ds_store|\._.*|\.pochette\..*|thumbs\.db|desktop\.ini', re.IGNORECASE)
 
 
 class Illisible(Exception):
