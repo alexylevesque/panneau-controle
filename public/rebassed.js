@@ -1,7 +1,8 @@
 // Machine à rebasser (dans la page Musique) : choisir une chanson, voir ses Hz, choisir les siens, écouter, puis garder.
+// Sous les Hz, un avis dit en direct si ça va bien sonner. C'est un conseil : il ne bloque rien.
 (function () {
-  var page = $('mqMachine'), corps = $('rbCorps'), id = '', chanson = null, essai = null, tour = 0, force = 3, travaille = false;
-  var FORCES = [[0, 'Pareil'], [3, 'Fort'], [6, 'Très fort']];
+  var page = $('mqMachine'), corps = $('rbCorps'), id = '', chanson = null, essai = null, tour = 0, force = null, travaille = false;
+  var FORCES = [['', 'Automatique'], [0, 'Comme l\'originale'], [3, 'Fort'], [6, 'Très fort']];
 
   function jeton(debut) { return TOKEN ? debut + 'token=' + encodeURIComponent(TOKEN) : ''; }
   function action(nom, o, cb) {
@@ -60,30 +61,58 @@
     action('analyser', o, function (r) {
       if (!r) return choisir();
       id = r.id; chanson = r;
-      chanson.vers = r.notes.map(function (n) { return n.hz; });
-      toutes(-5);
+      chanson.bons = r.vers; chanson.vers = r.vers.slice();
+      force = null;
       regler();
     });
   }
 
   // ---- 2. Les Hz ----
   function rond(v) { return Math.max(15, Math.round(v)); }
-  // Toutes les notes descendent du même nombre de demi-tons : la basse reste dans le ton de la chanson
-  function toutes(demiTons) { chanson.vers = chanson.notes.map(function (n) { return rond(n.hz * Math.pow(2, demiTons / 12)); }); }
   function choix(l, attribut) { return '<div class="rg-seg">' + l.map(function (x) { return '<a ' + attribut + '="' + esc(x[0]) + '"' + (x[2] ? ' class="on"' : '') + '>' + esc(x[1]) + '</a>'; }).join('') + '</div>'; }
   function virgule(v) { return String(v).replace('.', ','); }
+
+  // L'écart entre deux Hz, en demi-tons (12 = une octave)
+  function ecart(de, vers) { return 12 * Math.log(vers / de) / Math.LN2; }
+  function liste(l) { return l.map(function (v) { return virgule(v); }).join(' et '); }
+  // Ce qui ne va pas avec les Hz choisis, du plus grave au moins grave, et les Hz à mettre à la place
+  function avis() {
+    var n = chanson.notes.map(function (x) { return x.hz; }), v = chanson.vers, mal = [], attention = [];
+    if (v.some(function (x) { return !(x >= 15 && x <= 120); })) return { mal: ['Écris un nombre entre 15 et 120.'], attention: [], bons: chanson.bons };
+    var e = n.map(function (x, i) { return ecart(x, v[i]); }), loin = Math.min.apply(null, e), haut = Math.max.apply(null, e);
+    for (var i = 1; i < v.length; i++) {
+      var paire = 'Les basses ' + i + ' et ' + (i + 1), d = e[i] - e[i - 1];
+      if (v[i] <= v[i - 1]) mal.push('La basse ' + (i + 1) + ' doit rester plus haute que la basse ' + i + '.');
+      else if (d < -0.7) mal.push(paire + ' sont trop proches l\'une de l\'autre : ça va sonner faux avec la chanson.');
+      else if (d > 0.7) mal.push(paire + ' sont trop loin l\'une de l\'autre : ça va sonner faux avec la chanson.');
+    }
+    if (loin < -9) attention.push('C\'est trop loin de l\'originale : la basse va être plus molle.');
+    if (haut > 0.7) attention.push('C\'est plus haut que l\'originale : ça ne rebasse pas, ça remonte.');
+    else if (loin > -1 && ecart(n[0], chanson.bons[0]) < -0.7) attention.push('C\'est trop proche de l\'originale : tu n\'entendras presque pas de différence.');
+    // On garde sa première basse si elle est bonne, et on replace seulement les autres
+    var garder = e[0] <= -1 && e[0] >= -9;
+    return { mal: mal, attention: attention, bons: garder ? n.map(function (x) { return Math.round(10 * x * v[0] / n[0]) / 10; }) : chanson.bons };
+  }
+  function montrerAvis() {
+    var a = avis(), l = a.mal.concat(a.attention), bon = !l.length, pareil = a.bons.join() === chanson.vers.join();
+    $('rbAvis').className = 'rb-avis ' + (bon ? 'bon' : a.mal.length ? 'mal' : 'moyen');
+    $('rbAvis').innerHTML = '<div><b>' + (bon ? 'Ça va bien fonctionner' : a.mal.length ? 'Ça ne va pas bien sonner' : 'Ça marche, mais attention') + '</b>' +
+      (bon ? '<p>Tes Hz vont bien avec la chanson.</p>' : l.map(function (t) { return '<p>' + esc(t) + '</p>'; }).join('')) + '</div>' +
+      (bon || pareil ? '' : '<button class="pt-b" id="rbBons">Mettre ' + liste(a.bons) + ' Hz</button>');
+    if ($('rbBons')) $('rbBons').onclick = function () { chanson.vers = a.bons.slice(); regler(); };
+  }
   function regler() {
     travaille = false; essai = null;
     $('rbSous').textContent = chanson.nom;
     corps.innerHTML = '<div class="rb-notes">' + chanson.notes.map(function (n, i) {
       return '<div class="rb-note"><small>Basse ' + (i + 1) + ' · ' + esc(n.note) + '</small><b>' + virgule(n.hz) + ' Hz</b><span>Tu veux avoir quoi ?</span>' +
-        '<div class="rb-hz"><button data-i="' + i + '" data-d="-1" aria-label="Moins">−</button><input type="number" inputmode="decimal" min="15" max="120" step="1" data-i="' + i + '" aria-label="Hz voulus pour la basse ' + (i + 1) + '" value="' + chanson.vers[i] + '"><button data-i="' + i + '" data-d="1" aria-label="Plus">+</button></div></div>';
-    }).join('') + '</div>' +
-      '<div class="rb-r"><span>Vite fait</span>' + choix([[-5, 'Dans le ton, plus bas'], [-12, 'Une octave plus bas'], [0, 'Comme l\'originale']], 'data-t') + '</div>' +
-      '<div class="rb-r"><span>Force des basses</span>' + choix(FORCES.map(function (f) { return [f[0], f[1], f[0] === force]; }), 'data-g') + '</div>' +
+        '<div class="rb-hz"><button data-i="' + i + '" data-d="-1" aria-label="Moins">−</button><input type="number" inputmode="decimal" min="15" max="120" step="any" data-i="' + i + '" aria-label="Hz voulus pour la basse ' + (i + 1) + '" value="' + chanson.vers[i] + '"><button data-i="' + i + '" data-d="1" aria-label="Plus">+</button></div></div>';
+    }).join('') + '</div><div id="rbAvis" aria-live="polite"></div>' +
+      '<div class="rb-r"><span>Force des basses</span>' + choix(FORCES.map(function (f) { return [f[0], f[1], f[0] === (force === null ? '' : force)]; }), 'data-g') + '</div>' +
       '<div class="rb-r"><span>Voix au début</span>' + choix(chanson.voix.map(function (v) { return [v.id, v.nom, v.choisie]; }), 'data-v') +
       '<label class="pt-b">Mettre ma voix<input type="file" id="rbVoix" accept="audio/*,video/mp4,.m4a"></label></div>' +
       '<button class="t-gros rb-or" id="rbCreer">Rebasser</button>';
+    montrerAvis();
     $('rbCreer').onclick = creer;
     $('rbVoix').onchange = function () {
       if (!this.files[0]) return;
@@ -92,29 +121,32 @@
     };
   }
   corps.addEventListener('click', function (e) {
-    var a = e.target.closest('[data-d],[data-t],[data-g],a[data-v]');
+    var a = e.target.closest('[data-d],[data-g],a[data-v]');
     if (!a || !chanson || essai || travaille) return;
     e.preventDefault();
     if (a.hasAttribute('data-d')) { var i = +a.getAttribute('data-i'); chanson.vers[i] = Math.min(120, rond(chanson.vers[i] + +a.getAttribute('data-d'))); }
-    else if (a.hasAttribute('data-t')) toutes(+a.getAttribute('data-t'));
-    else if (a.hasAttribute('data-g')) force = +a.getAttribute('data-g');
+    else if (a.hasAttribute('data-g')) force = a.getAttribute('data-g') === '' ? null : +a.getAttribute('data-g');
     else return action('voix', { id: a.getAttribute('data-v') }, function (l) { if (l) { chanson.voix = l; regler(); } });
     regler();
   });
-  corps.addEventListener('change', function (e) {
-    if (e.target.type === 'number') chanson.vers[+e.target.getAttribute('data-i')] = parseFloat(e.target.value.replace(',', '.'));
+  corps.addEventListener('input', function (e) {
+    if (e.target.type !== 'number') return;
+    chanson.vers[+e.target.getAttribute('data-i')] = parseFloat(e.target.value.replace(',', '.'));
+    montrerAvis();
   });
 
   // ---- 3. L'essai ----
   function creer() {
-    attendre('Je rebasse ta chanson… Ça prend environ une minute.');
+    attendre('Je rebasse ta chanson… Ça prend une minute ou deux.');
     action('creer', { id: id, vers: chanson.vers, gain: force }, function (r) {
       if (!r) return regler();
+      // « 37 → 29 Hz »
+      var hz = r.hz.map(function (x) { return Math.round(x[0]) + ' → ' + Math.round(x[1]) + ' Hz'; }).join(' · ');
       travaille = false; essai = r;
       function lecteur(titre, f) { return '<div class="rb-son"><b>' + titre + '</b><audio controls preload="none" src="/f/rebassed/son?essai=' + r.essai + '&f=' + f + jeton('&') + '"></audio></div>'; }
       $('rbSous').textContent = r.nom;
       corps.innerHTML = lecteur('Le début', 'debut.mp3') + lecteur('Avant', 'avant.mp3') + lecteur('Après, les plus grosses basses', 'apres.mp3') +
-        '<p class="rb-p">Écoute sur ton sub : un cell ou une tablette ne joue pas ces basses-là.' + (r.ajout > 0.1 ? ' Le début est plus long de ' + virgule(Math.round(r.ajout * 10) / 10) + ' s, pour que la basse attende la fin de la voix.' : '') + '</p>' +
+        '<p class="rb-p">Basses : ' + hz + '. Écoute sur ton sub : un cell ou une tablette ne joue pas ces basses-là.' + (r.ajout > 0.1 ? ' Le début est plus long de ' + virgule(Math.round(r.ajout * 10) / 10) + ' s, pour que la basse attende la fin de la voix.' : '') + '</p>' +
         (r.peutGarder ? '' : '<p class="rb-p">Pour la garder sur la tour, colle ceci une seule fois dans son Terminal, puis refais l\'essai :<code>sudo chown "$USER" ' + esc(r.dossier) + '</code></p>') +
         '<div class="rb-haut"><button class="pt-b" id="rbChanger">Changer les Hz</button><a class="pt-b" href="/f/rebassed/son?essai=' + r.essai + '&f=chanson.flac' + jeton('&') + '" download>Télécharger</a>' +
         (r.peutGarder ? '<button class="pt-b rb-or" id="rbGarder">Garder dans Rebassed</button>' : '') + '</div>';

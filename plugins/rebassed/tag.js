@@ -76,7 +76,7 @@ function poser(canaux, voix, hz, basse) {
   }
   // La voix finit juste avant la basse, ou part tout de suite s'il y a beaucoup de place
   const debut = ajout ? Math.max(0, t0 + ajout / hz + Math.max(0, libre) - MARGE - parle) : t0 + 0.15, fin = debut + parle;
-  const fort = son.maximum(canaux), v = 0.8 * fort / son.maximum(voix), a = Math.round(debut * hz);
+  const fort = Math.min(1, son.maximum(canaux)), v = 0.8 * fort / son.maximum(voix), a = Math.round(debut * hz);
   sortie.forEach((c, i) => {
     for (let k = Math.max(0, Math.round((debut - 0.12) * hz)); k < (fin + MARGE) * hz && k < c.length; k++) {
       const t = k / hz, bas = Math.min(1, (t - debut + 0.12) / 0.12, (fin + MARGE - t) / MARGE);
