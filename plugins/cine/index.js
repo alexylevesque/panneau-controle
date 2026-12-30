@@ -504,6 +504,11 @@ module.exports = (cfg) => {
     name: 'Ciné',
     icon: '🎬',
     fichier,
+    // La machine à rebasser dit à Jellyfin qu'un fichier vient d'arriver : il l'ajoute sans analyser toute la bibliothèque
+    async nouveauFichier(chemin) {
+      if (!reg.cle) throw new Error('Ciné n\'est pas encore branché à Jellyfin');
+      await demander('POST', '/Library/Media/Updated', { Updates: [{ Path: chemin, UpdateType: 'Created' }] }, 5000);
+    },
     actions: {
       etat: { label: 'État', run: etat },
       films: { label: 'Films', run: films },

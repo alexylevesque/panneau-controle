@@ -162,6 +162,7 @@ Dans la page **Musique** du panneau, touche **Rebasser** :
 3. Choisis la force des basses et la voix du début. « Mettre ma voix » prend un enregistrement de ton iPhone.
 4. Écoute le début, l'avant et l'après, puis touche « Garder dans Rebassed ». Rien n'est ajouté à ta musique avant ça.
 
+- Après « Garder », le panneau prévient Jellyfin, qui l'ajoute tout seul après une minute ou deux. Il se sert de la connexion de Ciné.
 - L'originale ne change jamais. Si la même version existe déjà, la nouvelle prend un numéro.
 - La musique baisse pendant la voix, et il n'y a pas de basse. Si la basse arrive trop vite, une ou deux mesures sans basse sont ajoutées avant. Le rythme ne change pas.
 - La chanson est en FLAC 24 bits. Pars d'un FLAC si tu peux : un MP3 garde sa qualité de MP3.
