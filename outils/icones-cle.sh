@@ -8,7 +8,7 @@ set -uo pipefail
 
 ICONE=$'Icon\r'
 RANGES="${RANGES:-$HOME/Documents/Vieux covers de la clé}"
-PAR_FOIS=25
+PAR_FOIS=10
 TEMP="$(mktemp -d)"
 trap 'rm -rf "$TEMP"' EXIT
 
@@ -65,6 +65,22 @@ lister() {
   done
 }
 
+cle_presente() {
+  [[ -d "$CLE/Albums" && -d "$CLE/Artistes" ]] || arreter "Le Mac ne voit plus la clé. J'ai mis $1 icônes, et elles restent. Rebranche la clé et recolle la même commande : elle continue avec les autres."
+}
+
+# Une plus petite image s'écrit plus vite sur une clé lente. Si ça ne marche pas, l'image d'origine sert.
+preparer_images() {
+  local image dossier petite n=0
+  rm -f "$TEMP"/petite-*
+  while IFS= read -r image && IFS= read -r dossier; do
+    n=$((n + 1))
+    petite="$TEMP/petite-$n.${image##*.}"
+    if ! sips -Z 512 "$image" --out "$petite" > /dev/null 2>&1 < /dev/null || [[ ! -s "$petite" ]]; then petite="$image"; fi
+    printf '%s\n%s\n' "$petite" "$dossier"
+  done < "$1" > "$TEMP/lot"
+}
+
 poser_icones() {
   local total faits=0 rates=0 debut=$SECONDS image dossier reponse morceau
   lister > "$TEMP/liste"
@@ -86,7 +102,10 @@ function run(args) {
 JXA
   split -l $((PAR_FOIS * 2)) -a 4 "$TEMP/liste" "$TEMP/morceau-"
   for morceau in "$TEMP"/morceau-*; do
-    reponse="$(osascript -l JavaScript "$TEMP/icones.js" "$morceau" 2>&1 < /dev/null)" || echo "⚠ $reponse" >&2
+    cle_presente "$faits"
+    preparer_images "$morceau"
+    reponse="$(osascript -l JavaScript "$TEMP/icones.js" "$TEMP/lot" 2>&1 < /dev/null)" || echo "⚠ $reponse" >&2
+    cle_presente "$faits"
     while IFS= read -r image && IFS= read -r dossier; do
       if [[ -e "$dossier/$ICONE" ]]; then     # le Mac peut dire oui sans rien écrire : seul le fichier compte
         rm -f "$dossier"/.pochette.jpg "$dossier"/.pochette.png
@@ -107,6 +126,7 @@ finir() {
   [[ "$(uname)" = "Darwin" ]] || arreter "Cette commande se lance sur le Mac, avec la clé branchée dans le Mac."
   shopt -s nullglob
   trouver_cle
+  caffeinate -ims -w $$ > /dev/null 2>&1 < /dev/null &      # le Mac reste réveillé jusqu'à la fin
   ranger_vieux
   poser_icones
   echo "🎉 Clé finie. Éjecte-la dans le Finder avant de la débrancher."
