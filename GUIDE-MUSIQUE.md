@@ -160,7 +160,7 @@ Dans la page **Musique** du panneau, touche **Rebasser** :
 
 1. Cherche une chanson de la tour, ou touche « Ajouter un fichier » pour en envoyer une (15 minutes au maximum).
 2. Il trouve de 1 à 3 grosses basses, et propose des Hz. Écris ceux que tu veux.
-3. Un avis te dit en direct si ça va bien sonner : trop proche ou trop loin de l'originale, basses trop proches ou trop loin l'une de l'autre, donc fausses avec la chanson. Il propose de meilleurs Hz, mais tu décides.
+3. Un avis te dit en direct si ça va bien sonner : trop proche ou trop loin de l'originale, basses trop proches ou trop loin l'une de l'autre, donc peut-être fausses avec la chanson. Il propose d'autres Hz, mais c'est ton oreille qui décide.
 4. Touche « Rebasser », puis écoute le début, l'avant et l'après.
 5. Touche « Garder dans Rebassed ». Rien n'est ajouté à ta musique avant ça.
 

@@ -72,6 +72,9 @@
   function choix(l, attribut) { return '<div class="rg-seg">' + l.map(function (x) { return '<a ' + attribut + '="' + esc(x[0]) + '"' + (x[2] ? ' class="on"' : '') + '>' + esc(x[1]) + '</a>'; }).join('') + '</div>'; }
   function virgule(v) { return String(v).replace('.', ','); }
 
+  // De combien de demi-tons deux basses peuvent s'écarter en sonnant juste : pareil, une quarte, une quinte ou une octave.
+  // Les bonnes versions rebassed le font : 52 et 61 Hz descendus à 29 et 46 s'écartent d'une quarte.
+  var JUSTES = [0, 5, 7, 12];
   // L'écart entre deux Hz, en demi-tons (12 = une octave)
   function ecart(de, vers) { return 12 * Math.log(vers / de) / Math.LN2; }
   function liste(l) { return l.map(function (v) { return virgule(v); }).join(' et '); }
@@ -83,22 +86,22 @@
     for (var i = 1; i < v.length; i++) {
       var paire = 'Les basses ' + i + ' et ' + (i + 1), d = e[i] - e[i - 1];
       if (v[i] <= v[i - 1]) mal.push('La basse ' + (i + 1) + ' doit rester plus haute que la basse ' + i + '.');
-      else if (d < -0.7) mal.push(paire + ' sont trop proches l\'une de l\'autre : ça va sonner faux avec la chanson.');
-      else if (d > 0.7) mal.push(paire + ' sont trop loin l\'une de l\'autre : ça va sonner faux avec la chanson.');
+      else if (d < -0.7) attention.push(paire + ' sont peut-être trop proches l\'une de l\'autre : ça peut sonner faux avec la chanson.');
+      else if (!JUSTES.some(function (j) { return Math.abs(d - j) <= 0.7; })) attention.push(paire + ' sont peut-être trop loin l\'une de l\'autre : ça peut sonner faux avec la chanson.');
     }
-    if (loin < -9) attention.push('C\'est trop loin de l\'originale : la basse va être plus molle.');
+    if (loin < -12.7) attention.push('C\'est trop loin de l\'originale : la basse peut être plus molle.');
     if (haut > 0.7) attention.push('C\'est plus haut que l\'originale : ça ne rebasse pas, ça remonte.');
     else if (loin > -1 && ecart(n[0], chanson.bons[0]) < -0.7) attention.push('C\'est trop proche de l\'originale : tu n\'entendras presque pas de différence.');
     // On garde sa première basse si elle est bonne, et on replace seulement les autres
-    var garder = e[0] <= -1 && e[0] >= -9;
+    var garder = e[0] <= -1 && e[0] >= -12.7;
     return { mal: mal, attention: attention, bons: garder ? n.map(function (x) { return Math.round(10 * x * v[0] / n[0]) / 10; }) : chanson.bons };
   }
   function montrerAvis() {
     var a = avis(), l = a.mal.concat(a.attention), bon = !l.length, pareil = a.bons.join() === chanson.vers.join();
     $('rbAvis').className = 'rb-avis ' + (bon ? 'bon' : a.mal.length ? 'mal' : 'moyen');
-    $('rbAvis').innerHTML = '<div><b>' + (bon ? 'Ça va bien fonctionner' : a.mal.length ? 'Ça ne va pas bien sonner' : 'Ça marche, mais attention') + '</b>' +
-      (bon ? '<p>Tes Hz vont bien avec la chanson.</p>' : l.map(function (t) { return '<p>' + esc(t) + '</p>'; }).join('')) + '</div>' +
-      (bon || pareil ? '' : '<button class="pt-b" id="rbBons">Mettre ' + liste(a.bons) + ' Hz</button>');
+    $('rbAvis').innerHTML = '<div><b>' + (bon ? 'Ça va bien fonctionner' : a.mal.length ? 'Il y a une erreur dans tes Hz' : 'À écouter avant de garder') + '</b>' +
+      (bon ? '<p>Tes Hz vont bien avec la chanson.</p>' : l.map(function (t) { return '<p>' + esc(t) + '</p>'; }).join('') + (a.mal.length ? '' : '<p>Si c\'est beau à ton oreille, garde-les.</p>')) + '</div>' +
+      (bon || pareil ? '' : '<button class="pt-b" id="rbBons">Essayer ' + liste(a.bons) + ' Hz</button>');
     if ($('rbBons')) $('rbBons').onclick = function () { chanson.vers = a.bons.slice(); regler(); };
   }
   function regler() {
