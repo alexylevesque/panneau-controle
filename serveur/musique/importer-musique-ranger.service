@@ -1,5 +1,5 @@
 [Unit]
-Description=Rangement de la clé USB, un dossier par album
+Description=Rend la clé USB pareille à la musique de la tour
 RequiresMountsFor=/mnt/musique
 
 [Service]
