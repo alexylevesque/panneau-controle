@@ -16,25 +16,35 @@ function depart(canaux, hz) {
   const e = energie(canaux, hz, PAS, 60), seuil = 0.0005 * son.centile(e, 0.95), k = e.findIndex(v => v > seuil);
   return Math.max(0, k - 1) * PAS;
 }
-// La durée d'un temps, en secondes : l'écart où les coups retombent le mieux les uns sur les autres
-function tempo(canaux, hz) {
+// Les coups de la chanson (kick, snare, hats), un nombre par « pas » secondes, et à quel point ils retombent sur eux-mêmes après « ecart » pas
+function battements(canaux, hz, pas) {
   // Sans les basses : leurs vagues, plus lentes que PAS, passeraient pour des coups
   const aigus = canaux.map(c => { const y = c.slice(0, 90 * hz); for (let i = y.length - 1; i > 1; i--) y[i] += y[i - 2] - 2 * y[i - 1]; return y; });
-  const e = energie(aigus, hz, PAS, 90).map(v => Math.log(v + 1e-4)), n = e.length, coups = new Float64Array(n);
-  for (let k = 1; k < n; k++) coups[k] = Math.max(0, e[k] - e[k - 1]);
+  // Un coup : le son monte par rapport aux 10 millisecondes d'avant. Son poids suit sa force, pour que le bruit des cymbales ne brouille pas tout.
+  const e = energie(aigus, hz, pas, 90).map(Math.sqrt), n = e.length, coups = new Float64Array(n), avant = Math.max(1, Math.round(0.01 / pas));
+  let traine = 0;
+  for (let k = 0; k < n; k++) {
+    coups[k] = Math.max(0, e[k] - traine);
+    traine = Math.max(e[k], traine * Math.exp(-1 / avant / 6));
+  }
   const milieu = coups.reduce((s, v) => s + v, 0) / n;
   for (let k = 0; k < n; k++) coups[k] -= milieu;
-  const pareil = ecart => { let s = 0; for (let k = 0; k + ecart + 1 < n; k++) s += coups[k] * (coups[k + ecart - 1] + 2 * coups[k + ecart] + coups[k + ecart + 1]); return s / Math.max(1, n - ecart); };
+  return ecart => { let s = 0; for (let k = 0; k + ecart + 1 < n; k++) s += coups[k] * (coups[k + ecart - 1] + 2 * coups[k + ecart] + coups[k + ecart + 1]); return s / Math.max(1, n - ecart); };
+}
+// La durée d'un temps, en secondes : l'écart où les coups retombent le mieux les uns sur les autres
+function tempo(canaux, hz) {
+  // Un nombre entier d'échantillons : à 44100 Hz, « 1 milliseconde » n'en est pas tout à fait une
+  const large = Math.round(PAS * hz) / hz, petit = Math.round(0.001 * hz) / hz, pareil = battements(canaux, hz, large);
   let mieux = -Infinity, temps = 0.5;
   for (let t = 0.33; t <= 0.9; t += 0.001) {      // de 67 à 180 battements par minute
-    const s = [1, 2, 4, 8].reduce((x, m) => x + pareil(Math.round(t * m / PAS)), 0) * Math.exp(-0.5 * (Math.log2(t / 0.5) / 0.9) ** 2);
+    const s = [1, 2, 4, 8].reduce((x, m) => x + pareil(Math.round(t * m / large)), 0) * Math.exp(-0.5 * (Math.log2(t / 0.5) / 0.9) ** 2);
     if (s > mieux) { mieux = s; temps = t; }
   }
-  // Plus précis : on mesure 16 temps d'un coup
-  const centre = Math.round(16 * temps / PAS);
+  // Plus précis : on mesure 16 temps d'un coup, à la milliseconde
+  const fin = battements(canaux, hz, petit), centre = Math.round(16 * temps / petit);
   let ou = centre, haut = -Infinity;
-  for (let k = centre - 4; k <= centre + 4; k++) { const s = pareil(k); if (s > haut) { haut = s; ou = k; } }
-  return ou * PAS / 16;
+  for (let k = centre - 25; k <= centre + 25; k++) { const s = fin(k); if (s > haut) { haut = s; ou = k; } }
+  return ou * petit / 16;
 }
 // Quand la voix finit, sans compter son écho
 function finVoix(voix, hz) {
