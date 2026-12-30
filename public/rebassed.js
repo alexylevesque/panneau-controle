@@ -84,9 +84,9 @@
     if (v.some(function (x) { return !(x >= 15 && x <= 120); })) return { mal: ['Écris un nombre entre 15 et 120.'], attention: [], bons: chanson.bons };
     var e = n.map(function (x, i) { return ecart(x, v[i]); }), loin = Math.min.apply(null, e), haut = Math.max.apply(null, e);
     // Pour mesurer les décibels à la note où le système est le plus fort
-    var meme = v.length > 1 && v.every(function (x) { return x === v[0]; });
+    var meme = v.length > 1 && v.every(function (x) { return x === v[0]; }), comparer = meme ? 0 : v.length;
     if (meme) attention.push('Parfait pour mesurer les dB. Pour écouter, ça peut sonner faux avec la chanson.');
-    for (var i = 1; i < v.length && !meme; i++) {
+    for (var i = 1; i < comparer; i++) {
       var paire = 'Les basses ' + i + ' et ' + (i + 1), d = e[i] - e[i - 1];
       if (v[i] < v[i - 1]) mal.push('La basse ' + (i + 1) + ' ne peut pas être plus basse que la basse ' + i + '.');
       else if (d < -0.7) attention.push(paire + ' sont peut-être trop proches l\'une de l\'autre : ça peut sonner faux avec la chanson.');
@@ -107,8 +107,11 @@
   function montrerAvis() {
     var a = avis(), l = a.mal.concat(a.attention), bon = !l.length, pareil = a.bons.join() === chanson.vers.join();
     $('rbAvis').className = 'rb-avis ' + (bon ? 'bon' : a.mal.length ? 'mal' : 'moyen');
-    $('rbAvis').innerHTML = '<div><b>' + (bon ? 'Ça va bien fonctionner' : a.mal.length ? 'Il y a une erreur dans tes Hz' : a.titre || 'À écouter avant de garder') + '</b>' +
-      (bon ? '<p>Tes Hz vont bien avec la chanson.</p>' : l.map(function (t) { return '<p>' + esc(t) + '</p>'; }).join('') + (a.mal.length || a.titre ? '' : '<p>Si c\'est beau à ton oreille, garde-les.</p>')) + '</div>' +
+    var titre = a.titre || 'À écouter avant de garder';
+    if (bon) { titre = 'Ça va bien fonctionner'; l = ['Tes Hz vont bien avec la chanson.']; }
+    else if (a.mal.length) titre = 'Il y a une erreur dans tes Hz';
+    else if (!a.titre) l.push('Si c\'est beau à ton oreille, garde-les.');
+    $('rbAvis').innerHTML = '<div><b>' + titre + '</b>' + l.map(function (t) { return '<p>' + esc(t) + '</p>'; }).join('') + '</div>' +
       (bon || pareil ? '' : '<button class="pt-b" id="rbBons">Essayer ' + liste(a.bons) + ' Hz</button>');
     if ($('rbBons')) $('rbBons').onclick = function () { chanson.vers = a.bons.slice(); regler(); };
   }
