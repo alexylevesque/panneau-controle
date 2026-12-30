@@ -14,14 +14,21 @@
 .rb-liste b { font-size: 16px; font-weight: 600; }
 .rb-liste small { margin-top: 2px; font-size: 13px; color: var(--muted); }
 .rb-notes { display: flex; flex-wrap: wrap; margin: -7px -7px 7px; }
-.rb-note { flex: 1 1 220px; margin: 7px; padding: 18px; border-radius: 22px; background: var(--glass); text-align: center; }
+.rb-note { flex: 1 1 220px; min-width: 0; box-sizing: border-box; margin: 7px; padding: 18px; border-radius: 22px; background: var(--glass); text-align: center; }
 .rb-note small, .rb-note b, .rb-note span { display: block; }
 .rb-note small, .rb-note span { font-size: 15px; color: var(--muted); }
 .rb-note b { margin: 2px 0 14px; font-family: var(--titres); font-size: 44px; font-weight: 400; line-height: 50px; }
 .rb-hz { display: flex; margin-top: 8px; }
 .rb-hz button { flex: none; width: 56px; height: 56px; border: 0; border-radius: 16px; background: var(--glass-on); color: var(--txt); font-size: 24px; }
-.rb-hz input { flex: 1; min-width: 0; margin: 0 8px; border: 1px solid var(--glass-b); border-radius: 16px; background: var(--champ); color: var(--txt); font-size: 26px; text-align: center; -moz-appearance: textfield; }
+.rb-hz input { flex: 1 1 0; width: 0; min-width: 0; margin: 0 8px; border: 1px solid var(--glass-b); border-radius: 16px; background: var(--champ); color: var(--txt); font-size: 26px; text-align: center; -moz-appearance: textfield; }
 .rb-hz input::-webkit-inner-spin-button { display: none; }
+/* L'avis sur les Hz choisis */
+.rb-avis { display: flex; flex-wrap: wrap; align-items: center; margin-bottom: 16px; padding: 14px 18px; border-left: 5px solid #5fd39a; border-radius: 16px; background: var(--glass); }
+.rb-avis.moyen { border-color: #ffb86b; }
+.rb-avis.mal { border-color: #ff6b6b; }
+.rb-avis > div { flex: 1 1 300px; margin: 4px 14px 4px 0; }
+.rb-avis b { font-size: 17px; font-weight: 600; }
+.rb-avis p { margin: 4px 0 0; font-size: 15px; line-height: 21px; color: var(--muted); }
 .rb-r { display: flex; flex-wrap: wrap; align-items: center; margin: 14px 0; font-size: 16px; }
 .rb-r > span { width: 150px; color: var(--muted); }
 .rb-r .rg-seg { margin: 4px 10px 4px 0; }

@@ -2,10 +2,15 @@
 // 1. Les basses (sous environ 1,6 fois la plus haute note) sont séparées du reste, sans perte : basses + reste = la chanson exacte.
 // 2. On suit la note de basse à chaque instant, et on la fait tourner moins vite pour qu'elle tombe aux Hz choisis.
 //    La force et la durée de chaque coup ne changent pas : seulement la hauteur. Voix, mélodie et batterie ne sont pas touchées.
-// 3. Si le total dépasse le maximum, toute la chanson est baissée un peu. Rien n'est écrasé ni saturé.
+// 3. La basse est montée autant que possible sans que le reste (la voix du chanteur) baisse de plus de 3 décibels.
+//    Les derniers petits dépassements sont retenus en douceur, sur plus d'un tour complet de basse : rien n'est coupé, donc rien ne sature.
 const LENT = 700;             // Hz : les basses sont calculées à cette vitesse, 60 fois moins de travail
 const BAS = 15, HAUT = 130;   // Hz : où on cherche les notes de basse
 const PLAFOND = 0.891;        // -1 dB, pour que le son ne sature pas une fois reconverti par un lecteur
+const BASSE_VOULUE = 0.62;    // la force d'une grosse basse de version « rebassed » (1 est le maximum possible)
+const BAISSE_MAX = 0.708;     // le reste de la chanson ne descend jamais de plus de 3 dB pour faire de la place
+const RETENUE = 1.26;         // les coups les plus forts sont retenus de 2 dB environ
+const GRAVE = 28;             // Hz : la note la plus basse en automatique. Plus bas, beaucoup de subs ne suivent plus
 const DEMI_TON = Math.log2(1.0594631);
 
 function blackman(n, i) { const a = 2 * Math.PI * i / (n - 1); return 0.42 - 0.5 * Math.cos(a) + 0.08 * Math.cos(2 * a); }
@@ -175,19 +180,45 @@ function rapport(f, de, vers, haut) {
   return f <= plat ? 2 ** r(n - 1) : 2 ** (r(n - 1) * Math.max(0, 1 - (f - plat) / (haut - plat)));
 }
 
-// Descend les basses de « de » vers « vers » (Hz), directement dans canaux. gain : en décibels, pour les basses seulement.
+// Les Hz choisis tout seuls : toutes les notes descendent du même nombre de demi-tons, pour rester dans le ton,
+// et la plus grave arrive entre 28 et 30 Hz. Une basse déjà plus grave ne bouge pas.
+function automatique(notes) {
+  const demiTons = Math.min(12, Math.max(0, Math.floor(12 * Math.log2(notes[0] / GRAVE))));
+  return notes.map(f => Math.round(10 * f / 2 ** (demiTons / 12)) / 10);
+}
+
+// Les plus hauts sommets d'un son, par petits blocs, sans compter le millième le plus fort
+function sommets(canaux, hz) {
+  const m = Math.round(0.005 * hz), y = new Float64Array(Math.ceil(canaux[0].length / m));
+  canaux.forEach(c => { for (let i = 0; i < c.length; i++) { const k = Math.floor(i / m); y[k] = Math.max(y[k], Math.abs(c[i])); } });
+  return centile(y, 0.999);
+}
+const place = haut => Math.min(1, PLAFOND * RETENUE / haut);
+
+// Descend les basses de « de » vers « vers » (Hz), directement dans canaux.
+// gain : en décibels, pour les basses seulement. Sans lui, il est choisi tout seul. Rend le gain utilisé.
 function rebasser(canaux, hz, de, vers, gain) {
   const p = preparer(canaux, hz), haut = largeur(de[de.length - 1]);
-  const { note } = suivre(bande(moyenne(p.lents), haut, p.lentHz), p.lentHz), g = 10 ** (gain / 20);
+  const { force, note } = suivre(bande(moyenne(p.lents), haut, p.lentHz), p.lentHz);
   const n = note.length, cos = new Float64Array(n), sin = new Float64Array(n);
   for (let k = 0, angle = 0; k < n; k++) {
     angle += 2 * Math.PI * note[k] * (rapport(note[k], de, vers, haut) - 1) / p.lentHz;
     cos[k] = Math.cos(angle); sin[k] = Math.sin(angle);
   }
-  canaux.forEach((c, i) => {
-    const b = bande(p.lents[i], haut, p.lentHz);
-    ajouter(c, b.re.map((v, k) => g * (v * cos[k] - b.im[k] * sin[k]) - v), p.d, p.h, 1);
+  const basses = canaux.map((c, i) => {
+    const b = bande(p.lents[i], haut, p.lentHz), y = new Float32Array(c.length);
+    ajouter(c, b.re, p.d, p.h, -1);
+    ajouter(y, b.re.map((v, k) => v * cos[k] - b.im[k] * sin[k]), p.d, p.h, 1);
+    return y;
   });
+  const melange = g => canaux.map((c, i) => c.map((v, k) => v + g * basses[i][k]));
+  let g = 10 ** ((gain ?? 0) / 20);
+  if (gain === undefined || gain === null) {
+    g = Math.min(2.24, Math.max(1.12, BASSE_VOULUE / centile(force, 0.95)));
+    while (g > 1 && place(sommets(melange(g), hz)) < BAISSE_MAX) g = Math.max(1, g * 0.94);
+  }
+  canaux.forEach((c, i) => { for (let k = 0; k < c.length; k++) c[k] += g * basses[i][k]; });
+  return 20 * Math.log10(g);
 }
 // Enlève complètement les basses (pour le petit bout ajouté sous la voix)
 function sansBasse(canaux, hz) {
@@ -199,10 +230,30 @@ function maximum(canaux) {
   for (const c of canaux) for (let i = 0; i < c.length; i++) m = Math.max(m, Math.abs(c[i]));
   return m;
 }
-function plafonner(canaux) {
-  const g = Math.min(1, PLAFOND / maximum(canaux));
-  if (g < 1) canaux.forEach(c => { for (let i = 0; i < c.length; i++) c[i] *= g; });
-  return g;
+// Le plus petit nombre entre x[i - rayon] et x[i + rayon], pour chaque i
+function plusPetit(x, rayon) {
+  const y = new Float64Array(x.length), file = new Int32Array(x.length);
+  for (let i = 0, tete = 0, queue = 0; i < x.length + rayon; i++) {
+    if (i < x.length) {
+      while (queue > tete && x[file[queue - 1]] >= x[i]) queue--;
+      file[queue++] = i;
+    }
+    if (i < rayon) continue;
+    while (file[tete] < i - 2 * rayon) tete++;
+    y[i - rayon] = x[file[tete]];
+  }
+  return y;
+}
+// Rien ne dépasse le plafond. Tout est baissé du même petit peu, puis les coups les plus forts sont retenus.
+// Le volume bouge lentement (40 millisecondes) : il ne suit pas les vagues de la basse, sinon la voix grésillerait.
+// Rend la baisse de toute la chanson, et la plus grosse retenue.
+function plafonner(canaux, hz) {
+  const g = place(sommets(canaux, hz)), m = Math.round(0.001 * hz), n = Math.ceil(canaux[0].length / m) + 1, permis = new Float64Array(n).fill(1);
+  canaux.forEach(c => { for (let i = 0; i < c.length; i++) { const k = Math.floor(i / m), v = Math.abs(c[i]) * g; if (v * permis[k] > PLAFOND) permis[k] = PLAFOND / v; } });
+  // La cloche a une somme de 1 et reste dans la fenêtre du plus petit : le volume lissé ne dépasse donc jamais ce qui est permis
+  const RAYON = 20, bas = plusPetit(permis, RAYON + 2), cloche = lisser(new Float64Array(2 * RAYON + 3).fill(1), RAYON)[RAYON + 1], doux = lisser(bas.map(v => 1 - v), RAYON).map(v => 1 - v / cloche);
+  canaux.forEach(c => { for (let i = 0; i < c.length; i++) { const t = i / m, k = Math.floor(t); c[i] *= g * (doux[k] + (doux[k + 1] - doux[k]) * (t - k)); } });
+  return { baisse: g, retenue: doux.reduce((x, v) => Math.min(x, v), 1) };
 }
 
-module.exports = { analyser, rebasser, sansBasse, plafonner, maximum, centile, nomNote };
+module.exports = { analyser, automatique, rebasser, sansBasse, plafonner, maximum, centile, nomNote };

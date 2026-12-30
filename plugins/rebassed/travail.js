@@ -60,10 +60,10 @@ async function analyser({ source }) {
 async function rebasser({ source, dossier, de, vers, gain, voix, titre, artiste, image }) {
   const { hz } = infos(source), canaux = await lire(source, hz), a = son.analyser(canaux, hz);
   const avant = morceau(canaux, hz, a.fort);
-  son.rebasser(canaux, hz, de, vers, gain);
+  const force = son.rebasser(canaux, hz, de, vers, gain);
   const r = voix ? tag.poser(canaux, await lire(voix, hz), hz, a.basse) : { canaux, ajout: 0 };
-  const baisse = son.plafonner(r.canaux);
-  avant.forEach(c => { for (let i = 0; i < c.length; i++) c[i] *= baisse; });    // au même volume, pour comparer honnêtement
+  const { baisse, retenue } = son.plafonner(r.canaux, hz);
+  avant.forEach(c => { for (let i = 0; i < c.length; i++) c[i] *= baisse; });    // la voix du chanteur au même volume : on compare seulement les basses
   const pochette = image ? ['-i', 'file:' + image] : [], n = image ? 2 : 1;
   await ecrire(r.canaux, hz, [...pochette, '-i', 'file:' + source, '-map', '0:a', ...(image ? ['-map', '1:v:0', '-c:v', 'copy', '-disposition:v:0', 'attached_pic'] : []),
     '-map_metadata', String(n), '-map_metadata:s:a', '-1', '-c:a', 'flac', '-sample_fmt', 's32', '-bits_per_raw_sample', '24', '-metadata', 'title=' + titre, '-metadata', 'artist=' + artiste, '-metadata', 'album=Rebassed',
@@ -71,7 +71,7 @@ async function rebasser({ source, dossier, de, vers, gain, voix, titre, artiste,
   await ecrire(avant, hz, MP3, path.join(dossier, 'avant.mp3'));
   await ecrire(morceau(r.canaux, hz, a.fort + r.ajout), hz, MP3, path.join(dossier, 'apres.mp3'));
   await ecrire(morceau(r.canaux, hz, 0), hz, MP3, path.join(dossier, 'debut.mp3'));
-  return { ajout: r.ajout, debut: r.debut, fin: r.fin, basse: a.basse, baisse: 20 * Math.log10(baisse), taille: fs.statSync(path.join(dossier, 'chanson.flac')).size };
+  return { ajout: r.ajout, debut: r.debut, fin: r.fin, basse: a.basse, force, baisse: 20 * Math.log10(baisse), retenue: 20 * Math.log10(retenue), taille: fs.statSync(path.join(dossier, 'chanson.flac')).size };
 }
 
 const [quoi, reglages] = process.argv.slice(2);
