@@ -15,7 +15,7 @@ const SONS = /\.(mp3|flac|m4a|aac|ogg|opus|wma|wav|aiff?|ape|wv)$/i;
 const ENVOI_MAX = 600e6;                // octets
 const RESERVE = 2e9;                    // octets : place qui reste toujours libre sur le disque de musique
 const PERIME = 24 * 3600 * 1000;        // une chanson ajoutée ou un essai oublié est effacé après une journée
-const VOIX = { grosse: 'Grosse voix', elle: 'Elle', robot: 'Robot' };
+const VOIX = { grosse: 'Grosse voix' };
 const A_ECOUTER = new Set(['avant.mp3', 'apres.mp3', 'debut.mp3']);
 const LOGO = path.join(__dirname, '..', '..', 'serveur', 'musique', 'rebassed.jpg');
 const REGLAGES = path.join(__dirname, '..', '..', 'rebassed.json');
@@ -33,9 +33,12 @@ module.exports = (cfg) => {
   if (fs.existsSync('/system/build.prop')) return null;   // pas sur la tablette Android
   const DOSSIER = path.resolve(cfg.dossier || '/mnt/musique'), REBASSED = path.join(DOSSIER, 'Rebassed');
   const CACHE = path.join(os.homedir(), '.cache', 'panneau-rebassed'), MA_VOIX = path.join(CACHE, 'ma-voix.flac');
-  let voix = 'elle';
+  let voix = 'grosse';
   try { voix = JSON.parse(fs.readFileSync(REGLAGES, 'utf8')).voix; } catch (e) { /* pas encore choisie */ }
 
+  const listeVoix = () => [...Object.entries(VOIX), ...(fs.existsSync(MA_VOIX) ? [['moi', 'Ma voix']] : []), ['', 'Sans voix']].map(([id, nom]) => ({ id, nom, choisie: id === voix }));
+  // Une voix qui n'existe plus : la grosse voix prend sa place
+  if (!listeVoix().some(v => v.choisie)) voix = 'grosse';
   const sources = new Map();            // numéro → { fichier, nom }
   let essai = null, occupe = false;
 
@@ -70,7 +73,6 @@ module.exports = (cfg) => {
     }
   }
   const fichierVoix = () => (voix === 'moi' ? MA_VOIX : path.join(__dirname, 'voix', voix + '.flac'));
-  const listeVoix = () => [...Object.entries(VOIX), ...(fs.existsSync(MA_VOIX) ? [['moi', 'Ma voix']] : []), ['', 'Sans voix']].map(([id, nom]) => ({ id, nom, choisie: id === voix }));
   // Un nouveau nom si la même version existe déjà : rien n'est écrasé
   function libre(nom) {
     for (let i = 1; ; i++) {
