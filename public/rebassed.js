@@ -90,11 +90,16 @@
       else if (!JUSTES.some(function (j) { return Math.abs(d - j) <= 0.7; })) attention.push(paire + ' sont peut-être trop loin l\'une de l\'autre : ça peut sonner faux avec la chanson.');
     }
     if (loin < -12.7) attention.push('C\'est trop loin de l\'originale : la basse peut être plus molle.');
-    if (haut > 0.7) attention.push('C\'est plus haut que l\'originale : ça ne rebasse pas, ça remonte.');
-    else if (loin > -1 && ecart(n[0], chanson.bons[0]) < -0.7) attention.push('C\'est trop proche de l\'originale : tu n\'entendras presque pas de différence.');
-    // On garde sa première basse si elle est bonne, et on replace seulement les autres
-    var garder = e[0] <= -1 && e[0] >= -12.7;
-    return { mal: mal, attention: attention, bons: garder ? n.map(function (x) { return Math.round(10 * x * v[0] / n[0]) / 10; }) : chanson.bons };
+    if (haut > 12.7) attention.push('C\'est trop loin de l\'originale : la basse peut sonner moins naturelle.');
+    if (loin > -1 && haut < 1 && ecart(n[0], chanson.bons[0]) < -0.7) attention.push('C\'est trop proche de l\'originale : tu n\'entendras presque pas de différence.');
+    return { mal: mal, attention: attention, bons: meilleurs(n, v, e[0]) };
+  }
+  // On garde sa première basse si elle est bonne, et on replace les autres. S'il monte les basses, on propose de monter aussi.
+  function meilleurs(n, v, e) {
+    var ensemble = function (d) { return n.map(function (x) { return Math.round(10 * x * Math.pow(2, d / 12)) / 10; }); };
+    if (e <= 0.3) return e <= -1 && e >= -12.7 ? ensemble(e) : chanson.bons;
+    var place = Math.floor(12 * Math.log(120 / n[n.length - 1]) / Math.LN2);     // jusqu'à 120 Hz pour la plus haute
+    return place < 1 ? v : ensemble(Math.min(place, 12, e < 1 ? 2 : e));
   }
   function montrerAvis() {
     var a = avis(), l = a.mal.concat(a.attention), bon = !l.length, pareil = a.bons.join() === chanson.vers.join();
