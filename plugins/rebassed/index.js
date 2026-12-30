@@ -177,10 +177,7 @@ module.exports = (cfg) => {
           await fs.promises.copyFile(path.join(essai.dossier, 'chanson.flac'), tmp);
           await fs.promises.rename(tmp, dest);
         } catch (e) { await fs.promises.rm(tmp, { force: true }); throw e; }
-        // Elle est gardée même si Jellyfin ne répond pas
-        let jellyfin = true;
-        try { await global.panneauPlugins.cine.nouveauFichier(dest); } catch (e) { jellyfin = false; console.error('[rebassed] Jellyfin : ' + e.message); }
-        return { nom: path.basename(dest), jellyfin };
+        return { nom: path.basename(dest) };
       }) },
     },
     async status() { return { pret: fs.existsSync(DOSSIER), occupe }; },

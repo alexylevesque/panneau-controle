@@ -101,19 +101,20 @@ importer-musique doubles
 
 La liste s'affiche d'abord, et rien ne change sans un OUI. Après, les prochains albums en double sont réunis tout seuls, sur la tour et sur la clé. Deux albums d'au moins 3 chansons chacun, comme « Album » et « Album (Deluxe) », restent séparés. Pour revenir en arrière : `importer-musique annuler-doubles`.
 
-## Remettre la clé au propre
+## Rendre la clé pareille à la tour
 
-Pour la musique prise sur un laptop avec `copier-musique.bat`, une fois le tri et les pochettes finis, la clé branchée dans la tour :
+Une seule commande, sur la tour :
 
 ```
-importer-musique ranger-cle
+curl -fsSL https://raw.githubusercontent.com/alexylevesque/panneau-controle/main/serveur/tout-ranger.sh | bash -s cle
 ```
 
-- La clé a deux grands dossiers : `Albums` (les vrais albums et les compilations) et `Artistes` (les chansons seules d'un artiste qui en a au moins deux). `Solo`, `Rebassed` et `Humour` restent à côté. Sur la tour, rien ne change.
-- Le contenu du dossier `Musique-laptop` devient un dossier par album, comme `Albums/Discovery (2001)`. Si tu as une seule chanson d'un album, elle va dans `Solo`, comme les chansons sans album. Le dossier d'album se fait à partir de deux chansons.
-- Un fichier en désordre est effacé seulement quand sa version classée est relue et vérifiée sur la clé. La tour garde aussi sa copie.
-- Tes albums déjà sur la clé sont déplacés dans `Albums`, avec tout ce qu'ils contiennent. Une chanson qui manquait dans un de tes albums y est ajoutée. Rien n'est écrasé.
-- Si ça coupe, relance la commande : elle continue où elle était rendue.
+Écris OUI, branche la clé et laisse-la branchée jusqu'à « 🎉 Clé prête ». La tour prend d'abord les chansons qui lui manquent, les range, puis remplit la clé.
+
+- La clé a deux grands dossiers : `Albums` (les vrais albums et les compilations) et `Artistes` (les chansons seules d'un artiste). `Solo`, `Rebassed`, `Humour` et `À identifier` restent à côté.
+- Chaque chanson de la clé est remplacée par celle de la tour, avec son nom, son dossier et sa photo. La vieille est effacée seulement quand la nouvelle est écrite et relue sur la clé. Les doublons mis de côté sur la tour partent aussi de la clé.
+- Les vieux dossiers sont enlevés seulement s'il ne reste qu'un cover ou une icône dedans. `Laptop de papa` et les fichiers que la tour ne connaît pas ne bougent pas.
+- Si ça coupe, recolle la commande : elle continue où elle était rendue. Les fois d'après, elle écrit seulement ce qui a changé.
 
 ## Les versions rebassées
 
@@ -123,7 +124,7 @@ Celles qui sont dans un dossier `Rebassed`, ou qui ont leurs Hz dans le nom, von
 
 ## Les pochettes en icône des dossiers, sur le Mac
 
-`importer-musique ranger-cle` laisse une image cachée dans chaque nouveau dossier d'album. Après, branche la clé dans le Mac et colle ceci dans le Terminal du Mac :
+La commande laisse une image cachée dans chaque nouveau dossier. Après, branche la clé dans le Mac et colle ceci dans le Terminal du Mac :
 
 ```
 curl -fsSL https://raw.githubusercontent.com/alexylevesque/panneau-controle/main/outils/icones-cle.sh | bash
@@ -162,7 +163,6 @@ Dans la page **Musique** du panneau, touche **Rebasser** :
 3. Choisis la force des basses et la voix du début. « Mettre ma voix » prend un enregistrement de ton iPhone.
 4. Écoute le début, l'avant et l'après, puis touche « Garder dans Rebassed ». Rien n'est ajouté à ta musique avant ça.
 
-- Après « Garder », le panneau prévient Jellyfin, qui l'ajoute tout seul après une minute ou deux. Il se sert de la connexion de Ciné.
 - L'originale ne change jamais. Si la même version existe déjà, la nouvelle prend un numéro.
 - La musique baisse pendant la voix, et il n'y a pas de basse. Si la basse arrive trop vite, une ou deux mesures sans basse sont ajoutées avant. Le rythme ne change pas.
 - La chanson est en FLAC 24 bits. Pars d'un FLAC si tu peux : un MP3 garde sa qualité de MP3.

@@ -124,7 +124,7 @@
         b.disabled = true;
         action('garder', { essai: r.essai }, function (g) {
           if (!g) { b.disabled = false; return; }
-          toast(g.jellyfin ? '🔊 Gardée dans Rebassed ! Jellyfin la montrera dans une minute ou deux.' : '🔊 Gardée dans Rebassed. Jellyfin ne m\'a pas répondu : lance une analyse de ta musique dans Jellyfin.');
+          toast('🔊 ' + g.nom + ' est dans Rebassed');
           choisir();
         });
       };
