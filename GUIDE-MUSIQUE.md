@@ -130,7 +130,7 @@ La commande laisse une image cachée dans chaque nouveau dossier. Après, branch
 curl -fsSL https://raw.githubusercontent.com/alexylevesque/panneau-controle/main/outils/icones-cle.sh | bash
 ```
 
-La pochette devient l'icône du dossier. Tes autres dossiers ne changent pas.
+Les vieux dossiers d'albums sans chanson vont dans `Documents/Vieux covers de la clé`, puis chaque dossier prend son cover comme icône. Si ça coupe, recolle la commande.
 
 ## Tout ranger d'un coup
 
