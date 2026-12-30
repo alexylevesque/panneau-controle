@@ -8,7 +8,8 @@
 .mq-n { flex: 1; min-width: 0; font-size: 15px; color: var(--muted); white-space: nowrap; }
 .mq-cherche { width: 300px; min-width: 0; height: 44px; padding: 0 16px; border: 1px solid var(--glass-b); border-radius: 14px; background: var(--champ); color: var(--txt); font: inherit; font-size: 16px; outline: none; }
 #mqSans.on { background: var(--creme); color: var(--creme-t); }
-#mqRetour { flex: none; border: 0; color: var(--txt); font: inherit; font-size: 17px; padding: 13px 20px 13px 14px; }
+#mqRebasser { border: 0; color: var(--txt); font: inherit; font-size: 15px; }
+#mqRetour, #rbRetour { flex: none; border: 0; color: var(--txt); font: inherit; font-size: 17px; padding: 13px 20px 13px 14px; }
 .mq-ti { flex: 1; min-width: 0; margin-left: 8px; }
 .mq-ti b, .mq-ti small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mq-ti b { font-family: var(--titres); font-size: 32px; font-weight: 400; line-height: 38px; }
@@ -35,7 +36,7 @@ a.mq-t:active { opacity: .6; }
   .mq-cherche { order: -1; flex: 1 1 100%; width: 100%; }
   .mq-ong { order: -1; flex: 1 1 100%; }
   .mq-page .pt-haut { flex-wrap: wrap; }
-  #mqDossier .pt-haut { flex-wrap: nowrap; }
+  #mqDossier .pt-haut, #mqMachine .pt-haut { flex-wrap: nowrap; }
   .mq-ti b { font-size: 24px; line-height: 28px; }
   .mq-t b, .mq-t.f b { font-size: 13px; line-height: 17px; }
 }

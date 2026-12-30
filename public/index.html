@@ -1534,6 +1534,7 @@
 <link rel="stylesheet" href="/accueil.css">
 <link rel="stylesheet" href="/pages.css">
 <link rel="stylesheet" href="/musique.css">
+<link rel="stylesheet" href="/rebassed.css">
 <link rel="stylesheet" href="/disques.css">
 <script src="/lib/qrcode.js"></script>
 </head>
@@ -2183,13 +2184,14 @@
     <div class="pt-nom" id="ptNom"></div>
   </div>
 
-  <!-- Musique : les dossiers de la Z200 avec leurs pochettes, pour regarder seulement (musique.js, musique.css) -->
+  <!-- Musique : les dossiers de la Z200 avec leurs pochettes (musique.js, musique.css), et la machine à rebasser -->
   <div class="view" id="v-musique">
     <div class="ph-card pt-carte">
       <div class="mq-page" id="mqListe">
         <div class="pt-haut">
           <div class="mac-tabs mq-ong" id="mqOng"><a data-o="artistes">Artistes</a><a data-o="albums">Albums</a></div>
           <div class="mq-n"></div>
+          <button class="pt-b" id="mqRebasser" style="display:none">Rebasser</button>
           <a class="pt-b" id="mqSans" style="display:none"></a>
           <input class="mq-cherche" id="mqCherche" type="search" aria-label="Chercher un album, un artiste ou une chanson" placeholder="Album, artiste ou chanson" autocomplete="off">
         </div>
@@ -2201,6 +2203,14 @@
           <div class="mq-ti"><b id="mqNom"></b><small id="mqSous"></small></div>
         </div>
         <div class="mq-g" id="mqDedans"></div>
+      </div>
+      <!-- Machine à rebasser (rebassed.js, rebassed.css) -->
+      <div class="mq-page" id="mqMachine" style="display:none">
+        <div class="pt-haut">
+          <button class="pt-b" id="rbRetour">‹ Retour</button>
+          <div class="mq-ti"><b>Rebasser</b><small id="rbSous"></small></div>
+        </div>
+        <div class="rb-page" id="rbCorps"></div>
       </div>
     </div>
   </div>
@@ -6620,6 +6630,7 @@
 </script>
 <script src="/accueil.js"></script>
 <script src="/musique.js"></script>
+<script src="/rebassed.js"></script>
 <script src="/disques.js"></script>
 </body>
 </html>

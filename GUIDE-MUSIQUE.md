@@ -152,3 +152,21 @@ Elle travaille toute seule ensuite, même si le Terminal est fermé ou si la tou
 
 Pour voir le résultat : `importer-musique bilan`. Pour revenir en arrière : `importer-musique annuler-corrections`, `annuler-doublons`, `annuler-doubles` ou `annuler-solo`.
 La liste des doublons : `importer-musique liste-doublons`.
+
+## La machine à rebasser
+
+Dans la page **Musique** du panneau, touche **Rebasser** :
+
+1. Cherche une chanson de la tour, ou touche « Ajouter un fichier » pour en envoyer une (15 minutes au maximum).
+2. Il trouve de 1 à 3 grosses basses, par exemple 35 et 47 Hz. Écris les Hz que tu veux, par exemple 17 et 34.
+3. Choisis la force des basses et la voix du début. « Mettre ma voix » prend un enregistrement de ton iPhone.
+4. Écoute le début, l'avant et l'après, puis touche « Garder dans Rebassed ». Rien n'est ajouté à ta musique avant ça.
+
+- L'originale ne change jamais. Si la même version existe déjà, la nouvelle prend un numéro.
+- La musique baisse pendant la voix, et il n'y a pas de basse. Si la basse arrive trop vite, une ou deux mesures sans basse sont ajoutées avant. Le rythme ne change pas.
+- La chanson est en FLAC 24 bits. Pars d'un FLAC si tu peux : un MP3 garde sa qualité de MP3.
+- « Dans le ton » descend toutes les basses du même nombre de notes. Avec des Hz choisis un par un, la basse peut sonner fausse avec le reste de la chanson.
+- Pour ne jamais saturer, toute la chanson peut être un peu moins forte que l'originale.
+- Beaucoup de subs ne jouent presque rien sous 25 Hz. Monte le volume doucement.
+
+Si le panneau dit qu'il ne peut pas écrire dans « Rebassed », colle ceci une fois dans le Terminal de la tour : `sudo chown "$USER" /mnt/musique/Rebassed`
