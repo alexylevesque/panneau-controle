@@ -73,7 +73,7 @@ Garde **Fully Kiosk** et **Pont iPhone**.
   Il y a aussi un **Terminal**, protégé par un code que tu choisis la première fois.
 - **Photos** (et vidéos : la Z200 en fait une version légère 720p que la tablette peut lire) : une nouvelle section qui montre le dossier `~/Photos` de la Z200, protégée par un mot de passe.
   Tu peux y créer des dossiers et ajouter des photos (même depuis Safari sur l'iPhone : ouvre `http://192.168.2.99:8080`).
-- **Musique** : les dossiers de `/mnt/musique` avec leurs pochettes, comme une clé USB. Deux sections : « Artistes » (les chansons seules, avec Solo, Rebassed et Humour en premier) et « Albums ». Tu entres dans un dossier, tu regardes, tu ressors. Rien n'est joué ni changé.
+- **Musique** : les dossiers de `/mnt/musique` avec leurs pochettes, comme une clé USB. Deux sections : « Artistes » (les chansons seules, avec Solo, Rebassed et Humour en premier) et « Albums ». Tu entres dans un dossier, tu regardes, tu ressors. Rien n'est joué ni changé. Le bouton « Rebasser » ouvre la machine à rebasser (voir GUIDE-MUSIQUE.md).
 - **Disques** : l'espace libre, et la santé de chaque disque de la tour (chaleur, âge, secteurs abîmés). Un nouveau disque apparaît tout seul.
   Si un disque commence à lâcher ou disparaît, un point s'allume dans le menu et tu reçois une notification Pushover.
   Pour lire la santé, colle une fois sur la Z200 (rien n'est redémarré, et rien n'est changé sur les disques) :
