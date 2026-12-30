@@ -140,6 +140,8 @@ SANS_SOLO = IMPORT / 'sans-solo'    # écrit par annuler-solo : la tour ne regro
 SANS_CORRECTIONS = IMPORT / 'sans-corrections'  # écrit par annuler-corrections
 DOUBLES_ACCEPTES = IMPORT / 'doubles-acceptes'      # écrit après un OUI : les albums écrits de plusieurs façons sont réunis
 SOLO_VERIFIE = IMPORT / 'solo-verifie'
+CLE_DEMANDEE = IMPORT / 'cle-demandee'      # la clé doit rester branchée après la copie
+ESSAI_CLE, CALME, ATTENTE_CLE = 15, 3, 240     # secondes entre deux essais, essais tranquilles avant de commencer, essais sans clé (une heure)
 IMAGES_GARDEES = IMPORT / 'images-gardees'      # celles des dossiers qui viennent d'être vidés
 IMAGES_CHERCHEES = IMPORT / 'images-cherchees-2'       # les images introuvables ont été cherchées de nouveau, une fois. Le numéro change quand la recherche s'améliore
 DESSINS = Path('/usr/local/share/importer-musique')     # solo.jpg, rebassed.jpg, et album.jpg quand rien n'a été trouvé
@@ -648,6 +650,8 @@ class Liste:
             CREATE TABLE IF NOT EXISTS humour (chanson INTEGER PRIMARY KEY);
             CREATE TABLE IF NOT EXISTS photos (chanson INTEGER PRIMARY KEY, avant TEXT, mise TEXT, date INTEGER);
             CREATE TABLE IF NOT EXISTS fichiers (somme BLOB PRIMARY KEY, chanson INTEGER);
+            CREATE TABLE IF NOT EXISTS ecrites (cle TEXT, chemin BLOB, taille INTEGER, date INTEGER, chanson INTEGER,
+                tour_taille INTEGER, tour_date INTEGER, PRIMARY KEY (cle, chemin));
             CREATE TABLE IF NOT EXISTS attente (id INTEGER PRIMARY KEY AUTOINCREMENT, cle TEXT, chemin BLOB, taille INTEGER, date INTEGER);""")
         if 'nom' not in {c['name'] for c in self.base.execute('PRAGMA table_info(chansons)')}:
             with self.base:
@@ -817,6 +821,9 @@ class Liste:
         fichier = (cle, chemin, s.st_size, s.st_mtime_ns)
         if self.base.execute('SELECT 1 FROM attente WHERE cle=? AND chemin=? AND taille=? AND date=?', fichier).fetchone():
             return True
+        if self.base.execute('SELECT 1 FROM ecrites WHERE cle=? AND chemin=? AND taille=? AND date=? AND (chanson IN (SELECT id FROM chansons) '
+                             'OR chanson IN (SELECT chanson FROM doublons WHERE garde != 0))', (cle, cle_du_chemin(chemin), *fichier[2:])).fetchone():
+            return True         # la tour l'a mise là elle-même
         vue = self.base.execute('SELECT v.chanson, c.chemin FROM vues v LEFT JOIN chansons c ON c.id = v.chanson '
                                 'WHERE v.cle=? AND v.chemin=? AND v.taille=? AND v.date=?', fichier).fetchone()
         return bool(vue) and (vue['chanson'] == 0 or (vue['chemin'] is not None and (MUSIQUE / os.fsdecode(vue['chemin'])).exists()))
@@ -1010,7 +1017,8 @@ def copier_cle(racine, cle, appareil=None):
         print(f'⚠ Clé retirée avant la fin : {texte}. Remets-la et je continue où j\'étais rendu.', flush=True)
         return
     suite = ' Je les trie maintenant, ça continue tout seul.' if compte['copiee'] else ''
-    print(f'✔ Copie finie, tu peux retirer la clé : {texte}.{suite}', flush=True)
+    retirer = 'laisse la clé branchée, je vais la remplir après' if CLE_DEMANDEE.exists() else 'tu peux retirer la clé'
+    print(f'✔ Copie finie, {retirer} : {texte}.{suite}', flush=True)
 
 
 # ───────── 2. Trier : une seule copie de chaque chanson, au bon endroit ─────────
@@ -3748,133 +3756,198 @@ def annuler_photos():
     print(f'✔ {pluriel(faites, "chanson a repris", "chansons ont repris")} son ancienne image.' if faites < 2 else f'✔ {faites} chansons ont repris leur ancienne image.')
 
 
-# ───────── 7. Remettre la clé au propre ─────────
+# ───────── 7. La clé pareille à la tour ─────────
 
-def sans_annee(dossier):
-    return simple(ANNEE.sub('', dossier))
+COTE = (SOLO, REBASSED, HUMOUR, A_IDENTIFIER)      # ces dossiers restent à côté de « Albums » et « Artistes »
+TEMP_CLE = '.importer-musique.tmp'
+VIEUX_RESTES = re.compile(r'(cover|folder|albumart.*)\.(jpe?g|png)|icon\r|\.ds_store|\._.*|\.pochette\..*|thumbs\.db|desktop\.ini', re.IGNORECASE)
+
+
+class Illisible(Exception):
+    """Une chanson que la tour n'arrive pas à relire : la clé garde la sienne."""
+
+
+def meme_nom(chemin):
+    """Pour savoir si deux noms sont le même fichier sur une clé, où les majuscules ne comptent pas."""
+    return unicodedata.normalize('NFC', os.fsdecode(chemin)).casefold()
 
 
 def dossiers_de_la_cle(liste, chansons):
-    """{numéro de chanson : dossier voulu sur la clé, comme « Albums/Discovery (2001) »}. Celles qui n'y sont pas vont dans « Solo »."""
+    """{dossier de la tour : son dossier sur la clé}, comme « Albums/Discovery (2001) » pour « Daft Punk/Discovery »."""
     annees = {r['dossier']: r['annee'] for r in liste.base.execute('SELECT dossier, annee FROM albums')}
-    albums, artistes = {}, {}
-    plan = plan_des_albums(liste, chansons)
-    doubles = doubles_a_voir(liste, plan)
-    for numero, endroit in plan.items():
-        if endroit in doubles:
-            endroit = liste.origine(liste.chanson(numero)).parts[:2]
-        if endroit:
-            albums.setdefault(endroit, []).append(liste.chanson(numero))
-        origine = liste.origine(liste.chanson(numero)).parts
-        if endroit or len(origine) == 3:
-            artiste, album = endroit or origine[:2]
-            artistes.setdefault(simple(album), set()).add(simple(artiste))
+    plan, contenu, titres = plan_des_albums(liste), {}, {}
+    for c in chansons:
+        contenu.setdefault(dossier_album(c['chemin']), []).append(c)
     voulus = {}
-    for endroit, lignes in albums.items():
-        (artiste, album), d_artiste = endroit, isinstance(endroit, DossierArtiste)
-        voulu, annee = album, ''
-        if simple(artiste) not in NOMS_VARIES and not d_artiste:
-            tags = liste.tags(lignes[0])
-            annee = re.match(r'\d{4}', tags.get('date') or tags.get('year') or '')
-            annee = annee.group() if annee else annees.get(dossier_album(lignes[0]['chemin'])) or ''
-            if len(artistes[simple(album)]) > 1:
-                voulu = f'{album} - {artiste}'
-        if annee and not re.search(r'\(\d{4}\)$', voulu):
-            voulu = f'{voulu} ({annee})'
-        if artiste != HUMOUR:       # « Humour » reste à côté, comme « Solo »
-            voulu = f'{ARTISTES if d_artiste else ALBUMS}/{nom_de_fichier(voulu)}'
-        voulus.update((r['id'], voulu) for r in lignes)
+    for dossier in contenu:
+        parties = Path(os.fsdecode(dossier)).parts
+        if len(parties) < 2 or parties[0] in COTE:
+            voulus[dossier] = parties[0] if parties and parties[0] in COTE else SOLO
+        else:
+            titres.setdefault(meme_nom(parties[-1]), set()).add(dossier)
+    pris = set()
+    for dossier in sorted(contenu.keys() - voulus.keys()):
+        artiste, *_, nom = Path(os.fsdecode(dossier)).parts
+        seules = sum(isinstance(plan.get(c['id']), DossierArtiste) for c in contenu[dossier])
+        if 2 * seules > len(contenu[dossier]):
+            groupe, nom = ARTISTES, nom.removesuffix(' (solo)')
+        else:
+            groupe = ALBUMS
+            if len(titres[meme_nom(nom)]) > 1 and simple(artiste) not in NOMS_VARIES:
+                nom = f'{nom} - {artiste}'
+            tags = liste.tags(contenu[dossier][0]) if simple(artiste) not in NOMS_VARIES else {}
+            annee = re.match(r'\d{4}', tags.get('date') or tags.get('year') or '') if tags else None
+            annee = annee.group() if annee else tags and annees.get(dossier)
+            if annee and not re.search(r'\(\d{4}\)$', nom):
+                nom = f'{nom} ({annee})'
+        voulus[dossier] = sans_pareil(f'{groupe}/{nom_de_fichier(nom)}', pris)
     return voulus
 
 
-def albums_deja_sur_la_cle(liste, racine, cle):
-    """{album de la tour : le dossier de la clé où sont déjà ses chansons}, comme « Future - Monster (2014) » pour « Future/Monster »."""
-    votes = {}
-    for r in liste.base.execute('SELECT v.chemin AS cle, c.id, c.chemin FROM vues v JOIN chansons c ON c.id = v.chanson WHERE v.cle=? ORDER BY v.chemin', (cle,)):
-        dossier, album = dossier_d_origine(r['cle']), os.path.dirname(os.fsencode(liste.origine(r)))
-        if len(dossier.parts) == 2 and dossier.parts[0] == ALBUMS and album.count(b'/') == 1 and (racine / dossier).is_dir():
-            votes.setdefault(album, []).append(str(dossier))
-    return {album: max(noms, key=noms.count) for album, noms in votes.items()}
+def sans_pareil(chemin, pris):
+    """Ajoute « (2) » si ce nom est déjà pris, avec ou sans majuscules."""
+    debut, fin = os.path.splitext(chemin) if os.path.splitext(chemin)[1].lower() in EXTENSIONS else (chemin, '')
+    n = 2
+    while meme_nom(chemin) in pris:
+        chemin, n = f'{debut} ({n}){fin}', n + 1
+    pris.add(meme_nom(chemin))
+    return chemin
 
 
-def nommer_dossiers(liste, voulus, chansons, deja, presents):
-    """{numéro de chanson : son dossier sur la clé}. Un dossier du même nom qui contient un autre album n'est pas mélangé."""
-    albums = {}
-    for numero, chanson in chansons.items():
-        albums.setdefault(voulus.get(numero, SOLO), set()).add(os.path.dirname(os.fsencode(liste.origine(chanson))))
-    noms = {}
-    for voulu, dossiers in albums.items():
-        *groupe, nom = Path(voulu).parts
-        connu = next((deja[d] for d in sorted(dossiers) if d in deja), None) if groupe == [ALBUMS] else None
-        if not connu and presents.get((*groupe, sans_annee(nom))) in deja.values():
-            nom = f'{os.fsdecode(min(dossiers)).split("/")[0]} - {nom}'
-        noms[voulu] = connu or presents.setdefault((*groupe, sans_annee(nom)), str(Path(*groupe, nom_de_fichier(nom))))
-    return {numero: noms[voulus.get(numero, SOLO)] for numero in chansons}
+class Cle:
+    """Ce qu'il y a sur la clé, et à quelle chanson de la tour appartient chaque fichier."""
+    def __init__(self, liste, racine, cle):
+        self.liste, self.racine, self.cle = liste, racine, cle
+        self.numeros = {r['id'] for r in liste.base.execute('SELECT id FROM chansons')}
+        self.gardes = {r['chanson']: r['garde'] for r in liste.base.execute('SELECT chanson, garde FROM doublons WHERE garde != 0')}
+        ecrites = {r['chemin']: r for r in liste.base.execute('SELECT * FROM ecrites WHERE cle=?', (cle,))}
+        vues = {r['chemin']: r for r in liste.base.execute('SELECT * FROM vues WHERE cle=?', (cle,))}
+        self.fichiers, self.a_qui, self.par_chanson, self.version = {}, {}, {}, {}
+        for chemin, s in chansons_du_dossier(racine):
+            relatif = os.path.relpath(chemin, racine)
+            self.fichiers[meme_nom(relatif)] = (relatif, s)
+            for r in (ecrites.get(cle_du_chemin(relatif)), vues.get(os.fsencode(relatif))):
+                if r and (r['taille'], r['date']) == (s.st_size, s.st_mtime_ns) and self.vraie(r['chanson']):
+                    self.noter(relatif, self.vraie(r['chanson']))
+                    if 'tour_date' in r.keys() and r['chanson'] in self.numeros:
+                        self.version[relatif] = (r['tour_taille'], r['tour_date'])
+                    break
+
+    def vraie(self, numero):
+        """La chanson de la tour. Pour un doublon mis de côté : celle qui a été gardée."""
+        for _ in range(20):
+            if numero in self.numeros or not numero:
+                break
+            numero = self.gardes.get(numero)
+        return numero if numero in self.numeros else None
+
+    def noter(self, relatif, numero):
+        self.a_qui[relatif] = numero
+        self.par_chanson.setdefault(numero, []).append(relatif)
+
+    def oublier(self, relatif):
+        self.fichiers.pop(meme_nom(relatif), None)
+        self.version.pop(relatif, None)
+        numero = self.a_qui.pop(relatif, None)
+        if numero:
+            self.par_chanson[numero].remove(relatif)
+
+    def retenir(self, relatif, numero, version):
+        """À noter avant que le fichier ait ce nom : une coupure ne le fait jamais passer pour une nouvelle chanson."""
+        s = os.lstat(self.racine / relatif)
+        self.fichiers[meme_nom(relatif)] = (relatif, s)
+        self.noter(relatif, numero)
+        self.version[relatif] = version
+
+    def ecrire_note(self, relatif, s, numero, version):
+        with self.liste.base:
+            self.liste.base.execute('INSERT OR REPLACE INTO ecrites VALUES (?,?,?,?,?,?,?)',
+                                    (self.cle, cle_du_chemin(relatif), s.st_size, s.st_mtime_ns, numero, *version))
+
+    def deplacer(self, vieux, nouveau):
+        s, numero, version = os.lstat(self.racine / vieux), self.a_qui[vieux], self.version.get(vieux, (0, 0))
+        self.ecrire_note(nouveau, s, numero, version)
+        (self.racine / nouveau).parent.mkdir(parents=True, exist_ok=True)
+        os.rename(self.racine / vieux, self.racine / nouveau)
+        self.oublier(vieux)
+        self.retenir(nouveau, numero, version)
+
+    def nom_libre(self, voulu, numero):
+        """Le nom voulu, une fois libéré. Un fichier que la tour ne connaît pas garde le sien, et la chanson prend « (2) »."""
+        n, chemin = 2, voulu
+        while True:
+            la, _ = self.fichiers.get(meme_nom(chemin), (None, None))
+            ici = self.racine / chemin
+            autre = os.path.lexists(ici) and not (la and os.path.samefile(ici, self.racine / la))
+            if not autre and (not la or self.a_qui.get(la) == numero):
+                return chemin
+            if not autre and la in self.a_qui:         # une autre chanson de la tour, qui aura sa place à elle
+                a_cote = f'{os.path.splitext(la)[0]} (à placer {self.a_qui[la]}-{n}){os.path.splitext(la)[1]}'
+                if not os.path.lexists(self.racine / a_cote):
+                    self.deplacer(la, a_cote)
+                    return chemin
+            chemin, n = f'{os.path.splitext(voulu)[0]} ({n}){os.path.splitext(voulu)[1]}', n + 1
+
+    def effacer(self, relatif):
+        """Seulement si le fichier n'a pas changé depuis qu'il a été regardé."""
+        fichier, s = self.racine / relatif, self.fichiers[meme_nom(relatif)][1]
+        ici = os.lstat(fichier)
+        if (ici.st_size, ici.st_mtime_ns) == (s.st_size, s.st_mtime_ns):
+            fichier.unlink()
+            self.oublier(relatif)
+
+    def ecrire(self, source, voulu, numero):
+        """Copie et relit la clé avant de toucher à quoi que ce soit. Faux s'il n'y a pas assez de place."""
+        s = source.stat()
+        if shutil.disk_usage(self.racine).free < s.st_size + 20 * MO:
+            return False
+        temp = self.racine / TEMP_CLE
+        try:
+            attendue = copier_et_compter(source, temp)
+            if somme(temp) != attendue:
+                raise Refus('❌ La clé a mal gardé une chanson, elle est peut-être usée. J\'arrête : les chansons pas encore remplacées sont intactes.')
+            date = int(s.st_mtime) // 2 * 2         # FAT compte par 2 secondes
+            os.utime(temp, (date, date))
+            relatif = self.nom_libre(voulu, numero)
+            self.ecrire_note(relatif, os.lstat(temp), numero, (s.st_size, s.st_mtime_ns))
+            (self.racine / relatif).parent.mkdir(parents=True, exist_ok=True)
+            vieux = self.fichiers.get(meme_nom(relatif), (None,))[0]
+            if vieux and vieux != relatif:       # la même chose avec d'autres majuscules
+                self.effacer(vieux)
+            os.replace(temp, self.racine / relatif)
+            if vieux:
+                self.oublier(vieux)
+            self.retenir(relatif, numero, (s.st_size, s.st_mtime_ns))
+            return True
+        finally:
+            temp.unlink(missing_ok=True)
+
+    def placer(self, chanson, voulu):
+        """« ecrite », « bonne » si elle y était déjà, ou « place » s'il en manque. Les vieilles copies partent après."""
+        numero, source = chanson['id'], MUSIQUE / os.fsdecode(chanson['chemin'])
+        try:
+            s = source.stat()
+        except OSError as e:
+            raise Illisible(str(e)) from e
+        bonne = next((f for f in self.par_chanson.get(numero, ()) if self.version.get(f) == (s.st_size, s.st_mtime_ns)), None)
+        resultat = 'bonne'
+        if not bonne:
+            if not self.ecrire(source, voulu, numero):
+                return 'place'
+            resultat = 'ecrite'
+            bonne = next(f for f in self.par_chanson[numero] if self.version.get(f) == (s.st_size, s.st_mtime_ns))
+        elif bonne != voulu and (libre := self.nom_libre(voulu, numero)) != bonne:
+            if self.a_qui.get(self.fichiers.get(meme_nom(libre), ('',))[0]) == numero and meme_nom(libre) != meme_nom(bonne):
+                self.effacer(self.fichiers[meme_nom(libre)][0])      # une vieille copie de la même chanson
+            self.deplacer(bonne, libre)
+            bonne = libre
+        for vieux in [f for f in self.par_chanson[numero] if f != bonne]:
+            self.effacer(vieux)
+        return resultat
 
 
-def dossiers_presents(racine):
-    """{(« Albums », nom simplifié) : « Albums/Nom (2001) »}, et {(nom simplifié,) : nom} pour ce qui est à côté."""
-    presents = {}
-    for groupe in ((), (ALBUMS,), (ARTISTES,)):
-        endroit = racine.joinpath(*groupe)
-        for d in sorted(endroit.iterdir()) if endroit.is_dir() else ():
-            if d.is_dir() and d.name not in (DESORDRE, PAPA) and not d.name.startswith('.'):
-                presents[(*groupe, sans_annee(d.name))] = str(d.relative_to(racine))
-    return presents
-
-
-def est_de_la_musique(dossier, chansons):
-    """Faux pour un dossier de photos ou de documents où traîne une chanson : celui-là ne bouge pas."""
-    fichiers = [f for _, _, noms in os.walk(dossier) for f in noms if not f.startswith(('.', 'cover.', 'Icon'))]
-    return 2 * chansons >= len(fichiers)
-
-
-def separer_la_cle(liste, racine, cle):
-    """Les dossiers déjà à la racine de la clé vont dans « Albums », ou dans « Artistes » si ce sont des chansons seules. Rien n'est recopié.
-    Seulement ceux où la tour connaît des chansons. Donne le nombre de dossiers déplacés."""
-    plan, contenu, deplaces = plan_des_albums(liste), {}, 0
-    for r in liste.base.execute('SELECT chemin, chanson FROM vues WHERE cle=? AND chanson IN (SELECT id FROM chansons)', (cle,)):
-        parties = Path(os.fsdecode(r['chemin'])).parts
-        if len(parties) > 1 and parties[0] not in (DESORDRE, PAPA, ALBUMS, ARTISTES) and simple(parties[0]) not in (*PAS_ALBUM, simple(HUMOUR)):
-            contenu.setdefault(parties[0], []).append(r['chanson'])
-    for nom, chansons in contenu.items():
-        seules = sum(isinstance(plan.get(n), DossierArtiste) for n in chansons)
-        groupe = ARTISTES if 2 * seules > len(chansons) else ALBUMS
-        vieux, nouveau = racine / nom, racine / groupe / nom
-        if vieux.is_dir() and not est_de_la_musique(vieux, len(chansons)):
-            continue
-        if vieux.is_dir() and not nouveau.exists():
-            nouveau.parent.mkdir(exist_ok=True)
-            os.rename(vieux, nouveau)
-            deplaces += 1
-        elif vieux.exists() or not nouveau.is_dir():        # les deux existent : on ne mélange rien
-            continue
-        with liste.base:        # aussi après une coupure, quand le dossier avait eu le temps de bouger
-            debut = os.fsencode(f'{nom}/')
-            for r in liste.base.execute('SELECT chemin FROM vues WHERE cle=?', (cle,)).fetchall():
-                if r['chemin'].startswith(debut):
-                    liste.base.execute('UPDATE OR REPLACE vues SET chemin=? WHERE cle=? AND chemin=?', (os.fsencode(f'{groupe}/') + r['chemin'], cle, r['chemin']))
-    return deplaces
-
-
-def laisser_pochette(source, dossier):
-    """Une image cachée dans un nouveau dossier : icones-cle.sh en fait l'icône du dossier, sur le Mac."""
-    image = next((MUSIQUE / source).glob('cover.*'), None)
-    if not image or shutil.disk_usage(dossier).free < 20 * MO or list(dossier.glob('cover.*')):      # la personne y a déjà mis son image
-        return
-    shutil.copyfile(image, dossier / image.name)
-    if not (dossier / 'Icon\r').exists():      # il a déjà son icône
-        shutil.copyfile(image, dossier / f'.pochette{image.suffix}')
-
-
-def nom_sur_la_cle(chanson, voulu):
-    vieux = Path(os.fsdecode(chanson['chemin']))
-    if simple(voulu) != simple(SOLO):
-        return vieux.name
-    tags = tags_du_fichier(MUSIQUE / vieux)
-    if not est_nommee(tags):
-        return vieux.name
-    return nom_de_fichier(f'{tags["artist"]} - {tags["title"]}') + vieux.suffix
+def cle_du_chemin(relatif):
+    return os.fsencode(unicodedata.normalize('NFC', os.fsdecode(relatif)))
 
 
 def somme(fichier):
@@ -3886,74 +3959,72 @@ def somme(fichier):
     return h.digest()
 
 
-def ecrire_sur_la_cle(source, dossier, nom, date):
-    """Copie, relit pour vérifier, puis donne le chemin final. Rien n'est écrasé."""
-    dossier.mkdir(parents=True, exist_ok=True)
-    temp = dossier / '.importer-musique.tmp'
-    try:
-        with open(source, 'rb') as f, open(temp, 'wb') as g:
-            shutil.copyfileobj(f, g, MO)
-            g.flush()
-            os.fsync(g.fileno())
-        if somme(temp) != somme(source):
-            raise Refus('❌ La clé a mal gardé une chanson, elle est peut-être usée. J\'arrête : rien d\'autre n\'est effacé.')
-        final, n = dossier / nom, 2
-        while final.exists():
-            final, n = dossier / f'{Path(nom).stem} ({n}){Path(nom).suffix}', n + 1
-        os.utime(temp, (date, date))
-        os.rename(temp, final)
-        return final
-    finally:
-        temp.unlink(missing_ok=True)
-
-
-def effacer_desordre(liste, racine, cle, lignes):
-    """Efface de « Musique-laptop » les fichiers dont la version classée est sur la clé, s'ils n'ont pas changé depuis l'import."""
-    for r in lignes:
-        fichier = racine / os.fsdecode(r['chemin'])
+def copier_et_compter(source, temp):
+    """Copie jusque sur la clé pour vrai, et donne la somme de l'original."""
+    h = hashlib.sha256()
+    with open(temp, 'wb') as g:
         try:
-            s = os.lstat(fichier)
-        except FileNotFoundError:
-            s = None
-        if s and (s.st_size, s.st_mtime_ns) == (r['taille'], r['date']):
-            fichier.unlink()
-            s = None
-        if not s:
-            with liste.base:
-                liste.base.execute('DELETE FROM vues WHERE cle=? AND chemin=?', (cle, r['chemin']))
+            f = open(source, 'rb')
+        except OSError as e:
+            raise Illisible(str(e)) from e
+        with f:
+            while True:
+                try:
+                    bloc = f.read(MO)
+                except OSError as e:
+                    raise Illisible(str(e)) from e
+                if not bloc:
+                    break
+                h.update(bloc)
+                g.write(bloc)
+        g.flush()
+        os.fsync(g.fileno())
+    return h.digest()
 
 
-def plan_de_la_cle(liste, racine, cle):
-    """Donne ({chanson : ses fichiers en désordre}, les chansons déjà bien rangées sur la clé, celles qui y sont dans un album)."""
-    desordre, rangees, en_album = {}, set(), set()
-    for r in liste.base.execute('SELECT * FROM vues WHERE cle=? AND chanson IN (SELECT id FROM chansons)', (cle,)).fetchall():
-        if r['chemin'].startswith(os.fsencode(DESORDRE + '/')):
-            desordre.setdefault(r['chanson'], []).append(r)
-        elif (racine / os.fsdecode(r['chemin'])).is_file():
-            rangees.add(r['chanson'])
-            if r['chemin'].startswith(os.fsencode(ARTISTES + '/')) or simple(str(dossier_d_origine(r['chemin']))) not in ('', simple(SOLO)):
-                en_album.add(r['chanson'])
-    return desordre, rangees, en_album
+def mettre_cover(source, dossier):
+    """Le cover de la tour, et une image cachée dont icones-cle.sh fait l'icône du dossier sur le Mac."""
+    image = next(source.glob('cover.*'), None)
+    if not image or not dossier.is_dir() or shutil.disk_usage(dossier).free < 20 * MO:
+        return
+    octets = image.read_bytes()
+    la = dossier / image.name
+    if la.is_file() and la.read_bytes() == octets:
+        return
+    for vieille in list(dossier.glob('.pochette.*')) + [v for v in dossier.glob('[cC]over.*') if VIEUX_RESTES.fullmatch(v.name)]:
+        vieille.unlink()
+    (dossier / f'.pochette{image.suffix}').write_bytes(octets)
+    la.write_bytes(octets)      # en dernier : après une coupure, un cover pas pareil fait tout reprendre
 
 
-def ranger_une(liste, racine, cle, chanson, nom_dossier):
-    source = MUSIQUE / os.fsdecode(chanson['chemin'])
-    s = source.stat()
-    if shutil.disk_usage(racine).free < s.st_size + 20 * MO:
-        return False
-    album, ici = racine / nom_dossier, os.path.dirname(chanson['chemin'])
-    dans_disque = ici != dossier_album(chanson['chemin'])
-    dossier = album / os.fsdecode(os.path.basename(ici)) if dans_disque else album
-    nouveau, nouveau_disque = not album.exists(), dans_disque and not dossier.exists()
-    final = ecrire_sur_la_cle(source, dossier, nom_sur_la_cle(chanson, nom_dossier), int(s.st_mtime) // 2 * 2)
-    if nom_dossier == SOLO or (nouveau and nom_dossier != REBASSED):
-        laisser_pochette(os.fsdecode(dossier_album(chanson['chemin'])), album)
-    if nouveau_disque:
-        laisser_pochette(os.fsdecode(ici), dossier)
-    vue = {'id': None, 'cle': cle, 'chemin': os.fsencode(final.relative_to(racine))}
-    t = final.stat()
-    liste.noter_vue({**vue, 'taille': t.st_size, 'date': t.st_mtime_ns}, chanson['id'])    # sinon elle serait reprise la prochaine fois
-    return True
+def fermer_vieux_dossiers(liste, racine, cle):
+    """Enlève les dossiers d'où viennent les chansons, s'il ne reste qu'un cover ou une icône dedans. Tout autre fichier reste."""
+    dossiers = set()
+    for r in liste.base.execute('SELECT chemin FROM vues WHERE cle=? UNION SELECT chemin FROM ecrites WHERE cle=?', (cle, cle)):
+        dossiers.update(Path(os.fsdecode(r['chemin'])).parents)
+    dossiers.discard(Path())
+    if (racine / DESORDRE).is_dir():
+        dossiers.update(Path(d).relative_to(racine) for d, _, _ in os.walk(racine / DESORDRE))
+    for relatif in sorted(dossiers, key=lambda d: -len(d.parts)):
+        dossier = racine / relatif
+        if relatif.parts[0] == PAPA or dossier.is_symlink() or not dossier.is_dir():
+            continue
+        contenu = list(dossier.iterdir())
+        if all(VIEUX_RESTES.fullmatch(f.name) and not f.is_dir() for f in contenu):
+            for f in contenu:
+                f.unlink()
+            dossier.rmdir()
+
+
+def places_sur_la_cle(liste, chansons):
+    """({numéro : son chemin sur la clé}, {dossier de la tour : son dossier sur la clé})."""
+    dossiers, pris, places, images = dossiers_de_la_cle(liste, chansons), set(), {}, {}
+    for c in chansons:
+        ici, album = os.path.dirname(c['chemin']), dossier_album(c['chemin'])
+        images[album] = dossiers[album]
+        images[ici] = dossiers[album] if ici == album else f'{dossiers[album]}/{os.fsdecode(os.path.basename(ici))}'
+        places[c['id']] = sans_pareil(f'{images[ici]}/{os.path.basename(os.fsdecode(c["chemin"]))}', pris)
+    return places, images
 
 
 def ranger_cle(racine, cle):
@@ -3963,51 +4034,54 @@ def ranger_cle(racine, cle):
         liste = Liste()
         if liste.en_attente(1)[0]:
             raise Refus('❌ Le tri n\'est pas fini. Recommence après « Tri fini ».')
-        deplaces = separer_la_cle(liste, racine, cle)
-        if deplaces:
-            print(f'📁 {pluriel(deplaces, "dossier déplacé", "dossiers déplacés")} dans « {ALBUMS} » et « {ARTISTES} ».', flush=True)
-        desordre, rangees, en_album = plan_de_la_cle(liste, racine, cle)
-        if not desordre:
-            os.sync()
-            print(f'Rien à ranger : la tour n\'a pas de chansons du dossier « {DESORDRE} » de cette clé.', flush=True)
-            return
-        chansons = {r['id']: r for r in liste.base.execute('SELECT * FROM chansons ORDER BY chemin')
-                    if r['id'] in desordre and (MUSIQUE / os.fsdecode(r['chemin'])).is_file()}
-        voulus = dossiers_de_la_cle(liste, chansons.keys() | en_album)
-        voulus.update((i, REBASSED) for i, c in chansons.items() if c['chemin'].startswith(os.fsencode(REBASSED + '/')))
-        dossiers = nommer_dossiers(liste, voulus, chansons, albums_deja_sur_la_cle(liste, racine, cle), dossiers_presents(racine))
-        print(f'⏳ {pluriel(len(chansons), "chanson", "chansons")} à ranger sur la clé. Laisse-la branchée.', flush=True)
-        avancement, compte = Avancement('Rangement de la clé'), {'rangee': 0, 'album': 0, 'place': 0}
-        for i, (numero, chanson) in enumerate(chansons.items(), 1):
-            if numero in rangees:
-                compte['album'] += 1
-            elif ranger_une(liste, racine, cle, chanson, dossiers[numero]):
-                compte['rangee'] += 1
-            else:
-                compte['place'] += 1
-                continue
-            effacer_desordre(liste, racine, cle, desordre[numero])
-            avancement.montrer(i, len(chansons))
-        reste = fermer_desordre(racine / DESORDRE)
-        os.sync()
-    texte = f'{compte["rangee"]} rangées, {compte["album"]} que tu avais déjà dans tes dossiers'
-    if compte['place']:
-        texte += f'. ⚠ Pas assez de place pour {pluriel(compte["place"], "chanson", "chansons")}'
-    if reste:
-        texte += f'. Il reste {pluriel(reste, "fichier", "fichiers")} dans « {DESORDRE} », que je n\'ai pas pu lire ou placer'
-    print(f'✔ Clé rangée, tu peux la retirer : {texte}.', flush=True)
-
-
-def fermer_desordre(dossier):
-    """Enlève les dossiers vides. Donne le nombre de fichiers qui restent."""
-    reste = 0
-    for d, _, fichiers in os.walk(dossier, topdown=False):
-        reste += len(fichiers)
         try:
-            os.rmdir(d)
-        except OSError:
-            pass        # pas vide
-    return reste
+            texte = mettre_a_jour_la_cle(liste, racine, cle)
+            os.sync()
+        except OSError as e:
+            horodater(DETAILS, f'⚠ clé : {type(e).__name__} : {e}')
+            raise Refus('❌ La clé a été retirée, ou elle ne répond plus. Rebranche-la et recolle la même commande : ça continue où c\'était rendu. ({e.strerror})') from e
+    print(texte, flush=True)
+
+
+def mettre_a_jour_la_cle(liste, racine, cle):
+    """Chaque chanson de la clé devient celle de la tour. La vieille part seulement quand la nouvelle est écrite et relue."""
+    (racine / TEMP_CLE).unlink(missing_ok=True)
+    chansons = liste.base.execute('SELECT * FROM chansons ORDER BY chemin').fetchall()
+    print(f'⏳ Je compare ta clé avec les {len(chansons)} chansons de la tour. Laisse-la branchée.', flush=True)
+    places, images = places_sur_la_cle(liste, chansons)
+    sur_cle, compte = Cle(liste, racine, cle), {'ecrite': 0, 'bonne': 0, 'illisible': 0}
+    a_faire = sorted(chansons, key=lambda c: places[c['id']])      # dans l'ordre des albums : bien des radios de char jouent dans l'ordre d'écriture
+    total, fait, avancement = sum(c['taille'] or 0 for c in chansons), 0, Avancement('Musique rangée sur la clé')
+    while a_faire:
+        sans_place = []
+        for c in a_faire:
+            try:
+                resultat = sur_cle.placer(c, places[c['id']])
+            except Illisible as e:
+                horodater(DETAILS, f'⚠ pas mise sur la clé ({e}) : {os.fsdecode(c["chemin"])}')
+                resultat = 'illisible'
+            if resultat == 'place':
+                sans_place.append(c)
+                continue
+            compte[resultat] += 1
+            fait += c['taille'] or 0
+            avancement.montrer(fait, total)
+        if len(sans_place) == len(a_faire):
+            break
+        a_faire = sans_place        # les vieilles copies parties ont pu faire de la place
+    for source, dossier in images.items():
+        mettre_cover(MUSIQUE / os.fsdecode(source), racine / dossier)
+    fermer_vieux_dossiers(liste, racine, cle)
+    debut = '⚠ La clé n\'est pas complète, mais tu peux la retirer' if a_faire else '🎉 Clé prête, tu peux la retirer'
+    texte = f'{debut} : {pluriel(compte["ecrite"], "chanson mise", "chansons mises")} à jour, {compte["bonne"]} déjà bonnes'
+    if a_faire:
+        texte += f'. Pas assez de place pour {pluriel(len(a_faire), "chanson", "chansons")} : leurs vieilles copies sont restées'
+    if compte['illisible']:
+        texte += f'. ⚠ {pluriel(compte["illisible"], "chanson", "chansons")} que la tour n\'a pas pu relire'
+    inconnus = len(sur_cle.fichiers) - len(sur_cle.a_qui)
+    if inconnus:
+        texte += f'. {pluriel(inconnus, "autre fichier de musique, laissé où il était", "autres fichiers de musique, laissés où ils étaient")}'
+    return texte + '.'
 
 
 def service_actif(nom):
@@ -4016,42 +4090,71 @@ def service_actif(nom):
 
 
 def demander_rangement():
-    if os.getuid() == 0:
-        raise Refus(PAS_SUDO)
-    if service_actif('importer-musique*.service'):
-        raise Refus('❌ La tour travaille encore sur ta musique. Tape « importer-musique » pour voir où c\'est rendu, et recommence après.')
-    print(f'Je vais ranger la musique du dossier « {DESORDRE} » de ta clé dans deux dossiers : « {ALBUMS} » et « {ARTISTES} ».\n'
-          'Chaque fichier en désordre est effacé seulement quand sa version classée est vérifiée sur la clé.\n'
-          f'Tes dossiers d\'albums déjà sur la clé vont aussi dans « {ALBUMS} », avec tout ce qu\'ils contiennent. « {SOLO} », « {REBASSED} » et « {PAPA} » restent où ils sont.')
     liste = ouvrir_noms()
-    if a_reconnaitre(liste) or propositions(liste):
-        print('⚠ Des chansons n\'ont pas encore leur nom complet. Pour les reconnaître avant, réponds NON et tape :  importer-musique reconnaitre')
+    combien, octets = liste.base.execute('SELECT count(*), sum(taille) FROM chansons').fetchone()
+    print(f'Ta clé va devenir pareille à la tour : {combien} chansons ({(octets or 0) / 1024 ** 3:.0f} Go), avec les bons noms, les bons dossiers et les photos.\n'
+          f'  • Les dossiers « {ALBUMS} » et « {ARTISTES} », avec « {SOLO} », « {REBASSED} » et « {HUMOUR} » à côté.\n'
+          '  • Chaque vieille chanson est effacée de la clé seulement quand sa belle version y est écrite et relue. Les doublons mis de côté partent aussi de la clé.\n'
+          '  • Les vieux dossiers d\'albums vides partent, avec leur vieux cover et leur icône.\n'
+          f'  • « {PAPA} » et les fichiers que la tour ne connaît pas ne bougent pas. Sur la tour, rien n\'est effacé.')
     if input('Écris OUI pour continuer : ').strip().upper() != 'OUI':
         raise Refus(ANNULE)
+    CLE_DEMANDEE.touch()
     subprocess.run(['sudo', 'systemctl', 'start', '--no-block', 'importer-musique-ranger.service'], check=True)
-    print('✔ C\'est parti. Laisse la clé branchée, et tape « importer-musique » pour voir où c\'est rendu.')
+    print('✔ C\'est noté. Branche la clé dans la tour si ce n\'est pas fait, et laisse-la branchée jusqu\'à « 🎉 Clé prête ».\n'
+          '  La tour prend d\'abord les chansons qui lui manquent, les range, puis remplit la clé. Ça prend plusieurs heures.\n'
+          '  Pour voir où c\'est rendu :  importer-musique')
 
 
-def ranger_en_root():
-    """Trouve la clé déjà importée, et l'ouvre en écriture pour ce service seulement."""
-    proprio = proprietaire()
+def trouver_la_cle():
+    """(appareil, format, numéro) de la clé déjà importée, ou None."""
     base = sqlite3.connect(f'file:{urllib.parse.quote(str(IMPORT / "chansons.db"))}?mode=ro', uri=True, timeout=120)
-    connues = {r[0] for r in base.execute('SELECT DISTINCT cle FROM vues')}
+    connues = [r[0] for r in base.execute('SELECT cle FROM vues GROUP BY cle ORDER BY count(*) DESC LIMIT 1')]     # la grosse clé, pas une petite
     base.close()
     for nom in sorted(os.listdir('/sys/class/block')):
         appareil = f'/dev/{nom}'
-        infos = {} if deja_montee(appareil) else infos_cle(appareil)
-        cle = infos.get('UUID') or infos.get('LABEL')
-        if not cle or cle not in connues:
-            continue
-        dossier = MONTAGES / f'ranger-{nom}'
-        monter(appareil, infos.get('TYPE'), dossier, ecrire=proprio)
         try:
-            sans_root('ranger', str(dossier), cle)
-        finally:
-            subprocess.run(['umount', str(dossier)], check=False)
-        return
-    raise Refus('❌ Je ne trouve pas ta clé. Branche-la dans la tour, attends la fin de la copie, puis recommence.')
+            infos = {} if deja_montee(appareil) else infos_cle(appareil)
+        except Refus:       # retirée pendant qu'on regarde
+            continue
+        cle = infos.get('UUID') or infos.get('LABEL')
+        if cle in connues:
+            return appareil, infos.get('TYPE'), cle
+    return None
+
+
+def tour_occupee():
+    return any(service_actif(f'importer-musique{nom}.service') for nom in ('@*', '-tri', '-noms', '-reconnaitre', '-reconnaitre-tout'))
+
+
+def attendre_la_cle():
+    """La clé, une fois que la tour a fini d'en prendre les nouvelles chansons et de les ranger."""
+    calme, sans_cle = 0, 0
+    while calme < CALME:
+        occupee = tour_occupee()
+        trouvee = None if occupee else trouver_la_cle()
+        calme = calme + 1 if trouvee else 0
+        sans_cle = 0 if occupee or trouvee else sans_cle + 1
+        if sans_cle > ATTENTE_CLE:
+            raise Refus('❌ Je ne trouve pas ta clé. Branche-la dans la tour, puis recolle la même commande.')
+        time.sleep(ESSAI_CLE)
+    return trouvee
+
+
+def ranger_en_root():
+    """Ouvre la clé en écriture pour ce service seulement."""
+    proprio = proprietaire()
+    dire('⏳ Commande reçue. Je remplis la clé dès qu\'elle est branchée et que la tour a fini de ranger.')
+    try:
+        appareil, systeme, cle = attendre_la_cle()
+    finally:
+        CLE_DEMANDEE.unlink(missing_ok=True)
+    dossier = MONTAGES / f'ranger-{Path(appareil).name}'
+    monter(appareil, systeme, dossier, ecrire=proprio)
+    try:
+        sans_root('ranger', str(dossier), cle)
+    finally:
+        subprocess.run(['umount', str(dossier)], check=False)
 
 
 def connecter():

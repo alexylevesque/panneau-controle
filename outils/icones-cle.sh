@@ -1,6 +1,6 @@
 #!/bin/bash
 # Sur le Mac : met la pochette en icône des nouveaux dossiers d'albums de la clé.
-# La tour a laissé une image cachée dans chacun (« importer-musique ranger-cle »). Les autres dossiers ne changent pas.
+# La tour a laissé une image cachée dans chacun (« tout-ranger.sh cle »). Les autres dossiers ne changent pas.
 #   curl -fsSL https://raw.githubusercontent.com/alexylevesque/panneau-controle/main/outils/icones-cle.sh | bash
 set -uo pipefail
 
