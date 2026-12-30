@@ -1,6 +1,6 @@
 // Le calcul du son de la machine à rebasser. Aucune dépendance : seulement des nombres.
 // 1. Les basses (sous environ 1,6 fois la plus haute note) sont séparées du reste, sans perte : basses + reste = la chanson exacte.
-// 2. On suit la note de basse à chaque instant, et on la fait tourner moins vite pour qu'elle tombe aux Hz choisis.
+// 2. On suit la note de basse à chaque instant, et on la fait tourner moins vite (ou plus vite, pour monter) pour qu'elle tombe aux Hz choisis.
 //    La force et la durée de chaque coup ne changent pas : seulement la hauteur. Voix, mélodie et batterie ne sont pas touchées.
 // 3. La basse est montée autant que possible sans que le reste (la voix du chanteur) baisse de plus de 3 décibels.
 //    Les derniers petits dépassements sont retenus en douceur, sur plus d'un tour complet de basse : rien n'est coupé, donc rien ne sature.
@@ -195,7 +195,7 @@ function sommets(canaux, hz) {
 }
 const place = haut => Math.min(1, PLAFOND * RETENUE / haut);
 
-// Descend les basses de « de » vers « vers » (Hz), directement dans canaux.
+// Déplace les basses de « de » vers « vers » (Hz), directement dans canaux.
 // gain : en décibels, pour les basses seulement. Sans lui, il est choisi tout seul. Rend le gain utilisé.
 function rebasser(canaux, hz, de, vers, gain) {
   const p = preparer(canaux, hz), haut = largeur(de[de.length - 1]);

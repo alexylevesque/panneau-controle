@@ -164,7 +164,7 @@ Dans la page **Musique** du panneau, touche **Rebasser** :
 4. Touche « Rebasser », puis écoute le début, l'avant et l'après.
 5. Touche « Garder dans Rebassed ». Rien n'est ajouté à ta musique avant ça.
 
-- **Les Hz proposés** : la basse la plus grave descend entre 28 et 30 Hz, et les autres du même nombre de notes, pour rester dans le ton. Une basse déjà plus grave ne bouge pas.
+- **Les Hz proposés** : la basse la plus grave descend entre 28 et 30 Hz, et les autres du même nombre de notes, pour rester dans le ton. Une basse déjà plus grave ne bouge pas. Tu peux aussi monter les basses : écris des Hz plus hauts que l'originale, jusqu'à 120.
 - **La force « Automatique »** : la basse est montée autant que possible, mais la voix du chanteur ne baisse presque pas (3 dB au maximum, moins si possible). Rien ne sature.
 - **La voix TAA** : la musique baisse pendant la voix, et il n'y a pas de basse. Si la basse arrive trop vite, une ou deux mesures sans basse sont ajoutées avant. Le rythme ne change pas. La grosse voix revient à chaque nouvelle chanson. « Mettre ma voix » prend un enregistrement de ton iPhone.
 - L'originale ne change jamais. Si la même version existe déjà, la nouvelle prend un numéro.
