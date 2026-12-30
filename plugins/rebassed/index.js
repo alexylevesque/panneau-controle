@@ -175,7 +175,6 @@ module.exports = (cfg) => {
         const dest = libre(essai.nom), tmp = path.join(REBASSED, `.${essai.id}.flac`);
         try {
           await fs.promises.copyFile(path.join(essai.dossier, 'chanson.flac'), tmp);
-          await fs.promises.chmod(tmp, 0o644);       // Jellyfin doit pouvoir la lire
           await fs.promises.rename(tmp, dest);
         } catch (e) { await fs.promises.rm(tmp, { force: true }); throw e; }
         return { nom: path.basename(dest) };
