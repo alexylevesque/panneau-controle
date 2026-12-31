@@ -35,6 +35,16 @@ Ciné montre un code. Scanne le code QR avec l'iPhone, connecte-toi à Jellyfin 
 
 Aucun bon choix ? Prends **Aucun de ceux-là** : Ciné garde le titre que tu as écrit.
 
+## Supprimer un film
+
+Ouvre le film, puis **Supprimer**. Ciné demande « Êtes-vous sûr ? », puis efface pour toujours le film et ses bonus sur la Z200. Le DVD peut être recopié ensuite.
+
+Si Ciné dit que la tour n'a pas encore la permission, en SSH sur la Z200 (une seule fois) :
+
+```
+curl -fsSL https://raw.githubusercontent.com/alexylevesque/panneau-controle/main/serveur/installer-dvd.sh | bash -s -- copie
+```
+
 ## Français du Québec
 
 Dans **Bas > Réglages**, Ciné écrit **Français (QC)** ou **Français (France)** quand le fichier le dit. Les DVD ne le disent presque jamais. Dans ce cas, choisis une piste en français, écoute, puis prends **C'est celle du Québec** dans le même menu. Ciné s'en souvient pour ce film et la met en premier.

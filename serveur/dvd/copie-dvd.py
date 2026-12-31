@@ -10,6 +10,7 @@
   copie-dvd ajouter DOSSIER « Nom »   convertit une copie MKV déjà faite, après les disques en attente
   copie-dvd relancer   après une mise à jour : attend la fin de la vidéo en cours, puis relance la conversion
   copie-dvd garder-longue « Nom »   garde seulement la plus longue version d'un film, efface les autres et les bonus
+  copie-dvd supprimer  efface pour toujours le film dont le chemin arrive par l'entrée (bouton « Supprimer » de Ciné)
   copie-dvd            affiche où c'est rendu
 
 """
@@ -982,6 +983,46 @@ def relancer():
     lancer('systemctl', 'restart', '--no-block', 'conversion-dvd.service')
 
 
+def film_a_effacer(chemin):
+    """(ce qu'il faut effacer, dossier du film ou None). Refuse tout ce qui n'est pas un film rangé dans le disque des films."""
+    base = FILMS.resolve()
+    fichier = Path(chemin)
+    try:
+        dans = fichier.relative_to(FILMS).parts
+        vrai = fichier.resolve(strict=True)
+    except (ValueError, OSError):
+        raise Refus('Je ne trouve plus ce film sur la tour.') from None
+    if not dans or '..' in dans or any(p.startswith('.') for p in dans) or vrai != base.joinpath(*dans):
+        raise Refus('Ce fichier n\'est pas un film rangé dans le disque des films. Je n\'ai rien effacé.')
+    if not vrai.is_file() or vrai.suffix.lower() not in EXT_VIDEO:
+        raise Refus('Ce n\'est pas un fichier de film. Je n\'ai rien effacé.')
+    dossier = base / dans[0] if len(dans) > 1 else None
+    if dossier:
+        autres = [v for v in dossier.rglob('*') if v.suffix.lower() in EXT_VIDEO and v != vrai and 'extras' not in v.relative_to(dossier).parts]
+        if not autres:
+            return [dossier], dossier
+    # Un autre film est rangé au même endroit : seulement ce fichier, et ceux qui portent son nom (sous-titres, image)
+    return [vrai, *(v for v in vrai.parent.iterdir() if v.is_file() and v.suffix.lower() not in EXT_VIDEO and v.name.startswith(vrai.stem + '.'))], None
+
+
+def supprimer(chemin):
+    """Rend le nombre d'octets libérés."""
+    verifier_disque_films()
+    cibles, dossier = film_a_effacer(chemin)
+    taille = sum(taille_dossier(c) if c.is_dir() else c.stat().st_size for c in cibles)
+    try:
+        for c in cibles:
+            if c.is_dir():
+                shutil.rmtree(c)
+            else:
+                c.unlink()
+    except OSError as e:
+        raise Refus(f'La tour n\'a pas réussi à tout effacer. ({e.strerror})') from e
+    go = f'{taille / 1e9:.1f}'.replace('.', ',')
+    dire(f'🗑️ « {(dossier or cibles[0]).name} » est effacé ({go} Go).')
+    return taille
+
+
 def journal():
     try:
         return (ETAT / 'journal.txt').read_text(encoding='utf-8').splitlines()
@@ -1026,6 +1067,11 @@ def main():
             dire(str(e))
     elif action == 'garder-longue' and len(sys.argv) > 2:
         demander_version_longue(sys.argv[2])
+    elif action == 'supprimer':
+        try:
+            print(json.dumps({'libere': supprimer(sys.stdin.read().rstrip('\n'))}))
+        except Refus as e:
+            sys.exit(str(e))
     elif action == 'relancer':
         relancer()
     else:

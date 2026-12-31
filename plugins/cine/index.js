@@ -103,7 +103,7 @@ function profil(video, audio, dessiner) {
 // remis dans le lecteur peut écrire une erreur pendant une conversion, donc la dernière ligne ne suffit pas.
 const LIGNE_DVD = /^(\d\S+) (\S+) {2}(.+)$/u;
 const FIN_CONVERSION = /(?:est complet dans Jellyfin|❌ La conversion a raté)/u;
-const SANS_EFFET = /^(🍿|⚠️)/u;
+const SANS_EFFET = /^(🍿|⚠️|🗑)/u;
 
 function dvdEnCours(lignes) {
   let copie = null;
@@ -229,8 +229,9 @@ module.exports = (cfg) => {
   async function films() {
     const champs = 'Overview,Genres,DateCreated,PrimaryImageAspectRatio,ProviderIds,OriginalTitle,Taglines,MediaStreams,Settings';
     const r = await demander('GET', `/Items?userId=${reg.utilisateur}&recursive=true&includeItemTypes=Movie,Video&mediaTypes=Video&fields=${champs}&sortBy=SortName&limit=2000&enableTotalRecordCount=false`);
-    reconnaitre(r.Items).catch(error => console.warn('[cine] recherche des titres :', error.message));
-    return { films: r.Items.map((x, i, tous) => ({ ...filmPlace(x), version: version(x, tous) })), dvd: dvd(), versionCine };
+    const items = sansEffaces(r.Items);
+    reconnaitre(items).catch(error => console.warn('[cine] recherche des titres :', error.message));
+    return { films: items.map((x, i, tous) => ({ ...filmPlace(x), version: version(x, tous) })), dvd: dvd(), versionCine };
   }
 
   // Le même film copié dans deux langues : on montre laquelle est laquelle
@@ -365,6 +366,7 @@ module.exports = (cfg) => {
     return Object.assign(filmPlace(x), {
       realisation: noms('Director').slice(0, 2),
       acteurs: gens.filter(p => p.Type === 'Actor').slice(0, 7).map(p => ({ id: p.Id, nom: p.Name, role: p.Role || '', photo: p.PrimaryImageTag || '' })),
+      taille: source.Size || 0,
       pistes: pistes(source, x.Id),
     });
   }
@@ -390,9 +392,49 @@ module.exports = (cfg) => {
     const cle = idValide(id).toLowerCase();
     if (piste === null) delete quebec[cle];
     else quebec[cle] = piste;
+    garderQuebec();
+    return (await details(id)).pistes;
+  }
+  function garderQuebec() {
     fs.writeFileSync(QUEBEC + '.tmp', JSON.stringify(quebec));
     fs.renameSync(QUEBEC + '.tmp', QUEBEC);
-    return (await details(id)).pistes;
+  }
+
+  // ---- Supprimer ----
+  // Les films sont à root : copie-dvd (serveur/dvd) les efface, après avoir vérifié que c'est bien un film du disque des films
+  function effacer(chemin) {
+    return new Promise((resolve, reject) => {
+      const p = execFile(commande('sudo'), ['-n', '/usr/local/bin/copie-dvd', 'supprimer'], { timeout: 120000 }, (err, sortie, erreurs) => {
+        if (!err) {
+          try { resolve(JSON.parse(sortie.trim().split('\n').at(-1)).libere); } catch { reject(new Error('La tour a mal répondu. Regarde si le film est encore là.')); }
+          return;
+        }
+        const texte = String(erreurs).trim();
+        console.error('[cine] supprimer :', texte || err.message);
+        if (!texte || texte.startsWith('sudo:')) reject(new Error('La tour n’a pas encore la permission d’effacer. Relance l’installation des DVD.'));
+        else reject(new Error(texte.split('\n').at(-1)));
+      });
+      p.stdin.on('error', () => { /* sudo a refusé avant de lire : l'erreur arrive au-dessus */ });
+      p.stdin.end(chemin);
+    });
+  }
+  // Jellyfin prend un moment à remarquer qu'un film est parti : d'ici là, on le cache
+  const effaces = new Set();
+  async function supprimer({ id }) {
+    const x = await demander('GET', `/Items/${idValide(id)}?userId=${reg.utilisateur}`);
+    if (!x.Path) throw new Error('Jellyfin ne sait pas où est ce film');
+    const libere = await effacer(x.Path);
+    effaces.add(x.Id);
+    garderPlace(x.Id, null);
+    if (quebec[x.Id] !== undefined) { delete quebec[x.Id]; garderQuebec(); }
+    demander('POST', '/Library/Media/Updated', { Updates: [{ Path: x.Path, UpdateType: 'Deleted' }] })
+      .catch(error => console.warn('[cine] Jellyfin va le voir plus tard :', error.message));
+    return { libere };
+  }
+  function sansEffaces(items) {
+    const la = new Set(items.map(x => x.Id));
+    for (const id of effaces) if (!la.has(id)) effaces.delete(id);   // Jellyfin l'a oublié : le même DVD pourra revenir
+    return items.filter(x => !effaces.has(x.Id));
   }
 
   // ---- Lecture ----
@@ -516,6 +558,7 @@ module.exports = (cfg) => {
       lecture: { label: 'Lire un film', run: lecture },
       suivi: { label: 'Suivi de la lecture', run: suivi },
       vu: { label: 'Marquer comme vu', run: marquer },
+      supprimer: { label: 'Supprimer un film', run: supprimer },
       quebec: { label: 'Marquer la version du Québec', run: marquerQuebec },
     },
   };

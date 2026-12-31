@@ -112,6 +112,9 @@ svg { display: block; width: 100%; height: 100%; fill: currentColor; }
 .cf.la .res { color: #5b4a55; }
 .bts { display: flex; gap: 2rem; margin-top: 4.4rem; }
 .bt { display: flex; align-items: center; gap: 1.4rem; height: 8rem; padding: 0 3.4rem; border-radius: 2.2rem; background: var(--prune); font-weight: 600; white-space: nowrap; transition: transform .15s; }
+/* Six boutons sur une ligne */
+.serre { gap: 1.4rem; }
+.serre .bt { gap: 1rem; padding: 0 2.2rem; font-size: 2.4rem; }
 .bt svg { width: 3rem; height: 3rem; }
 .bt.la { background: var(--creme); color: var(--nuit); transform: scale(1.05); }
 .fiche .barre { width: 52rem; margin-top: 3.2rem; }
