@@ -21,6 +21,7 @@
     langue: '<path d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-7l-5 4v-4H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm2 5v2h12V9zm0 4v2h8v-2z"/>',
     crayon: '<path d="M3 17.200V21h3.800L18 9.800 14.200 6zM20.700 7.100a1 1 0 0 0 0-1.400l-2.400-2.400a1 1 0 0 0-1.400 0L15.100 5.100l3.800 3.800z"/>',
     bande: '<path d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm6 4v8l6-4z" fill-rule="evenodd"/>',
+    poubelle: '<path d="M9 3h6l1 2h4v2H4V5h4zM6 8.500h12L17 21H7z"/>',
     disque: '<path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 7a3 3 0 1 1 0 6 3 3 0 0 1 0-6zM5 12a7 7 0 0 1 7-7v2a5 5 0 0 0-5 5z" fill-rule="evenodd"/>',
   };
   const dessin = n => '<svg viewBox="0 0 24 24" aria-hidden="true">' + DESSINS[n] + '</svg>';
@@ -367,16 +368,17 @@
       avis(vu ? 'Marqué comme vu' : 'Marqué comme pas vu');
     });
     const bTitre = bouton(f.tmdb ? 'Changer le titre' : 'Trouver le vrai titre', 'crayon', () => vueTitre(f));
+    const bEfface = bouton('Supprimer', 'poubelle', () => vueSupprimer(f));
     const bBande = f.tmdb ? [bouton('Bande-annonce', 'bande', () => voirBande(f))] : [];
     const bs = enCours(f)
-      ? [bouton('Reprendre à ' + horloge(f.position), 'joue', () => jouer(f, f.position)), bouton('Recommencer', 'debut', () => jouer(f, 0)), ...bBande, bVu, bTitre]
-      : [bouton('Regarder', 'joue', () => jouer(f, 0)), ...bBande, bVu, bTitre];
+      ? [bouton('Reprendre à ' + horloge(f.position), 'joue', () => jouer(f, f.position)), bouton('Recommencer', 'debut', () => jouer(f, 0)), ...bBande, bVu, bTitre, bEfface]
+      : [bouton('Regarder', 'joue', () => jouer(f, 0)), ...bBande, bVu, bTitre, bEfface];
     const infos = meta(f);
     if (f.note) infos.prepend(e('span', 'note', 'Note : ' + f.note.toFixed(1).replace('.', ',') + ' sur 10'));
     if (f.duree) infos.append(e('span', 'fin', 'Finit à ' + finVers(f.duree - (enCours(f) ? f.position : 0))));
     const texte = f.resume || (f.tmdb ? '' : 'Je ne connais pas encore ce film. Trouve son vrai titre, et je vais chercher l’affiche, les photos et la description.');
     ecran.replaceChildren(e('section', 'fiche' + (f.titre.length > 32 ? ' long' : '') + (f.tmdb ? ' complete' : ''),
-      enseigne(f), infos, f.slogan ? e('div', 'slogan', f.slogan) : null, texte ? e('p', '', texte) : null, par, barre, e('div', 'bts', ...bs)), distribution);
+      enseigne(f), infos, f.slogan ? e('div', 'slogan', f.slogan) : null, texte ? e('p', '', texte) : null, par, barre, e('div', 'bts' + (bs.length > 5 ? ' serre' : ''), ...bs)), distribution);
     const b = boutons(bs, Math.max(0, bs.findIndex(x => x.textContent === surBouton)));
     changer({
       touche(t) {
@@ -391,6 +393,45 @@
       if (d.realisation.length) par.textContent = 'De ' + d.realisation.join(' et ');
       distribution.append(...d.acteurs.map(acteur));
     }).catch(() => { /* la fiche marche sans la distribution */ });
+  }
+
+  // ---- Supprimer : toujours une deuxième question, et c'est « Non » qui est choisi en arrivant ----
+  function vueSupprimer(f) {
+    let occupe = false;
+    const poids = e('p');
+    const non = bouton('Non, le garder', '', () => { if (!occupe) vueFiche(f, 'Supprimer'); });
+    const oui = bouton('Oui, supprimer', 'poubelle', async () => {
+      if (occupe) return;
+      occupe = true;
+      oui.querySelector('span').textContent = 'Je supprime…';
+      try {
+        await api('supprimer', { id: f.id });
+      } catch (error) {
+        occupe = false;
+        if (vue === moiVue) vueFiche(f, 'Supprimer');
+        avis(error.message);
+        return;
+      }
+      liste.films = liste.films.filter(x => x.id !== f.id);
+      avis('« ' + f.titre + ' » est supprimé');
+      arriver();
+    });
+    ecran.replaceChildren(e('section', 'plein sur', e('div', '', e('h1', '', 'Êtes-vous sûr ?'),
+      e('p', '', '« ' + f.titre + ' »' + (f.version ? ' (' + f.version.toLowerCase() + ')' : '') + ' va être effacé de la tour pour toujours, avec ses bonus.'), poids, e('div', 'bts', non, oui))));
+    const b = boutons([non, oui]);
+    const moiVue = {
+      touche(t) {
+        if (occupe) return;
+        if (t === 'gauche') b.bouger(-1);
+        else if (t === 'droite') b.bouger(1);
+        else if (t === 'ok') b.ok();
+        else if (t === 'retour') non.onclick();
+      },
+    };
+    changer(moiVue);
+    api('film', { id: f.id }).then(d => {
+      if (d.taille) poids.textContent = 'Ça libère environ ' + (d.taille / 1e9).toFixed(1).replace('.', ',') + ' Go.';
+    }).catch(() => { /* la question reste bonne sans la taille */ });
   }
 
   // ---- Bande-annonce : en français d'abord, sinon en anglais ----

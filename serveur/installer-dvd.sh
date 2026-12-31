@@ -29,10 +29,11 @@ REGLE
   sudo systemctl enable -q conversion-dvd.path
   sudo systemctl restart conversion-dvd.path   # n'arrête pas une conversion en cours
   sudo udevadm control --reload
-  # Le panneau n'est pas root : il peut ouvrir et fermer le tiroir (groupe cdrom), et démarrer cette copie, rien d'autre
+  # Le panneau n'est pas root : il peut ouvrir et fermer le tiroir (groupe cdrom), démarrer cette copie, et effacer un film
+  # rangé dans le disque des films (copie-dvd vérifie le chemin), rien d'autre
   MOI="$(id -un)"
   sudo usermod -aG cdrom "$MOI"
-  echo "$MOI ALL=(root) NOPASSWD: /usr/bin/systemctl start --no-block copie-dvd.service" > "$TEMP/sudoers"
+  echo "$MOI ALL=(root) NOPASSWD: /usr/bin/systemctl start --no-block copie-dvd.service, /usr/local/bin/copie-dvd supprimer" > "$TEMP/sudoers"
   sudo visudo -cqf "$TEMP/sudoers"
   sudo install -m 440 "$TEMP/sudoers" /etc/sudoers.d/copie-dvd
   # Le panneau prend sa nouvelle version et ses nouveaux droits en redémarrant

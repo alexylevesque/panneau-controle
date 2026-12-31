@@ -38,7 +38,7 @@ curl -fsSL https://raw.githubusercontent.com/alexylevesque/panneau-controle/main
 
 Pour voir où c'est rendu, en SSH sur la Z200 : `copie-dvd`
 
-Pour effacer un film : `sudo rm -r "/mnt/films/Nom du film"`
+Pour effacer un film : dans Ciné, ouvre sa page, puis **Supprimer**. Ou en SSH : `sudo rm -r "/mnt/films/Nom du film"`
 
 ## Ajouter un disque pour les films
 
