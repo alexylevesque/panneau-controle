@@ -75,6 +75,9 @@ function film(x) {
     fond: (x.BackdropImageTags || [])[0] || '',
     // Le titre dessiné est souvent en anglais : on le montre seulement si c'est le même titre
     logo: titres.simple(x.OriginalTitle || x.Name) === titres.simple(x.Name) ? images.Logo || '' : '',
+    // Pour la recherche : le titre d'origine, et le nom que le film porte sur la tour
+    original: x.OriginalTitle || '',
+    dossier: path.basename(path.dirname(x.Path || '')),
     slogan: (x.Taglines || [])[0] || '',
     tmdb: x.ProviderIds?.Tmdb || '',
     propre: titres.nettoyer(x.Name).titre,   // pour commencer la recherche du vrai titre
@@ -227,7 +230,7 @@ module.exports = (cfg) => {
   }
 
   async function films() {
-    const champs = 'Overview,Genres,DateCreated,PrimaryImageAspectRatio,ProviderIds,OriginalTitle,Taglines,MediaStreams,Settings';
+    const champs = 'Overview,Genres,DateCreated,PrimaryImageAspectRatio,ProviderIds,OriginalTitle,Taglines,MediaStreams,Settings,Path';
     const r = await demander('GET', `/Items?userId=${reg.utilisateur}&recursive=true&includeItemTypes=Movie,Video&mediaTypes=Video&fields=${champs}&sortBy=SortName&limit=2000&enableTotalRecordCount=false`);
     const items = sansEffaces(r.Items);
     reconnaitre(items).catch(error => console.warn('[cine] recherche des titres :', error.message));

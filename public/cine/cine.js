@@ -21,6 +21,7 @@
     langue: '<path d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-7l-5 4v-4H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm2 5v2h12V9zm0 4v2h8v-2z"/>',
     crayon: '<path d="M3 17.200V21h3.800L18 9.800 14.200 6zM20.700 7.100a1 1 0 0 0 0-1.400l-2.400-2.400a1 1 0 0 0-1.400 0L15.100 5.100l3.800 3.800z"/>',
     bande: '<path d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm6 4v8l6-4z" fill-rule="evenodd"/>',
+    loupe: '<path d="M10 3a7 7 0 1 0 4.200 12.600l5.100 5.100 1.400-1.400-5.100-5.100A7 7 0 0 0 10 3zm0 2a5 5 0 1 1 0 10 5 5 0 0 1 0-10z"/>',
     poubelle: '<path d="M9 3h6l1 2h4v2H4V5h4zM6 8.500h12L17 21H7z"/>',
     disque: '<path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 7a3 3 0 1 1 0 6 3 3 0 0 1 0-6zM5 12a7 7 0 0 1 7-7v2a5 5 0 0 0-5 5z" fill-rule="evenodd"/>',
   };
@@ -205,6 +206,9 @@
     const rangees = rangeesDe(liste.films);
     const info = e('div', 'info'), corps = e('div', 'rangees'), heure = e('div', 'heure');
     const tete = e('div', 'tete', e('div', 'marque', 'Ciné'), e('div', 'numero', liste.versionCine || ''));
+    const barre = e('button', 'chercher', icone('loupe'), e('span', '', 'Chercher un film'));
+    barre.onclick = () => vueRecherche('');
+    tete.append(barre);
     if (liste.dvd) { const d = e('div', 'dvd', e('span', '', liste.dvd)); d.prepend(icone('disque')); tete.append(d); }
     tete.append(heure);
     ecran.replaceChildren(tete, info, e('div', 'voir', corps));
@@ -226,7 +230,7 @@
       } catch (error) { console.warn(error); }
     }, 30000);
 
-    let r = 0, minuterie = 0, quitter = 0, trouve = false;
+    let r = 0, minuterie = 0, quitter = 0, trouve = false, enHaut = false;
     rangees.forEach((x, i) => {
       x.c = 0;
       x.piste = e('div', 'piste');
@@ -251,6 +255,7 @@
     }
     function viser() {
       const x = rangees[r];
+      enHaut = false; barre.classList.remove('la');
       for (const n of corps.querySelectorAll('.la')) n.classList.remove('la');
       x.noeuds[x.c].classList.add('la');
       rangees.forEach((y, i) => y.noeud.classList.toggle('passee', i < r));
@@ -279,24 +284,36 @@
       if (x.cle.startsWith('tous') && y.cle.startsWith('tous')) y.c = Math.min(x.c, y.films.length - 1);
       r += d; viser();
     }
+    // Au-dessus de la première rangée : la barre de recherche
+    function monter() {
+      if (r > 0) { descendre(-1); return; }
+      apercu.arreter();
+      enHaut = true;
+      for (const n of corps.querySelectorAll('.la')) n.classList.remove('la');
+      barre.classList.add('la');
+    }
     function partir() {
       if (Date.now() - quitter < 3000) return fermerApp();
       quitter = Date.now();
       avis('Appuie encore sur Retour pour quitter');
     }
     const touches = {
-      gauche: () => glisser(-1), droite: () => glisser(1), haut: () => descendre(-1), bas: () => descendre(1),
+      gauche: () => glisser(-1), droite: () => glisser(1), haut: monter, bas: () => descendre(1),
       ok: ouvrir, retour: partir, lecture: () => jouer(choisi(), enCours(choisi()) ? choisi().position : 0),
     };
 
+    const touchesHaut = { bas: viser, ok: () => vueRecherche(''), retour: viser };
+
     const moiVue = {
       touche(t) {
+        if (enHaut) { touchesHaut[t]?.(); return; }
         if (apercu.plein && t === 'lecture') { apercu.touche(t); return; }
         // Pendant la bande-annonce, Retour l'arrête. En plein écran, les flèches aussi, sans changer de film.
         if (apercu.joue && (t === 'retour' || apercu.plein && t !== 'ok')) { apercu.arreter(); return; }
         touches[t]?.();
       },
       cachee: apercu.arreter,
+      commencer: vueRecherche,   // une lettre du clavier du Mac part la recherche
       fin() { apercu.arreter(); clearInterval(tic); clearInterval(neuf); clearTimeout(minuterie); },
     };
     changer(moiVue);
@@ -494,27 +511,81 @@
 
   // ---- Changer le titre : on tape, même avec des fautes, et on choisit le bon film ----
   const CLAVIER = ['abcdefgh', 'ijklmnop', 'qrstuvwx', 'yz012345', '6789\'-éè', 'êàâçîôû:'];
-  function vueTitre(f) {
-    let texte = f.propre || '', demande = 0, minuterie = 0, films = [], cote = 'clavier', y = 0, x = 0, choix = 0, occupe = false;
-    const champ = e('div', 'champ'), dit = e('h2', 'dit'), choixBoite = e('div', 'choixfilms');
+  // Le clavier à l'écran. « change » reçoit le nouveau texte ; « ouvert » dit si on peut écrire.
+  function faireClavier(titre, texte, change, ouvert = () => true) {
+    let y = 0, x = 0;
+    const champ = e('div', 'champ');
     const rangs = CLAVIER.map(l => [...l].map(c => touchePour(c, 'tc', () => ecrire(c))));
-    rangs.push([touchePour('Espace', 'tc large', () => ecrire(' ')), touchePour('Effacer', 'tc large', effacer), touchePour('Vider', 'tc large', vider)]);
+    rangs.push([touchePour('Espace', 'tc large', () => ecrire(' ')), touchePour('Effacer', 'tc large', effacer), touchePour('Vider', 'tc large', () => poser(''))]);
     function touchePour(nom, classe, action) { const b = e('button', classe, nom); b.onclick = action; return b; }
-    ecran.replaceChildren(e('section', 'titrer',
-      e('div', 'saisie', e('h1', '', 'C’est quel film ?'), champ, e('div', 'clavier', ...rangs.map(r => e('div', 'rang', ...r)))),
-      e('div', 'trouves', dit, choixBoite)));
-
-    function ecrire(c) { if (texte.length <= 80) change(texte + c); }
-    function effacer() { change(texte.slice(0, -1)); }
-    function vider() { change(''); }
-    function change(nouveau) {
-      if (occupe) return;
+    function ecrire(c) { if (texte.length <= 80) poser(texte + c); }
+    function effacer() { poser(texte.slice(0, -1)); }
+    function poser(nouveau) {
+      if (!ouvert()) return;
       texte = nouveau;
-      montrerTexte();
+      montrer();
+      change(texte);
+    }
+    function montrer() { champ.replaceChildren(texte || e('span', 'pale', 'Écris le titre'), e('i')); }
+    function versRang(d) {
+      if (!rangs[y + d]) return;
+      const avant = rangs[y].length;
+      y += d;
+      x = Math.min(rangs[y].length - 1, Math.floor(x * rangs[y].length / avant));
+    }
+    montrer();
+    return {
+      noeud: e('div', 'saisie', e('h1', '', titre), champ, e('div', 'clavier', ...rangs.map(r => e('div', 'rang', ...r)))),
+      ecrire, effacer,
+      get touche() { return rangs[y][x]; },
+      auBord: () => x === rangs[y].length - 1,
+      haut: () => versRang(-1), bas: () => versRang(1),
+      gauche: () => { x = Math.max(0, x - 1); }, droite: () => { x++; },
+    };
+  }
+  // Le clavier à gauche, une liste à droite : les touches passent de l'un à l'autre
+  function deuxCotes(clavier, choixBoite) {
+    let cote = 'clavier', choix = 0;
+    const lignes = () => [...choixBoite.children];
+    function viser() {
+      for (const n of ecran.querySelectorAll('.la')) n.classList.remove('la');
+      const n = cote === 'clavier' ? clavier.touche : lignes()[choix];
+      n.classList.add('la');
+      // La liste glisse seulement si le choix sort de l'écran
+      const trop = cote === 'clavier' ? 0 : n.offsetTop + n.offsetHeight + 20 - choixBoite.parentNode.clientHeight + choixBoite.offsetTop;
+      choixBoite.style.transform = 'translateY(' + -Math.max(0, trop) + 'px)';
+    }
+    const auClavier = {
+      haut: clavier.haut, bas: clavier.bas, gauche: clavier.gauche,
+      droite: () => { if (!clavier.auBord()) clavier.droite(); else if (lignes().length) cote = 'liste'; },
+      ok: () => clavier.touche.onclick(),
+    };
+    const aLaListe = {
+      haut: () => { choix = Math.max(0, choix - 1); }, bas: () => { choix = Math.min(lignes().length - 1, choix + 1); },
+      gauche: () => { cote = 'clavier'; }, ok: () => lignes()[choix].onclick(),
+    };
+    return {
+      lignes, viser,
+      nouvelleListe(...noeuds) {
+        choixBoite.replaceChildren(...noeuds);
+        choix = 0;
+        if (!noeuds.length) cote = 'clavier';
+        viser();
+      },
+      touche(t) { (cote === 'clavier' ? auClavier : aLaListe)[t]?.(); },
+    };
+  }
+
+  function vueTitre(f) {
+    let texte = f.propre || '', demande = 0, minuterie = 0, films = [], occupe = false;
+    const dit = e('h2', 'dit'), choixBoite = e('div', 'choixfilms');
+    const clavier = faireClavier('C’est quel film ?', texte, nouveau => {
+      texte = nouveau;
       clearTimeout(minuterie);
       minuterie = setTimeout(chercher, 700);
-    }
-    function montrerTexte() { champ.replaceChildren(texte || e('span', 'pale', 'Écris le titre'), e('i')); }
+    }, () => !occupe);
+    const cotes = deuxCotes(clavier, choixBoite), lignes = cotes.lignes;
+    ecran.replaceChildren(e('section', 'titrer', clavier.noeud, e('div', 'trouves', dit, choixBoite)));
 
     async function chercher() {
       const moi = ++demande, voulu = texte.trim();
@@ -540,7 +611,6 @@
         if (bouts) lignes()[i].querySelector('.qui').textContent = bouts.charAt(0).toUpperCase() + bouts.slice(1);
       });
     }
-    const lignes = () => [...choixBoite.children];
     function ligne(x) {
       const img = e('div', 'mini');
       if (x.image) { const i = new Image(); i.alt = ''; i.onerror = () => i.remove(); i.src = x.image; img.append(i); }
@@ -550,16 +620,14 @@
     }
     function montrerFilms(titre) {
       dit.textContent = titre;
-      choixBoite.replaceChildren(...films.map(ligne));
+      const noeuds = films.map(ligne);
       const t = texte.trim();
       if (t.length > 1) {
         const garder = e('button', 'cf garder', 'Aucun de ceux-là : garder « ' + t + ' » comme titre');
         garder.onclick = () => prendre(() => api('nommer', { id: f.id, titre: t }), 'Je change le titre');
-        choixBoite.append(garder);
+        noeuds.push(garder);
       }
-      choix = 0;
-      if (!lignes().length) cote = 'clavier';
-      viser();
+      cotes.nouvelleListe(...noeuds);
     }
     async function prendre(action, attente) {
       if (occupe) return;
@@ -578,43 +646,55 @@
       }
     }
 
-    function viser() {
-      for (const n of ecran.querySelectorAll('.la')) n.classList.remove('la');
-      const n = cote === 'clavier' ? rangs[y][x] : lignes()[choix];
-      n.classList.add('la');
-      // La liste glisse seulement si le choix sort de l'écran
-      const trop = cote === 'clavier' ? 0 : n.offsetTop + n.offsetHeight + 20 - choixBoite.parentNode.clientHeight + choixBoite.offsetTop;
-      choixBoite.style.transform = 'translateY(' + -Math.max(0, trop) + 'px)';
-    }
-    function versRang(d) {
-      if (!rangs[y + d]) return;
-      const avant = rangs[y].length;
-      y += d;
-      x = Math.min(rangs[y].length - 1, Math.floor(x * rangs[y].length / avant));
-    }
-    const auClavier = {
-      haut: () => versRang(-1), bas: () => versRang(1),
-      gauche: () => { x = Math.max(0, x - 1); },
-      droite: () => { if (x < rangs[y].length - 1) x++; else if (lignes().length) cote = 'films'; },
-      ok: () => rangs[y][x].onclick(),
-    };
-    const auxFilms = {
-      haut: () => { choix = Math.max(0, choix - 1); }, bas: () => { choix = Math.min(lignes().length - 1, choix + 1); },
-      gauche: () => { cote = 'clavier'; }, ok: () => lignes()[choix].onclick(),
-    };
     const moiVue = {
       touche(t) {
         if (t === 'retour') { vueFiche(f); return; }
         if (occupe) return;
-        (cote === 'clavier' ? auClavier : auxFilms)[t]?.();
-        if (vue === moiVue) viser();
+        cotes.touche(t);
+        if (vue === moiVue) cotes.viser();
       },
-      ecrire, effacer,   // le vrai clavier du Mac
+      ecrire: clavier.ecrire, effacer: clavier.effacer,   // le vrai clavier du Mac
       fin() { demande++; clearTimeout(minuterie); },
     };
     changer(moiVue);
-    montrerTexte(); montrerFilms('Écris le titre, même avec des fautes');
+    montrerFilms('Écris le titre, même avec des fautes');
     if (texte) chercher().catch(error => console.warn(error));
+  }
+
+  // ---- Chercher un film dans ceux de la tour ----
+  function vueRecherche(debut) {
+    const dit = e('h2', 'dit'), choixBoite = e('div', 'choixfilms');
+    const clavier = faireClavier('Chercher un film', debut, montrerTrouves);
+    const cotes = deuxCotes(clavier, choixBoite);
+    ecran.replaceChildren(e('section', 'titrer', clavier.noeud, e('div', 'trouves', dit, choixBoite)));
+
+    function ligne(f) {
+      const img = e('div', 'mini');
+      if (f.affiche) { const i = new Image(); i.alt = ''; i.loading = 'lazy'; i.onerror = () => i.remove(); i.src = image(f, 'Primary', Math.round(160 * fin)); img.append(i); }
+      const details = [f.duree ? duree(f.duree) : '', f.genres.slice(0, 3).join(', '), f.version].filter(Boolean).join(' · ');
+      const b = e('button', 'cf', img, e('div', 'cft', e('div', 'nom', f.titre + (f.annee ? ' (' + f.annee + ')' : '')), e('div', 'qui', details), e('div', 'res', f.resume)));
+      b.onclick = () => { place.film = f.id; place.rangee = ''; vueFiche(f); };
+      return b;
+    }
+    function compter(n) {
+      if (!n) return 'Tu n’as pas ce film';
+      return n === 1 ? '1 film trouvé' : n + ' films trouvés';
+    }
+    function montrerTrouves(texte) {
+      const trouves = window.chercherFilms(liste.films, texte);
+      dit.textContent = texte.trim() ? compter(trouves.length) : 'Écris un bout du titre';
+      cotes.nouvelleListe(...trouves.slice(0, 30).map(ligne));
+    }
+    changer({
+      touche(t) {
+        if (t === 'retour') { vueAccueil(); return; }
+        const moi = vue;
+        cotes.touche(t);
+        if (vue === moi) cotes.viser();
+      },
+      ecrire: clavier.ecrire, effacer: clavier.effacer,
+    });
+    montrerTrouves(debut);
   }
 
   // ---- Lecteur ----
@@ -977,6 +1057,7 @@
       if (ev.key === 'Backspace') { ev.preventDefault(); vue.effacer(); return; }
       if (ev.key.length === 1) { ev.preventDefault(); vue.ecrire(ev.key); return; }
     }
+    if (vue.commencer && boite.hidden && /^[\p{L}\p{N}]$/u.test(ev.key)) { ev.preventDefault(); vue.commencer(ev.key); return; }
     const t = TOUCHES[ev.key] || CODES[ev.keyCode];
     if (!t) return;
     ev.preventDefault();

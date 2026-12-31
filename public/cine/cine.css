@@ -28,8 +28,11 @@ svg { display: block; width: 100%; height: 100%; fill: currentColor; }
 .tete { position: absolute; left: var(--bord); right: var(--bord); top: 4.6rem; display: flex; align-items: center; gap: 3rem; z-index: 2; }
 .numero { flex: 1; padding-top: 1.6rem; font-size: 2.2rem; color: var(--pale); }
 .marque { font: 400 5.6rem/1 "Instrument Serif", serif; }
+.chercher { display: flex; align-items: center; gap: 1.4rem; flex: none; width: 42rem; height: 6.4rem; padding: 0 2.4rem; border-radius: 1.8rem; background: rgba(42,31,46,.86); color: var(--pale); font-size: 2.4rem; transition: transform .15s; }
+.chercher svg { flex: none; width: 2.8rem; height: 2.8rem; }
+.chercher.la { background: var(--creme); color: var(--nuit); transform: scale(1.04); }
 .heure { font: 400 5.6rem/1 "Instrument Serif", serif; }
-.dvd { display: flex; align-items: center; gap: 1.4rem; max-width: 84rem; padding: 1.2rem 2.4rem; border-radius: 1.8rem; background: var(--prune); font-size: 2.2rem; }
+.dvd { display: flex; align-items: center; gap: 1.4rem; max-width: 56rem; padding: 1.2rem 2.4rem; border-radius: 1.8rem; background: var(--prune); font-size: 2.2rem; }
 .dvd span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .dvd svg { flex: none; width: 2.8rem; height: 2.8rem; color: var(--orange); animation: tourne 5s linear infinite; }
 @keyframes tourne { to { transform: rotate(360deg); } }

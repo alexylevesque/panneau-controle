@@ -35,6 +35,10 @@ Ciné montre un code. Scanne le code QR avec l'iPhone, connecte-toi à Jellyfin 
 
 Aucun bon choix ? Prends **Aucun de ceux-là** : Ciné garde le titre que tu as écrit.
 
+## Chercher un film
+
+À l'accueil, monte avec **Haut** jusqu'à la barre **Chercher un film**. Écris un bout du titre : les espaces, les tirets, les accents et les petites fautes ne comptent pas. Sur un ordinateur, commence juste à taper.
+
 ## Supprimer un film
 
 Ouvre le film, puis **Supprimer**. Ciné demande « Êtes-vous sûr ? », puis efface pour toujours le film et ses bonus sur la Z200. Le DVD peut être recopié ensuite.
