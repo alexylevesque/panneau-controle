@@ -48,6 +48,14 @@ Avec le nombre de Go permis (ici 256). La musique va sur le disque de films le p
 curl -fsSL https://raw.githubusercontent.com/alexylevesque/panneau-controle/main/serveur/agrandir-musique.sh | bash -s -- 256
 ```
 
+L'ancienne place de la musique reste sur le disque, sans servir. Pour la supprimer et donner sa place aux films, quand aucun film ne se convertit :
+
+```
+curl -fsSL https://raw.githubusercontent.com/alexylevesque/panneau-controle/main/serveur/retirer-ancienne-musique.sh | bash
+```
+
+Il vérifie d'abord que chaque ancienne chanson est encore dans `/mnt/musique`, en comparant le son. S'il en manque une, il n'efface rien et donne la liste.
+
 ## Reconnaître les chansons au son, comme Shazam
 
 Une fois tout le tri fini, pour les chansons à qui il manque le titre, l'artiste ou l'album :
